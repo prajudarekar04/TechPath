@@ -26,7 +26,7 @@ how:
     - title: Check the fields
       text: "Valid JSON can still miss values. Jackson normally sets a missing object field to `null` without complaining."
     - title: Check against your own facts
-      text: "Is the returned error code the same one you sent? Does the Change Request exist? Is the list a sensible length? Only your code can know this."
+      text: "Is the returned error code the same one you sent? Does the ticket exist? Is the list a sensible length? Only your code can know this."
     - title: Decide on failure
       text: "Retry once at most, then return a clear fallback. Do not pretend that a broken answer is a result."
     - title: Use it as data
@@ -66,7 +66,7 @@ example:
   code:
     lang: java
     source: |
-      enum Category { WORKFLOW, LOGIN, BOM, OTHER }
+      enum Category { WORKFLOW, LOGIN, BILLING, OTHER }
 
       record ErrorExplanation(String errorCode, Boolean causeFound,
               String likelyCause, List<String> nextChecks, Category category) {}

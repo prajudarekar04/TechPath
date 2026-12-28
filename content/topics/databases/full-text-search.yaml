@@ -1,7 +1,7 @@
 id: full-text-search
 intro: >-
   Full-text search finds documents by the words they contain and puts the most relevant ones first. It differs from
-  `LIKE '%pump%'`, which only checks whether some characters appear. It splits text into words, understands simple word
+  `LIKE '%checkout%'`, which only checks whether some characters appear. It splits text into words, understands simple word
   forms and calculates a score. Many databases have it built in.
 why: >-
   `LIKE '%assignee%'` cannot use a normal B+ tree index for a direct lookup, so it reads every row. It also misses
@@ -29,7 +29,7 @@ how:
     - title: What it cannot do
       text: "Full-text search matches words, not meanings. 'User account locked' does not find 'assignee is disabled'. Synonym lists help a little. Vector search handles meaning better but is weaker for exact codes, so many systems combine both. That is called **hybrid search**."
     - title: Engine differences
-      text: "PostgreSQL stems words for a chosen language. MySQL's built-in parser does not stem, and by default InnoDB ignores words shorter than three characters. Test with your own words, codes and part numbers."
+      text: "PostgreSQL stems words for a chosen language. MySQL's built-in parser does not stem, and by default InnoDB ignores words shorter than three characters. Test with your own words, codes and product numbers."
 diagram:
   caption: How two guides become searchable words, and how a query finds the best section.
   nodes:
@@ -95,7 +95,7 @@ cons:
   - Results depend on language settings and tokenisation.
   - The index adds storage and work on each write.
 useWhen: Use it when people search titles, descriptions, guides or messages by words. Begin with what your database already offers.
-avoidWhen: Do not use it for exact lookups by key, such as CR-102. A normal unique index is simpler and quicker.
+avoidWhen: Do not use it for exact lookups by key, such as TCK-102. A normal unique index is simpler and quicker.
 revision:
   - "`LIKE '%word%'` scans, while full-text search uses an inverted index."
   - An inverted index maps each word to its documents.
@@ -131,7 +131,7 @@ task:
   title: Compare LIKE with full-text search
   goal: See what each search finds, misses and ranks.
   steps:
-    - "Create a `guide_section` table and add ten short sections about workflow, login and Change Requests."
+    - "Create a `guide_section` table and add ten short sections about workflow, login and tickets."
     - "Search for `disabled assignee` with `LIKE` and with full-text search."
     - "Try the plural, the reverse word order and a synonym such as 'locked'."
     - "Search for the code `WF-2041` and check how it was tokenised."

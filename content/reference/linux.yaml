@@ -1,0 +1,164 @@
+- id: linux-files
+  title: Linux file commands
+  summary: These commands move around, look at, copy and delete files.
+  keywords: [ls, cd, cp, mv, rm, mkdir, find, tail, terminal, shell]
+  table:
+    head: [Command, What it does]
+    rows:
+      - ["`pwd`, `cd dir`, `ls -la`", "Where am I, go there, list everything"]
+      - ["`cp -r a b`, `mv a b`", "Copy a folder, move or rename"]
+      - ["`mkdir -p a/b`", Create folders with their parents]
+      - ["`rm file`, `rm -r dir`", Delete without a recycle bin]
+      - ["`less file`", Read page by page]
+      - ["`tail -f app.log`", Follow a growing log]
+      - ["`find . -name '*.log' -mtime +7`", Logs older than 7 days]
+      - ["`du -sh *`, `df -h`", "Folder sizes, free disk space"]
+  example:
+    lang: bash
+    source: |
+      mkdir -p shop/logs
+      echo "started" > shop/logs/app.log
+      cp shop/logs/app.log shop/backup.log
+      find shop -name '*.log' | sort
+    output: |
+      shop/backup.log
+      shop/logs/app.log
+  uses: [Servers, Containers, Scripts]
+  tip: Check the path with `ls` before you use `rm -r`. There is no undo.
+  related: [linux-permissions, linux-pipes, linux-processes]
+  lessons: [deployment-basics]
+- id: linux-permissions
+  title: Linux file permissions
+  summary: Every file has read, write and execute rights for its owner, its group and everyone else.
+  keywords: [chmod, chown, rwx, "755", "644", sudo, permission denied]
+  table:
+    head: [Number, Rights, Typical use]
+    rows:
+      - ["`600`", "`rw-------`", Private keys]
+      - ["`644`", "`rw-r--r--`", Normal files]
+      - ["`755`", "`rwxr-xr-x`", "Programs and folders"]
+      - ["`777`", "`rwxrwxrwx`", Avoid it]
+  example:
+    lang: bash
+    source: |
+      printf '#!/bin/sh\necho deployed\n' > deploy.sh
+      chmod 755 deploy.sh
+      stat -c '%a %A' deploy.sh
+      ./deploy.sh
+    output: |
+      755 -rwxr-xr-x
+      deployed
+  uses: [Making scripts executable, Protecting keys and configuration]
+  tip: Each digit is a sum, with read 4, write 2 and execute 1. `chmod 777` hides a problem and opens another.
+  related: [linux-files, linux-processes, ssh]
+  lessons: [authorisation, rbac]
+- id: linux-pipes
+  title: "Linux pipes, grep and redirection"
+  summary: A pipe `|` sends the output of one command into the next. Small tools combine into quick analyses.
+  keywords: [grep, awk, sort, uniq, redirect, stdout, stderr, log analysis]
+  syntax:
+    lang: bash
+    source: |
+      command > file        # write output, replace the file
+      command >> file       # add to the file
+      command > all.log 2>&1   # output and errors
+      command1 | command2
+  example:
+    lang: bash
+    source: |
+      printf '200 /home\n500 /pay\n200 /home\n500 /pay\n500 /cart\n' > access.log
+      grep '^500' access.log | sort | uniq -c | sort -rn | awk '{print $1, $3}'
+    output: |
+      2 /pay
+      1 /cart
+  uses: [Searching logs, Counting errors, Small reports]
+  tip: "`grep -rn text .` searches all files below the current folder and shows line numbers."
+  related: [linux-files, regex, linux-processes]
+  lessons: [logging, debugging]
+- id: linux-processes
+  title: Linux processes and services
+  summary: A process is a running program with a number, the PID (process ID). Services are processes managed by the system.
+  keywords: [ps, kill, top, systemctl, service, port, lsof, pid]
+  table:
+    head: [Command, What it does]
+    rows:
+      - ["`ps aux | grep java`", Find a process]
+      - ["`top` or `htop`", Live CPU and memory use]
+      - ["`kill PID`", Ask it to stop]
+      - ["`kill -9 PID`", "Force it, without any cleanup"]
+      - ["`ss -ltnp`", Which process listens on which port]
+      - ["`systemctl status nginx`", State of a service]
+      - ["`journalctl -u nginx -f`", Follow its log]
+  uses: [A server that is slow, A port that is already in use, Restarting services]
+  tip: Try plain `kill` first. The program can then finish requests and close its files.
+  related: [os-process-thread, ports, linux-pipes]
+  lessons: [deployment-basics, observability]
+- id: os-process-thread
+  title: "Process, thread and deadlock"
+  summary: A process has its own memory. Threads run inside a process and share its memory, which is fast but needs coordination.
+  keywords: [thread, concurrency, deadlock, race condition, lock, operating system, parallel]
+  table:
+    head: [Term, Meaning]
+    rows:
+      - [Process, "Running program with separate memory"]
+      - [Thread, "One flow of execution inside a process"]
+      - [Race condition, "The result depends on accidental timing"]
+      - [Deadlock, "Two threads wait for each other forever"]
+      - [Context switch, "The CPU changes from one thread to another"]
+  example:
+    lang: java
+    source: |
+      AtomicInteger sold = new AtomicInteger();
+      try (var pool = Executors.newFixedThreadPool(4)) {
+          for (int i = 0; i < 1000; i++) pool.submit(sold::incrementAndGet);
+      }
+      System.out.println(sold.get());
+    output: |
+      1000
+  uses: [Web servers, Background jobs, Understanding hanging programs]
+  tip: Always take several locks in the same order. That prevents most deadlocks.
+  related: [linux-processes, js-async, c-memory]
+  lessons: [core-java, transactions]
+- id: ssh
+  title: SSH and scp
+  summary: SSH (Secure Shell) opens an encrypted terminal on another computer. `scp` copies files over the same connection.
+  keywords: [ssh, scp, remote, key, server login]
+  syntax:
+    lang: bash
+    source: |
+      ssh-keygen -t ed25519                 # create a key pair
+      ssh user@server.example.com           # log in
+      scp app.jar user@server.example.com:/opt/app/
+      ssh -L 5433:localhost:5432 user@server.example.com   # tunnel to a database
+  uses: [Server administration, Git access, Safe tunnels]
+  tip: Share only the `.pub` file. The private key never leaves your computer.
+  related: [linux-permissions, tls, ports]
+  lessons: [authentication, deployment-basics]
+- id: regex
+  title: Regular expressions
+  summary: A regular expression describes a text pattern, to search, check or replace text.
+  keywords: [regex, pattern, match, replace, validation]
+  table:
+    head: [Pattern, Matches]
+    rows:
+      - ["`.`", Any character]
+      - ["`\\d`, `\\w`, `\\s`", "Digit, word character, space"]
+      - ["`[a-z]`, `[^a-z]`", "One from the range, one not in it"]
+      - ["`*`, `+`, `?`", "0 or more, 1 or more, 0 or 1"]
+      - ["`{2,4}`", 2 to 4 times]
+      - ["`^`, `$`", "Start, end"]
+      - ["`(…)`, `a|b`", "Group, either or"]
+  example:
+    lang: python
+    source: |
+      import re
+      text = "Orders SKU-015 and SKU-040 shipped on 2026-03-01"
+      print(re.findall(r"SKU-\d{3}", text))
+      print(bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", "2026-3-1")))
+    output: |
+      ['SKU-015', 'SKU-040']
+      False
+  uses: [Searching logs, Checking formats, Extracting values]
+  tip: Do not parse HTML or JSON with regular expressions. Use a parser.
+  related: [linux-pipes, py-strings, java-strings]
+  lessons: [input-validation]

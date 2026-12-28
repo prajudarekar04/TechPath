@@ -1,0 +1,223 @@
+- id: c-types
+  title: C types and printf
+  summary: C is statically typed. The size of `int` and `long` depends on the platform, so use `stdint.h` when size matters.
+  keywords: [int, char, float, printf, format specifier, sizeof, C programming]
+  table:
+    head: [Type, printf, Note]
+    rows:
+      - ["`int`", "`%d`", "At least 16 bit, usually 32"]
+      - ["`int64_t`", '`%" PRId64 "`', "Exactly 64 bit, from `inttypes.h`"]
+      - ["`double`", "`%f` or `%.2f`", 64-bit floating point on common platforms]
+      - ["`char`", "`%c`", One byte]
+      - ["`char *`", "`%s`", Text that ends with a zero byte]
+      - ["`size_t`", "`%zu`", "Result of `sizeof`"]
+  example:
+    lang: c
+    source: |
+      #include <stdio.h>
+
+      int main(void) {
+          int quantity = 3;
+          double price = 19.99;
+          printf("%d x %.2f = %.2f\n", quantity, price, quantity * price);
+          return 0;
+      }
+    output: |
+      3 x 19.99 = 59.97
+  uses: [Small tools, Embedded software, Learning how memory works]
+  tip: Compile with `-Wall -Wextra`. The compiler then reports wrong format specifiers.
+  related: [c-pointers, c-strings, java-types]
+  lessons: [core-java]
+- id: c-pointers
+  title: C pointers
+  summary: A pointer holds the address of a value. `&x` takes the address and `*p` follows it.
+  keywords: [pointer, address, dereference, reference, "NULL", memory address]
+  syntax:
+    lang: c
+    source: |
+      int x = 5;
+      int *p = &x;   /* p points to x */
+      *p = 6;        /* x is now 6    */
+      p == NULL      /* points to nothing */
+  example:
+    lang: c
+    source: |
+      #include <stdio.h>
+
+      void swap(int *a, int *b) {
+          int old = *a;
+          *a = *b;
+          *b = old;
+      }
+
+      int main(void) {
+          int first = 1, second = 2;
+          swap(&first, &second);
+          printf("%d %d\n", first, second);
+          return 0;
+      }
+    output: |
+      2 1
+  uses: [Letting a function change its caller's values, Arrays, Dynamic memory]
+  tip: Following a `NULL` or freed pointer is undefined behaviour. It may crash, or appear to work.
+  related: [c-memory, c-types, cpp-smart-pointers]
+  lessons: [core-java, debugging]
+- id: c-memory
+  title: "C memory: malloc and free"
+  summary: Local variables live on the stack and disappear by themselves. Memory from `malloc` lives on the heap until you call `free`.
+  keywords: [malloc, free, heap, stack, memory leak, calloc]
+  syntax:
+    lang: c
+    source: |
+      int *data = malloc(n * sizeof *data);
+      if (data == NULL) { /* handle it */ }
+      free(data);
+      data = NULL;
+  example:
+    lang: c
+    source: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      int main(void) {
+          size_t n = 4;
+          int *squares = malloc(n * sizeof *squares);
+          if (squares == NULL) return 1;
+          for (size_t i = 0; i < n; i++) squares[i] = (int)(i * i);
+          printf("%d\n", squares[3]);
+          free(squares);
+          return 0;
+      }
+    output: |
+      9
+  uses: [Data whose size is known only at run time, Data that must outlive a function]
+  tip: "Build with `-fsanitize=address` during development. It reports leaks and invalid access with line numbers."
+  related: [c-pointers, cpp-smart-pointers, os-process-thread]
+  lessons: [debugging]
+- id: c-strings
+  title: C strings
+  summary: A C string is a `char` array that ends with a zero byte. You must make sure the array is big enough.
+  keywords: [char array, strlen, strcmp, snprintf, buffer overflow, null terminator]
+  syntax:
+    lang: c
+    source: |
+      strlen(s)                          /* length without the zero byte */
+      strcmp(a, b) == 0                  /* equal text */
+      snprintf(buf, sizeof buf, "%s", s) /* safe copy and format */
+  example:
+    lang: c
+    source: |
+      #include <stdio.h>
+      #include <string.h>
+
+      int main(void) {
+          char label[12];
+          int needed = snprintf(label, sizeof label, "order-%d", 1234567);
+          printf("%s (%zu of %d characters)\n", label, strlen(label), needed);
+          return 0;
+      }
+    output: |
+      order-12345 (11 of 13 characters)
+  uses: [File names, Messages, Protocol text]
+  tip: "`strcpy` and `sprintf` do not check the size and can overwrite other memory. Prefer `snprintf`."
+  related: [c-pointers, c-types, cpp-stl]
+  lessons: [input-validation]
+- id: c-struct
+  title: C struct
+  summary: A `struct` groups several values under one name. Use `.` on a value and `->` on a pointer.
+  keywords: [struct, typedef, record, arrow operator]
+  example:
+    lang: c
+    source: |
+      #include <stdio.h>
+
+      typedef struct {
+          int id;
+          double balance;
+      } Account;
+
+      void deposit(Account *account, double amount) {
+          account->balance += amount;
+      }
+
+      int main(void) {
+          Account a = { .id = 7, .balance = 100 };
+          deposit(&a, 50);
+          printf("%d %.2f\n", a.id, a.balance);
+          return 0;
+      }
+    output: |
+      7 150.00
+  uses: [Records, Nodes of lists and trees, Function parameters that belong together]
+  tip: Passing a struct by value copies it. Pass a pointer when it is large or must change.
+  related: [c-pointers, dsa-linked-list, java-records]
+  lessons: [oop]
+- id: cpp-stl
+  title: C++ standard containers
+  summary: "`std::vector` is the default list and `std::unordered_map` the default lookup table. Both manage their own memory."
+  keywords: [vector, map, string, STL, C++, container, auto]
+  table:
+    head: [Container, Use it for]
+    rows:
+      - ["`std::vector`", Growing list with fast index access]
+      - ["`std::unordered_map`", "Find by key, average O(1)"]
+      - ["`std::map`", "Find by key, sorted, O(log n)"]
+      - ["`std::set`", "Unique sorted values"]
+      - ["`std::string`", Text]
+  example:
+    lang: cpp
+    source: |
+      #include <algorithm>
+      #include <iostream>
+      #include <map>
+      #include <vector>
+
+      int main() {
+          std::vector<int> prices{30, 10, 20};
+          std::sort(prices.begin(), prices.end());
+          for (int p : prices) std::cout << p << ' ';
+
+          std::map<std::string, int> stock{{"mouse", 10}};
+          stock["laptop"] += 5;
+          for (const auto& [name, count] : stock) std::cout << name << '=' << count << ' ';
+          std::cout << '\n';
+      }
+    output: |
+      10 20 30 laptop=5 mouse=10
+  uses: [Almost every C++ program]
+  tip: "`stock[key]` creates the key when it is missing. Use `find` or `contains` (C++20) to only look."
+  related: [cpp-smart-pointers, java-collections, big-o]
+  lessons: [collections-exceptions]
+- id: cpp-smart-pointers
+  title: C++ smart pointers and RAII
+  summary: A smart pointer frees its object automatically. Tying a resource to an object's lifetime is called RAII (Resource Acquisition Is Initialization).
+  keywords: [unique_ptr, shared_ptr, RAII, new, delete, memory management]
+  syntax:
+    lang: cpp
+    source: |
+      auto p = std::make_unique<Type>(args);   // one owner
+      auto s = std::make_shared<Type>(args);   // shared owners
+  example:
+    lang: cpp
+    source: |
+      #include <iostream>
+      #include <memory>
+
+      struct Connection {
+          Connection()  { std::cout << "open\n"; }
+          ~Connection() { std::cout << "closed\n"; }
+          void send()   { std::cout << "send\n"; }
+      };
+
+      int main() {
+          auto connection = std::make_unique<Connection>();
+          connection->send();
+      }   // closed here, also after an exception
+    output: |
+      open
+      send
+      closed
+  uses: [Files and connections, Object trees, Avoiding leaks]
+  tip: Start with `unique_ptr`. Use `shared_ptr` only when there really are several owners.
+  related: [c-memory, cpp-stl, java-exceptions]
+  lessons: [core-java]

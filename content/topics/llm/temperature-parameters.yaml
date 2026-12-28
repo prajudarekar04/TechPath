@@ -54,13 +54,13 @@ diagram:
 example:
   title: Two jobs, two settings
   text: >-
-    IntelliPLM explains errors and also suggests titles for Change Requests. The settings belong in the
+    SmartDesk explains errors and also suggests titles for tickets. The settings belong in the
     configuration, not in the code, because another model may need other values or none.
   code:
     lang: yaml
     source: |
       # application.yml  (values are examples, not recommendations)
-      intelliplm:
+      smartdesk:
         llm:
           explain-error:
             model: ${LLM_MODEL}

@@ -1,7 +1,7 @@
 id: output-validation
 intro: >-
   Output validation checks what a model has produced before you show it, store it or act on it. The answer may look perfect
-  and still have a missing field, an invented Change Request number or a source that does not exist. Your code treats the output
+  and still have a missing field, an invented ticket number or a source that does not exist. Your code treats the output
   as a proposal. It becomes a result only after the checks.
 why: >-
   Normal code returns what you programmed. A model returns text that is likely, and usually it is good. "Usually" is a problem when the next
@@ -20,7 +20,7 @@ how:
     - title: Check the values
       text: "Is the state one of the six real states? Is the number of days not negative? Are texts within their length limit?"
     - title: Compare facts with your own data
-      text: "Does CR-102 exist? Is the state the same as in the database? Did you really give the cited document to the model? Code can answer this exactly."
+      text: "Does TCK-102 exist? Is the state the same as in the database? Did you really give the cited document to the model? Code can answer this exactly."
     - title: Make the text safe to display
       text: "Show answers as text, or clean the HTML with a sanitiser. Model output in raw HTML can cause cross-site scripting (XSS)."
     - title: Decide what to do on failure
@@ -52,9 +52,9 @@ diagram:
     - [facts, fb, "no"]
     - [retry, fb, "fails again"]
 example:
-  title: Checking a diagnosis of CR-102
+  title: Checking a diagnosis of TCK-102
   text: >-
-    The assistant returns a cause, a list of sources and a suggested next step for CR-102. We accept it only if the sources were part of this
+    The assistant returns a cause, a list of sources and a suggested next step for TCK-102. We accept it only if the sources were part of this
     request and the next step is on our list.
   code:
     lang: java
@@ -110,7 +110,7 @@ revision:
   - "Take known facts from your database, not from the model."
   - "Retry once, then use an honest fallback."
 quiz:
-  - q: "The answer is valid JSON and says CR-102 is APPROVED. The database says UNDER_REVIEW. Which check finds this?"
+  - q: "The answer is valid JSON and says TCK-102 is APPROVED. The database says UNDER_REVIEW. Which check finds this?"
     options:
       - "Parsing the JSON into a record"
       - "Checking that the state is in the enum"

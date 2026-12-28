@@ -37,7 +37,7 @@ how:
 diagram:
   caption: Follow the arrows from training to answer. Your application only takes part in the last steps.
   nodes:
-    - { id: text, label: Training text, note: "Large collections of text and code. Your private Windchill guides are normally not in it." }
+    - { id: text, label: Training text, note: "Large collections of text and code. Your private company guides are normally not in it." }
     - { id: pre, label: Pre-training, note: "Predict the next token again and again, and adjust the weights after each error." }
     - { id: ft, label: Instruction tuning, note: "Example conversations and feedback teach the model to answer requests helpfully." }
     - { id: llm, label: LLM, note: "Fixed weights holding language patterns and general knowledge up to a cutoff date.", focus: true }
@@ -137,7 +137,7 @@ task:
   goal: Tell the difference between knowledge from the weights and knowledge from the prompt.
   steps:
     - Ask a chat model a general question about Java exceptions and note the quality.
-    - "Ask it what the fictional error WF-2041 means in IntelliPLM, without any context."
+    - "Ask it what the fictional error WF-2041 means in SmartDesk, without any context."
     - Ask again, this time with the TG-07 extract from the example.
     - "Add the line 'If the extract does not contain the answer, say so' and ask about WF-9999."
   hint: "Start a new conversation for each step. Otherwise the earlier text is still part of the prompt."

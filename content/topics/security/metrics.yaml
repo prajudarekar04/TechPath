@@ -24,7 +24,7 @@ how:
       text: "A chart shows the trend. An alert rule says, for example: more than 5% errors for 10 minutes."
   deeper:
     - title: The danger of too many tag values
-      text: "Each combination of tag values becomes its own time series. Ten tools with three outcomes give 30. If you add the user id or CR number, you get hundreds of thousands. This is called **high cardinality** and can overload the monitoring system. Such details belong in logs or traces."
+      text: "Each combination of tag values becomes its own time series. Ten tools with three outcomes give 30. If you add the user id or ticket number, you get hundreds of thousands. This is called **high cardinality** and can overload the monitoring system. Such details belong in logs or traces."
     - title: Why the average misleads
       text: "Nine answers in 1 second and one in 31 seconds have an average of 4 seconds, which nobody experienced. Use **percentiles**. A p95 of 6 s means that 95% of requests took 6 seconds or less."
     - title: Percentiles from several servers
@@ -75,7 +75,7 @@ example:
       //   rate(assistant_tool_duration_seconds_bucket[5m])))
   explain:
     - "A timer also contains the count, so no extra counter is needed."
-    - "The user and the CR number are not tags. They would create a new series for each value."
+    - "The user and the ticket number are not tags. They would create a new series for each value."
     - "A sudden rise of `outcome=denied` can be an attack, or simply a wrong permission after a release."
 related:
   - { topic: observability, why: "Metrics are one of the three signals." }
@@ -91,22 +91,22 @@ cons:
   - Tags with too many values cause cost and failures.
   - Badly chosen numbers look good while users suffer.
 useWhen: Use them for each service in production. Begin with rate, errors and duration, and add one or two business numbers.
-avoidWhen: "For questions about a single request, use logs or traces. For exact business numbers, such as open Change Requests per month, ask the database."
+avoidWhen: "For questions about a single request, use logs or traces. For exact business numbers, such as open tickets per month, ask the database."
 revision:
   - "A counter goes up, a gauge goes both ways, and a timer measures count and duration."
   - Micrometer is the common Java API for metrics in Spring Boot.
-  - "Tags must have few possible values: no user ids, no CR numbers."
+  - "Tags must have few possible values: no user ids, no ticket numbers."
   - "Prefer percentiles such as p95 to averages."
   - "Metrics show that something is wrong, not why."
 quiz:
-  - q: "A colleague adds the tag `crNumber` to a request timer. What is the main problem?"
+  - q: "A colleague adds the tag `ticketNumber` to a request timer. What is the main problem?"
     options:
       - "Tags can only contain numbers"
       - "Each number creates its own time series"
       - "The timer would measure less exactly"
       - "Micrometer allows a single tag per metric"
     answer: 1
-    why: "Thousands of Change Requests mean thousands of series. Put the number in the log or trace."
+    why: "Thousands of tickets mean thousands of series. Put the number in the log or trace."
   - q: "Which type fits 'pending actions that wait for approval at the moment'?"
     options:
       - "A counter"

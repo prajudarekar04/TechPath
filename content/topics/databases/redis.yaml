@@ -16,7 +16,7 @@ analogy:
 how:
   steps:
     - title: Everything has a key
-      text: "Keys are strings with a naming habit, such as `cr:summary:CR-102`. You read by exact key. There are no joins and no SQL."
+      text: "Keys are strings with a naming habit, such as `ticket:summary:TCK-102`. You read by exact key. There are no joins and no SQL."
     - title: Values have types
       text: "A value can be a string, hash, list, set, sorted set or stream. A sorted set makes a ranking easy; a hash holds the fields of one object."
     - title: Commands run in memory
@@ -33,11 +33,11 @@ how:
     - title: Redis and Valkey
       text: "Redis changed its licence in 2024. The community then created **Valkey**, an open-source fork with largely the same commands. Cloud providers may offer either, so check which one you get."
 diagram:
-  caption: Reading a Change Request summary through Redis. MySQL is asked only when the key is missing.
+  caption: Reading a ticket summary through Redis. MySQL is asked only when the key is missing.
   nodes:
     - { id: ui, label: Dashboard, note: "Many users open the same page each morning." }
     - { id: api, label: Spring Boot backend, note: "Checks the user's permission first, then looks in Redis.", topic: spring-boot }
-    - { id: redis, label: Redis, note: "Holds cr:summary:CR-102 for five minutes, shared by all backend servers.", focus: true }
+    - { id: redis, label: Redis, note: "Holds ticket:summary:TCK-102 for five minutes, shared by all backend servers.", focus: true }
     - { id: hit, label: Key found, note: "The value is returned from memory. MySQL does no work.", topic: caching }
     - { id: miss, label: Key missing, note: "It never existed, has expired or was evicted." }
     - { id: sql, label: MySQL, note: "The source of truth. It runs the full query.", topic: mysql }
@@ -50,7 +50,7 @@ diagram:
     - [miss, sql, query]
     - [sql, save, fresh result]
 example:
-  title: Caching a Change Request summary
+  title: Caching a ticket summary
   text: >-
     The summary combines several tables and is read far more often than it changes. The service tries Redis first, falls
     back to MySQL, and stores the result for five minutes. The caller must already have passed the permission check.
@@ -60,7 +60,7 @@ example:
       private static final Duration TTL = Duration.ofMinutes(5);
 
       public String getSummaryJson(String number) {
-          String key = "cr:summary:" + number;
+          String key = "ticket:summary:" + number;
 
           String cached = redis.opsForValue().get(key); // StringRedisTemplate
           if (cached != null) {
@@ -73,7 +73,7 @@ example:
 
       // Call this after the update has been committed
       public void forgetSummary(String number) {
-          redis.delete("cr:summary:" + number);
+          redis.delete("ticket:summary:" + number);
       }
   explain:
     - "This pattern is called **cache-aside**: the application, not Redis, decides when to load and store."
@@ -138,13 +138,13 @@ task:
   goal: See the speed difference and the staleness risk with your own eyes.
   steps:
     - "Start Redis locally, and set, read and expire a key with `redis-cli`."
-    - "Add the `getSummaryJson` method to IntelliPLM and log whether each call was a hit or a miss."
+    - "Add the `getSummaryJson` method to SmartDesk and log whether each call was a hit or a miss."
     - "Call the endpoint twice and compare the response times."
-    - "Change the title of CR-102 directly in MySQL and call the endpoint again. Note the old title."
+    - "Change the title of TCK-102 directly in MySQL and call the endpoint again. Note the old title."
     - "Call `forgetSummary` after each update and repeat the test."
-  hint: "`TTL cr:summary:CR-102` shows the remaining seconds. The value -2 means the key does not exist."
+  hint: "`TTL ticket:summary:TCK-102` shows the remaining seconds. The value -2 means the key does not exist."
   done: "Your log shows one miss followed by hits, and an update through the application is visible immediately."
 card:
   meaning: "A very fast in-memory store for data that you look up by key."
   purpose: "Takes repeated reads and short-lived data off the main database."
-  example: "`cr:summary:CR-102` cached for five minutes."
+  example: "`ticket:summary:TCK-102` cached for five minutes."

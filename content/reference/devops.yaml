@@ -1,0 +1,166 @@
+- id: docker-commands
+  title: Docker commands
+  summary: Docker runs an application in a container, a package with everything it needs. An image is the template and a container is the running copy.
+  keywords: [docker, container, image, run, build, exec, logs]
+  table:
+    head: [Command, What it does]
+    rows:
+      - ["`docker build -t shop:1.0 .`", Build an image]
+      - ["`docker run -d -p 8080:8080 shop:1.0`", "Start it. Port 8080 outside goes to 8080 inside"]
+      - ["`docker ps`", Running containers]
+      - ["`docker logs -f NAME`", Follow the output]
+      - ["`docker exec -it NAME sh`", Open a shell inside]
+      - ["`docker stop NAME`", Stop it]
+      - ["`docker compose up -d`", "Start all services in `compose.yaml`"]
+  uses: [The same environment everywhere, Local databases for development]
+  tip: Files inside a container disappear with it. Keep data in a volume with `-v name:/path`.
+  related: [dockerfile, kubernetes, env-config]
+  lessons: [deployment-basics]
+- id: dockerfile
+  title: Dockerfile
+  summary: A Dockerfile is the recipe for an image. A build in two stages keeps build tools out of the final image.
+  keywords: [dockerfile, image, multi-stage, from, copy, entrypoint]
+  example:
+    lang: dockerfile
+    source: |
+      FROM maven:3.9-eclipse-temurin-21 AS build
+      WORKDIR /src
+      COPY pom.xml .
+      RUN mvn -q dependency:go-offline
+      COPY src ./src
+      RUN mvn -q package
+
+      FROM eclipse-temurin:21-jre
+      WORKDIR /app
+      COPY --from=build /src/target/app.jar app.jar
+      USER 1000
+      ENTRYPOINT ["java", "-jar", "app.jar"]
+  uses: [Packaging a service, Repeatable builds]
+  tip: Copy the dependency list before the source code. Docker then reuses the downloaded dependencies when only the code changes.
+  related: [docker-commands, ci-cd, env-config]
+  lessons: [deployment-basics]
+- id: kubernetes
+  title: Kubernetes terms
+  summary: Kubernetes keeps containers running on a group of machines. You describe the wanted state and it works towards it.
+  keywords: [k8s, pod, deployment, service, kubectl, cluster]
+  table:
+    head: [Term, Meaning]
+    rows:
+      - [Pod, "Smallest unit, one or more containers together"]
+      - [Deployment, "Keeps a number of equal pods running and updates them"]
+      - [Service, "One stable address for changing pods"]
+      - [Ingress, "Routes outside requests to services"]
+      - [ConfigMap / Secret, "Settings / confidential settings"]
+      - [Namespace, "Separate area inside a cluster"]
+  syntax:
+    lang: bash
+    source: |
+      kubectl get pods
+      kubectl logs -f POD
+      kubectl describe pod POD          # events explain most start problems
+      kubectl apply -f deployment.yaml
+      kubectl rollout undo deployment/shop
+  uses: [Many services, Automatic restarts, Updates without downtime]
+  tip: One or two services rarely need Kubernetes. A managed container service is simpler.
+  related: [docker-commands, scaling, load-balancer]
+  lessons: [deployment-basics, cloud-vs-onprem]
+- id: ci-cd
+  title: CI/CD pipeline
+  summary: Continuous integration builds and tests each change. Continuous delivery keeps the result ready to release, and continuous deployment also releases it automatically.
+  keywords: [github actions, pipeline, build, deploy, automation, continuous integration]
+  example:
+    title: A GitHub Actions workflow
+    lang: yaml
+    source: |
+      name: test
+      on: [push, pull_request]
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with: { node-version: 22, cache: npm }
+            - run: npm ci
+            - run: npm test
+  uses: [Finding errors early, Repeatable releases]
+  tip: Store keys as repository secrets. Never write them in the workflow file.
+  related: [pull-request, testing-pyramid, deploy-strategies, dockerfile]
+  lessons: [deployment-basics, testing]
+- id: deploy-strategies
+  title: Deployment strategies
+  summary: These are ways to replace a running version with little risk.
+  keywords: [blue green, canary, rolling update, rollback, release, feature flag]
+  table:
+    head: [Strategy, How, Trade-off]
+    rows:
+      - [Recreate, "Stop old, start new", "Simple, but with downtime"]
+      - [Rolling, "Replace servers one after another", "Both versions run for a while"]
+      - [Blue-green, "Prepare a second environment, then switch", "Fast way back, double cost"]
+      - [Canary, "Send a few percent of users to the new version first", "Needs good monitoring"]
+      - [Feature flag, "Deploy the code switched off, turn it on later", "Old flags must be removed"]
+  uses: [Releases of important services]
+  tip: Database changes must work with the old and the new version at the same time, or you cannot go back.
+  related: [ci-cd, kubernetes, monitoring-ref]
+  lessons: [deployment-basics]
+- id: cloud-models
+  title: "IaaS, PaaS, SaaS and serverless"
+  summary: The models differ in how much the provider manages for you.
+  keywords: [cloud, iaas, paas, saas, serverless, function, aws, azure, google cloud]
+  table:
+    head: [Model, You manage, Example]
+    rows:
+      - [IaaS, "Operating system, runtime, application", Virtual machine]
+      - [PaaS, "Application and data", Managed application platform]
+      - [Serverless functions, "Single functions, paid per use", A function that resizes images]
+      - [SaaS, "Only settings and your data", Web mail]
+  uses: [Choosing a hosting model, Comparing costs]
+  tip: In every model you remain responsible for your data and for who has access.
+  related: [scaling, docker-commands, env-config]
+  lessons: [cloud-vs-onprem, object-storage]
+- id: env-config
+  title: Environment variables and secrets
+  summary: Settings that differ between environments stay outside the code. The same build then runs in test and production.
+  keywords: [env, configuration, secret, api key, twelve-factor, dotenv]
+  example:
+    lang: bash
+    source: |
+      export DB_HOST="localhost"
+      echo "host: ${DB_HOST:-not set}"
+      echo "port: ${DB_PORT:-5432}"
+    output: |
+      host: localhost
+      port: 5432
+  uses: [Database addresses, API keys, Feature switches]
+  tip: Commit an `.env.example` without real values. Never commit `.env`.
+  related: [gitignore, docker-commands, web-security]
+  lessons: [sensitive-data, deployment-basics]
+- id: monitoring-ref
+  title: "Logs, metrics and traces"
+  summary: These three signals show what a running system does. Metrics say that something is wrong, traces show where, and logs explain why.
+  keywords: [observability, monitoring, prometheus, alert, percentile, p95]
+  table:
+    head: [Signal, Answers, Example]
+    rows:
+      - [Metric, How much and how fast?, "Error rate 2%, p95 is 800 ms"]
+      - [Log, What exactly happened?, "Payment 42 declined: card expired"]
+      - [Trace, Where did the time go?, "3 ms API, 640 ms payment provider"]
+  uses: [Alerts, Finding slow services, Investigating incidents]
+  tip: "Look at percentiles, not only the average. p95 = 800 ms means that 5% of requests take longer."
+  related: [deploy-strategies, linux-pipes, scaling]
+  lessons: [observability, metrics, tracing, logging]
+- id: scaling
+  title: Vertical and horizontal scaling
+  summary: Vertical scaling uses a bigger machine. Horizontal scaling uses more machines.
+  keywords: [scale up, scale out, stateless, auto scaling, performance]
+  table:
+    head: ["", Vertical, Horizontal]
+    rows:
+      - [How, More CPU and memory, More servers]
+      - [Limit, The largest machine, Much higher]
+      - [One server fails, Service is down, Others continue]
+      - [Needs, Nothing special, "Load balancer and stateless servers"]
+  uses: [Growing traffic, High availability]
+  tip: Measure first. Often one missing index is the problem, not the size of the server.
+  related: [load-balancer, caching-ref, kubernetes, sql-index]
+  lessons: [software-architecture, caching]

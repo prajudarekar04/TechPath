@@ -70,7 +70,7 @@ example:
       INSERT INTO doc_vector VALUES
         (1, 'TG-07', '4.2 Disabled assignee', 'all', '[0.9, 0.1, 0.2]'),
         (2, 'TG-03', '2.1 Reset a password',  'all', '[0.5, 0.8, 0.1]'),
-        (3, 'CR Process Handbook', '1 Roles', 'all', '[0.1, 0.2, 0.9]');
+        (3, 'Ticket Process Handbook', '1 Roles', 'all', '[0.1, 0.2, 0.9]');
 
       CREATE INDEX ON doc_vector
         USING hnsw (embedding vector_cosine_ops);
@@ -108,7 +108,7 @@ cons:
   - Results are approximate, and it is hard to explain why something matched.
   - Changing the embedding model means embedding everything again.
 useWhen: Use it when people search by meaning and the wording of the content is unpredictable.
-avoidWhen: Do not use it to look up CR-102, count records or check permissions. Do not buy a dedicated product before you have tried the database you already run.
+avoidWhen: Do not use it to look up TCK-102, count records or check permissions. Do not buy a dedicated product before you have tried the database you already run.
 revision:
   - A vector is a list of numbers that represents meaning.
   - The database finds nearest neighbours by distance.
@@ -116,14 +116,14 @@ revision:
   - Documents and queries need the same embedding model.
   - "PostgreSQL with pgvector is often enough."
 quiz:
-  - q: "A user asks for the state of CR-102. Which lookup should the backend use?"
+  - q: "A user asks for the state of TCK-102. Which lookup should the backend use?"
     options:
       - Vector search with the question text
       - A vector search with a larger top k
       - A SQL query by the request number
       - Euclidean distance between numbers
     answer: 2
-    why: "This is an exact fact with a unique key. Similarity search might return CR-103, because the texts look alike."
+    why: "This is an exact fact with a unique key. Similarity search might return TCK-103, because the texts look alike."
   - q: "A team embeds new questions with model B, while the stored vectors come from model A. Both have the same length. What happens?"
     options:
       - Distances lose their meaning, so results are poor.

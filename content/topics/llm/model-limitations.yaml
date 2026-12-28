@@ -42,7 +42,7 @@ diagram:
   nodes:
     - { id: q, label: "Which requests are late?", note: "One question that contains several different jobs." }
     - { id: be, label: Backend splits the work, note: "Ordinary Java decides which part does what.", topic: ai-app-architecture }
-    - { id: acl, label: Permission check, note: "Exact rule, always in code. CR-104 is removed for users without access.", topic: authorisation }
+    - { id: acl, label: Permission check, note: "Exact rule, always in code. TCK-104 is removed for users without access.", topic: authorisation }
     - { id: sql, label: SQL count and dates, note: "Exact numbers from the database.", topic: sql-revision }
     - { id: llm, label: LLM writes summary, note: "Turns checked numbers into clear sentences. It does not calculate them.", focus: true }
     - { id: chk, label: Compare with data, note: "Do the numbers and codes in the text match the query result?", topic: output-validation }
@@ -58,7 +58,7 @@ diagram:
 example:
   title: Let SQL count and let the model write
   text: >-
-    A manager wants a weekly text about waiting Change Requests. In the wrong design, all rows go to the model
+    A manager wants a weekly text about waiting tickets. In the wrong design, all rows go to the model
     with the request to count them. In the right design, the numbers are ready before the model starts.
   code:
     lang: java
@@ -67,13 +67,13 @@ example:
 
       String weeklyText(User user) {
           // Exact work: access, filter, count and dates
-          List<ChangeRequest> waiting =
+          List<Ticket> waiting =
               service.findVisibleTo(user, State.UNDER_REVIEW);
           if (waiting.isEmpty()) {
-              return "No Change Request is waiting for review.";
+              return "No ticket is waiting for review.";
           }
-          ChangeRequest oldest = waiting.stream()
-              .min(Comparator.comparing(ChangeRequest::getUpdatedAt))
+          Ticket oldest = waiting.stream()
+              .min(Comparator.comparing(Ticket::getUpdatedAt))
               .orElseThrow();
           long days = ChronoUnit.DAYS.between(
               oldest.getUpdatedAt().toLocalDate(), LocalDate.now(clock));
@@ -110,7 +110,7 @@ revision:
   - Output varies, so test with many cases.
   - Tools help, but the model can still choose wrongly.
 quiz:
-  - q: "You give an LLM 600 Change Requests as text and ask how many are OPEN. It answers 143. What is the best view of this number?"
+  - q: "You give an LLM 600 tickets as text and ask how many are OPEN. It answers 143. What is the best view of this number?"
     options:
       - Correct, because the data was in the prompt
       - Correct if the temperature was set to 0
@@ -146,7 +146,7 @@ task:
   title: Divide one feature between code and model
   goal: Practise giving the model only the work it is good at.
   steps:
-    - "Choose a feature: 'Explain to the owner why CR-102 is not moving and what to do.'"
+    - "Choose a feature: 'Explain to the owner why TCK-102 is not moving and what to do.'"
     - List every small job inside it, from the login to the final sentence.
     - "Mark each job as code or model, and give a reason in five words."
     - "For every model job, write one possible mistake and one check."

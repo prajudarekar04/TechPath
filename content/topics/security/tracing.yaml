@@ -63,7 +63,7 @@ example:
             // few values: becomes a metric tag and a span attribute
             .lowCardinalityKeyValue("tool", "getWorkflowStatus")
             // many values: only on the span
-            .highCardinalityKeyValue("cr.number", number)
+            .highCardinalityKeyValue("ticket.number", number)
             .observe(() -> workflowService.describeStatus(number));
       }
 
@@ -76,7 +76,7 @@ example:
       //   llm.call                                  |======| 2.2 s
   explain:
     - "`observe` measures the time and also marks the span as failed if an exception occurs."
-    - "The CR number is allowed on a span, but not as a metric tag."
+    - "The ticket number is allowed on a span, but not as a metric tag."
     - "The two model calls take 4.1 s together. A faster model would not have solved the main problem."
 related:
   - { topic: observability, why: "Traces are the signal that answers the question 'where?'." }

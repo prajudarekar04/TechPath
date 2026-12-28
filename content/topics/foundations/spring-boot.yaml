@@ -26,7 +26,7 @@ how:
     - title: Properties adapt it to each environment
       text: "`application.yaml` holds settings such as the port and database URL. Environment variables override the file, so one JAR runs on test and production with different settings."
     - title: The embedded server accepts requests
-      text: "`java -jar intelliplm.jar` starts Tomcat inside your process, on port 8080 by default. There is no separate server to install."
+      text: "`java -jar smartdesk.jar` starts Tomcat inside your process, on port 8080 by default. There is no separate server to install."
   deeper:
     - title: See what was configured and why
       text: "Start with `--debug` to print the **condition evaluation report**. It lists each auto-configuration that matched or did not match, with the reason. Use it when Boot seems to do magic."
@@ -37,7 +37,7 @@ how:
 diagram:
   caption: What happens between starting the JAR and answering the first request.
   nodes:
-    - { id: jar, label: "java -jar intelliplm.jar", note: "One file with your code, the libraries and the web server.", topic: deployment-basics }
+    - { id: jar, label: "java -jar smartdesk.jar", note: "One file with your code, the libraries and the web server.", topic: deployment-basics }
     - { id: main, label: "SpringApplication.run()", note: "Starts the framework from an ordinary main method.", focus: true }
     - { id: scan, label: Component scan, note: "Finds your annotated classes below the main package." }
     - { id: auto, label: Auto-configuration, note: "Adds defaults based on the classpath, properties and your own beans.", focus: true }
@@ -57,40 +57,40 @@ diagram:
 example:
   title: The first running version of our API
   text: >-
-    We take the `ChangeRequestRegister` from the collections lesson and put it on the web. There is no database yet. The class
+    We take the `TicketRegister` from the collections lesson and put it on the web. There is no database yet. The class
     needs no Spring annotation, because we register it as a bean ourselves.
   code:
     lang: java
     source: |
       @SpringBootApplication
-      public class IntelliPlmApplication {
+      public class SmartDeskApplication {
           public static void main(String[] args) {
-              SpringApplication.run(IntelliPlmApplication.class, args);
+              SpringApplication.run(SmartDeskApplication.class, args);
           }
 
           @Bean
-          ChangeRequestRegister changeRequestRegister() {
-              var register = new ChangeRequestRegister();
-              register.add(new ChangeRequest("CR-102", "Update pump housing drawing", "ravi"));
-              register.add(new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera"));
+          TicketRegister ticketRegister() {
+              var register = new TicketRegister();
+              register.add(new Ticket("TCK-102", "Update checkout page layout", "ravi"));
+              register.add(new Ticket("TCK-103", "Correct tax rounding on invoices", "meera"));
               return register;
           }
       }
 
       @RestController
-      class ChangeRequestController {
-          private final ChangeRequestRegister register;
+      class TicketController {
+          private final TicketRegister register;
 
-          ChangeRequestController(ChangeRequestRegister register) { this.register = register; }
+          TicketController(TicketRegister register) { this.register = register; }
 
-          @GetMapping("/api/change-requests")
+          @GetMapping("/api/tickets")
           List<RequestSummary> list() {
               return register.all().stream()
                       .map(r -> new RequestSummary(r.getNumber(), r.getTitle(), r.getOwner())).toList();
           }
       }
   explain:
-    - "Open `http://localhost:8080/api/change-requests` and you get JSON. You configured neither the server nor the JSON conversion."
+    - "Open `http://localhost:8080/api/tickets` and you get JSON. You configured neither the server nor the JSON conversion."
     - "`@SpringBootApplication` combines configuration, auto-configuration and component scanning."
     - "The controller asks for the register in its constructor and Spring passes it in. The next lesson explains how."
 related:
@@ -109,7 +109,7 @@ cons:
   - Start-up time and memory use are higher than in minimal frameworks.
   - Major upgrades can require real work.
 useWhen: Choose it for Java web services and business backends that need databases, security and monitoring.
-avoidWhen: For a small command-line tool or a single scheduled script, plain Java is enough. Code that must run inside Windchill's own MethodServer follows that platform's rules, not Spring Boot's.
+avoidWhen: For a small command-line tool or a single scheduled script, plain Java is enough. Code that must run inside another product's own server follows that platform's rules, not Spring Boot's.
 revision:
   - Starters bring libraries, auto-configuration sets them up.
   - Your own bean or property wins over the default.
@@ -117,7 +117,7 @@ revision:
   - Component scanning covers the main class's package and below.
   - "Spring Boot 3 means Java 17+ and `jakarta.*`."
 quiz:
-  - q: "The main class is in `com.example.intelliplm`. A new `@Service` in `com.example.shared` is not found. Why?"
+  - q: "The main class is in `com.example.smartdesk`. A new `@Service` in `com.example.shared` is not found. Why?"
     options:
       - Services must be registered in a configuration file.
       - Only one service is allowed for each package.
@@ -143,16 +143,16 @@ quiz:
     why: Environment variables rank above the packaged file. This lets one JAR run with different settings per environment.
 task:
   title: Get the first endpoint running
-  goal: Have a real Change Request endpoint on your machine and see what Boot configured for it.
+  goal: Have a real ticket endpoint on your machine and see what Boot configured for it.
   steps:
     - "Create a project at `start.spring.io` with Maven, Java 17 or later and the web dependency."
-    - "Add the classes from the earlier lessons and the code above, in package `com.example.intelliplm`."
+    - "Add the classes from the earlier lessons and the code above, in package `com.example.smartdesk`."
     - Start it and open the list in a browser.
     - "Change the port with an environment variable, without touching any file."
     - "Start with `--debug` and find the entry for the embedded Tomcat server."
   hint: "If the page returns 404, check first that the controller sits below the package of the main class."
-  done: The browser shows CR-102 and CR-103 as JSON on the port you chose through the variable.
+  done: The browser shows TCK-102 and TCK-103 as JSON on the port you chose through the variable.
 card:
   meaning: A framework that starts a complete Java web application from one main class, using sensible defaults.
   purpose: Removes setup work so you can begin with business code.
-  example: "`java -jar intelliplm.jar` starts the API and its web server together."
+  example: "`java -jar smartdesk.jar` starts the API and its web server together."

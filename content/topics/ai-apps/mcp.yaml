@@ -5,7 +5,7 @@ intro: >-
   is now supported by many vendors. MCP standardises the connection. It does not make a model smarter and does not decide
   who may do what.
 why: >-
-  Suppose that three AI applications need Change Requests, logs and documents. Without a standard, each application needs its
+  Suppose that three AI applications need tickets, logs and documents. Without a standard, each application needs its
   own adapter for each system: three times three. With MCP, each system offers one server and each application has one client
   implementation: three plus three. The more applications and systems you have, the more this helps. With one application, the
   benefit is small.
@@ -29,21 +29,21 @@ how:
       text: "The model requests a tool. The host checks it, and the client sends `tools/call`. The server runs its own code and returns the result, which goes back to the model."
   deeper:
     - title: "Tools, resources and prompts"
-      text: "**Tools** are functions that the model may request, such as `searchLogs`. **Resources** are data identified by a URI (Uniform Resource Identifier), such as a guide; the application decides when to load them. **Prompts** are prepared templates that a user can select, such as \"Investigate a delayed CR\". Not every host supports all three; tools have the widest support."
+      text: "**Tools** are functions that the model may request, such as `searchLogs`. **Resources** are data identified by a URI (Uniform Resource Identifier), such as a guide; the application decides when to load them. **Prompts** are prepared templates that a user can select, such as \"Investigate a delayed ticket\". Not every host supports all three; tools have the widest support."
     - title: "Two standard transports"
       text: "**stdio**: the host starts the server as a local process and exchanges messages over standard input and output. This suits developer machines. **Streamable HTTP**: the server runs remotely, receives HTTP POST requests and can stream messages back with Server-Sent Events. This suits shared company servers. It replaced an older HTTP+SSE transport that you may still see in tutorials."
     - title: MCP does not replace authorisation
-      text: "For HTTP, the specification describes how a client obtains a token, based on OAuth. That proves who is calling. It does not know that Ravi may not read CR-104. Your server must check each request, and sensitive actions still need approval. Treat third-party servers with care: their tool descriptions and results reach your model and can contain hostile instructions."
+      text: "For HTTP, the specification describes how a client obtains a token, based on OAuth. That proves who is calling. It does not know that Ravi may not read TCK-104. Your server must check each request, and sensitive actions still need approval. Treat third-party servers with care: their tool descriptions and results reach your model and can contain hostile instructions."
 diagram:
   caption: The host contains the clients. Each client talks to exactly one server.
   nodes:
     - { id: llm, label: LLM, note: "Sees normal tool definitions. Does not know that MCP exists.", topic: tool-calling }
-    - { id: host, label: "Host: IntelliPLM", note: "The AI application. Calls the model, asks for approval and applies policy.", focus: true }
-    - { id: c1, label: MCP client A, note: "Lives inside the host. Connected to the CR server only.", focus: true }
+    - { id: host, label: "Host: SmartDesk", note: "The AI application. Calls the model, asks for approval and applies policy.", focus: true }
+    - { id: c1, label: MCP client A, note: "Lives inside the host. Connected to the ticket server only.", focus: true }
     - { id: c2, label: MCP client B, note: "Lives inside the host. Connected to the document server only.", focus: true }
-    - { id: s1, label: "MCP server: CR", note: "Offers getChangeRequest and getWorkflowStatus. Checks access itself.", focus: true, topic: authorisation }
+    - { id: s1, label: "MCP server: Ticket", note: "Offers getTicket and getWorkflowStatus. Checks access itself.", focus: true, topic: authorisation }
     - { id: s2, label: "MCP server: documents", note: "Offers guides as resources and a search tool.", focus: true }
-    - { id: api, label: CR REST API, note: "The existing API, which the server wraps.", topic: rest-api }
+    - { id: api, label: Ticket REST API, note: "The existing API, which the server wraps.", topic: rest-api }
     - { id: docs, label: Document store, note: "TG-07 and other approved guides.", topic: object-storage }
   edges:
     - [llm, host, tool request]
@@ -56,7 +56,7 @@ diagram:
 example:
   title: The message behind a tool call
   text: >-
-    The model has requested `getWorkflowStatus` for CR-102, and the host has allowed it. The client sends the first object
+    The model has requested `getWorkflowStatus` for TCK-102, and the host has allowed it. The client sends the first object
     to our server, and the server answers with the second. In real code, an MCP library creates these messages.
   code:
     lang: json
@@ -68,7 +68,7 @@ example:
           "method": "tools/call",
           "params": {
             "name": "getWorkflowStatus",
-            "arguments": { "crNumber": "CR-102" }
+            "arguments": { "ticketNumber": "TCK-102" }
           }
         },
         {
@@ -86,7 +86,7 @@ example:
   explain:
     - "The two `id` values match, so the client knows which answer belongs to which request."
     - "`isError` reports a failed tool, so the model can react to it."
-    - "Nothing here says that the user may see CR-102. With HTTP, the token travels in the request header, and the server must check it."
+    - "Nothing here says that the user may see TCK-102. With HTTP, the token travels in the request header, and the server must check it."
     - Details change between versions of the specification. Check which version your library supports.
 related:
   - { topic: tool-calling, why: "MCP delivers the tools; the request and result cycle with the model stays the same." }
@@ -110,7 +110,7 @@ revision:
   - The model uses normal tool calling and does not speak MCP.
   - MCP does not replace permission checks or human approval.
 quiz:
-  - q: "IntelliPLM connects to a CR server and a document server. How many MCP clients does the host contain?"
+  - q: "SmartDesk connects to a ticket server and a document server. How many MCP clients does the host contain?"
     options:
       - One, shared by both servers.
       - Two, one for each server.
@@ -118,15 +118,15 @@ quiz:
       - One for each logged-in user, regardless of servers.
     answer: 1
     why: A client keeps the connection to exactly one server, so two servers need two clients.
-  - q: "A remote MCP server receives a valid token from Ravi and a request for confidential CR-104. What must happen?"
+  - q: "A remote MCP server receives a valid token from Ravi and a request for confidential TCK-104. What must happen?"
     options:
-      - The server returns the CR, because the token is valid.
+      - The server returns the ticket, because the token is valid.
       - The model decides, because it knows the conversation.
       - The protocol blocks the request without extra code.
-      - The server checks whether Ravi may read CR-104.
+      - The server checks whether Ravi may read TCK-104.
     answer: 3
     why: "A valid token shows who is calling. Whether this person may see this record is your business rule, and MCP does not know it."
-  - q: "You build a prepared template that users can pick, called \"Investigate a delayed CR\". Which MCP feature fits best?"
+  - q: "You build a prepared template that users can pick, called \"Investigate a delayed ticket\". Which MCP feature fits best?"
     options:
       - A prompt
       - A tool
@@ -149,11 +149,11 @@ task:
     - Choose an official MCP library for a language you know, for example the Java SDK.
     - "Create a server with one tool, `getWorkflowStatus`, that returns fixed mock data."
     - Start it with stdio and connect the MCP Inspector, a test tool from the MCP project.
-    - List the tools, call yours for CR-102 and read the messages.
-    - Add a check that refuses CR-104 and look at the error result.
+    - List the tools, call yours for TCK-102 and read the messages.
+    - Add a check that refuses TCK-104 and look at the error result.
   hint: "With stdio, never print log text to standard output. It would mix with the protocol messages. Use standard error instead."
-  done: The Inspector lists your tool, CR-102 returns data and CR-104 returns a clear refusal.
+  done: The Inspector lists your tool, TCK-102 returns data and TCK-104 returns a clear refusal.
 card:
   meaning: An open protocol that connects AI applications to tools and data through a common interface.
   purpose: Lets one integration work with many AI applications.
-  example: "A CR server offers `getWorkflowStatus` to a chat application and to a development environment."
+  example: "A ticket server offers `getWorkflowStatus` to a chat application and to a development environment."

@@ -2,7 +2,7 @@ id: connecting-apis
 intro: >-
   Your company already has REST APIs. Connecting them to a Large Language Model (LLM) means writing a thin layer that
   offers a few of them as tools. The layer hides URLs, credentials and large responses. The model sees a simple question
-  such as "get the workflow status of this CR". It never sees or calls the API itself.
+  such as "get the workflow status of this ticket". It never sees or calls the API itself.
 why: >-
   An API built for a web page is awkward for a model. It may return 80 fields, use internal ids, need three calls for one
   answer and expect a token in the header. Giving all that to a model wastes input tokens and causes wrong calls. A
@@ -16,9 +16,9 @@ analogy:
 how:
   steps:
     - title: Pick the user's question, not the endpoint
-      text: "\"How long has this CR been waiting?\" may need two endpoints. Offer it as one tool, and let Java make both calls."
+      text: "\"How long has this ticket been waiting?\" may need two endpoints. Offer it as one tool, and let Java make both calls."
     - title: Map simple parameters to the HTTP call
-      text: "The model gives `CR-102`. The wrapper builds the URL, encodes the value and adds paging or default filters. The base URL is fixed in configuration, never taken from the model."
+      text: "The model gives `TCK-102`. The wrapper builds the URL, encodes the value and adds paging or default filters. The base URL is fixed in configuration, never taken from the model."
     - title: Add credentials in the backend
       text: "The token comes from your secret store or from the user's session. It must not appear in the prompt, the tool definition or the result."
     - title: Call with limits
@@ -26,7 +26,7 @@ how:
     - title: Shrink the response
       text: "Keep the fields that help answer the question. Rename cryptic ones, for example `stepNm` to `currentStep`. Limit lists to a small number and say when there are more."
     - title: Translate errors
-      text: "Turn 404 into \"No such Change Request, or you have no access\" and 503 into \"The workflow service is unavailable\". The model can work with that."
+      text: "Turn 404 into \"No such ticket, or you have no access\" and 503 into \"The workflow service is unavailable\". The model can work with that."
   deeper:
     - title: Whose identity calls the API?
       text: "If every tool uses one powerful service account, a normal user could read confidential data through the chat. Prefer passing on the user's own identity, for example with a user token. If only a service account is possible, your backend must check the user's rights before it calls."
@@ -35,7 +35,7 @@ how:
 diagram:
   caption: The wrapper translates in both directions and keeps credentials away from the model.
   nodes:
-    - { id: llm, label: LLM, note: "Asks for getWorkflowStatus with CR-102. Knows no URL and no token.", topic: llms }
+    - { id: llm, label: LLM, note: "Asks for getWorkflowStatus with TCK-102. Knows no URL and no token.", topic: llms }
     - { id: wrap, label: Tool wrapper, note: "Validates input, builds the HTTP request, sets timeouts and shortens the response.", focus: true }
     - { id: sec, label: Credentials, note: "Tokens from a secret store or the user's session. Added in the backend only.", topic: api-security }
     - { id: api, label: Workflow REST API, note: "The existing API, unchanged. It still applies its own access rules.", topic: rest-api }
@@ -52,7 +52,7 @@ diagram:
 example:
   title: Wrapping our workflow endpoint
   text: >-
-    We assume our own endpoint `GET /api/workflows/{crNumber}`, which returns a large JSON document. The model needs three
+    We assume our own endpoint `GET /api/workflows/{ticketNumber}`, which returns a large JSON document. The model needs three
     facts. This wrapper uses Spring's `RestClient`, available since Spring Framework 6.1. Timeouts are set when the client
     is built.
   code:
@@ -65,20 +65,20 @@ example:
 
         public record Status(String currentStep, long waitingDays, String assignee) {}
 
-        public Object run(String crNumber, String userToken) {
-          if (!crNumber.matches("CR-\\d{1,6}")) {
-            return Map.of("error", "crNumber must look like CR-102");
+        public Object run(String ticketNumber, String userToken) {
+          if (!ticketNumber.matches("TCK-\\d{1,6}")) {
+            return Map.of("error", "ticketNumber must look like TCK-102");
           }
           try {
             WorkflowDto dto = http.get()
-                .uri("/api/workflows/{nr}", crNumber)
+                .uri("/api/workflows/{nr}", ticketNumber)
                 .header("Authorization", "Bearer " + userToken)
                 .retrieve()
                 .body(WorkflowDto.class);
             long days = ChronoUnit.DAYS.between(dto.stepStarted(), Instant.now());
             return new Status(dto.stepNm(), days, dto.assignee());
           } catch (HttpClientErrorException.NotFound e) {
-            return Map.of("error", "No such CR, or no access to it");
+            return Map.of("error", "No such ticket, or no access to it");
           } catch (RestClientException e) {
             return Map.of("error", "Workflow service is unavailable");
           }
@@ -110,7 +110,7 @@ revision:
   - Return a few clear fields instead of the raw response.
   - Convert HTTP errors into short, honest messages.
 quiz:
-  - q: "A tool returns the full 80-field CR JSON. Answers are slow and sometimes mix up fields. What is the best fix?"
+  - q: "A tool returns the full 80-field ticket JSON. Answers are slow and sometimes mix up fields. What is the best fix?"
     options:
       - Ask the model in the prompt to ignore unneeded fields.
       - Switch the endpoint from GET to POST.
@@ -126,11 +126,11 @@ quiz:
       - In the backend wrapper, just before the HTTP call.
     answer: 3
     why: Everything in the model's input can appear in an output or a log. The backend is the only safe place.
-  - q: "All tools use one admin service account. A user without access asks about confidential CR-104. What can go wrong?"
+  - q: "All tools use one admin service account. A user without access asks about confidential TCK-104. What can go wrong?"
     options:
       - The API returns the data, because it sees only the admin account.
       - The model refuses, because it knows the user's role.
-      - The call fails, because service accounts cannot read CRs.
+      - The call fails, because service accounts cannot read tickets.
       - Nothing, because chat answers are never stored.
     answer: 0
     why: "The API cannot see the real user. Pass on the user's identity, or check the user's rights in your backend first."
@@ -146,7 +146,7 @@ task:
   title: Wrap one endpoint for a model
   goal: Turn a large REST response into a small, useful tool result.
   steps:
-    - "Pick any JSON endpoint you may call, such as your own `GET /api/change-requests/{number}`."
+    - "Pick any JSON endpoint you may call, such as your own `GET /api/tickets/{number}`."
     - Write down one question it should answer and the fields that question needs.
     - Write the wrapper with argument validation, a timeout and error translation.
     - Compare the size of the raw response and the tool result in characters.

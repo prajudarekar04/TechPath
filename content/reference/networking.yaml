@@ -1,0 +1,124 @@
+- id: osi-tcpip
+  title: Network layers
+  summary: Network communication is split into layers. Each uses the one below it and does not need to know its details.
+  keywords: [osi model, tcp/ip, layer, protocol, stack]
+  table:
+    head: [TCP/IP layer, Job, Examples]
+    rows:
+      - [Application, What the programs say to each other, "HTTP, DNS, SSH"]
+      - [Transport, "Delivery between two programs", "TCP, UDP"]
+      - [Internet, "Finding the way between networks", "IP, ICMP"]
+      - [Link, "The local connection", "Ethernet, Wi-Fi"]
+  uses: [Finding where a connection fails]
+  tip: Check from the bottom up. Is there a network, does the name resolve, is the port open, does the application answer?
+  related: [tcp-udp, dns, ports, tls]
+  lessons: [http-methods]
+- id: tcp-udp
+  title: TCP and UDP
+  summary: TCP makes sure that all data arrives, in order. UDP just sends packets, which is faster but gives no guarantee.
+  keywords: [tcp, udp, handshake, connection, packet, quic]
+  table:
+    head: ["", TCP, UDP]
+    rows:
+      - [Connection, "Yes, with a handshake", "No"]
+      - [Lost data, Sent again, Lost]
+      - [Order, Guaranteed, Not guaranteed]
+      - [Used by, "HTTP/1.1 and HTTP/2, SSH, databases", "DNS, voice, games, HTTP/3 (through QUIC)"]
+  uses: [Choosing a protocol, Understanding timeouts]
+  tip: "“Connection refused” means that the computer answered and nothing listens there. A timeout often means a firewall or a wrong address."
+  related: [osi-tcpip, ports, tls]
+  lessons: [http-methods]
+- id: dns
+  title: DNS
+  summary: DNS (Domain Name System) translates names such as `shop.example.com` into IP addresses.
+  keywords: [domain, a record, cname, mx, nslookup, dig, ttl]
+  table:
+    head: [Record, Points to]
+    rows:
+      - ["`A` / `AAAA`", IPv4 / IPv6 address]
+      - ["`CNAME`", Another name]
+      - ["`MX`", Mail server]
+      - ["`TXT`", "Text, for example proof of ownership"]
+      - ["`NS`", Responsible name servers]
+  syntax:
+    lang: bash
+    source: |
+      dig +short shop.example.com
+      nslookup shop.example.com
+  uses: [Connecting a domain, Debugging “host not found”]
+  tip: Answers are cached for the time given in the TTL (time to live). Lower it before you plan to move a service.
+  related: [ip-addresses, ports, tls]
+  lessons: [deployment-basics]
+- id: ip-addresses
+  title: IP addresses and subnets
+  summary: An IP address identifies a device in a network. The number after the slash says how many bits belong to the network.
+  keywords: [ipv4, ipv6, cidr, subnet, private address, localhost, nat]
+  table:
+    head: [Address, Meaning]
+    rows:
+      - ["`127.0.0.1`, `::1`", This computer (localhost)]
+      - ["`10.0.0.0/8`", Private range]
+      - ["`172.16.0.0/12`", Private range]
+      - ["`192.168.0.0/16`", "Private range, common at home"]
+      - ["`0.0.0.0`", "When listening: all interfaces"]
+      - ["`/24`", 256 addresses]
+  example:
+    lang: python
+    source: |
+      import ipaddress
+      network = ipaddress.ip_network("10.0.4.0/24")
+      print(network.num_addresses, ipaddress.ip_address("10.0.5.7") in network)
+    output: |
+      256 False
+  uses: [Cloud networks, Firewall rules, Container networking]
+  tip: Inside a container, `localhost` means the container itself, not your computer.
+  related: [ports, dns, docker-commands]
+  lessons: [cloud-vs-onprem]
+- id: ports
+  title: Common ports
+  summary: A port tells which program on a computer should receive the data.
+  keywords: ["80", "443", "22", "3306", "5432", port number, firewall]
+  table:
+    head: [Port, Service]
+    rows:
+      - ["22", SSH]
+      - ["53", DNS]
+      - ["80 / 443", HTTP / HTTPS]
+      - ["3306", MySQL]
+      - ["5432", PostgreSQL]
+      - ["6379", Redis]
+      - ["8080", "Often used by development web servers"]
+      - ["27017", MongoDB]
+  uses: [Firewall rules, Connection problems]
+  tip: Do not open database ports to the internet. Only the application should reach them.
+  related: [tcp-udp, linux-processes, ip-addresses]
+  lessons: [api-security, deployment-basics]
+- id: tls
+  title: HTTPS and TLS
+  summary: TLS (Transport Layer Security) encrypts a connection and proves the identity of the server with a certificate. HTTPS is HTTP over TLS.
+  keywords: [ssl, certificate, https, encryption, certificate expired]
+  syntax:
+    lang: bash
+    source: |
+      # Show who issued a certificate and when it ends
+      openssl s_client -connect shop.example.com:443 -servername shop.example.com </dev/null \
+        | openssl x509 -noout -issuer -dates
+  uses: [Every website and API]
+  tip: Renew certificates automatically and set an alert. An expired one stops all clients at once.
+  related: [tcp-udp, http-headers, auth-compare, ssh]
+  lessons: [api-security]
+- id: load-balancer
+  title: "Load balancer, reverse proxy and CDN"
+  summary: All three stand between users and your servers, but for different reasons.
+  keywords: [nginx, proxy, cdn, scaling, high availability]
+  table:
+    head: [Component, Job]
+    rows:
+      - [Reverse proxy, "One entry point. Handles HTTPS and routing"]
+      - [Load balancer, "Shares requests between several servers and skips broken ones"]
+      - [CDN, "Keeps copies of static files close to users"]
+      - [API gateway, "Reverse proxy with login checks, limits and API routing"]
+  uses: [More traffic than one server can handle, Updates without downtime]
+  tip: Servers behind a load balancer should not keep sessions in their own memory. Any of them may get the next request.
+  related: [dns, tls, scaling, caching-ref]
+  lessons: [software-architecture, deployment-basics]

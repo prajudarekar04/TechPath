@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import subjectsRaw from '../../content/subjects.yaml'
 
 export type Tier = 'essential' | 'optional' | 'advanced'
-export type Start = 'familiar' | 'revise' | 'new'
 export type Layer = 'practice' | 'frontend' | 'backend' | 'ai' | 'knowledge' | 'tools' | 'data' | 'guard'
 
-export interface Topic { id: string; title: string; tier: Tier; start: Start; layer: Layer; pre: string[]; summary: string; subject: string; index: number }
+export interface Topic { id: string; title: string; tier: Tier; layer: Layer; pre: string[]; summary: string; subject: string; index: number }
 export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; topics: Topic[] }
 export interface TitledText { title: string; text: string }
 export interface DiagramNode { id: string; label: string; note: string; topic?: string; focus?: boolean }
@@ -35,7 +34,6 @@ export const subjectById = (id?: string | null) => (id ? subjectMap.get(id) : un
 export const unlocks = (id: string) => topics.filter((t) => t.pre.includes(id))
 
 export const TIER: Record<Tier, string> = { essential: 'Essential', optional: 'Optional', advanced: 'Advanced' }
-export const START: Record<Start, string> = { familiar: 'Familiar', revise: 'Needs revision', new: 'New to me' }
 export const topicHref = (id: string) => `/topics/${id}`
 
 /** Lessons are split into one file per subject and loaded only when needed. */

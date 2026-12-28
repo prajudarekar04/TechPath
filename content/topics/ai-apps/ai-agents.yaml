@@ -4,7 +4,7 @@ intro: >-
   tool, the model looks at the result and chooses again. It stops when the goal is reached or a limit is hit. The new part
   is not intelligence but control flow: the model, not your code, decides which step comes next.
 why: >-
-  Some tasks cannot be written as a fixed sequence. If CR-102 is delayed, the next check depends on what the last check
+  Some tasks cannot be written as a fixed sequence. If TCK-102 is delayed, the next check depends on what the last check
   showed. A disabled assignee leads to one document, a failed job to another. Writing an `if` for every combination quickly
   becomes hard to maintain. An agent handles this variety, at the price of more cost, more time and less predictability.
 analogy:
@@ -16,9 +16,9 @@ analogy:
 how:
   steps:
     - title: Start with a goal and limits
-      text: "The backend sends the goal, the allowed tools and rules, for example \"Investigate why CR-102 is delayed. Use evidence only.\""
+      text: "The backend sends the goal, the allowed tools and rules, for example \"Investigate why TCK-102 is delayed. Use evidence only.\""
     - title: The model chooses the next step
-      text: "It requests a tool, such as `getChangeRequest`. In many designs it also gives a short reason, which is useful in logs."
+      text: "It requests a tool, such as `getTicket`. In many designs it also gives a short reason, which is useful in logs."
     - title: The backend acts
       text: "It checks arguments and permissions, runs the tool and records the call. The model waits; it has no access of its own."
     - title: The model observes the result
@@ -27,18 +27,18 @@ how:
       text: "The loop ends when the model gives a final answer, or when the backend's limit on steps, time or cost is reached."
   deeper:
     - title: "The five terms side by side"
-      text: "**LLM**: text in, text out; knows nothing about CR-102. **Chatbot**: adds a conversation. **RAG** (Retrieval-Augmented Generation): your code searches documents and adds passages, so the model can explain error WF-2041. **Tool calling**: the model asks for live data, so it can say \"waiting 9 days\". **AI agent**: the model chains several such steps by itself to find the cause. Each adds one ability, not a better model."
+      text: "**LLM**: text in, text out; knows nothing about TCK-102. **Chatbot**: adds a conversation. **RAG** (Retrieval-Augmented Generation): your code searches documents and adds passages, so the model can explain error WF-2041. **Tool calling**: the model asks for live data, so it can say \"waiting 9 days\". **AI agent**: the model chains several such steps by itself to find the cause. Each adds one ability, not a better model."
     - title: Agency is a scale
       text: "There is no exact border, and vendors use the word \"agent\" loosely. A useful question is: who chooses the next step? If your code does, it is a workflow. If the model does, it is an agent. Real systems often mix both, for example a fixed workflow with one small agent step."
     - title: Errors add up
       text: "Assume that each step is right 95% of the time and that errors are independent. After ten steps the chance that all are right is about 60%. This is a simplified example, but it shows why short tasks, clear tools and checks between steps matter."
 diagram:
-  caption: The agent loop for CR-102. The one return edge is what makes it an agent.
+  caption: The agent loop for TCK-102. The one return edge is what makes it an agent.
   nodes:
-    - { id: goal, label: Goal and limits, note: "Investigate why CR-102 is delayed. Example limit: 8 steps." }
+    - { id: goal, label: Goal and limits, note: "Investigate why TCK-102 is delayed. Example limit: 8 steps." }
     - { id: llm, label: "LLM: choose next step", note: "Decides which tool fits the evidence so far, or that the goal is reached.", focus: true, topic: function-calling }
     - { id: be, label: "Backend: check and run", note: "Validates, checks permission, executes and logs. The only part that touches systems.", topic: tool-calling }
-    - { id: live, label: Live data tools, note: "CR status, workflow step and log search.", topic: read-only-tools }
+    - { id: live, label: Live data tools, note: "Ticket status, workflow step and log search.", topic: read-only-tools }
     - { id: rag, label: Document search tool, note: "RAG as a tool: finds TG-07 section 4.2 for a disabled assignee.", topic: what-is-rag }
     - { id: obs, label: Observation, note: "The result is added to the messages, so the next choice can use it.", focus: true }
     - { id: rep, label: Report with evidence, note: "Cause, evidence, source and a proposed fix for a person to review." }
@@ -52,24 +52,24 @@ diagram:
     - [obs, llm, look again]
     - [llm, rep, goal reached]
 example:
-  title: "One run: why is CR-102 delayed?"
+  title: "One run: why is TCK-102 delayed?"
   text: >-
     This is a shortened trace of an agent run. Read it from top to bottom and notice who does each part. The LLM chooses
     and interprets. The backend executes. RAG supplies the document. Nothing is changed in the system.
   code:
     lang: text
     source: |
-      USER     Investigate why CR-102 is delayed
-      LLM      -> getChangeRequest("CR-102")
-      BACKEND  user may read CR-102: ok. Result: UNDER_REVIEW, owner ravi
-      LLM      -> getWorkflowStatus("CR-102")
+      USER     Investigate why TCK-102 is delayed
+      LLM      -> getTicket("TCK-102")
+      BACKEND  user may read TCK-102: ok. Result: UNDER_REVIEW, owner ravi
+      LLM      -> getWorkflowStatus("TCK-102")
       BACKEND  Result: step "Technical Review", waiting 9 days
-      LLM      -> searchLogs("CR-102", days=10)
+      LLM      -> searchLogs("TCK-102", days=10)
       BACKEND  Result: "WF-2041: Task assignee is disabled"
       LLM      -> searchDocuments("WF-2041 task assignee disabled")
       RAG      Result: TG-07 section 4.2 "Disabled assignee"
       LLM      final answer:
-               CR-102 waits in Technical Review because the assignee's
+               TCK-102 waits in Technical Review because the assignee's
                account is disabled (log WF-2041). TG-07 section 4.2 covers
                this case. Suggested action: reassign the review task.
                This needs approval by an authorised person.
@@ -102,7 +102,7 @@ revision:
   - RAG gives documents, tools give live data, the agent decides what to ask for.
   - Start with no agent. If you need one, start with a single one.
 quiz:
-  - q: "Every night a job reads all delayed CRs, sends each record to an LLM for a summary and emails the list. What is this?"
+  - q: "Every night a job reads all delayed tickets, sends each record to an LLM for a summary and emails the list. What is this?"
     options:
       - An agent, because it runs without a user.
       - An agent, because it uses an LLM and sends email.
@@ -110,7 +110,7 @@ quiz:
       - A fixed workflow with one LLM step.
     answer: 3
     why: The code decides every step. The model only writes a summary, so there is no model-chosen path.
-  - q: "In the CR-102 run, which part actually read the workflow table?"
+  - q: "In the TCK-102 run, which part actually read the workflow table?"
     options:
       - The LLM, when it produced the tool request.
       - The backend, after it checked the request.
@@ -138,8 +138,8 @@ task:
   title: Run a small agent on mock data
   goal: See a model choose steps, and compare it with fixed code.
   steps:
-    - "Create four read-only tools that return fixed data for CR-102: status, workflow, logs and documents."
-    - "Reuse the tool-calling loop with a limit of 8 steps and the goal \"Investigate why CR-102 is delayed\"."
+    - "Create four read-only tools that return fixed data for TCK-102: status, workflow, logs and documents."
+    - "Reuse the tool-calling loop with a limit of 8 steps and the goal \"Investigate why TCK-102 is delayed\"."
     - Print a trace of each request and result. Run it three times and compare the order of steps.
     - Write the same investigation as fixed Java code with one LLM call at the end.
     - Compare time, number of model calls and quality of the answer.
@@ -148,4 +148,4 @@ task:
 card:
   meaning: An LLM that works in a loop, choosing tools step by step until it reaches a goal or a limit.
   purpose: Handles tasks whose steps depend on what is found along the way.
-  example: "Status, workflow, logs, guide, then a report on why CR-102 is stuck."
+  example: "Status, workflow, logs, guide, then a report on why TCK-102 is stuck."

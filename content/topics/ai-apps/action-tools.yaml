@@ -4,7 +4,7 @@ intro: >-
   Model (LLM) can only propose such an action. Your backend checks the user's permission, a person confirms the exact change, and then ordinary
   code carries it out. Each action is recorded, so that you can answer "who did this, and why?" later.
 why: >-
-  Finding out that CR-102 waits for a disabled user is useful. Fixing it saves another ten minutes. But a wrong action is
+  Finding out that TCK-102 waits for a disabled user is useful. Fixing it saves another ten minutes. But a wrong action is
   far worse than a wrong sentence. The model may misread a number or follow hostile text in a document. Action tools
   therefore need a design in which a model mistake becomes a rejected proposal instead of a changed record.
 analogy:
@@ -16,11 +16,11 @@ analogy:
 how:
   steps:
     - title: The model proposes
-      text: "It calls `proposeReassign` with a CR number, a new assignee and a reason. This stores a proposal. It does not change the workflow."
+      text: "It calls `proposeReassign` with a ticket number, a new assignee and a reason. This stores a proposal. It does not change the workflow."
     - title: The backend checks the rules
-      text: "Is the user allowed to reassign tasks on this Change Request (CR)? Is the new assignee active? Does the current state allow it? If any answer is no, it stops here."
+      text: "Is the user allowed to reassign tasks on this ticket? Is the new assignee active? Does the current state allow it? If any answer is no, it stops here."
     - title: A person sees the exact change
-      text: "The screen shows data from your backend: CR-102, Technical Review, old and new assignee. Do not show only the model's own summary, because it could differ from what will run."
+      text: "The screen shows data from your backend: TCK-102, Technical Review, old and new assignee. Do not show only the model's own summary, because it could differ from what will run."
     - title: The person approves or rejects
       text: "The approval is a normal authenticated click that goes to your REST endpoint. The model takes no part in it. A chat message such as \"the user agreed\" is not an approval."
     - title: The backend executes once
@@ -31,11 +31,11 @@ how:
     - title: Idempotency
       text: "An action is **idempotent** if running it twice has the same effect as running it once. Networks time out and code retries. Give each proposal an id and a status, and let the change from `PENDING` to `EXECUTED` succeed only once. Otherwise a retry can send two emails."
     - title: Not every action needs the same care
-      text: "Sort actions by impact and by how easily they can be undone. Adding a draft comment may only need a permission check. Reassigning a task needs confirmation. Cancelling a CR may need a second person, or should not be offered as a tool at all."
+      text: "Sort actions by impact and by how easily they can be undone. Adding a draft comment may only need a permission check. Reassigning a task needs confirmation. Cancelling a ticket may need a second person, or should not be offered as a tool at all."
 diagram:
   caption: The model starts the path, but the backend and a person decide whether it reaches the end.
   nodes:
-    - { id: llm, label: LLM, note: "Proposes: reassign the CR-102 review to asha. Cannot execute it.", topic: llms }
+    - { id: llm, label: LLM, note: "Proposes: reassign the TCK-102 review to asha. Cannot execute it.", topic: llms }
     - { id: chk, label: Backend rule check, note: "Permission of the logged-in user, active assignee, allowed state.", topic: authorisation }
     - { id: prop, label: Pending proposal, note: "Stored with an id, exact arguments and an expiry time.", focus: true }
     - { id: hum, label: Human approval, note: "An authorised person sees the exact change and decides.", topic: human-approval }
@@ -64,7 +64,7 @@ example:
         Proposal p = proposals.findById(proposalId)
             .orElseThrow(() -> new NotFoundException("Unknown proposal"));
 
-        access.requireCanReassign(approver, p.crNumber());   // check the person now
+        access.requireCanReassign(approver, p.ticketNumber());   // check the person now
         users.requireActive(p.newAssignee());                // check the target now
 
         // UPDATE action_proposal SET status = 'EXECUTED', decided_by = ?
@@ -73,7 +73,7 @@ example:
         if (changed == 0) {
           throw new ConflictException("Already decided or expired");
         }
-        workflow.reassign(p.crNumber(), p.newAssignee());
+        workflow.reassign(p.ticketNumber(), p.newAssignee());
         audit.record("REASSIGN", p, approver);
       }
   explain:
@@ -128,10 +128,10 @@ quiz:
     why: "Hours can pass between proposal and approval. The new assignee might be disabled by then, which was the original problem."
   - q: Which action is the best first candidate for an action tool?
     options:
-      - Permanently deleting cancelled Change Requests.
-      - Adding a draft comment to a Change Request.
+      - Permanently deleting cancelled tickets.
+      - Adding a draft comment to a ticket.
       - Changing the access rights of a project team.
-      - Approving any Change Request that waits too long.
+      - Approving any ticket that waits too long.
     answer: 1
     why: It has low impact and is easy to remove. The others are irreversible or replace a decision that belongs to a person.
 task:
@@ -148,4 +148,4 @@ task:
 card:
   meaning: A tool whose effect changes data or the outside world.
   purpose: Lets AI help to complete work, under permission checks and human approval.
-  example: "Propose moving the CR-102 review to an active user; the lead approves; the backend executes."
+  example: "Propose moving the TCK-102 review to an active user; the lead approves; the backend executes."

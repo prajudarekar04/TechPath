@@ -5,7 +5,7 @@ intro: >-
   a whole collection. Knowing these limits helps you choose the right tool and set honest expectations.
 why: >-
   RAG is sometimes presented as the cure for hallucinations. Teams then use it for everything and are surprised when the
-  assistant miscounts Change Requests or quotes an old procedure. These are not small bugs. They follow from how RAG works:
+  assistant miscounts tickets or quotes an old procedure. These are not small bugs. They follow from how RAG works:
   it selects a few similar passages and lets a model write from them. Once you know that, you can predict most failures.
 analogy:
   title: A reader with five pages on the desk
@@ -22,24 +22,24 @@ how:
     - title: "Wrong documents give wrong answers"
       text: "If TG-07 is outdated or two guides contradict each other, the answer can be faithful to the text and still be wrong."
     - title: "It sees only a small sample"
-      text: "Totals, complete lists and trends need all the records. \"How many CRs are OPEN?\" needs SQL, not five passages."
+      text: "Totals, complete lists and trends need all the records. \"How many tickets are OPEN?\" needs SQL, not five passages."
     - title: "It is not live"
-      text: "The library shows the last indexing run. The current state of CR-102 must be read from the system through an API or tool."
+      text: "The library shows the last indexing run. The current state of TCK-102 must be read from the system through an API or tool."
     - title: "It brings its own risks"
       text: "Without a backend access filter, it can expose confidential text. A document may also contain hidden instructions for the model."
   deeper:
     - title: "Questions that need several steps"
-      text: "\"Who can fix the task that blocks CR-102?\" needs the live workflow step, then the reason, then the guide. One search with the original question may find only a part of this. Tools or a controlled multi-step process suit it better."
+      text: "\"Who can fix the task that blocks TCK-102?\" needs the live workflow step, then the reason, then the guide. One search with the original question may find only a part of this. Tools or a controlled multi-step process suit it better."
     - title: "Questions about a whole document"
-      text: "\"Summarise the CR Process Handbook\" is not a search problem, because every chunk matters. Send the full document if it fits, or summarise section by section and then combine the results."
+      text: "\"Summarise the Ticket Process Handbook\" is not a search problem, because every chunk matters. Send the full document if it fits, or summarise section by section and then combine the results."
 diagram:
   caption: "Look at the question first, then choose the tool. Only one of these four routes is RAG."
   nodes:
     - { id: q, label: "Question", note: "Decide what kind of answer is needed before choosing a technology." }
     - { id: rag, label: "RAG", note: "How do I resolve WF-2041? The answer is in a few passages.", topic: what-is-rag, focus: true }
-    - { id: sql, label: "SQL query", note: "How many Change Requests are OPEN? All rows must be counted.", topic: sql-revision }
-    - { id: tool, label: "Live API or tool", note: "Which step is CR-102 in now? The value changes during the day.", topic: tool-calling }
-    - { id: full, label: "Read whole document", note: "Summarise the CR Process Handbook. Every section matters.", topic: context-windows }
+    - { id: sql, label: "SQL query", note: "How many tickets are OPEN? All rows must be counted.", topic: sql-revision }
+    - { id: tool, label: "Live API or tool", note: "Which step is TCK-102 in now? The value changes during the day.", topic: tool-calling }
+    - { id: full, label: "Read whole document", note: "Summarise the Ticket Process Handbook. Every section matters.", topic: context-windows }
     - { id: chk, label: "Answer to verify", note: "Every route can fail, so show where the answer came from.", topic: sources-citations }
   edges:
     - [q, rag, "in a few passages"]
@@ -53,7 +53,7 @@ diagram:
 example:
   title: "Six questions, four different routes"
   text: >-
-    Ravi, whose CR-102 is stuck, asks the IntelliPLM assistant six things. Only two of them are good RAG questions. The list
+    Ravi, whose TCK-102 is stuck, asks the SmartDesk assistant six things. Only two of them are good RAG questions. The list
     shows the right source for each one.
   code:
     lang: text
@@ -61,11 +61,11 @@ example:
       Question                                   Best source
       -----------------------------------------  -------------------------
       How do I resolve WF-2041?                  RAG: TG-07, section 4.2
-      What does "Technical Review" mean?         RAG: CR Process Handbook
-      Which step is CR-102 in right now?         Tool: getWorkflowStatus
-      How many CRs are OPEN this month?          SQL: COUNT with a filter
+      What does "Technical Review" mean?         RAG: Ticket Process Handbook
+      Which step is TCK-102 in right now?         Tool: getWorkflowStatus
+      How many tickets are OPEN this month?          SQL: COUNT with a filter
       Summarise the complete handbook            Full document in sections
-      Why is CR-102 delayed, and what now?       Tool first, then RAG
+      Why is TCK-102 delayed, and what now?       Tool first, then RAG
 
       What goes wrong if everything uses RAG:
       - The status comes from an old document, or is guessed.
@@ -98,12 +98,12 @@ revision:
   - "Live values need an API or tool, not an index."
   - "A faithful answer from a wrong document is still wrong."
 quiz:
-  - q: "The assistant says \"There are 4 open Change Requests.\" The database has 212. Why is this typical for RAG?"
+  - q: "The assistant says \"There are 4 open tickets.\" The database has 212. Why is this typical for RAG?"
     options:
       - "It counted only what appeared in the passages."
       - "The embedding model rounds all large numbers down."
       - "The vector database can store only a few rows."
-      - "The access filter always hides most open CRs."
+      - "The access filter always hides most open tickets."
     answer: 0
     why: "The model sees a few chunks and never the whole table. Counting is a job for SQL."
   - q: "An answer matches TG-07 exactly, but the described step no longer works. What needs fixing?"
@@ -122,10 +122,10 @@ quiz:
       - "Citations prevent them, because models always obey labels."
     answer: 1
     why: "Good passages help a lot. The model still generates text and can misread, mix or add information."
-  - q: "What is the best approach for \"Why is CR-102 delayed, and what should I do?\""
+  - q: "What is the best approach for \"Why is TCK-102 delayed, and what should I do?\""
     options:
-      - "Index the workflow status of all CRs each night."
-      - "Search the guides for the text \"CR-102\"."
+      - "Index the workflow status of all tickets each night."
+      - "Search the guides for the text \"TCK-102\"."
       - "Raise the number of passages to one hundred."
       - "Read the live status, then search the guides."
     answer: 3
@@ -144,4 +144,4 @@ task:
 card:
   meaning: "The questions and failures that retrieval plus an LLM cannot handle well."
   purpose: "Helps you choose SQL, tools or full documents when they fit better."
-  example: "\"How many CRs are OPEN?\" needs SQL, not five passages."
+  example: "\"How many tickets are OPEN?\" needs SQL, not five passages."

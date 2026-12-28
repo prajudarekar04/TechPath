@@ -68,7 +68,7 @@ example:
         section         TEXT NOT NULL,           -- '4.2 Disabled assignee'
         content         TEXT NOT NULL,
         content_hash    CHAR(64) NOT NULL,       -- SHA-256 as hex
-        access_group    TEXT NOT NULL,           -- 'all' or 'cr-board'
+        access_group    TEXT NOT NULL,           -- 'all' or 'ticket-board'
         embedding_model TEXT NOT NULL,           -- 'embed-model-v1'
         embedding       vector(1024) NOT NULL,
         indexed_at      TIMESTAMPTZ NOT NULL DEFAULT now()

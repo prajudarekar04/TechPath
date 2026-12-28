@@ -19,7 +19,7 @@ how:
     - title: A vocabulary is fixed
       text: "Before training, a list of token pieces is created from a large text sample. It typically has tens of thousands to a few hundred thousand entries. Frequent character groups get their own entry."
     - title: The tokenizer splits your text
-      text: "A program called a **tokenizer** cuts the prompt into entries from that list. A rare word such as `MethodServer` may become two or more pieces."
+      text: "A program called a **tokenizer** cuts the prompt into entries from that list. A rare word such as `ConnectionPoolTimeout` may become two or more pieces."
     - title: Each piece becomes an ID
       text: "The model receives a list of numbers, not characters. This is one reason why counting the letters in a word can be hard for it."
     - title: The model writes IDs back
@@ -52,7 +52,7 @@ diagram:
 example:
   title: Estimate before you send
   text: >-
-    Users may paste a whole MethodServer log into IntelliPLM. We estimate its size first and refuse input that
+    Users may paste a whole server log into SmartDesk. We estimate its size first and refuse input that
     is clearly too long, instead of paying for a huge request or getting an error from the provider.
   code:
     lang: java

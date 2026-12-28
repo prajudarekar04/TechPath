@@ -1,8 +1,8 @@
 id: graph-databases
 intro: >-
   A graph database stores **nodes** and the **relationships** between them. Both can carry properties. It is made for
-  questions that follow many connections: which products contain this bracket, at any level? Product structures are a
-  natural example, because parts use parts that use more parts. Neo4j is one well-known product.
+  questions that follow many connections: which systems use this library, at any level? Software dependencies are a
+  natural example, because packages use packages that use more packages. Neo4j is one well-known product.
 why: >-
   In SQL, each step along a relationship is another join. Two or three steps are easy. When the number of steps is unknown,
   you need recursive queries, and adding several relationship types makes them hard to read. Graph databases store the
@@ -16,80 +16,80 @@ analogy:
 how:
   steps:
     - title: Nodes represent things
-      text: "Each node has a label such as `Part` or `ChangeRequest`, and properties such as `number`."
+      text: "Each node has a label such as `Package` or `Ticket`, and properties such as `name`."
     - title: Relationships have type and direction
-      text: "`(FAN-200)-[:USES {quantity: 4}]->(BRK-015)` says that the fan assembly uses four brackets."
+      text: "`(http-client)-[:USES {version: '2.1'}]->(tls-utils)` says that the HTTP client uses version 2.1 of the TLS library."
     - title: A query finds its starting point
-      text: "An index on `Part.number` locates BRK-015. This step is the same as in SQL."
+      text: "An index on `Package.name` locates tls-utils. This step is the same as in SQL."
     - title: The engine walks the relationships
-      text: "From there it follows stored links. The cost depends on how much of the graph you visit, not on the total number of parts."
+      text: "From there it follows stored links. The cost depends on how much of the graph you visit, not on the total number of packages."
     - title: You describe a pattern
       text: "In the query language **Cypher** you draw the path: `(a)-[:USES*1..10]->(b)` means one to ten steps."
   deeper:
     - title: SQL can walk too
-      text: "A recursive CTE (Common Table Expression, `WITH RECURSIVE`) handles a normal BOM (Bill of Materials) very well in MySQL 8 and PostgreSQL. A graph database earns its place when paths mix several relationship types or go deep all day long."
+      text: "A recursive CTE (Common Table Expression, `WITH RECURSIVE`) handles a normal dependency tree very well in MySQL 8 and PostgreSQL. A graph database earns its place when paths mix several relationship types or go deep all day long."
     - title: Nodes with too many links
-      text: "A standard screw may be used in 50,000 assemblies. A path through such a **supernode** explodes in size. Limit the depth, and filter by relationship type and direction."
+      text: "A common logging library may be used in 50,000 packages. A path through such a **supernode** explodes in size. Limit the depth, and filter by relationship type and direction."
     - title: Standards
       text: "GQL (Graph Query Language) became an ISO standard in 2024 and is close to Cypher. Products still differ in what they support."
 diagram:
-  caption: Where is bracket BRK-015 used? Start at the bracket and follow the links to the products.
+  caption: Where is the library tls-utils used? Start at the library and follow the links to the applications.
   nodes:
-    - { id: cr, label: "CR-101", note: "Change Request 'Replace bracket material'. It affects the bracket." }
-    - { id: br, label: "BRK-015 Bracket", note: "The starting node, found through an index.", focus: true }
-    - { id: fan, label: "FAN-200 Fan assembly", note: "Uses four brackets." }
-    - { id: pump, label: "PMP-310 Pump unit", note: "Uses two brackets." }
-    - { id: cool, label: "CLU-500 Cooling unit", note: "Uses the fan assembly and the pump unit." }
-    - { id: mach, label: "MCH-900 Machine", note: "The final product. It is three steps away from the bracket." }
-    - { id: sup, label: "SUP-7 Supplier", note: "Another kind of node, reached by another relationship type." }
+    - { id: ticket, label: "TCK-101", note: "Ticket 'Replace expired certificate'. It affects the TLS library." }
+    - { id: lib, label: "tls-utils library", note: "The starting node, found through an index.", focus: true }
+    - { id: http, label: "http-client", note: "Uses the TLS library for HTTPS calls." }
+    - { id: mail, label: "mail-client", note: "Uses the TLS library to send email securely." }
+    - { id: order, label: "order-service", note: "Uses the HTTP client and the mail client." }
+    - { id: shop, label: "web-shop", note: "The final application. It is three steps away from the library." }
+    - { id: team, label: "Security team", note: "Another kind of node, reached by another relationship type." }
   edges:
-    - [cr, br, affects]
-    - [sup, br, supplies]
-    - [br, fan, used in]
-    - [br, pump, used in]
-    - [fan, cool, used in]
-    - [pump, cool, used in]
-    - [cool, mach, used in]
+    - [ticket, lib, affects]
+    - [team, lib, maintains]
+    - [lib, http, used in]
+    - [lib, mail, used in]
+    - [http, order, used in]
+    - [mail, order, used in]
+    - [order, shop, used in]
 example:
-  title: Impact of a bracket change
+  title: Impact of a library change
   text: >-
-    For CR-101 we want every assembly that contains the bracket, at any level, up to ten steps. First in Cypher, then the
-    same question as recursive SQL on a simple `bom_link` table.
+    For TCK-101 we want every package that uses the TLS library, at any level, up to ten steps. First in Cypher, then the
+    same question as recursive SQL on a simple `package_link` table.
   code:
     lang: sql
     source: |
       // Cypher (graph database)
-      MATCH path = (a:Part)-[:USES*1..10]->(p:Part {number: 'BRK-015'})
-      RETURN a.number AS assembly, min(length(path)) AS steps
+      MATCH path = (a:Package)-[:USES*1..10]->(p:Package {name: 'tls-utils'})
+      RETURN a.name AS package, min(length(path)) AS steps
       ORDER BY steps;
 
       -- SQL (MySQL 8 or PostgreSQL)
-      WITH RECURSIVE where_used AS (
-        SELECT parent_number, 1 AS steps
-        FROM bom_link
-        WHERE child_number = 'BRK-015'
+      WITH RECURSIVE used_by AS (
+        SELECT parent_name, 1 AS steps
+        FROM package_link
+        WHERE child_name = 'tls-utils'
         UNION ALL
-        SELECT b.parent_number, w.steps + 1
-        FROM bom_link b
-        JOIN where_used w ON b.child_number = w.parent_number
+        SELECT b.parent_name, w.steps + 1
+        FROM package_link b
+        JOIN used_by w ON b.child_name = w.parent_name
         WHERE w.steps < 10
       )
-      SELECT parent_number AS assembly, MIN(steps) AS steps
-      FROM where_used
-      GROUP BY parent_number
+      SELECT parent_name AS package, MIN(steps) AS steps
+      FROM used_by
+      GROUP BY parent_name
       ORDER BY steps;
   explain:
-    - "The Cypher pattern looks like the drawing: an assembly, some `USES` steps, the bracket."
-    - "The SQL version is longer, but it needs no new database. For a pure BOM question it is often good enough."
+    - "The Cypher pattern looks like the drawing: a package, some `USES` steps, the library."
+    - "The SQL version is longer, but it needs no new database. For a pure dependency question it is often good enough."
     - "The limit of ten steps protects both queries if bad data contains a loop."
 database:
   problem: "Questions follow many connections of different types, and the number of steps is not known in advance."
-  data: "Product relationships: assemblies, parts, suppliers, documents and Change Requests with the links between them."
+  data: "Software relationships: applications, services, libraries, teams and tickets with the links between them."
   why: "Relationships are stored directly, so deep paths are quick to follow and easy to write."
   vsSql: "SQL is excellent for sets of rows and totals. A graph database is better at paths. SQL can walk hierarchies with recursive queries, which covers many simple cases."
   when: "Multi-step relationship questions are a core feature, such as impact analysis, network analysis or fraud detection."
-  unnecessary: "If you only show a BOM or ask for direct neighbours, use a link table and a recursive query. Most business applications never need a graph database."
-  aiRole: "It can give an assistant exact, connected facts, for example all products affected by CR-101. Combining graphs with document retrieval is an advanced pattern that needs a well-kept graph."
+  unnecessary: "If you only show a list of dependencies or ask for direct neighbours, use a link table and a recursive query. Most business applications never need a graph database."
+  aiRole: "It can give an assistant exact, connected facts, for example all applications affected by TCK-101. Combining graphs with document retrieval is an advanced pattern that needs a well-kept graph."
 related:
   - { topic: tables-joins, why: "Link tables and joins are the relational way to store the same connections." }
   - { topic: relational-databases, why: "Usually remains the main store, with the graph as a derived copy." }
@@ -109,15 +109,15 @@ revision:
   - A graph has nodes, typed relationships and properties.
   - Queries describe a path pattern.
   - The cost depends on the part of the graph you visit.
-  - "Recursive SQL can handle many BOM questions."
+  - "Recursive SQL can handle many dependency questions."
   - Limit depth, and beware of nodes with a huge number of links.
 quiz:
-  - q: "A screen shows the direct children of one assembly from a MySQL link table. Should the team add a graph database for it?"
+  - q: "A screen shows the direct dependencies of one package from a MySQL link table. Should the team add a graph database for it?"
     options:
-      - "Yes, because parts are related to parts."
-      - "Yes, because MySQL cannot store a BOM."
+      - "Yes, because packages are related to packages."
+      - "Yes, because MySQL cannot store dependencies."
       - "No, one join answers this question."
-      - "No, graph databases cannot store parts."
+      - "No, graph databases cannot store packages."
     answer: 2
     why: "One step is a plain join. A graph database pays off with deep or mixed paths."
   - q: "Why put an upper limit such as `*1..10` on a path query?"
@@ -131,23 +131,23 @@ quiz:
   - q: "Which question fits a graph database best?"
     options:
       - What is the average age of open requests per owner?
-      - Which user owns CR-103?
+      - Which user owns TCK-103?
       - How many requests were closed per month?
-      - Which products depend on SUP-7 at any level?
+      - Which applications depend on tls-utils at any level?
     answer: 3
     why: "It follows an unknown number of steps over different relationships. The others are simple lookups or totals."
 task:
-  title: Trace the impact of one part
-  goal: Compare recursive SQL and a graph query on the same product structure.
+  title: Trace the impact of one library
+  goal: Compare recursive SQL and a graph query on the same dependency tree.
   steps:
-    - "Create a `bom_link` table with parent, child and quantity, and enter about 15 links over four levels."
-    - "Write the recursive query that finds all assemblies using BRK-015."
+    - "Create a `package_link` table with parent, child and version, and enter about 15 links over four levels."
+    - "Write the recursive query that finds all packages using tls-utils."
     - "Draw the same structure as nodes and arrows on paper."
     - "If you like, load it into a local Neo4j and run the Cypher query."
-    - "Add suppliers and Change Requests to the question. Note which version stays readable."
-  hint: "To calculate total quantities, multiply the quantity at each step along a path, then add up the paths."
-  done: "Both approaches list the same assemblies, and you can say when you would stay with SQL."
+    - "Add teams and tickets to the question. Note which version stays readable."
+  hint: "Add a depth limit to the recursive query first. A circular dependency would otherwise make it run forever."
+  done: "Both approaches list the same packages, and you can say when you would stay with SQL."
 card:
   meaning: "A database that stores things and their connections as a network."
   purpose: "Makes questions over many relationship steps simple."
-  example: "Find every product that contains bracket BRK-015."
+  example: "Find every application that uses the library tls-utils."

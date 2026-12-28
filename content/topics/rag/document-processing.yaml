@@ -36,7 +36,7 @@ how:
 diagram:
   caption: "The offline indexing job. It runs on a schedule or when a document changes, never while a user waits."
   nodes:
-    - { id: src, label: "Approved sources", note: "TG-07, TG-03 and the CR Process Handbook. Drafts are not selected.", topic: object-storage }
+    - { id: src, label: "Approved sources", note: "TG-07, TG-03 and the Ticket Process Handbook. Drafts are not selected.", topic: object-storage }
     - { id: chk, label: "Change check", note: "Compares the content hash with the last run and skips files that did not change.", focus: true }
     - { id: ext, label: "Extract and clean", note: "Gets readable text and removes repeated headers and footers.", topic: text-extraction, focus: true }
     - { id: meta, label: "Attach metadata", note: "Adds code, version, section, page and access groups.", topic: metadata-filtering, focus: true }

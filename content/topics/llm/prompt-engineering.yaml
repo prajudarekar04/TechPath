@@ -61,7 +61,7 @@ example:
     lang: text
     source: |
       VERSION 1
-      Explain this Windchill error: {error}
+      Explain this application error: {error}
 
       VERSION 2
       Explain the error below to an engineer who owns the Change

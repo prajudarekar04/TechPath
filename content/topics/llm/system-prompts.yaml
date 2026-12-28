@@ -18,7 +18,7 @@ analogy:
 how:
   steps:
     - title: Describe the role and the reader
-      text: "For example: 'You explain Windchill error messages to engineers who are not administrators.' This influences vocabulary and depth."
+      text: "For example: 'You explain error messages to users who are not administrators.' This influences vocabulary and depth."
     - title: Set the scope
       text: "Say what the assistant handles and what it should do with other questions."
     - title: Add rules with a way out
@@ -61,7 +61,7 @@ example:
   code:
     lang: text
     source: |
-      You explain Windchill error messages to mechanical engineers
+      You explain application error messages to business users
       who are not administrators.
 
       Rules
@@ -101,7 +101,7 @@ revision:
   - It is strong guidance, not a security boundary.
   - Never store secrets in it, and version it in Git.
 quiz:
-  - q: "CR-104 is confidential. Where must the rule 'only its owner may see it' be enforced?"
+  - q: "TCK-104 is confidential. Where must the rule 'only its owner may see it' be enforced?"
     options:
       - In the first line of the system prompt
       - In the backend, before the model call

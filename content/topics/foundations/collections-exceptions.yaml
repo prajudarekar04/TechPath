@@ -22,7 +22,7 @@ how:
     - title: Decide who may change it
       text: "`List.of(...)` and `List.copyOf(...)` give unmodifiable lists that reject `null`. Return those from your classes, so a caller cannot change your internal data."
     - title: Throw early and with facts
-      text: "When a method cannot do its job, throw an exception that names the thing: `Change request CR-999 not found`. Do not return `null` and let another class fail later."
+      text: "When a method cannot do its job, throw an exception that names the thing: `ticket TCK-999 not found`. Do not return `null` and let another class fail later."
     - title: Catch only where you can act
       text: "Catch an exception if you can recover, add useful context, or translate it for the next layer. Otherwise let it travel up. In our API one central handler turns it into an HTTP response."
     - title: Close resources automatically
@@ -37,7 +37,7 @@ how:
 diagram:
   caption: A lookup either returns the value or fails with a clear message. No path returns a silent null.
   nodes:
-    - { id: ctrl, label: Controller, note: "Asks for CR-999 and has no try/catch of its own.", topic: layered-architecture }
+    - { id: ctrl, label: Controller, note: "Asks for TCK-999 and has no try/catch of its own.", topic: layered-architecture }
     - { id: svc, label: Service method, note: "Looks up the request and decides what 'missing' means.", focus: true }
     - { id: map, label: "Map: number to request", note: "Finds an entry by its key without scanning. Later a repository takes this place.", focus: true }
     - { id: ok, label: Request found, note: "The normal result goes back to the caller." }
@@ -45,50 +45,50 @@ diagram:
     - { id: adv, label: Central error handler, note: "One class that translates exceptions into HTTP answers.", topic: http-methods }
     - { id: log, label: Application log, note: "Unexpected failures are recorded once, with their stack trace.", topic: logging }
   edges:
-    - [ctrl, svc, "find CR-999"]
+    - [ctrl, svc, "find TCK-999"]
     - [svc, map, look up]
     - [map, ok, key exists]
     - [map, ex, key missing]
     - [ex, adv, travels up]
     - [adv, log, if unexpected]
 example:
-  title: An in-memory register of Change Requests
+  title: An in-memory register of tickets
   text: >-
     Before we add a database, a small class can hold the requests. It chooses a map for lookup by number, returns an
     unmodifiable list, and throws our own exception when a number is unknown.
   code:
     lang: java
     source: |
-      public class ChangeRequestNotFoundException extends RuntimeException {
-          public ChangeRequestNotFoundException(String number) {
-              super("Change request " + number + " not found");
+      public class TicketNotFoundException extends RuntimeException {
+          public TicketNotFoundException(String number) {
+              super("Ticket " + number + " not found");
           }
       }
 
-      public class ChangeRequestRegister {
-          private final Map<String, ChangeRequest> byNumber = new ConcurrentHashMap<>();
+      public class TicketRegister {
+          private final Map<String, Ticket> byNumber = new ConcurrentHashMap<>();
 
-          public void add(ChangeRequest request) {
-              ChangeRequest existing = byNumber.putIfAbsent(request.getNumber(), request);
+          public void add(Ticket request) {
+              Ticket existing = byNumber.putIfAbsent(request.getNumber(), request);
               if (existing != null) {
                   throw new IllegalArgumentException(request.getNumber() + " already exists");
               }
           }
 
-          public ChangeRequest get(String number) {
-              ChangeRequest found = byNumber.get(number);
-              if (found == null) throw new ChangeRequestNotFoundException(number);
+          public Ticket get(String number) {
+              Ticket found = byNumber.get(number);
+              if (found == null) throw new TicketNotFoundException(number);
               return found;
           }
 
-          public List<ChangeRequest> all() {
+          public List<Ticket> all() {
               return List.copyOf(byNumber.values()); // callers cannot change the map
           }
       }
   explain:
-    - "`putIfAbsent` checks and inserts in one step, so two threads cannot both add CR-103."
-    - "The same `ChangeRequestNotFoundException` is used later by the real service, and becomes a 404 response."
-    - "`List.copyOf` protects the map, but the `ChangeRequest` objects in the list are still the same shared objects."
+    - "`putIfAbsent` checks and inserts in one step, so two threads cannot both add TCK-103."
+    - "The same `TicketNotFoundException` is used later by the real service, and becomes a 404 response."
+    - "`List.copyOf` protects the map, but the `Ticket` objects in the list are still the same shared objects."
 related:
   - { topic: core-java, why: "Hash-based collections rely on correct `equals` and `hashCode`." }
   - { topic: java-streams, why: "Streams filter, group and transform the collections you choose here." }
@@ -138,7 +138,7 @@ quiz:
   - q: "A search for state CANCELLED finds nothing. What should the service return?"
     options:
       - "`null`, so the caller can check for it"
-      - "A `ChangeRequestNotFoundException`"
+      - "A `TicketNotFoundException`"
       - An empty list
       - A list with one empty request
     answer: 2
@@ -147,9 +147,9 @@ task:
   title: Build and break the register
   goal: Practise choosing a container and writing errors that help.
   steps:
-    - "Create `ChangeRequestRegister` and load CR-101 to CR-103."
-    - "Ask for CR-999. Check that the message alone tells you what is missing."
-    - "Add CR-103 twice and confirm that the second attempt fails."
+    - "Create `TicketRegister` and load TCK-101 to TCK-103."
+    - "Ask for TCK-999. Check that the message alone tells you what is missing."
+    - "Add TCK-103 twice and confirm that the second attempt fails."
     - "Add `findByOwner(String owner)`. Return an empty list when the owner has no requests."
     - "Compare the time of 50,000 `contains` calls on an `ArrayList` and on a `HashSet`, each holding 50,000 numbers."
   hint: "`System.nanoTime()` before and after is accurate enough here. The difference is large."
@@ -157,4 +157,4 @@ task:
 card:
   meaning: Choosing the right container for data and reporting failures clearly instead of hiding them.
   purpose: Keeps lookups fast and makes problems visible at the place where they happen.
-  example: "`get(\"CR-999\")` throws `ChangeRequestNotFoundException: Change request CR-999 not found`."
+  example: "`get(\"TCK-999\")` throws `TicketNotFoundException: Ticket TCK-999 not found`."

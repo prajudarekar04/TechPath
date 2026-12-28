@@ -55,7 +55,7 @@ diagram:
 example:
   title: "The pipeline as one readable method"
   text: >-
-    In IntelliPLM each step is a small class with one job. The method shows the order clearly, and each step can be tested
+    In SmartDesk each step is a small class with one job. The method shows the order clearly, and each step can be tested
     or replaced alone. The numbers 30, 5 and 2000 are example settings.
   code:
     lang: java

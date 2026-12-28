@@ -1,0 +1,164 @@
+- id: git-daily
+  title: Git daily commands
+  summary: The normal cycle is to get the latest changes, edit, choose what to save, commit and push.
+  keywords: [add, commit, push, pull, status, clone, github, version control]
+  table:
+    head: [Command, What it does]
+    rows:
+      - ["`git clone URL`", Copy a repository to your computer]
+      - ["`git status`", "Show changed, staged and new files"]
+      - ["`git diff`", "Show changes that are not staged. Add `--staged` for the others"]
+      - ["`git add -p`", Choose changes piece by piece]
+      - ['`git commit -m "…"`', Save the staged changes]
+      - ["`git pull`", Get and combine remote changes]
+      - ["`git push`", Send your commits]
+      - ["`git log --oneline`", Short history]
+  example:
+    lang: bash
+    source: |
+      git init -q -b main shop && cd shop
+      echo "# Shop" > README.md
+      git add README.md
+      git commit -q -m "Add README"
+      git log --format=%s
+    output: |
+      Add README
+  uses: [Every working day]
+  tip: Read `git status` before each commit. It prevents most accidents.
+  related: [git-branch, git-undo, commit-messages, gitignore]
+  lessons: [git-github]
+- id: git-branch
+  title: Git branches and merging
+  summary: A branch is a separate line of work. Merging brings it back.
+  keywords: [branch, switch, checkout, merge, conflict]
+  syntax:
+    lang: bash
+    source: |
+      git switch -c feature/search    # create and go there
+      git switch main                 # go back
+      git merge feature/search        # bring the work in
+      git branch -d feature/search    # delete the merged branch
+  example:
+    lang: bash
+    source: |
+      git init -q -b main shop && cd shop
+      git commit -q --allow-empty -m "Start"
+      git switch -q -c feature/search
+      echo "search" > search.txt && git add . && git commit -q -m "Add search"
+      git switch -q main
+      git merge -q --no-ff -m "Merge search" feature/search
+      git log --format=%s --first-parent
+    output: |
+      Merge search
+      Start
+  uses: [New features, Fixes, Pull requests]
+  tip: "In a conflict, edit the file between `<<<<<<<` and `>>>>>>>`, then `git add` and `git commit`. `git merge --abort` goes back."
+  related: [git-daily, git-rebase, pull-request]
+  lessons: [branching-merging]
+- id: git-rebase
+  title: Git merge or rebase
+  summary: Merge joins two histories and keeps both. Rebase writes your commits again on top of the newest version, so the history is straight.
+  keywords: [rebase, merge, history, squash, interactive]
+  table:
+    head: ["", Merge, Rebase]
+    rows:
+      - [History, "Shows the real branches", "One straight line"]
+      - [Commit IDs, Stay the same, Change]
+      - [Safe on shared branches, "Yes", "No"]
+      - [Use it for, "Finishing a pull request", "Updating your own branch"]
+  syntax:
+    lang: bash
+    source: |
+      git fetch origin
+      git rebase origin/main
+      git rebase --continue     # after solving a conflict
+      git rebase --abort        # go back to before
+  uses: [Keeping a feature branch up to date]
+  tip: Do not rebase commits that others already use. If you must push a rebased branch, use `--force-with-lease`.
+  related: [git-branch, git-undo, pull-request]
+  lessons: [branching-merging]
+- id: git-undo
+  title: Undo things in Git
+  summary: The right command depends on where the change is, in your files, staged, committed or already pushed.
+  keywords: [undo, revert, reset, restore, stash, mistake, reflog]
+  table:
+    head: [Situation, Command]
+    rows:
+      - ["Throw away changes in a file (cannot be undone)", "`git restore file`"]
+      - [Unstage a file, "`git restore --staged file`"]
+      - [Correct the last commit (not pushed), "`git commit --amend`"]
+      - [Undo the last commit but keep the changes, "`git reset --soft HEAD~1`"]
+      - [Undo a pushed commit, "`git revert <commit>`"]
+      - [Put work aside, "`git stash` and later `git stash pop`"]
+      - [Find a lost commit, "`git reflog`"]
+  example:
+    lang: bash
+    source: |
+      git init -q -b main shop && cd shop
+      echo "price 10" > price.txt && git add . && git commit -q -m "Set price"
+      echo "price 0" > price.txt && git commit -q -am "Wrong price"
+      git revert --no-edit HEAD > /dev/null
+      cat price.txt
+      git log --format=%s
+    output: |
+      price 10
+      Revert "Wrong price"
+      Wrong price
+      Set price
+  uses: [Repairing mistakes]
+  tip: "`git reset --hard` deletes uncommitted work without asking."
+  related: [git-daily, git-rebase]
+  lessons: [git-github]
+- id: gitignore
+  title: .gitignore
+  summary: This file lists files that Git should not track, such as build output, dependencies and local settings.
+  keywords: [ignore, secrets, node_modules, env, untracked]
+  example:
+    lang: text
+    source: |
+      # Dependencies and build output
+      node_modules/
+      target/
+      dist/
+
+      # Local settings and secrets
+      .env
+      *.log
+
+      # Exception: keep the example
+      !.env.example
+  uses: [Every repository]
+  tip: It does not affect files that are already tracked. Remove them once with `git rm --cached file`. A secret that was pushed must be replaced.
+  related: [git-daily, env-config, web-security]
+  lessons: [git-github, sensitive-data]
+- id: pull-request
+  title: Pull requests
+  summary: A pull request asks to merge a branch, and gives others the chance to review and automatic checks the chance to run.
+  keywords: [pr, code review, github, fork, merge request]
+  syntax:
+    lang: bash
+    source: |
+      git switch -c fix/login-timeout
+      git push -u origin fix/login-timeout
+      # then open the pull request on GitHub
+  uses: [Team work, Open-source contributions]
+  tip: Keep it small and describe why the change is needed and how you tested it. Small requests get better reviews.
+  related: [git-branch, commit-messages, ci-cd]
+  lessons: [git-github, branching-merging]
+- id: commit-messages
+  title: Good commit messages
+  summary: A good message says what the commit does in one short line and explains why in the text below it.
+  keywords: [commit message, conventional commits, history]
+  example:
+    lang: text
+    source: |
+      Reject orders with a negative quantity
+
+      The API accepted -1 and created a refund by mistake.
+      Validate the quantity in OrderRequest and return 400.
+
+      Closes #128
+  uses: [Readable history, Release notes, Finding when a bug appeared]
+  tip: "Write it like an instruction. It should complete the sentence “If applied, this commit will …”."
+  related: [git-daily, pull-request, semver]
+  lessons: [git-github]

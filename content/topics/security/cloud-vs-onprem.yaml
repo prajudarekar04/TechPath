@@ -3,8 +3,8 @@ intro: >-
   In the cloud, a provider runs the machines and you rent what you need. On-premise means that your company runs them itself, usually in its own data centre. With AI applications there
   is a second question: who runs the model? The two answers may differ, and many companies choose a mixture.
 why: >-
-  Many PLM (Product Lifecycle Management) systems run inside the company network, because designs are valuable. Modern language models are often offered as a cloud service. As soon as an assistant
-  sends text from a Change Request to such a service, data leaves the house. This decision affects security, cost, speed and daily work, so
+  Many banking and internal business systems run inside the company network, because their data is sensitive. Modern language models are often offered as a cloud service. As soon as an assistant
+  sends text from a ticket to such a service, data leaves the house. This decision affects security, cost, speed and daily work, so
   it should be made on purpose and not by the first API key that somebody orders.
 analogy:
   title: Renting a car or owning one
@@ -34,9 +34,9 @@ how:
 diagram:
   caption: "A common hybrid design: data class decides which model may see the text."
   nodes:
-    - { id: user, label: Employees, note: "Reach IntelliPLM in the company network." }
-    - { id: app, label: "IntelliPLM (on-premise)", note: "The application checks permissions here.", topic: ai-app-architecture }
-    - { id: db, label: PLM data, note: "Change Requests and documents stay in the company.", topic: mysql }
+    - { id: user, label: Employees, note: "Reach SmartDesk in the company network." }
+    - { id: app, label: "SmartDesk (on-premise)", note: "The application checks permissions here.", topic: ai-app-architecture }
+    - { id: db, label: Business data, note: "Tickets and documents stay in the company.", topic: mysql }
     - { id: route, label: Data class router, note: "A rule in the backend chooses the model by confidentiality. The model does not decide.", focus: true }
     - { id: local, label: Model on own server, note: "Text does not leave the network. Needs hardware and people.", focus: true }
     - { id: cloud, label: Cloud model API, note: "Quick to start and easy to scale. Text leaves the network.", topic: llm-apis, focus: true }
@@ -52,7 +52,7 @@ diagram:
 example:
   title: Confidential text stays inside
   text: >-
-    IntelliPLM has two implementations of `LlmClient`. The backend chooses by the most confidential record in the request. For neha's CR-104 the local model is used, even if
+    SmartDesk has two implementations of `LlmClient`. The backend chooses by the most confidential record in the request. For neha's TCK-104 the local model is used, even if
     all the other records are harmless.
   code:
     lang: java
@@ -103,7 +103,7 @@ revision:
   - In the cloud, you remain responsible for access and settings.
   - "An own interface such as `LlmClient` keeps the choice open."
 quiz:
-  - q: "IntelliPLM runs on-premise and calls a cloud model with the text of a Change Request. Which statement is right?"
+  - q: "SmartDesk runs on-premise and calls a cloud model with the text of a ticket. Which statement is right?"
     options:
       - "The data stays inside, because the application does"
       - "The data is safe, because a model cannot store what it reads"
@@ -149,4 +149,4 @@ task:
 card:
   meaning: The choice between rented machines or models at a provider and running them yourself.
   purpose: Brings data rules, cost, effort and speed into balance.
-  example: "Confidential Change Requests go to a local model, general questions to a cloud API."
+  example: "Confidential tickets go to a local model, general questions to a cloud API."

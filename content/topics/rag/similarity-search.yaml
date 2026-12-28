@@ -94,7 +94,7 @@ cons:
   - "Approximate search can miss a true neighbour."
   - "Exact codes, numbers and negation are weak points."
 useWhen: "Use it when users describe a problem in their own words and the documents use different terms."
-avoidWhen: "Do not use it for exact ids, counting or complete lists. \"How many Change Requests are OPEN?\" is an SQL query."
+avoidWhen: "Do not use it for exact ids, counting or complete lists. \"How many tickets are OPEN?\" is an SQL query."
 revision:
   - "Similarity search returns the k nearest vectors to the question."
   - "Exact search checks everything; approximate search checks a part."

@@ -52,7 +52,7 @@ diagram:
 example:
   title: Which owners have too much waiting work?
   text: >-
-    A manager asks which people own more than three unfinished Change Requests, and how old the oldest one is. The first
+    A manager asks which people own more than three unfinished tickets, and how old the oldest one is. The first
     query answers it. The second block shows how to pass user input safely from Spring.
   code:
     lang: sql
@@ -60,16 +60,16 @@ example:
       SELECT owner,
              COUNT(*)        AS open_items,
              MIN(created_at) AS oldest
-      FROM change_request
+      FROM ticket
       WHERE state IN ('OPEN', 'UNDER_REVIEW')
       GROUP BY owner
       HAVING COUNT(*) > 3
       ORDER BY open_items DESC, oldest;
 
       -- Safe parameter in a Spring Data repository (Java):
-      --   @Query(value = "SELECT * FROM change_request WHERE owner = :owner",
+      --   @Query(value = "SELECT * FROM ticket WHERE owner = :owner",
       --          nativeQuery = true)
-      --   List<ChangeRequest> findByOwner(@Param("owner") String owner);
+      --   List<Ticket> findByOwner(@Param("owner") String owner);
   explain:
     - "`WHERE` removes finished requests first. `HAVING` then removes owners with a small count."
     - "Every selected column is either in `GROUP BY` or inside a summary function. If not, the result would be ambiguous."
@@ -104,7 +104,7 @@ quiz:
       - In ORDER BY, with a LIMIT
     answer: 2
     why: "The count exists only after rows are grouped. `WHERE` works on single rows, before any group exists."
-  - q: "`SELECT * FROM change_request WHERE owner = NULL` returns nothing, although some owners are empty. Why?"
+  - q: "`SELECT * FROM ticket WHERE owner = NULL` returns nothing, although some owners are empty. Why?"
     options:
       - Comparing with NULL gives unknown, not true.
       - Rows with NULL are hidden from SELECT *.
@@ -130,10 +130,10 @@ quiz:
     why: "Without `ORDER BY` the database may return rows in any order. A new plan or version can change it."
 task:
   title: Write five useful questions
-  goal: Practise filters, groups and NULL on Change Request data.
+  goal: Practise filters, groups and NULL on ticket data.
   steps:
-    - "List open Change Requests, newest first, limited to ten."
-    - "Count Change Requests per state."
+    - "List open tickets, newest first, limited to ten."
+    - "Count tickets per state."
     - "Show owners with more than three unfinished requests."
     - "Find requests that were never updated after creation."
     - "Use `ROW_NUMBER()` to show only the newest request per owner."
@@ -142,4 +142,4 @@ task:
 card:
   meaning: "The language for describing which relational data you want or want to change."
   purpose: "Answers new questions without writing a new program."
-  example: "Count Change Requests per state with `GROUP BY state`."
+  example: "Count tickets per state with `GROUP BY state`."

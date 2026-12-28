@@ -36,7 +36,7 @@ how:
 diagram:
   caption: "The complete RAG flow. The steps from the documents to the vector database run when documents change. The steps from the user question run every time."
   nodes:
-    - { id: docs, label: "Approved documents", note: "Offline side: TG-07, TG-03 and the CR Process Handbook.", topic: document-processing }
+    - { id: docs, label: "Approved documents", note: "Offline side: TG-07, TG-03 and the Ticket Process Handbook.", topic: document-processing }
     - { id: prep, label: "Extract and chunk", note: "Offline side: readable text is cut into small passages.", topic: document-chunking }
     - { id: emb, label: "Embed the chunks", note: "Offline side: each chunk becomes a vector.", topic: embeddings }
     - { id: vdb, label: "Vector database", note: "The meeting point. Indexing writes to it and questions read from it.", topic: rag-vector-databases }
@@ -57,7 +57,7 @@ diagram:
 example:
   title: "The online side in one Java method"
   text: >-
-    This service answers "How do I resolve this Windchill workflow error?". `EmbeddingClient`, `ChunkRepository` and
+    This service answers "How do I resolve this workflow error?". `EmbeddingClient`, `ChunkRepository` and
     `LlmClient` are our own interfaces. The chunks were stored earlier by a separate indexing job.
   code:
     lang: java

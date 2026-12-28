@@ -1,0 +1,185 @@
+- id: java-types
+  title: Java primitive types
+  summary: Java has eight primitive types that hold plain values. Everything else is a reference to an object.
+  keywords: [int, long, double, boolean, char, variable, data type]
+  table:
+    head: [Type, Size, Typical use]
+    rows:
+      - ["`int`", 32 bit, "Counters and whole numbers up to about 2.1 billion"]
+      - ["`long`", 64 bit, "IDs, file sizes, time in milliseconds"]
+      - ["`double`", 64 bit, "Measurements where small rounding errors are fine"]
+      - ["`boolean`", "`true` / `false`", Conditions]
+      - ["`char`", 16 bit, One UTF-16 unit]
+      - ["`byte`, `short`, `float`", "8, 16, 32 bit", Binary data and memory-sensitive arrays]
+  example:
+    lang: java
+    source: |
+      int items = 3;
+      long orderId = 9_000_000_001L;
+      BigDecimal price = new BigDecimal("19.99");
+      System.out.println(price.multiply(BigDecimal.valueOf(items)));
+      System.out.println(0.1 + 0.2);
+    output: |
+      59.97
+      0.30000000000000004
+  uses: [Choosing a type for a field, Avoiding overflow and rounding errors]
+  tip: Never use `double` for money. Use `BigDecimal`, or whole cents in a `long`.
+  related: [java-strings, java-collections, c-types]
+  lessons: [core-java]
+- id: java-strings
+  title: Java strings
+  summary: A `String` is an unchangeable text value. Every method that seems to change it returns a new string.
+  keywords: [text, equals, substring, split, join, StringBuilder, text block]
+  syntax:
+    lang: java
+    source: |
+      a.equals(b)            // compare content, never with ==
+      s.strip()              // remove spaces at both ends
+      s.split(",")           // String[]
+      String.join("-", list)
+      "%s has %d".formatted(name, count)
+  example:
+    lang: java
+    source: |
+      String csv = " laptop,mouse,screen ";
+      List<String> items = List.of(csv.strip().split(","));
+      System.out.println(items.size() + " items: " + String.join(" | ", items));
+    output: |
+      3 items: laptop | mouse | screen
+  uses: [Reading input, Building messages, Parsing simple text]
+  tip: Use `StringBuilder` when you add to a string inside a loop.
+  related: [java-types, java-streams-ref, py-strings]
+  lessons: [core-java]
+- id: java-collections
+  title: "Java collections: List, Set, Map"
+  summary: A `List` keeps order and allows repeats, a `Set` holds each value once, and a `Map` finds a value by its key.
+  keywords: [ArrayList, HashMap, HashSet, Deque, array list, dictionary]
+  table:
+    head: [Need, Use, Lookup cost]
+    rows:
+      - [Ordered list of items, "`ArrayList`", "O(1) by index"]
+      - [No duplicates, "`HashSet`", "O(1) on average"]
+      - [Find by key, "`HashMap`", "O(1) on average"]
+      - [Keys in sorted order, "`TreeMap`", "O(log n)"]
+      - [Queue or stack, "`ArrayDeque`", "O(1) at both ends"]
+  example:
+    lang: java
+    source: |
+      Map<String, Integer> stock = new HashMap<>();
+      stock.put("laptop", 5);
+      stock.merge("laptop", -1, Integer::sum);
+      stock.merge("mouse", 10, Integer::sum);
+      System.out.println(stock.get("laptop") + " " + stock.getOrDefault("screen", 0));
+    output: |
+      4 0
+  uses: [Counting, Grouping, Caching small lookups, Removing duplicates]
+  tip: "`List.of(...)` creates a list that cannot be changed. Wrap it in `new ArrayList<>(...)` if you need to edit it."
+  related: [java-streams-ref, dsa-hash-table, py-collections]
+  lessons: [collections-exceptions]
+- id: java-streams-ref
+  title: Java streams
+  summary: A stream describes steps on a collection, such as filter, map and collect, without writing a loop.
+  keywords: [lambda, filter, map, collect, groupingBy, functional]
+  syntax:
+    lang: java
+    source: |
+      list.stream()
+          .filter(x -> condition)
+          .map(x -> newValue)
+          .sorted()
+          .toList();
+  example:
+    lang: java
+    source: |
+      record Order(String customer, double total) {}
+      var orders = List.of(new Order("Asha", 40), new Order("Ravi", 25), new Order("Asha", 60));
+      Map<String, Double> perCustomer = orders.stream().collect(
+          Collectors.groupingBy(Order::customer, TreeMap::new, Collectors.summingDouble(Order::total)));
+      System.out.println(perCustomer);
+    output: |
+      {Asha=100.0, Ravi=25.0}
+  uses: [Filtering and transforming lists, Totals per group, Short data reports]
+  tip: A stream can be used only once. Create a new one for the next operation.
+  related: [java-collections, js-array-methods, py-comprehensions]
+  lessons: [java-streams]
+- id: java-exceptions
+  title: Java exceptions
+  summary: An exception stops normal execution and travels up the calls until something catches it.
+  keywords: [try, catch, finally, throw, error handling, try-with-resources]
+  syntax:
+    lang: java
+    source: |
+      try (var in = Files.newBufferedReader(path)) {   // closed automatically
+          return in.readLine();
+      } catch (IOException e) {
+          throw new UncheckedIOException("Cannot read " + path, e);  // keep the cause
+      }
+  example:
+    lang: java
+    source: |
+      try {
+          int quantity = Integer.parseInt("two");
+      } catch (NumberFormatException e) {
+          System.out.println("Quantity must be a number");
+      } finally {
+          System.out.println("Checked");
+      }
+    output: |
+      Quantity must be a number
+      Checked
+  uses: [Reporting invalid input, Closing files and connections safely]
+  tip: Never leave a catch block empty. Log the error, handle it or throw it again.
+  related: [java-strings, http-status]
+  lessons: [collections-exceptions, debugging]
+- id: oop-principles
+  title: Four principles of OOP
+  summary: Object-oriented programming groups data with the behaviour that protects it. Four ideas describe how.
+  keywords: [encapsulation, inheritance, polymorphism, abstraction, class, object, object-oriented]
+  table:
+    head: [Principle, Meaning, Example]
+    rows:
+      - [Encapsulation, Hide the data and offer safe methods, "A balance changes only through `deposit()`"]
+      - [Abstraction, Show what it does and not how, "`PaymentGateway.pay()`"]
+      - [Inheritance, A class reuses and extends another, "`SavingsAccount extends Account`"]
+      - [Polymorphism, "One call, different behaviour per type", "Each account calculates its own fee"]
+  example:
+    lang: java
+    source: |
+      interface Shipping { double cost(double kg); }
+      class Standard implements Shipping { public double cost(double kg) { return 5; } }
+      class Express implements Shipping { public double cost(double kg) { return 10 + 2 * kg; } }
+
+      for (Shipping s : List.of(new Standard(), new Express())) {
+          System.out.println(s.getClass().getSimpleName() + ": " + s.cost(3));
+      }
+    output: |
+      Standard: 5.0
+      Express: 16.0
+  uses: [Modelling business objects, Replacing long if-else chains]
+  tip: Prefer composition, an object that uses another, when inheritance is only for reusing code.
+  related: [solid, design-patterns, py-classes]
+  lessons: [oop, dependency-injection]
+- id: java-records
+  title: Java records
+  summary: A record is a short class for unchangeable data. Java writes the constructor, accessors, `equals`, `hashCode` and `toString`.
+  keywords: [record, dto, data class, immutable]
+  syntax:
+    lang: java
+    source: |
+      record Name(Type field, Type field2) {}
+  example:
+    lang: java
+    source: |
+      record Money(long cents, String currency) {
+          Money {
+              if (cents < 0) throw new IllegalArgumentException("negative amount");
+          }
+          Money plus(Money other) { return new Money(cents + other.cents, currency); }
+      }
+      System.out.println(new Money(1050, "EUR").plus(new Money(250, "EUR")));
+    output: |
+      Money[cents=1300, currency=EUR]
+  uses: [API requests and responses, Values such as money or coordinates]
+  tip: The fields cannot be reassigned, but a list inside a record can still change. Copy it with `List.copyOf`.
+  related: [java-streams-ref, oop-principles, json-ref]
+  lessons: [java-streams, json-api]

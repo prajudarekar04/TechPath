@@ -2,10 +2,10 @@ id: rbac
 intro: >-
   Role-based access control (RBAC) is a way to organise permissions. You give permissions to roles such as REVIEWER, and give roles
   to people. When someone changes jobs, you change the role and not fifty single permissions. You know the
-  idea from PLM (Product Lifecycle Management) systems, where groups and roles decide who can do what in each context.
+  idea from shared drives and business systems, where groups and roles decide who can do what in each context.
 why: >-
   Without roles, each permission is given to each person directly. With 300 users and 40 permissions nobody can say who may approve
-  a Change Request, or why. People keep old rights after changing teams. Roles make the rules small
+  a ticket, or why. People keep old rights after changing teams. Roles make the rules small
   enough to read, review and correct.
 analogy:
   title: Uniforms in a hospital
@@ -17,7 +17,7 @@ analogy:
 how:
   steps:
     - title: List the actions
-      text: "Write the things people do as permissions: `cr:read`, `cr:create`, `cr:approve`. Name business actions, not screens."
+      text: "Write the things people do as permissions: `ticket:read`, `ticket:create`, `ticket:approve`. Name business actions, not screens."
     - title: Group them into roles
       text: "ENGINEER gets read and create. REVIEWER gets read and approve. Give each role only what the job needs. This is the principle of **least privilege**."
     - title: Assign roles to users
@@ -28,7 +28,7 @@ how:
       text: "`@PreAuthorize` on a service method stops the call when the authority is missing. It applies equally to a click in the UI and to an AI tool."
   deeper:
     - title: Roles are not enough for single records
-      text: "Both ravi and neha can be ENGINEER, so a role alone cannot protect CR-104. You combine RBAC with a rule on the data, for example owner or team. Rules based on such attributes are called **attribute-based access control (ABAC)**."
+      text: "Both ravi and neha can be ENGINEER, so a role alone cannot protect TCK-104. You combine RBAC with a rule on the data, for example owner or team. Rules based on such attributes are called **attribute-based access control (ABAC)**."
     - title: Role explosion
       text: "Roles like REVIEWER_PUMPS_PUNE_NIGHTSHIFT show that data rules have been squeezed into role names. Keep roles for jobs, and keep plant or product line as an attribute that you compare."
     - title: Two details that surprise Spring users
@@ -36,14 +36,14 @@ how:
 diagram:
   caption: Users get roles, roles hold permissions, and a data rule still protects the single record.
   nodes:
-    - { id: ravi, label: "ravi", note: "An engineer. Owner of CR-102." }
-    - { id: neha, label: "neha", note: "An engineer who also reviews. Owner of CR-104." }
-    - { id: eng, label: "Role ENGINEER", note: "May read and create Change Requests.", focus: true }
-    - { id: rev, label: "Role REVIEWER", note: "May read and approve Change Requests.", focus: true }
-    - { id: read, label: "cr:read, cr:create", note: "Permissions needed for daily engineering work." }
-    - { id: appr, label: "cr:approve", note: "A sensitive permission, given to few people." }
+    - { id: ravi, label: "ravi", note: "An engineer. Owner of TCK-102." }
+    - { id: neha, label: "neha", note: "An engineer who also reviews. Owner of TCK-104." }
+    - { id: eng, label: "Role ENGINEER", note: "May read and create tickets.", focus: true }
+    - { id: rev, label: "Role REVIEWER", note: "May read and approve tickets.", focus: true }
+    - { id: read, label: "ticket:read, ticket:create", note: "Permissions needed for daily engineering work." }
+    - { id: appr, label: "ticket:approve", note: "A sensitive permission, given to few people." }
     - { id: rule, label: Record rule, note: "Owner and confidentiality check. A role does not replace it.", topic: authorisation }
-    - { id: cr, label: Change Request, note: "Reached only when both the permission and the record rule agree.", topic: rest-api }
+    - { id: ticket, label: Ticket, note: "Reached only when both the permission and the record rule agree.", topic: rest-api }
   edges:
     - [ravi, eng]
     - [neha, eng]
@@ -53,11 +53,11 @@ diagram:
     - [rev, appr]
     - [read, rule]
     - [appr, rule]
-    - [rule, cr, allowed]
+    - [rule, ticket, allowed]
 example:
   title: Only reviewers may approve
   text: >-
-    Approving is a sensitive action, so it needs the REVIEWER role. We add one data rule: nobody approves their own Change Request.
+    Approving is a sensitive action, so it needs the REVIEWER role. We add one data rule: nobody approves their own ticket.
     The REST endpoint and every other caller use this method.
   code:
     lang: java
@@ -68,22 +68,22 @@ example:
 
       @Service
       public class ApprovalService {
-        private final ChangeRequestService changeRequests;
+        private final TicketService tickets;
 
-        ApprovalService(ChangeRequestService changeRequests) {
-          this.changeRequests = changeRequests;
+        ApprovalService(TicketService tickets) {
+          this.tickets = tickets;
         }
 
         @PreAuthorize("hasRole('REVIEWER')")
         @Transactional
         public void approve(String number) {
-          ChangeRequest cr = changeRequests.getVisible(number);
+          Ticket ticket = tickets.getVisible(number);
           String user = SecurityContextHolder.getContext()
               .getAuthentication().getName();
-          if (cr.getOwner().equals(user)) {
+          if (ticket.getOwner().equals(user)) {
             throw new AccessDeniedException("Owner cannot approve");
           }
-          cr.setState(State.APPROVED);
+          ticket.setState(State.APPROVED);
         }
       }
   explain:
@@ -112,9 +112,9 @@ revision:
   - A role check does not replace a check on the individual record.
   - Review role assignments regularly and remove old ones.
 quiz:
-  - q: "ravi and neha both have the ENGINEER role. How do you stop ravi from reading neha's confidential CR-104?"
+  - q: "ravi and neha both have the ENGINEER role. How do you stop ravi from reading neha's confidential TCK-104?"
     options:
-      - "Create a separate role for each Change Request"
+      - "Create a separate role for each ticket"
       - "Add an ownership rule next to the role check"
       - "Remove the ENGINEER role from ravi"
       - "Ask the assistant to check who the owner is"
@@ -140,7 +140,7 @@ task:
   title: Design a small role model
   goal: Turn a list of real actions into roles, and enforce one of them.
   steps:
-    - "List eight actions around a Change Request, such as read, create, comment, approve and cancel."
+    - "List eight actions around a ticket, such as read, create, comment, approve and cancel."
     - "Draw a table with actions as rows and at most four roles as columns. Tick only what each job needs."
     - "Mark the actions where the role is not enough and note the extra rule."
     - "Implement one action with `@PreAuthorize` and test it with `@WithMockUser(roles = \"REVIEWER\")` and `roles = \"ENGINEER\"`."
@@ -149,4 +149,4 @@ task:
 card:
   meaning: Access control where permissions belong to roles, and people are given roles.
   purpose: Keeps access rules small, readable and easy to change when people change jobs.
-  example: "Only users with the REVIEWER role may approve a Change Request."
+  example: "Only users with the REVIEWER role may approve a ticket."

@@ -16,7 +16,7 @@ analogy:
 how:
   steps:
     - title: Write down expected and actual
-      text: "'The list is broken' is not a bug report. 'GET /api/change-requests?state=OPEN returns 500 since Tuesday; I expected CR-103' is one."
+      text: "'The list is broken' is not a bug report. 'GET /api/tickets?state=OPEN returns 500 since Tuesday; I expected TCK-103' is one."
     - title: Reproduce it
       text: "Find the smallest input that always fails. If it fails only sometimes, note what differs: user, data, time, server. Without a repeatable failure you cannot prove a fix."
     - title: Read the evidence completely
@@ -24,12 +24,12 @@ how:
     - title: Cut the problem in half
       text: "Check a point in the middle, for example what the service returns. If it is correct there, the fault lies after it. Then repeat with the remaining half."
     - title: Test one idea at a time
-      text: "State it so it can be wrong: 'CR-103 has no `updated_at` value'. One SQL query confirms or rejects it. If you change three things at once, you learn nothing."
+      text: "State it so it can be wrong: 'TCK-103 has no `updated_at` value'. One SQL query confirms or rejects it. If you change three things at once, you learn nothing."
     - title: Fix the cause and lock it in
       text: "Write a test that fails because of the bug, then fix the code until it passes. Ask whether the same mistake exists elsewhere."
   deeper:
     - title: Breakpoints that save time
-      text: "A **conditional breakpoint** stops only when, for example, `number.equals(\"CR-103\")`. An **exception breakpoint** stops where the exception is thrown, with all variables still visible. Many IDEs can also print a value at a line without stopping."
+      text: "A **conditional breakpoint** stops only when, for example, `number.equals(\"TCK-103\")`. An **exception breakpoint** stops where the exception is thrown, with all variables still visible. Many IDEs can also print a value at a line without stopping."
     - title: Debugging a remote JVM
       text: "A JVM started with `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005` accepts a debugger. Use it on test systems only. A breakpoint freezes real users' requests, and an open debug port lets others run code on the server."
     - title: When it worked last month
@@ -63,29 +63,29 @@ example:
     lang: java
     source: |
       // java.lang.NullPointerException: Cannot invoke "java.time.Instant.isBefore(java.time.Instant)"
-      //   because the return value of "com.example.intelliplm.ChangeRequest.getUpdatedAt()" is null
-      //     at com.example.intelliplm.OverduePolicy.isOverdue(OverduePolicy.java:12)
-      //     at com.example.intelliplm.ChangeRequestService.toListItem(ChangeRequestService.java:58)
+      //   because the return value of "com.example.smartdesk.Ticket.getUpdatedAt()" is null
+      //     at com.example.smartdesk.OverduePolicy.isOverdue(OverduePolicy.java:12)
+      //     at com.example.smartdesk.TicketService.toListItem(TicketService.java:58)
       //     at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java)
 
       // Idea:  imported rows have no updated_at.
-      // Check: SELECT number, updated_at FROM change_request WHERE updated_at IS NULL;  -> CR-103
+      // Check: SELECT number, updated_at FROM ticket WHERE updated_at IS NULL;  -> TCK-103
 
       public class OverduePolicy {
           private static final Duration LIMIT = Duration.ofDays(7);
 
-          public boolean isOverdue(ChangeRequest request, Instant now) {
+          public boolean isOverdue(Ticket request, Instant now) {
               return request.getUpdatedAt().isBefore(now.minus(LIMIT)); // line 12
           }
       }
 
       // Hiding the symptom: if (request.getUpdatedAt() == null) return false;
       // Fixing the cause:   repair the imported rows, then stop new ones:
-      //   UPDATE change_request SET updated_at = created_at WHERE updated_at IS NULL;
-      //   ALTER TABLE change_request MODIFY updated_at DATETIME(6) NOT NULL;
+      //   UPDATE ticket SET updated_at = created_at WHERE updated_at IS NULL;
+      //   ALTER TABLE ticket MODIFY updated_at DATETIME(6) NOT NULL;
   explain:
     - "Modern Java names the exact expression that was `null`. Read the whole message before opening the debugger."
-    - "A `null` check alone would make the error disappear, and CR-103 would never be marked as overdue."
+    - "A `null` check alone would make the error disappear, and TCK-103 would never be marked as overdue."
     - "Passing `now` as a parameter lets a test use a fixed time."
 related:
   - { topic: logging, why: "On a production server the log is often the only evidence you have." }
@@ -125,7 +125,7 @@ quiz:
       - Three changes always slow the application down.
     answer: 2
     why: The bug may have disappeared by accident, and two of the changes are now unexplained risks. Undo them and test one by one.
-  - q: "An error happens only for CR-103 inside a loop over 4,000 requests. Which tool gets you there fastest?"
+  - q: "An error happens only for TCK-103 inside a loop over 4,000 requests. Which tool gets you there fastest?"
     options:
       - A breakpoint with a condition on the number
       - A normal breakpoint, pressing Continue until it appears
@@ -155,4 +155,4 @@ task:
 card:
   meaning: A repeatable way to find the real cause of a failure by testing one idea after another.
   purpose: Replaces lucky guesses with evidence.
-  example: "The list fails → trace names `getUpdatedAt()` → SQL finds CR-103 with NULL → import and column are fixed."
+  example: "The list fails → trace names `getUpdatedAt()` → SQL finds TCK-103 with NULL → import and column are fixed."

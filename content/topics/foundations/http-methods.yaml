@@ -18,7 +18,7 @@ how:
     - title: GET reads and changes nothing
       text: "GET is **safe**: the client asks for no change. Never put an action behind it. Browsers, crawlers and link previews call GET addresses on their own."
     - title: POST creates or starts something
-      text: "Two identical POSTs may create two Change Requests. A client therefore should not repeat one blindly after a timeout."
+      text: "Two identical POSTs may create two tickets. A client therefore should not repeat one blindly after a timeout."
     - title: PUT replaces, PATCH changes a part
       text: "PUT sends the complete new version, so repeating it gives the same result. PATCH sends only the changes, and is idempotent only if you design it that way."
     - title: DELETE removes
@@ -29,7 +29,7 @@ how:
       text: "Learn a small set well: 200, 201, 204, 400, 401, 403, 404, 409, 429, 500, 502, 503 and 504."
   deeper:
     - title: 401 or 403?
-      text: "401 means 'I do not know who you are': log in or send a valid token. 403 means 'I know you, and you may not do this'. For the confidential CR-104, some teams answer 404 to people without access, so that the response does not reveal that it exists."
+      text: "401 means 'I do not know who you are': log in or send a valid token. 403 means 'I know you, and you may not do this'. For the confidential TCK-104, some teams answer 404 to people without access, so that the response does not reveal that it exists."
     - title: 400, 409 or 422?
       text: "400: the request is malformed or invalid. 409: the request is fine but conflicts with the current state, for example approving a request that is already CANCELLED. Some APIs use 422 for well-formed JSON that breaks a rule. Choose one convention and document it."
     - title: Making POST safe to retry
@@ -37,9 +37,9 @@ how:
     - title: Codes that come from in front of your code
       text: "502 and 504 are usually produced by a proxy or gateway that got a bad answer, or none in time, from your backend. If your application log has no entry for the call, look there."
 diagram:
-  caption: One request to approve a Change Request and the different answers it can get.
+  caption: One request to approve a ticket and the different answers it can get.
   nodes:
-    - { id: client, label: Client, note: "Sends POST /api/change-requests/CR-102/approve.", topic: json-api }
+    - { id: client, label: Client, note: "Sends POST /api/tickets/TCK-102/approve.", topic: json-api }
     - { id: sec, label: Security check, note: "Who is calling, and may they do this?", topic: authentication }
     - { id: ctrl, label: Controller and service, note: "Validates input and runs the business action.", topic: layered-architecture }
     - { id: c4, label: "401 / 403", note: "Unknown caller, or a known caller without permission. Repeating the call does not help.", focus: true }
@@ -65,8 +65,8 @@ example:
       public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
           private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-          @ExceptionHandler(ChangeRequestNotFoundException.class)
-          ProblemDetail notFound(ChangeRequestNotFoundException ex) {
+          @ExceptionHandler(TicketNotFoundException.class)
+          ProblemDetail notFound(TicketNotFoundException ex) {
               return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
           }
 
@@ -83,7 +83,7 @@ example:
           }
       }
   explain:
-    - "`GET /api/change-requests/CR-999` now returns 404 with `detail: Change request CR-999 not found`."
+    - "`GET /api/tickets/TCK-999` now returns 404 with `detail: Ticket TCK-999 not found`."
     - "The base class keeps Spring's own answers, such as 400 for invalid input and 405 for a wrong method. Without it, the last handler would turn them into 500."
     - "Libraries also throw `IllegalStateException`. A production system should use its own type for forbidden transitions; the task below does that."
 related:
@@ -107,7 +107,7 @@ revision:
   - 409 means a conflict with the current state.
   - Map exceptions to status codes in one central place.
 quiz:
-  - q: "A client sends a POST to create a Change Request and gets a timeout. Why should it not simply send it again?"
+  - q: "A client sends a POST to create a ticket and gets a timeout. Why should it not simply send it again?"
     options:
       - POST requests may be sent only once per connection.
       - The first request may already have created one.
@@ -115,7 +115,7 @@ quiz:
       - The body of a POST is deleted after it is sent.
     answer: 1
     why: A timeout says nothing about whether the server finished. An idempotency key, or a check for the existing item, makes the retry safe.
-  - q: "User meera is logged in and tries to open confidential CR-104, which she may not see. Which answer is wrong?"
+  - q: "User meera is logged in and tries to open confidential TCK-104, which she may not see. Which answer is wrong?"
     options:
       - "403, because she lacks permission"
       - "404, to hide that it exists"
@@ -123,7 +123,7 @@ quiz:
       - "404 with the same body as for an unknown number"
     answer: 2
     why: 401 asks the client to authenticate, but the server already knows who she is. Logging in again would change nothing.
-  - q: "Someone tries to approve CR-101, which is already RESOLVED. The request itself is well formed. Which code fits best?"
+  - q: "Someone tries to approve TCK-101, which is already RESOLVED. The request itself is well formed. Which code fits best?"
     options:
       - "409 Conflict"
       - "500 Internal Server Error"
@@ -131,7 +131,7 @@ quiz:
       - "503 Service Unavailable"
     answer: 0
     why: The resource exists and the request is valid, but it does not fit the current state. The server itself has not failed.
-  - q: "A teammate adds `GET /api/change-requests/CR-103/cancel` because it is easy to test in the browser. What is the real danger?"
+  - q: "A teammate adds `GET /api/tickets/TCK-103/cancel` because it is easy to test in the browser. What is the real danger?"
     options:
       - GET requests cannot contain a number in the path.
       - The browser shows the JSON without formatting.
@@ -143,8 +143,8 @@ task:
   title: Make every failure say the right thing
   goal: Get correct status codes from your API for each kind of problem.
   steps:
-    - "Add `ApiExceptionHandler` and call the API for CR-999."
-    - "Create `InvalidTransitionException`, throw it from `ChangeRequest.move`, and map it to 409 in place of `IllegalStateException`."
+    - "Add `ApiExceptionHandler` and call the API for TCK-999."
+    - "Create `InvalidTransitionException`, throw it from `Ticket.move`, and map it to 409 in place of `IllegalStateException`."
     - "Send broken JSON, a blank title and a DELETE to the collection address. Write down each code."
     - "Stop MySQL and call the list. Check that the answer reveals no table names or stack trace."
   hint: "`curl -i` prints the status line and headers together with the body."
@@ -152,4 +152,4 @@ task:
 card:
   meaning: The standard verbs of a web request and the standard numbers of its answer.
   purpose: Lets clients, caches and monitoring react correctly without special knowledge of your API.
-  example: "`POST /api/change-requests` → `201 Created`; approving a RESOLVED request → `409 Conflict`."
+  example: "`POST /api/tickets` → `201 Created`; approving a RESOLVED request → `409 Conflict`."

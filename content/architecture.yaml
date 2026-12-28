@@ -19,13 +19,13 @@ nodes:
   - { id: agents, label: AI agents, layer: ai, view: detailed, topic: ai-agents, x: 900, y: 450, does: "Repeats 'think, use a tool, look at the result' until the task is done or a limit is reached.", not: "Not needed for simple questions. More freedom means more cost and more risk." }
   - { id: knowledge, label: Knowledge and tools, layer: ai, view: simple-only, topic: what-is-rag, x: 0, y: 0, simple: [60, 450], does: "Brings in facts the model does not have: document passages (RAG) and live data (tools).", not: "Does not decide what the user may see. The backend filters first." }
   - { id: data, label: Databases, layer: data, view: simple-only, topic: relational-databases, x: 0, y: 0, simple: [300, 560], does: "Keep the lasting facts: records, documents, vectors, logs.", not: "You do not need every type. Most applications start with one relational database." }
-  - { id: sql, label: MySQL / PostgreSQL, layer: data, view: detailed, topic: relational-databases, x: 0, y: 610, does: "Stores Change Requests, users and permissions. This is the system of record.", not: "Not the best place for large files." }
+  - { id: sql, label: MySQL / PostgreSQL, layer: data, view: detailed, topic: relational-databases, x: 0, y: 610, does: "Stores tickets, users and permissions. This is the system of record.", not: "Not the best place for large files." }
   - { id: mongo, label: MongoDB, layer: data, view: detailed, topic: mongodb, optional: true, x: 165, y: 610, does: "Stores product metadata whose fields differ from item to item.", not: "Optional. A JSON column in a relational database is often enough." }
   - { id: redis, label: Redis, layer: data, view: detailed, topic: redis, optional: true, x: 330, y: 610, does: "Keeps short-lived copies of data that is read very often.", not: "Optional. Add it when you have measured a real slow spot." }
   - { id: vector, label: Vector database, layer: data, view: detailed, topic: vector-databases, x: 495, y: 610, does: "Finds document chunks with a similar meaning to the question.", not: "Not a replacement for SQL. It can be an extension inside PostgreSQL." }
   - { id: elastic, label: Elasticsearch, layer: data, view: detailed, topic: elasticsearch, optional: true, x: 660, y: 610, does: "Searches large volumes of logs and text by keyword.", not: "Optional. Small systems can search log files or use database text search." }
-  - { id: object, label: Object storage, layer: data, view: detailed, topic: object-storage, x: 825, y: 610, does: "Holds the original PDFs and CAD files.", not: "Does not understand what is inside the files." }
-  - { id: windchill, label: Windchill APIs (mock), layer: data, view: detailed, topic: connecting-apis, x: 990, y: 610, does: "Gives live Change Request and workflow status through a read-only, Windchill-style service.", not: "In TechPath this is always mock data, never a real company system." }
+  - { id: object, label: Object storage, layer: data, view: detailed, topic: object-storage, x: 825, y: 610, does: "Holds the original documents and images.", not: "Does not understand what is inside the files." }
+  - { id: ticketapi, label: Ticket system API (mock), layer: data, view: detailed, topic: connecting-apis, x: 990, y: 610, does: "Gives live ticket and workflow status through a read-only service.", not: "In TechPath this is always mock data, never a real system." }
   - { id: response, label: Response to user, layer: user, view: simple, topic: sources-citations, x: 470, y: 740, simple: [300, 670], does: "A checked answer with sources, sent back through the backend and frontend.", not: "Not raw model text. It is validated first." }
   - { id: security, label: Security, layer: guard, view: simple, topic: api-security, x: 1190, y: 220, simple: [640, 220], does: "Login, permissions, input and output checks, and human approval. It applies to every layer.", not: "Not something you add at the end." }
   - { id: observability, label: Observability, layer: guard, view: simple, topic: observability, x: 1190, y: 450, simple: [640, 400], does: "Logs, metrics and traces from every layer, so you can see what happened, how long it took and what it cost.", not: "Must not record secrets or confidential text." }
@@ -47,9 +47,9 @@ edges:
   - { from: backend, to: mongo, label: flexible metadata, view: detailed }
   - { from: rag, to: vector, label: similarity search, view: detailed }
   - { from: rag, to: object, label: original files, view: detailed }
-  - { from: tools, to: sql, label: CR lookup, view: detailed }
+  - { from: tools, to: sql, label: Ticket lookup, view: detailed }
   - { from: tools, to: elastic, label: log search, view: detailed }
-  - { from: tools, to: windchill, label: workflow status, view: detailed }
+  - { from: tools, to: ticketapi, label: workflow status, view: detailed }
   - { from: agents, to: tools, label: chooses tools, view: detailed }
   - { from: llm, to: response, label: draft answer, view: detailed }
   - { from: security, to: backend, label: enforced here, view: both, guard: true }
@@ -58,7 +58,7 @@ edges:
   - { from: observability, to: ai, label: "tokens, latency", view: both, guard: true }
 scenarios:
   - id: explain-error
-    title: Explain a Windchill error
+    title: Explain a workflow error
     question: "What does WF-2041 mean and how do I fix it?"
     view: detailed
     steps:
@@ -72,28 +72,28 @@ scenarios:
       - { node: observability, text: "Time, token use and the chosen sources are recorded." }
       - { node: response, text: "The engineer sees the answer with a link to TG-07 section 4.2." }
   - id: investigate-delay
-    title: Investigate why CR-102 is delayed
-    question: "Investigate why CR-102 is delayed."
+    title: Investigate why TCK-102 is delayed
+    question: "Investigate why TCK-102 is delayed."
     view: detailed
     steps:
       - { node: user, text: "The engineer asks for an investigation, not just a fact." }
-      - { node: backend, text: "The backend confirms this user may see CR-102 and starts a task with a step limit." }
+      - { node: backend, text: "The backend confirms this user may see TCK-102 and starts a task with a step limit." }
       - { node: agents, text: "The agent asks the model which step to take first." }
-      - { node: tools, text: "The model requests getChangeRequest. Backend code checks the request and runs it." }
+      - { node: tools, text: "The model requests getTicket. Backend code checks the request and runs it." }
       - { node: sql, text: "The record shows state UNDER_REVIEW and no change for 9 days." }
-      - { node: windchill, text: "The workflow tool shows that 'Technical Review' is still waiting for one person." }
+      - { node: ticketapi, text: "The workflow tool shows that 'Technical Review' is still waiting for one person." }
       - { node: elastic, text: "The log search finds 'WF-2041: Task assignee is disabled'." }
       - { node: rag, text: "RAG finds the guide section about disabled assignees." }
       - { node: llm, text: "The model combines the evidence into a short report with a likely cause." }
       - { node: security, text: "Reassigning the task would change data, so it is only suggested. A person must approve it." }
       - { node: response, text: "The engineer receives the report, the evidence and the suggested next step." }
   - id: simple-list
-    title: List my open Change Requests
-    question: "Show my open Change Requests."
+    title: List my open tickets
+    question: "Show my open tickets."
     view: detailed
     steps:
-      - { node: user, text: "The engineer opens the 'My Change Requests' page." }
-      - { node: frontend, text: "The page calls GET /api/change-requests?state=OPEN." }
+      - { node: user, text: "The engineer opens the 'My tickets' page." }
+      - { node: frontend, text: "The page calls GET /api/tickets?state=OPEN." }
       - { node: security, text: "The backend takes the user from the login session, not from the URL." }
       - { node: backend, text: "A service method asks the repository for this user's open records." }
       - { node: sql, text: "One SQL query returns the rows." }

@@ -4,7 +4,7 @@ intro: >-
   you update one row, not two hundred. The method has formal steps called normal forms. In practice, the first three are
   enough for almost every business application.
 why: >-
-  Many systems begin as one big spreadsheet. The same user, part and department details are typed again on every line. Soon
+  Many systems begin as one big spreadsheet. The same user, product and department details are typed again on every line. Soon
   one line says "R. Kumar" and another "Ravi Kumar", and nobody knows which is right. Normalisation was introduced to
   prevent these **update, insert and delete anomalies** by design, not by careful typing.
 analogy:
@@ -16,11 +16,11 @@ analogy:
 how:
   steps:
     - title: Find the facts and what they describe
-      text: "Ask of each column: what is this a fact **about**? An email is about a user. A priority is about a Change Request."
+      text: "Ask of each column: what is this a fact **about**? An email is about a user. A priority is about a ticket."
     - title: "First normal form: one value per cell"
-      text: "A cell holding 'FAN-200, BRK-015' is really a list. Move it to a separate table with one row per part."
+      text: "A cell holding 'SKU-200, SKU-015' is really a list. Move it to a separate table with one row per product."
     - title: "Second normal form: depend on the whole key"
-      text: "This matters when the key has several columns. In `cr_part (cr_id, part_number)`, the part name depends on the part alone, so it belongs in `part`."
+      text: "This matters when the key has several columns. In `ticket_product (ticket_id, product_number)`, the product name depends on the product alone, so it belongs in `product`."
     - title: "Third normal form: depend on nothing but the key"
       text: "If a request row holds `owner` and `owner_email`, the email depends on the owner and not on the request. Move it to `app_user`."
     - title: Connect the tables with keys
@@ -33,54 +33,54 @@ how:
 diagram:
   caption: One wide sheet becomes four focused tables. Click a table to see which fact moved there.
   nodes:
-    - { id: sheet, label: One wide table, note: "Repeats owner names, emails and part names on every line." }
+    - { id: sheet, label: One wide table, note: "Repeats owner names, emails and product names on every line." }
     - { id: norm, label: Normalisation, note: "Ask what each column is a fact about, and give each subject its own table.", focus: true }
     - { id: user, label: app_user, note: "Name and email are stored once per user.", topic: relational-databases }
-    - { id: cr, label: change_request, note: "Only facts about the request, plus the owner key." }
-    - { id: part, label: part, note: "Part number and name are stored once per part." }
-    - { id: link, label: cr_part, note: "One row for each part affected by a request." }
+    - { id: ticket, label: ticket, note: "Only facts about the request, plus the owner key." }
+    - { id: product, label: product, note: "Product number and name are stored once per product." }
+    - { id: link, label: ticket_product, note: "One row for each product affected by a request." }
     - { id: view, label: Joined view, note: "A query rebuilds the full picture for the screen.", topic: tables-joins }
   edges:
     - [sheet, norm]
     - [norm, user, owner facts]
-    - [norm, cr, request facts]
-    - [norm, part, part facts]
+    - [norm, ticket, request facts]
+    - [norm, product, product facts]
     - [norm, link, "links"]
     - [user, view]
-    - [cr, view]
-    - [part, view]
+    - [ticket, view]
+    - [product, view]
     - [link, view]
 example:
-  title: From a Change Request sheet to clean tables
+  title: From a ticket sheet to clean tables
   text: >-
-    A team tracks requests in a sheet with these columns: number, title, owner, owner_email, parts. The parts column holds
-    several numbers in one cell. We load it into a staging table named `cr_import` and move each fact to its home. Here
+    A team tracks requests in a sheet with these columns: number, title, owner, owner_email, products. The products column holds
+    several numbers in one cell. We load it into a staging table named `ticket_import` and move each fact to its home. Here
     `app_user` also has an `email` column.
   code:
     lang: sql
     source: |
-      -- cr_import: number | title | owner | owner_email | parts
-      -- CR-103 | Correct BOM quantity... | meera | meera@example.com | FAN-200,BRK-015
+      -- ticket_import: number | title | owner | owner_email | products
+      -- TCK-103 | Correct tax rounding... | meera | meera@example.com | SKU-200,SKU-015
 
       -- Facts about a user
       INSERT INTO app_user (username, display_name, email)
-      SELECT owner, owner, MAX(owner_email) FROM cr_import GROUP BY owner;
+      SELECT owner, owner, MAX(owner_email) FROM ticket_import GROUP BY owner;
 
       -- Do some users have two different emails? Fix these by hand.
       SELECT owner, COUNT(DISTINCT owner_email) AS versions
-      FROM cr_import
+      FROM ticket_import
       GROUP BY owner
       HAVING COUNT(DISTINCT owner_email) > 1;
 
-      -- One row per affected part, and no duplicate pairs
-      CREATE TABLE cr_part (
-        cr_id       BIGINT      NOT NULL REFERENCES change_request (id),
-        part_number VARCHAR(40) NOT NULL REFERENCES part (number),
-        PRIMARY KEY (cr_id, part_number)
+      -- One row per affected product, and no duplicate pairs
+      CREATE TABLE ticket_product (
+        ticket_id       BIGINT      NOT NULL REFERENCES ticket (id),
+        product_number VARCHAR(40) NOT NULL REFERENCES product (number),
+        PRIMARY KEY (ticket_id, product_number)
       );
   explain:
     - "The second query exposes the real cost of the sheet: the same fact stored with different values."
-    - "After the split, 'which requests affect BRK-015?' is a simple lookup. Before, it was a text search inside a cell."
+    - "After the split, 'which requests affect SKU-015?' is a simple lookup. Before, it was a text search inside a cell."
     - "Older MySQL versions ignore the short `REFERENCES` form after a column. There, write a separate `FOREIGN KEY` clause."
 related:
   - { topic: tables-joins, why: "Joins put the separated facts back together." }
@@ -104,7 +104,7 @@ revision:
   - "3NF: no fact that depends on a non-key column."
   - Denormalise only on purpose, with one clear source of truth.
 quiz:
-  - q: "`change_request` has columns `owner` and `owner_department`. What is the main problem?"
+  - q: "`ticket` has columns `owner` and `owner_department`. What is the main problem?"
     options:
       - The table has too many text columns.
       - The department belongs to the user.
@@ -132,7 +132,7 @@ task:
   title: Normalise a real spreadsheet
   goal: Turn one messy sheet into tables in third normal form.
   steps:
-    - "Write 15 sheet rows with number, title, owner, owner_email, department and a list of parts. Add two spelling differences."
+    - "Write 15 sheet rows with number, title, owner, owner_email, department and a list of products. Add two spelling differences."
     - "For each column, write down what it is a fact about."
     - "Draw the tables with their primary and foreign keys."
     - "Create them and load the data. Resolve the conflicts you find."

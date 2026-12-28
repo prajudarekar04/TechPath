@@ -18,7 +18,7 @@ how:
     - title: Give the object its rules
       text: "Replace `setState(...)` with methods that say what happens in the business: `submitForReview()`, `approve()`. Each method checks whether the step is allowed before changing the state."
     - title: Make it valid from birth
-      text: "The constructor asks for everything a valid object needs. If a Change Request must have a number and a title, there should be no way to create one without them."
+      text: "The constructor asks for everything a valid object needs. If a ticket must have a number and a title, there should be no way to create one without them."
     - title: Depend on interfaces at the edges
       text: "Where the implementation may vary, for example sending mail or posting to a chat, code against an interface such as `ReviewNotifier`. This is **abstraction**: the caller knows what, not how."
     - title: Let polymorphism replace type checks
@@ -29,13 +29,13 @@ how:
     - title: The anemic model
       text: "A class with only fields, getters and setters, while services do all the thinking, is called an **anemic domain model**. It is acceptable for simple data entry. Once states and rules appear, the same check is soon copied into many services."
     - title: Data carriers are not failed objects
-      text: "A request or response record has no behaviour on purpose. It only carries data across a boundary. Protect rules in domain objects such as `ChangeRequest`, and keep the carriers plain."
+      text: "A request or response record has no behaviour on purpose. It only carries data across a boundary. Protect rules in domain objects such as `Ticket`, and keep the carriers plain."
     - title: Not every class needs an interface
       text: "An interface with exactly one implementation, and no plan for a second, adds a file and no flexibility. Mocking libraries such as Mockito can mock ordinary classes. Add the interface when a second implementation or a real boundary appears."
 diagram:
   caption: Callers can only go through the methods. The rules stand between them and the state.
   nodes:
-    - { id: svc, label: ChangeRequestService, note: "Loads the object and asks it to do something. It does not decide whether the step is legal.", topic: layered-architecture }
+    - { id: svc, label: TicketService, note: "Loads the object and asks it to do something. It does not decide whether the step is legal.", topic: layered-architecture }
     - { id: api, label: "submitForReview(), approve()", note: "Public methods named after business actions. They are the only way in.", focus: true }
     - { id: rule, label: Rule check, note: "For example: only a request UNDER_REVIEW can be approved.", focus: true }
     - { id: state, label: Private state, note: "Fields such as state and owner. No setter means no shortcut." }
@@ -50,43 +50,43 @@ diagram:
     - [svc, notif, uses]
     - [notif, mail, implemented by]
 example:
-  title: A Change Request that protects its own lifecycle
+  title: A ticket that protects its own lifecycle
   text: >-
-    This is the core class of our API. In PLM terms, it refuses an illegal lifecycle transition no matter which screen,
+    This is the core class of our API. It refuses an illegal lifecycle transition no matter which screen,
     batch job or AI feature asks for it. In a later lesson it also becomes a database entity.
   code:
     lang: java
     source: |
-      public class ChangeRequest {
+      public class Ticket {
           private final String number;
           private final String title;
           private final String owner;
-          private ChangeRequestState state = ChangeRequestState.OPEN;
+          private TicketState state = TicketState.OPEN;
 
-          public ChangeRequest(String number, String title, String owner) {
+          public Ticket(String number, String title, String owner) {
               this.number = Objects.requireNonNull(number, "number");
               this.title = Objects.requireNonNull(title, "title");
               this.owner = Objects.requireNonNull(owner, "owner");
           }
 
-          public void submitForReview() { move(ChangeRequestState.OPEN, ChangeRequestState.UNDER_REVIEW); }
+          public void submitForReview() { move(TicketState.OPEN, TicketState.UNDER_REVIEW); }
 
-          public void approve() { move(ChangeRequestState.UNDER_REVIEW, ChangeRequestState.APPROVED); }
+          public void approve() { move(TicketState.UNDER_REVIEW, TicketState.APPROVED); }
 
-          private void move(ChangeRequestState expected, ChangeRequestState next) {
+          private void move(TicketState expected, TicketState next) {
               if (state != expected) {
                   throw new IllegalStateException(number + " is " + state + ", expected " + expected);
               }
               state = next;
           }
 
-          public ChangeRequestState getState() { return state; }
+          public TicketState getState() { return state; }
           // getNumber(), getTitle(), getOwner() as usual
       }
   explain:
-    - "There is no `setState`, so CR-103 cannot jump from OPEN to APPROVED."
+    - "There is no `setState`, so TCK-103 cannot jump from OPEN to APPROVED."
     - "The error message names the request, its state and the expected state. That saves a debugging session later."
-    - "`ChangeRequestState` is an enum, so a typing mistake such as `APROVED` does not compile."
+    - "`TicketState` is an enum, so a typing mistake such as `APROVED` does not compile."
 related:
   - { topic: core-java, why: "References and equality decide what sharing an object really means." }
   - { topic: dependency-injection, why: "Interfaces become useful when a framework supplies the implementation from outside." }
@@ -100,7 +100,7 @@ cons:
   - Deep inheritance trees are hard to follow and hard to change.
   - Too many small abstractions hide simple logic.
   - Objects and database tables do not match perfectly, so mapping takes effort.
-useWhen: Use rich objects when data has states and rules, such as change requests, approvals or orders.
+useWhen: Use rich objects when data has states and rules, such as tickets, approvals or orders.
 avoidWhen: For pure data transformation, reports or simple create-and-read tables, plain records and functions are clearer.
 revision:
   - Encapsulation means protecting rules, not generating getters and setters.
@@ -127,7 +127,7 @@ quiz:
     why: "With inheritance you must know whether `addAll` calls `add` inside. That detail can lead to missed or double logging, and it may change."
   - q: "Where should the rule 'only a request under review can be approved' live?"
     options:
-      - In the approve method of `ChangeRequest`
+      - In the approve method of `Ticket`
       - In the controller that receives the approval call
       - In the web page, by disabling the Approve button
       - In each service method that performs an approval
@@ -145,8 +145,8 @@ task:
   title: Close the open door
   goal: Turn a data-only class into one that protects its lifecycle.
   steps:
-    - "Write the `ChangeRequestState` enum with OPEN, UNDER_REVIEW, APPROVED, IMPLEMENTATION, RESOLVED and CANCELLED."
-    - "Type in the `ChangeRequest` class and add `startImplementation()` and `resolve()`."
+    - "Write the `TicketState` enum with OPEN, UNDER_REVIEW, APPROVED, IMPLEMENTATION, RESOLVED and CANCELLED."
+    - "Type in the `Ticket` class and add `startImplementation()` and `resolve()`."
     - "Add `cancel()`. Decide which states may be cancelled and write that rule down in the code."
     - "In a `main` method, try to approve an OPEN request and read the message you get."
   hint: "`cancel()` has more than one legal starting state, so the `move` helper does not fit as it is. An `EnumSet` of allowed states is one option."
@@ -154,4 +154,4 @@ task:
 card:
   meaning: Organising code as objects that keep data together with the behaviour and rules that belong to it.
   purpose: Gives each business rule one home and hides details that may change.
-  example: "`changeRequest.approve()` refuses to run unless the state is UNDER_REVIEW."
+  example: "`ticket.approve()` refuses to run unless the state is UNDER_REVIEW."

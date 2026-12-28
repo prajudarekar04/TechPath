@@ -1,0 +1,15 @@
+# Quick Reference categories, in display order. Each one has a file <id>.yaml beside this file.
+# subject: the subject whose lessons go deeper (see ../subjects.yaml). It also gives the category its colour.
+- { id: java, title: Java and OOP, subject: foundations, text: "Types, collections, streams and object-oriented basics." }
+- { id: python, title: Python, subject: foundations, text: "Data types, functions, files and classes." }
+- { id: c-cpp, title: C and C++, subject: foundations, text: "Pointers, memory, structs and the standard library." }
+- { id: web, title: "HTML, CSS and JavaScript", subject: foundations, text: "Page structure, layout, events and requests." }
+- { id: sql, title: SQL and databases, subject: databases, text: "Queries, joins, indexes and transactions." }
+- { id: http, title: HTTP and REST APIs, subject: foundations, text: "Methods, status codes, headers and testing." }
+- { id: git, title: Git and GitHub, subject: foundations, text: "Daily commands, branches and undoing mistakes." }
+- { id: linux, title: Linux and operating systems, subject: security, text: "Files, permissions, processes and pipes." }
+- { id: networking, title: Networking, subject: security, text: "Addresses, DNS, ports and encryption." }
+- { id: devops, title: Cloud and DevOps, subject: security, text: "Containers, pipelines and cloud basics." }
+- { id: dsa, title: Data structures and algorithms, subject: foundations, text: "Big-O, core structures and common algorithms." }
+- { id: ai, title: AI and machine learning, subject: llm, text: "Models, metrics, tokens, embeddings and prompts." }
+- { id: software, title: Software engineering concepts, subject: foundations, text: "Principles, patterns, testing and versioning." }

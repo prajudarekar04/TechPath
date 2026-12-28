@@ -1,0 +1,284 @@
+- id: big-o
+  title: Big-O notation
+  summary: Big-O describes how the work grows when the input grows. It ignores constant factors.
+  keywords: [complexity, time complexity, performance, o(n), algorithm analysis]
+  table:
+    head: [Notation, Name, Example, "Steps for n = 1,000 (rough)"]
+    rows:
+      - ["O(1)", Constant, Array access by index, "1"]
+      - ["O(log n)", Logarithmic, Binary search, "10"]
+      - ["O(n)", Linear, Search in an unsorted list, "1,000"]
+      - ["O(n log n)", Linearithmic, Good sorting algorithms, "10,000"]
+      - ["O(n²)", Quadratic, "Two nested loops", "1,000,000"]
+      - ["O(2ⁿ)", Exponential, All subsets, Not possible]
+  uses: [Comparing solutions, Coding interviews, Predicting growth]
+  tip: For small inputs the constant factor matters more. A simple loop often beats a clever structure.
+  related: [binary-search, sorting, dsa-hash-table, sql-index]
+  lessons: [collections-exceptions, indexing]
+- id: dsa-array
+  title: Array
+  summary: An array stores items next to each other in memory. Access by index is immediate, but inserting in the middle moves everything after it.
+  keywords: [array, list, dynamic array, index, two pointers]
+  table:
+    head: [Operation, Cost]
+    rows:
+      - [Read by index, "O(1)"]
+      - [Add at the end (dynamic array), "O(1) on average"]
+      - [Insert or delete in the middle, "O(n)"]
+      - [Search unsorted, "O(n)"]
+  example:
+    title: "Two pointers: find two sorted prices that add up to a voucher"
+    lang: python
+    source: |
+      def pair(prices, target):
+          left, right = 0, len(prices) - 1
+          while left < right:
+              total = prices[left] + prices[right]
+              if total == target:
+                  return prices[left], prices[right]
+              if total < target:
+                  left += 1
+              else:
+                  right -= 1
+
+      print(pair([5, 12, 20, 35, 48], 55))
+    output: |
+      (20, 35)
+  uses: [Default choice for lists, Numeric data]
+  related: [dsa-linked-list, binary-search, big-o]
+  lessons: [collections-exceptions]
+- id: dsa-linked-list
+  title: Linked list
+  summary: Each node holds a value and a link to the next node. Adding at the front is cheap, but reaching an item means walking there.
+  keywords: [node, pointer, next, singly, doubly]
+  table:
+    head: [Operation, Cost]
+    rows:
+      - [Add or remove at the front, "O(1)"]
+      - [Find an item, "O(n)"]
+      - [Remove a node you already hold (doubly linked), "O(1)"]
+  example:
+    title: Reverse a list
+    lang: python
+    source: |
+      class Node:
+          def __init__(self, value, next=None):
+              self.value, self.next = value, next
+
+      def reverse(node):
+          previous = None
+          while node:
+              node.next, previous, node = previous, node, node.next
+          return previous
+
+      node = reverse(Node(1, Node(2, Node(3))))
+      while node:
+          print(node.value, end=" ")
+          node = node.next
+    output: |
+      3 2 1
+  uses: [Caches that drop the oldest entry, Teaching pointers]
+  tip: In practice an array list is usually faster, because its items are next to each other in memory.
+  related: [dsa-array, dsa-stack-queue, c-struct]
+  lessons: [collections-exceptions]
+- id: dsa-stack-queue
+  title: Stack and queue
+  summary: A stack returns the newest item first (LIFO, last in first out). A queue returns the oldest first (FIFO, first in first out).
+  keywords: [stack, queue, lifo, fifo, push, pop, deque]
+  example:
+    title: Check that brackets match
+    lang: python
+    source: |
+      def balanced(text):
+          pairs, stack = {")": "(", "]": "[", "}": "{"}, []
+          for char in text:
+              if char in pairs.values():
+                  stack.append(char)
+              elif char in pairs and (not stack or stack.pop() != pairs[char]):
+                  return False
+          return not stack
+
+      print(balanced("{[()]}"), balanced("(]"))
+    output: |
+      True False
+  uses: ["Stack: undo, function calls, parsing", "Queue: print jobs, messages, breadth-first search"]
+  tip: In Python use `collections.deque` for a queue. `list.pop(0)` moves all other items.
+  related: [dsa-array, graph-search, message-queue]
+  lessons: [collections-exceptions]
+- id: dsa-hash-table
+  title: Hash table
+  summary: A hash function turns a key into a position in an array, so a value is found without searching.
+  keywords: [hash map, dictionary, key value, collision, hashcode]
+  table:
+    head: [Operation, Average, Worst case]
+    rows:
+      - [Find by key, "O(1)", "O(n)"]
+      - [Insert, "O(1)", "O(n)"]
+      - [Delete, "O(1)", "O(n)"]
+  example:
+    title: Find the first repeated customer in one pass
+    lang: python
+    source: |
+      def first_repeat(names):
+          seen = set()
+          for name in names:
+              if name in seen:
+                  return name
+              seen.add(name)
+
+      print(first_repeat(["asha", "ravi", "neha", "ravi", "asha"]))
+    output: |
+      ravi
+  uses: [Lookups, Counting, Removing duplicates, Caches]
+  tip: Keys must not change while they are in the table. In Java, override `equals` and `hashCode` together.
+  related: [java-collections, py-collections, big-o, caching-ref]
+  lessons: [collections-exceptions, redis]
+- id: dsa-tree
+  title: Trees and binary search trees
+  summary: A tree is a hierarchy that starts at one root. In a binary search tree, smaller values are on the left and larger ones on the right.
+  keywords: [bst, binary tree, traversal, inorder, balanced, b-tree, root, leaf]
+  table:
+    head: [Type, Used for]
+    rows:
+      - [Binary search tree, Sorted data with fast search]
+      - [Balanced tree (red-black), "Java `TreeMap`, C++ `std::map`"]
+      - [B+ tree, Database indexes]
+      - [Heap, Priority queue]
+      - [Trie, Word completion]
+  example:
+    lang: python
+    source: |
+      def insert(tree, value):
+          if tree is None:
+              return {"value": value, "left": None, "right": None}
+          side = "left" if value < tree["value"] else "right"
+          tree[side] = insert(tree[side], value)
+          return tree
+
+      def in_order(tree):
+          return in_order(tree["left"]) + [tree["value"]] + in_order(tree["right"]) if tree else []
+
+      root = None
+      for price in [30, 10, 40, 20]:
+          root = insert(root, price)
+      print(in_order(root))
+    output: |
+      [10, 20, 30, 40]
+  uses: [Sorted sets and maps, Folder structures, Database indexes]
+  tip: Search is O(log n) only while the tree is balanced. Inserting sorted data into a simple tree makes it a list.
+  related: [binary-search, recursion, graph-search, sql-index]
+  lessons: [indexing]
+- id: binary-search
+  title: Binary search
+  summary: In sorted data, look at the middle and drop the half that cannot contain the value. Repeat.
+  keywords: [binary search, sorted, logarithmic, bisect]
+  example:
+    lang: python
+    source: |
+      def binary_search(items, wanted):
+          low, high = 0, len(items) - 1
+          while low <= high:
+              middle = (low + high) // 2
+              if items[middle] == wanted:
+                  return middle
+              if items[middle] < wanted:
+                  low = middle + 1
+              else:
+                  high = middle - 1
+          return -1
+
+      ids = [101, 104, 110, 125, 140, 151]
+      print(binary_search(ids, 125), binary_search(ids, 126))
+    output: |
+      3 -1
+  uses: [Sorted lists, "Finding the first bad version (`git bisect`)"]
+  tip: "It costs O(log n), but the data must be sorted. The standard libraries have it: `bisect`, `Collections.binarySearch`, `std::lower_bound`."
+  related: [big-o, sorting, dsa-tree, sql-index]
+  lessons: [indexing]
+- id: sorting
+  title: Sorting algorithms
+  summary: Real programs use the built-in sort. Knowing the classic algorithms helps you understand cost and stability.
+  keywords: [quicksort, merge sort, bubble sort, insertion sort, stable, sort]
+  table:
+    head: [Algorithm, Average, Worst, Stable]
+    rows:
+      - [Bubble sort, "O(n²)", "O(n²)", "Yes"]
+      - [Insertion sort, "O(n²)", "O(n²)", "Yes"]
+      - [Merge sort, "O(n log n)", "O(n log n)", "Yes"]
+      - [Quicksort, "O(n log n)", "O(n²)", "No"]
+      - [Heapsort, "O(n log n)", "O(n log n)", "No"]
+  example:
+    title: Merge sort
+    lang: python
+    source: |
+      def merge_sort(items):
+          if len(items) < 2:
+              return items
+          middle = len(items) // 2
+          left, right = merge_sort(items[:middle]), merge_sort(items[middle:])
+          result = []
+          while left and right:
+              result.append(left.pop(0) if left[0] <= right[0] else right.pop(0))
+          return result + left + right
+
+      print(merge_sort([38, 5, 27, 5, 12]))
+    output: |
+      [5, 5, 12, 27, 38]
+  uses: [Reports, Preparing data for binary search, Interviews]
+  tip: "Stable means that equal items keep their order. That matters when you sort by date and then by customer."
+  related: [big-o, binary-search, recursion]
+  lessons: [collections-exceptions]
+- id: recursion
+  title: Recursion
+  summary: A recursive function calls itself on a smaller problem until it reaches a case it can answer directly.
+  keywords: [recursion, base case, stack overflow, memoization, dynamic programming]
+  example:
+    title: Total size of nested folders
+    lang: python
+    source: |
+      folder = {"files": [10, 20], "folders": [
+          {"files": [5], "folders": []},
+          {"files": [], "folders": [{"files": [100], "folders": []}]},
+      ]}
+
+      def size(folder):
+          return sum(folder["files"]) + sum(size(f) for f in folder["folders"])
+
+      print(size(folder))
+    output: |
+      135
+  uses: [Trees and folders, Divide and conquer, Parsing]
+  tip: Without a base case the program ends with a stack overflow. If the same small problem repeats, store its result (memoization).
+  related: [dsa-tree, sorting, graph-search]
+  lessons: [debugging]
+- id: graph-search
+  title: "Graph search: BFS and DFS"
+  summary: Breadth-first search (BFS) visits near nodes first and finds the shortest path by number of steps. Depth-first search (DFS) follows one path to its end.
+  keywords: [graph, bfs, dfs, shortest path, dijkstra, traversal]
+  example:
+    title: Shortest route between two stations
+    lang: python
+    source: |
+      from collections import deque
+
+      lines = {"Airport": ["Center"], "Center": ["Airport", "Park", "Harbour"],
+               "Park": ["Center", "Zoo"], "Harbour": ["Center"], "Zoo": ["Park"]}
+
+      def shortest(start, goal):
+          queue, seen = deque([[start]]), {start}
+          while queue:
+              path = queue.popleft()
+              if path[-1] == goal:
+                  return path
+              for station in lines[path[-1]]:
+                  if station not in seen:
+                      seen.add(station)
+                      queue.append(path + [station])
+
+      print(" > ".join(shortest("Airport", "Zoo")))
+    output: |
+      Airport > Center > Park > Zoo
+  uses: [Routes, Social networks, Dependency checks]
+  tip: Always remember visited nodes, or a cycle never ends. Use Dijkstra's algorithm when the steps have different costs.
+  related: [dsa-stack-queue, dsa-tree, recursion]
+  lessons: [graph-databases]

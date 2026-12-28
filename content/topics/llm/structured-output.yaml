@@ -74,7 +74,7 @@ example:
                            "items": { "type": "string" },
                            "description": "Up to 3 checks for the user" },
           "category":    { "type": "string",
-                           "enum": ["WORKFLOW", "LOGIN", "BOM", "OTHER"] }
+                           "enum": ["WORKFLOW", "LOGIN", "BILLING", "OTHER"] }
         },
         "required": ["errorCode", "causeFound", "likelyCause",
                      "nextChecks", "category"],

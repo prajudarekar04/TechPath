@@ -16,11 +16,11 @@ analogy:
 how:
   steps:
     - title: Keep working notes for the task
-      text: "Short-term memory is the message list plus key facts, such as `crNumber = CR-102` and the finished steps."
+      text: "Short-term memory is the message list plus key facts, such as `ticketNumber = TCK-102` and the finished steps."
     - title: Compress when it grows
       text: "Replace long tool results with short notes. \"Logs checked: WF-2041 found\" is enough after the analysis. The full result stays in the task table."
     - title: Decide what survives
-      text: "At the end, store only information with future value, for example \"Asha prefers short reports\". Do not store data that a system already owns, such as the state of a Change Request."
+      text: "At the end, store only information with future value, for example \"Asha prefers short reports\". Do not store data that a system already owns, such as the state of a ticket."
     - title: Store it with context
       text: "Save the owner, source, date and an expiry. A note without a date cannot be judged later."
     - title: Fetch selectively
@@ -29,7 +29,7 @@ how:
       text: "Users need a way to see and remove what is stored about them. Old notes must expire."
   deeper:
     - title: Kinds of long-term memory
-      text: "Three groups are common. **Facts and preferences**: \"reports in English\". **Past events**: \"on 3 March CR-087 had the same error\". **Procedures**: \"check for a disabled assignee first\". Procedures often belong in the system prompt or an approved guide, where people review them, and not in automatic memory."
+      text: "Three groups are common. **Facts and preferences**: \"reports in English\". **Past events**: \"on 3 March TCK-087 had the same error\". **Procedures**: \"check for a disabled assignee first\". Procedures often belong in the system prompt or an approved guide, where people review them, and not in automatic memory."
     - title: Do you need a vector database?
       text: "Often not. Preferences fit into a normal table, loaded by user id. Similarity search helps when you have many free-text notes and want those with a meaning close to the current task."
     - title: Memory can be poisoned
@@ -37,7 +37,7 @@ how:
 diagram:
   caption: Memory is a read before the model call and a careful write after it.
   nodes:
-    - { id: task, label: New task, note: "Asha asks for a report about CR-102." }
+    - { id: task, label: New task, note: "Asha asks for a report about TCK-102." }
     - { id: load, label: Load matching notes, note: "Code filters by user, topic and expiry date.", topic: metadata-filtering }
     - { id: store, label: Long-term memory, note: "A database table with owner, source, date and expiry.", focus: true }
     - { id: ctx, label: Working context, note: "Short-term memory: messages, key facts and finished steps.", focus: true, topic: context-windows }
@@ -51,7 +51,7 @@ diagram:
     - [llm, rule, suggests a note]
     - [rule, store, if allowed]
 example:
-  title: Which facts from the CR-102 task should be stored?
+  title: Which facts from the TCK-102 task should be stored?
   text: >-
     After the investigation, the agent suggests four notes. Our rules accept one and reject three. The decision is made by
     backend code, together with the user where needed.
@@ -61,12 +61,12 @@ example:
       SUGGESTED NOTE                                   DECISION
       "Asha wants reports with the cause first"        STORE   preference, owner asha,
                                                                expires in 12 months
-      "CR-102 is UNDER_REVIEW"                         REJECT  will change; read it live
+      "TCK-102 is UNDER_REVIEW"                         REJECT  will change; read it live
       "The reviewer's account is disabled"             REJECT  personal and temporary
       "Always reassign tasks when WF-2041 appears"     REJECT  a procedure; belongs in
                                                                TG-07 after human review
   explain:
-    - "The database is the source of truth for CR data. A memory of it would soon be wrong."
+    - "The database is the source of truth for ticket data. A memory of it would soon be wrong."
     - "The fourth note looks helpful, but it would turn one case into a rule that nobody approved."
     - The task log still contains all details, for audit and not for prompts.
 related:
@@ -99,14 +99,14 @@ quiz:
       - The format was guessed from her user name.
     answer: 1
     why: "Using a model does not change its weights. A saved preference was fetched and added to the new request."
-  - q: "Yesterday the agent stored \"CR-102 is UNDER_REVIEW\". Today it reports this state, but the CR is APPROVED. What was the design mistake?"
+  - q: "Yesterday the agent stored \"TCK-102 is UNDER_REVIEW\". Today it reports this state, but the ticket is APPROVED. What was the design mistake?"
     options:
       - The note should have been stored as an embedding.
       - The context window was too small for the note.
       - The note should have been written by a larger model.
       - A changing fact was stored instead of read live.
     answer: 3
-    why: "The Change Request table owns the state. A copy in memory becomes outdated without any warning."
+    why: "The ticket table owns the state. A copy in memory becomes outdated without any warning."
   - q: "Each user has five or six short preferences. Where should they be stored?"
     options:
       - In a normal table, loaded by user id.
@@ -120,7 +120,7 @@ quiz:
       - Document text is too long for long-term memory.
       - Only chat messages can be stored as memory.
       - It would become a hidden rule for all later tasks.
-      - Suppliers must not appear in Change Requests.
+      - Suppliers must not appear in tickets.
     answer: 2
     why: This is memory poisoning. Text from documents is data, and rules must come from reviewed sources.
 task:

@@ -7,7 +7,7 @@ export default function MindMaps() {
   usePageTitle('Mind Maps')
   return (
     <>
-      <PageHeader title="Mind Maps" lead="See how ideas group together. Open a map, fold its branches, and select any topic to read it." />
+      <PageHeader title="Mind maps" lead="See how ideas group together. Open a map, fold its branches, and select any topic to read it." />
       <Link to="/mindmaps/connect" className="mb-6 flex items-center gap-4 rounded-[18px] bg-brand p-6 text-white hover:bg-[#3d4670]">
         <span className="flex-1"><span className="block text-xl font-bold">How Concepts Connect</span><span className="mt-1 block text-[#dfe3f2]">Pick a concept and see what it uses, supports or protects, across all subjects.</span></span><ArrowRight aria-hidden />
       </Link>

@@ -64,7 +64,7 @@ example:
       { "model": "example-model",
         "maxOutputTokens": 400,
         "messages": [
-          { "role": "system", "content": "Explain Windchill errors simply." },
+          { "role": "system", "content": "Explain application errors simply." },
           { "role": "user",   "content": "WF-2041: Task assignee is disabled" } ] }
 
          RESPONSE

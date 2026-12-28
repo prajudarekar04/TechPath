@@ -29,7 +29,7 @@ how:
     - title: Near real time, not immediate
       text: "New documents become searchable after a **refresh**, by default about one second later. A test that writes and immediately searches may find nothing."
     - title: Not the source of truth
-      text: "The engine has no foreign keys and no transactions over several documents. If you index Change Requests here, keep the originals in MySQL and be able to rebuild the index from them."
+      text: "The engine has no foreign keys and no transactions over several documents. If you index tickets here, keep the originals in MySQL and be able to rebuild the index from them."
     - title: Old logs must go
       text: "Create time-based indices and delete them by rule, for example after 30 days. Dropping a whole index is cheap; deleting single documents is not. Storage is the most common surprise cost."
 diagram:
@@ -50,9 +50,9 @@ diagram:
     - [es, ui, query]
     - [es, tool, query]
 example:
-  title: Finding why CR-102 is stuck
+  title: Finding why TCK-102 is stuck
   text: >-
-    We search the last 24 hours for error lines about CR-102 and count them per server. The body goes to
+    We search the last 24 hours for error lines about TCK-102 and count them per server. The body goes to
     `POST /app-logs-*/_search`. The `*` covers all daily indices.
   code:
     lang: json
@@ -66,7 +66,7 @@ example:
             ],
             "filter": [
               { "term":  { "level": "ERROR" } },
-              { "term":  { "crNumber": "CR-102" } },
+              { "term":  { "ticketNumber": "TCK-102" } },
               { "range": { "@timestamp": { "gte": "now-24h" } } }
             ]
           }
@@ -78,7 +78,7 @@ example:
       }
   explain:
     - "`match` analyses the words and affects the score. `filter` clauses are yes-or-no and can be cached."
-    - "`level`, `crNumber` and `server` should be `keyword` fields, because they are compared as whole values."
+    - "`level`, `ticketNumber` and `server` should be `keyword` fields, because they are compared as whole values."
     - "The result contains lines such as `WF-2041: Task assignee is disabled`, plus a count for each server."
 database:
   problem: "Millions of text lines from many servers must be searched by words, fields and time within seconds."
@@ -126,10 +126,10 @@ quiz:
       - The index was not yet refreshed.
     answer: 3
     why: "Search is near real time. By default it takes about a second, or the test can trigger a refresh itself."
-  - q: "What is the best way to use Elasticsearch for Change Request search?"
+  - q: "What is the best way to use Elasticsearch for ticket search?"
     options:
       - Index a copy, and keep MySQL as the truth.
-      - Move all Change Requests there and drop MySQL.
+      - Move all tickets there and drop MySQL.
       - Write to both from the browser at the same time.
       - Store the workflow locks in it for speed.
     answer: 0
@@ -141,11 +141,11 @@ task:
     - "Start a single-node OpenSearch or Elasticsearch locally."
     - "Create an index with `keyword` fields for level, server and code, and a `text` field for the message."
     - "Load 50 fictional log lines, including some with `WF-2041`."
-    - "Find all errors for CR-102 in one time range."
+    - "Find all errors for TCK-102 in one time range."
     - "Add an aggregation that counts errors by code."
   hint: "The `_bulk` endpoint loads many documents in one request. Every line of its body must end with a newline."
   done: "One request returns the matching lines and a count that shows which error is most frequent."
 card:
   meaning: "A distributed search engine for large amounts of text and logs."
   purpose: "Finds and counts relevant entries within seconds."
-  example: "Search every server's logs for CR-102 errors at once."
+  example: "Search every server's logs for TCK-102 errors at once."

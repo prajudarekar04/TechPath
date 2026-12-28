@@ -24,7 +24,7 @@ how:
     - title: Group and count with collectors
       text: "`Collectors.groupingBy` builds a map from a stream. It is the Java version of SQL's `GROUP BY`."
     - title: Carry results in records
-      text: "`record StateCount(ChangeRequestState state, long total) {}` gives you the constructor, accessors, `equals`, `hashCode` and `toString`. Its fields are final."
+      text: "`record StateCount(TicketState state, long total) {}` gives you the constructor, accessors, `equals`, `hashCode` and `toString`. Its fields are final."
     - title: Make absence visible with Optional
       text: "`findFirst()` returns an `Optional`. The caller must decide what to do when there is no match, for example with `orElseThrow`."
   deeper:
@@ -39,9 +39,9 @@ how:
 diagram:
   caption: Data flows along the arrows, but the terminal operation is what starts the flow.
   nodes:
-    - { id: list, label: "List of ChangeRequest", note: "The source. It is not changed by the stream.", topic: collections-exceptions }
+    - { id: list, label: "List of Ticket", note: "The source. It is not changed by the stream.", topic: collections-exceptions }
     - { id: filter, label: "filter: is not closed", note: "Keeps only requests for which the lambda returns true.", focus: true }
-    - { id: map, label: "map: to summary record", note: "Turns each ChangeRequest into a small record for the screen.", focus: true }
+    - { id: map, label: "map: to summary record", note: "Turns each Ticket into a small record for the screen.", focus: true }
     - { id: sort, label: "sorted: by owner", note: "Needs to see all items before it can pass on the first one." }
     - { id: term, label: "toList()", note: "Terminal operation. Pulls items through the pipeline and ends it.", focus: true }
     - { id: json, label: JSON response, note: "Spring converts the list of records to JSON for the browser.", topic: json-api }
@@ -55,17 +55,17 @@ example:
   title: A summary of open work
   text: >-
     The dashboard needs two things from requests that are already loaded: a list of unfinished requests by owner, and a count
-    per state. CR-101 is RESOLVED, so it must not appear in the first one.
+    per state. TCK-101 is RESOLVED, so it must not appear in the first one.
   code:
     lang: java
     source: |
       public record RequestSummary(String number, String title, String owner) {}
 
       public class WorkloadReport {
-          private static final Set<ChangeRequestState> CLOSED =
-                  EnumSet.of(ChangeRequestState.RESOLVED, ChangeRequestState.CANCELLED);
+          private static final Set<TicketState> CLOSED =
+                  EnumSet.of(TicketState.RESOLVED, TicketState.CANCELLED);
 
-          public List<RequestSummary> unfinished(List<ChangeRequest> requests) {
+          public List<RequestSummary> unfinished(List<Ticket> requests) {
               return requests.stream()
                       .filter(r -> !CLOSED.contains(r.getState()))
                       .map(r -> new RequestSummary(r.getNumber(), r.getTitle(), r.getOwner()))
@@ -74,9 +74,9 @@ example:
                       .toList();
           }
 
-          public Map<ChangeRequestState, Long> countByState(List<ChangeRequest> requests) {
+          public Map<TicketState, Long> countByState(List<Ticket> requests) {
               return requests.stream()
-                      .collect(Collectors.groupingBy(ChangeRequest::getState, Collectors.counting()));
+                      .collect(Collectors.groupingBy(Ticket::getState, Collectors.counting()));
           }
       }
   explain:
@@ -129,7 +129,7 @@ quiz:
       - The JSON body returned to the browser
     answer: 3
     why: "A response body is plain, immutable data. JPA entities need a no-argument constructor and mutable state, so records do not fit them."
-  - q: "What does `findFirst()` returning `Optional<ChangeRequest>` tell the caller?"
+  - q: "What does `findFirst()` returning `Optional<Ticket>` tell the caller?"
     options:
       - The stream may contain null elements.
       - There may be no match, so handle that case.
@@ -141,12 +141,12 @@ task:
   title: Rewrite three loops
   goal: Learn when a stream is clearer and when a loop is.
   steps:
-    - "Find three loops in your own Java code, or write three over a list of Change Requests."
+    - "Find three loops in your own Java code, or write three over a list of tickets."
     - "Rewrite each with a stream. Move long lambda bodies into well-named methods."
     - "Add `Map<String, List<RequestSummary>> byOwner(...)` to `WorkloadReport`."
     - "Decide for each loop which version you would keep, and write one reason."
-  hint: "For `byOwner`, combine `Collectors.groupingBy(ChangeRequest::getOwner, Collectors.mapping(..., Collectors.toList()))`."
-  done: "`byOwner` returns ravi with CR-102 and meera with CR-103, and at least one of your loops stayed a loop for a good reason."
+  hint: "For `byOwner`, combine `Collectors.groupingBy(Ticket::getOwner, Collectors.mapping(..., Collectors.toList()))`."
+  done: "`byOwner` returns ravi with TCK-102 and meera with TCK-103, and at least one of your loops stayed a loop for a good reason."
 card:
   meaning: A lazy pipeline of steps over data, plus the newer Java features that make such code short and safe.
   purpose: Lets code say what is wanted, without writing loop mechanics.

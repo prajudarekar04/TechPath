@@ -31,12 +31,12 @@ how:
     - title: Connections are heavier
       text: "Each connection is a separate server process. Many application instances with large pools can exhaust the server. A pooler such as PgBouncer shares a small number of real connections."
 diagram:
-  caption: One PostgreSQL server covering four needs that are often solved with four products.
+  caption: One PostgreSQL server covering four needs that are often solved with four systems.
   nodes:
     - { id: app, label: Spring Boot backend, note: "Uses one connection pool and one SQL dialect.", topic: spring-boot }
     - { id: pg, label: PostgreSQL, note: "One server, one backup and one permission model for all the data below.", focus: true }
-    - { id: rel, label: Normal tables, note: "Change Requests and users, with keys and transactions.", topic: relational-databases }
-    - { id: json, label: JSONB column, note: "Flexible product attributes that differ by part type.", topic: document-databases }
+    - { id: rel, label: Normal tables, note: "Tickets and users, with keys and transactions.", topic: relational-databases }
+    - { id: json, label: JSONB column, note: "Flexible product attributes that differ by product type.", topic: document-databases }
     - { id: fts, label: Full-text index, note: "Finds documents by the words they contain.", topic: full-text-search }
     - { id: vec, label: pgvector column, note: "Finds text with a similar meaning. Needs the vector extension.", topic: vector-databases }
   edges:
@@ -48,7 +48,7 @@ diagram:
 example:
   title: Flexible attributes and similar text in one database
   text: >-
-    Parts have different attributes: a bracket has a material, a motor has a voltage. We also want to find guide sections
+    Products have different attributes: a shirt has a material, a laptop has memory. We also want to find guide sections
     whose meaning is close to a question. Both fit in PostgreSQL. The vectors here have three numbers only to stay
     readable; real ones have hundreds or thousands.
   code:
@@ -56,16 +56,16 @@ example:
     source: |
       CREATE EXTENSION IF NOT EXISTS vector;
 
-      CREATE TABLE part (
+      CREATE TABLE product (
         number     TEXT PRIMARY KEY,
         name       TEXT NOT NULL,
         attributes JSONB NOT NULL DEFAULT '{}'
       );
-      CREATE INDEX idx_part_attr ON part USING GIN (attributes);
+      CREATE INDEX idx_product_attr ON product USING GIN (attributes);
 
-      -- Parts made of aluminium
-      SELECT number, name FROM part
-      WHERE attributes @> '{"material": "aluminium"}';
+      -- Products made of cotton
+      SELECT number, name FROM product
+      WHERE attributes @> '{"material": "cotton"}';
 
       CREATE TABLE guide_section (
         id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -78,7 +78,7 @@ example:
       SELECT doc, body FROM guide_section
       ORDER BY embedding <=> '[0.12, 0.80, 0.31]' LIMIT 3;
   explain:
-    - "`@>` means contains. The GIN index supports it, so the search does not read every part."
+    - "`@>` means contains. The GIN index supports it, so the search does not read every product."
     - "`<=>` is the cosine distance operator from pgvector. A smaller distance means a closer meaning."
     - "Fields used by every row, such as `number`, stay normal columns. JSONB is only for what really varies."
 database:
@@ -119,9 +119,9 @@ quiz:
       - Store the vectors as comma-separated text.
     answer: 2
     why: "This is a small amount for pgvector. Using the database you already run avoids synchronising and operating a second one."
-  - q: "Every part has a `number`, but only motors have `voltage`. How should this be modelled?"
+  - q: "Every product has a `number`, but only laptops have `memory_gb`. How should this be modelled?"
     options:
-      - "`number` as a column and `voltage` in JSONB"
+      - "`number` as a column and `memory_gb` in JSONB"
       - Both fields in one JSONB column
       - A new table for every single attribute
       - Both as columns in every existing table
@@ -137,16 +137,16 @@ quiz:
     why: "MVCC keeps old row versions for running readers. Autovacuum later makes that space reusable."
 task:
   title: Replace a second database with a column
-  goal: See what JSONB can do before you reach for another product.
+  goal: See what JSONB can do before you add another database.
   steps:
-    - "Start PostgreSQL locally and create the `part` table from the example."
-    - "Insert a bracket with a material, a motor with a voltage and power, and a cable with a length."
-    - "Find all parts with a given material, using `@>`."
+    - "Start PostgreSQL locally and create the `product` table from the example."
+    - "Insert a shirt with a material, a laptop with memory and screen size, and a book with a page count."
+    - "Find all products with a given material, using `@>`."
     - "Add the GIN index, insert many generated rows and compare `EXPLAIN ANALYZE` before and after."
     - "Write down one attribute that should become a normal column, and why."
-  hint: "Generate rows with `INSERT INTO part SELECT ... FROM generate_series(1, 100000) AS i`."
+  hint: "Generate rows with `INSERT INTO product SELECT ... FROM generate_series(1, 100000) AS i`."
   done: "The plan uses the index, and you can explain when JSONB is better than a column and when it is worse."
 card:
   meaning: "An extensible open-source relational database."
   purpose: "Covers relational, JSON, text and vector needs in one server."
-  example: "Part attributes in `JSONB` and guide vectors in pgvector."
+  example: "Product attributes in `JSONB` and guide vectors in pgvector."

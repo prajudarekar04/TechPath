@@ -1,7 +1,7 @@
 id: logging
 intro: >-
-  A log is the diary of a running application. It records what happened, when, and for which request. You already read the
-  MethodServer log to find out what a Windchill server did. This lesson takes the other side: how to **write** log lines that
+  A log is the diary of a running application. It records what happened, when, and for which request. You may have read a
+  server log to find out what a program did. This lesson takes the other side: how to **write** log lines that
   will help somebody, perhaps you, at two in the morning.
 why: >-
   You cannot attach a debugger to production, and the user who reports the error cannot tell you what the server did. `System.out.println` prints
@@ -24,7 +24,7 @@ how:
     - title: Context is attached once
       text: "The **MDC (Mapped Diagnostic Context)** stores values such as a request id for the current thread. The log pattern can then add it to each line, without a parameter in every method."
     - title: Configuration decides what is kept
-      text: "`logging.level.com.example.intelliplm=DEBUG` changes one package without a code change. The rest of the application stays at `INFO`."
+      text: "`logging.level.com.example.smartdesk=DEBUG` changes one package without a code change. The rest of the application stays at `INFO`."
     - title: Lines are collected in one place
       text: "With several servers, logs are sent to a central search system. Output as JSON makes fields such as `number` searchable without text tricks."
   deeper:
@@ -39,13 +39,13 @@ how:
 diagram:
   caption: How one log statement becomes a line that support can find.
   nodes:
-    - { id: req, label: Incoming request, note: "For example POST /api/change-requests/CR-102/submit.", topic: http-methods }
+    - { id: req, label: Incoming request, note: "For example POST /api/tickets/TCK-102/submit.", topic: http-methods }
     - { id: filt, label: Request id filter, note: "Creates an id and stores it in the MDC for this thread." }
-    - { id: code, label: Your log statement, note: "log.warn(...) in the service, with the CR number as a value.", focus: true }
+    - { id: code, label: Your log statement, note: "log.warn(...) in the service, with the ticket number as a value.", focus: true }
     - { id: slf, label: SLF4J, note: "The interface your code depends on." }
     - { id: logb, label: Logback, note: "Checks the level, formats the line, adds time, class and request id.", focus: true }
     - { id: out, label: Console or file, note: "Where the line is written first." }
-    - { id: search, label: Central log search, note: "Collects lines from all servers. Search by request id or CR number.", topic: elasticsearch }
+    - { id: search, label: Central log search, note: "Collects lines from all servers. Search by request id or ticket number.", topic: elasticsearch }
   edges:
     - [req, filt]
     - [filt, code, adds request id]
@@ -54,9 +54,9 @@ diagram:
     - [logb, out, level is active]
     - [out, search, shipped to]
 example:
-  title: Finding out why CR-102 is stuck
+  title: Finding out why TCK-102 is stuck
   text: >-
-    The workflow component must assign a reviewer to CR-102, but the account is disabled. It reports this with our own code
+    The workflow component must assign a reviewer to TCK-102, but the account is disabled. It reports this with our own code
     `WF-2041`, and each line carries the id of the request.
   code:
     lang: java
@@ -85,7 +85,7 @@ example:
 
       // Resulting line, with %X{requestId} in the log pattern:
       // 2026-03-02 09:15:07 WARN [3f9c21ab] c.e.i.ReviewTaskAssigner - WF-2041: Task assignee is disabled.
-      //   request=CR-102 step=Technical Review assigneeId=u-318
+      //   request=TCK-102 step=Technical Review assigneeId=u-318
   explain:
     - "A fixed code such as `WF-2041` can be searched, counted and looked up in a troubleshooting guide, even if the text changes."
     - "Without the `finally` block, the next request on the same thread could carry the wrong id."
@@ -113,7 +113,7 @@ revision:
   - Log an exception once, where it is handled.
   - Never log secrets or personal data.
 quiz:
-  - q: "Which call writes the CR number **and** the full stack trace of exception `e`?"
+  - q: "Which call writes the ticket number **and** the full stack trace of exception `e`?"
     options:
       - "`log.error(\"Load failed for \" + number + e)`"
       - "`log.error(\"Load failed for {}: {}\", number, e.getMessage())`"
@@ -121,7 +121,7 @@ quiz:
       - "`log.error(\"Load failed for {}\" + e.getStackTrace(), number)`"
     answer: 2
     why: The number fills the only placeholder. The exception is left over as the last argument, so SLF4J treats it as a throwable and prints the trace.
-  - q: "Someone searches for CR-999, which does not exist. Which level fits the log line?"
+  - q: "Someone searches for TCK-999, which does not exist. Which level fits the log line?"
     options:
       - "INFO or DEBUG, as it is a normal client mistake"
       - "ERROR, because the API returned a failure code"
@@ -152,11 +152,11 @@ task:
     - "Add `RequestIdFilter` to your project."
     - "Set `logging.pattern.correlation` to `'[%X{requestId:-}] '` (Spring Boot 3.2 or later) and check that the id appears."
     - "Add an INFO line to `submitForReview`, and a WARN line for a rejected transition."
-    - "Submit CR-103 twice and find both attempts in the log."
+    - "Submit TCK-103 twice and find both attempts in the log."
     - "Search your code for `System.out` and replace what is left."
   hint: "If you log in the central `ApiExceptionHandler`, one place covers all rejected transitions."
-  done: "Someone who has never seen your code can say from the log why the second submission of CR-103 was refused."
+  done: "Someone who has never seen your code can say from the log why the second submission of TCK-103 was refused."
 card:
   meaning: Writing structured, levelled messages about what an application does while it runs.
   purpose: Lets you explain events in a system that you cannot stop and inspect.
-  example: "`WARN [3f9c21ab] WF-2041: Task assignee is disabled. request=CR-102`"
+  example: "`WARN [3f9c21ab] WF-2041: Task assignee is disabled. request=TCK-102`"

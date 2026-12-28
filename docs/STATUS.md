@@ -1,13 +1,13 @@
 # Status
 
-## Completed and verified (local build, Chromium)
-- 107 lessons, all pages and all interactive features. Evidence: `npm run build` and `npm run test:e2e` pass.
-- The test serves the build under `/TechPath/`, like GitHub Pages, and covers desktop and phone width.
+## Completed and verified (28 December 2026, local build, Chromium)
 
-## Pending
-- Make the repository public and switch on GitHub Pages (see README, Deploy).
-- Run the end-to-end test against the live address.
+- Five areas, 107 lessons, 115 quick references, 6 learning paths, 3 case studies, search over everything.
+- `npm run build`: content check, type check and build pass.
+- `npm run test:e2e`: 2474 checks, 0 problems. It opens every lesson, reference and page, at desktop and phone width where it matters, uses the exercises, checks search and redirects, and checks that nothing is written to `localStorage`. The build is served under `/TechPath/`, like GitHub Pages.
+- `npm run test:examples`: 54 reference examples were run and give the documented output, including SQL on PostgreSQL.
 
 ## Not verified
-- Code snippets inside lessons and the IntelliPLM project were reviewed by reading. They were not compiled or run.
-- Firefox, Safari and real phones were not tested.
+
+- Reference examples without an `output`, and code inside lessons and the SmartDesk project, were reviewed by reading. They were not run.
+- Firefox, Safari, real phones and screen readers were not tested.

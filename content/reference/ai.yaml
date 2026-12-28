@@ -1,0 +1,227 @@
+- id: ai-terms
+  title: "AI, machine learning, deep learning and LLM"
+  summary: Each term is a part of the one before it. An LLM is a deep learning model for language.
+  keywords: [artificial intelligence, neural network, large language model, generative ai, definition]
+  table:
+    head: [Term, Meaning, Example]
+    rows:
+      - [Artificial intelligence, "Computers doing tasks that seem to need intelligence", Route planning]
+      - [Machine learning, "Learning patterns from data", Fraud detection]
+      - [Deep learning, "Machine learning with many-layered neural networks", Image recognition]
+      - [Generative AI, "Models that create new content", "Text, images, code"]
+      - [LLM, "Large language model, predicts text", Chat assistant]
+  uses: [Using the right word, Choosing the right tool]
+  tip: If a simple rule solves the problem, you need none of these.
+  related: [ml-types, tokens-ref, prompt-patterns]
+  lessons: [ai-overview, ml-vs-dl, llms]
+- id: ml-types
+  title: Types of machine learning
+  summary: The types differ in what the model learns from.
+  keywords: [supervised, unsupervised, reinforcement, classification, regression, clustering]
+  table:
+    head: [Type, Learns from, Example]
+    rows:
+      - ["Supervised, classification", Examples with a category, Spam or not spam]
+      - ["Supervised, regression", Examples with a number, House price]
+      - [Unsupervised, Data without answers, Customer groups]
+      - [Reinforcement, Rewards for actions, Game playing]
+      - [Self-supervised, Hidden parts of the data itself, Pre-training of language models]
+  uses: [Planning a machine learning project]
+  tip: Supervised learning needs good labels. Collecting them is often most of the work.
+  related: [ai-terms, ml-metrics, overfitting]
+  lessons: [ml-vs-dl]
+- id: ml-metrics
+  title: "Accuracy, precision, recall and F1"
+  summary: These numbers measure a classifier. Accuracy alone is misleading when one class is rare.
+  keywords: [precision, recall, f1, accuracy, confusion matrix, evaluation]
+  table:
+    head: [Metric, Question it answers, Formula]
+    rows:
+      - [Accuracy, How many predictions are right?, "(TP + TN) / all"]
+      - [Precision, How many alarms are real?, "TP / (TP + FP)"]
+      - [Recall, How many real cases are found?, "TP / (TP + FN)"]
+      - [F1, Balance of precision and recall, "2 × P × R / (P + R)"]
+  example:
+    title: Fraud detection on 1,000 payments
+    lang: python
+    source: |
+      tp, fp, fn, tn = 8, 4, 2, 986   # true/false positives and negatives
+      precision, recall = tp / (tp + fp), tp / (tp + fn)
+      f1 = 2 * precision * recall / (precision + recall)
+      print(f"accuracy {(tp + tn) / 1000:.3f}  precision {precision:.2f}  recall {recall:.2f}  f1 {f1:.2f}")
+    output: |
+      accuracy 0.994  precision 0.67  recall 0.80  f1 0.73
+  uses: [Comparing models, Choosing an alarm threshold]
+  tip: A model that never reports fraud would have 99% accuracy here, and find nothing.
+  related: [ml-types, overfitting, ai-eval]
+  lessons: [ai-evaluation]
+- id: overfitting
+  title: Overfitting and data splits
+  summary: An overfitted model has memorised its training data and fails on new data. Separate test data reveals it.
+  keywords: [training, validation, test set, generalization, underfitting, data leakage]
+  table:
+    head: [Data, Used for]
+    rows:
+      - [Training set, Learning]
+      - [Validation set, "Choosing settings and comparing models"]
+      - [Test set, "One final, honest measurement"]
+  uses: [Training models, Judging published results]
+  tip: Good training results with poor validation results mean overfitting. More data, a simpler model or regularisation can help.
+  related: [ml-metrics, ml-types]
+  lessons: [ml-vs-dl, ai-evaluation]
+- id: tokens-ref
+  title: Tokens and context window
+  summary: A language model reads and writes tokens, small pieces of text. The context window is the most it can handle in one request.
+  keywords: [token, context, tokenizer, cost, limit, llm]
+  table:
+    head: [Text, Rough size]
+    rows:
+      - [1 token, "About 4 characters of English"]
+      - [100 tokens, About 75 English words]
+      - [1 page, 500 to 700 tokens]
+      - [Other languages and code, Often more tokens for the same length]
+  uses: [Estimating cost, Deciding how much text to send]
+  tip: These are rules of thumb. Each model counts differently, so use the provider's token counter.
+  related: [ai-terms, llm-params, rag-ref]
+  lessons: [tokens, context-windows, api-cost-latency]
+- id: llm-params
+  title: LLM request parameters
+  summary: A few settings control how an answer is generated. Names and available values differ between providers.
+  keywords: [temperature, top_p, max tokens, stop, system prompt, llm api]
+  table:
+    head: [Parameter, Effect]
+    rows:
+      - [Temperature, "Low gives steady answers, high gives varied ones"]
+      - [Top-p, "Limits the choice to the most likely tokens"]
+      - [Max output tokens, "Cuts the answer at a length"]
+      - [Stop sequence, "Ends the answer at a given text"]
+      - [System prompt, "Standing instructions from the developer"]
+  example:
+    lang: json
+    source: |
+      {
+        "model": "MODEL_NAME",
+        "max_tokens": 300,
+        "temperature": 0.2,
+        "messages": [
+          { "role": "user", "content": "Summarise this review in one sentence: …" }
+        ]
+      }
+  uses: [Tuning a feature, Controlling cost]
+  tip: Temperature 0 does not guarantee identical answers, and some models do not accept the parameter at all.
+  related: [tokens-ref, prompt-patterns, http-methods-ref]
+  lessons: [temperature-parameters, llm-requests-responses]
+- id: prompt-patterns
+  title: Prompt patterns
+  summary: A good prompt gives the task, the context, the limits and the wanted format.
+  keywords: [prompt engineering, few-shot, zero-shot, role, instructions]
+  table:
+    head: [Pattern, Idea]
+    rows:
+      - [Zero-shot, Only the instruction]
+      - [Few-shot, "Add two or three examples of input and output"]
+      - [Grounding, "“Answer only from the text below”"]
+      - [Output format, "Ask for a defined structure, such as JSON"]
+      - [Way out, "“If the answer is not in the text, say so”"]
+  example:
+    lang: text
+    source: |
+      Classify the customer message as BILLING, DELIVERY or OTHER.
+      Answer with one word.
+
+      Message: "My parcel shows delivered, but it is not here."
+      Category: DELIVERY
+
+      Message: "I was charged twice for one order."
+      Category:
+  uses: [Classification, Summaries, Extraction, Assistants]
+  tip: Test a prompt on 20 real inputs. One good answer proves nothing.
+  related: [llm-params, rag-ref, ai-eval, prompt-injection-ref]
+  lessons: [prompt-engineering, system-prompts, structured-output]
+- id: embeddings-ref
+  title: Embeddings and cosine similarity
+  summary: An embedding is a list of numbers that represents meaning. Similar texts have vectors that point in a similar direction.
+  keywords: [vector, similarity, semantic search, cosine, vector database]
+  example:
+    lang: python
+    source: |
+      from math import sqrt
+
+      def cosine(a, b):
+          dot = sum(x * y for x, y in zip(a, b))
+          return dot / (sqrt(sum(x * x for x in a)) * sqrt(sum(y * y for y in b)))
+
+      # Made-up vectors. Real ones have hundreds of numbers.
+      refund, money_back, weather = [0.9, 0.1, 0.2], [0.8, 0.2, 0.3], [0.1, 0.9, 0.1]
+      print(round(cosine(refund, money_back), 2), round(cosine(refund, weather), 2))
+    output: |
+      0.98 0.24
+  uses: [Semantic search, Recommendations, Finding duplicates]
+  tip: Compare only vectors from the same embedding model.
+  related: [rag-ref, sql-vs-nosql, ml-types]
+  lessons: [embeddings, semantic-similarity, vector-databases]
+- id: rag-ref
+  title: RAG
+  summary: RAG (Retrieval-Augmented Generation) first searches for relevant text and then lets the model answer from it.
+  keywords: [rag, retrieval, chunk, knowledge base, sources, grounding]
+  table:
+    head: [Step, What happens]
+    rows:
+      - ["1. Prepare", "Split documents into chunks and store their embeddings"]
+      - ["2. Retrieve", "Find the chunks closest to the question"]
+      - ["3. Augment", "Put them into the prompt"]
+      - ["4. Generate", "The model answers and names its sources"]
+  uses: [Questions about private or changing documents, Support assistants]
+  tip: If the answer is wrong, check first whether the right chunk was found. Often the search failed and not the model.
+  related: [embeddings-ref, tokens-ref, prompt-patterns, prompt-injection-ref]
+  lessons: [what-is-rag, rag-architecture, document-chunking]
+- id: agents-ref
+  title: Tool calling and AI agents
+  summary: With tool calling, a model asks for a function and your code runs it. An agent repeats this in a loop until the task is finished.
+  keywords: [agent, tool, function calling, mcp, automation]
+  table:
+    head: [Term, Meaning]
+    rows:
+      - [Tool, "A function that you offer to the model"]
+      - [Tool call, "The model's request, with a name and arguments"]
+      - [Agent, "Model, tools and a loop with a limit"]
+      - [MCP, "Model Context Protocol, an open standard for connecting tools"]
+      - [Human approval, "A person confirms before something changes"]
+  uses: [Looking up live data, Tasks with several steps]
+  tip: The model only asks. Your backend validates the arguments and checks the permission each time.
+  related: [prompt-injection-ref, rest-conventions, rag-ref]
+  lessons: [tool-calling, ai-agents, mcp, human-approval]
+- id: prompt-injection-ref
+  title: Prompt injection
+  summary: Prompt injection is text that tries to make a model ignore its instructions. It can also hide in documents or web pages that the model reads.
+  keywords: [jailbreak, security, attack, untrusted input, guardrail]
+  table:
+    head: [Defence, Why]
+    rows:
+      - [Check permissions in the backend, "Data the user may not see never reaches the model"]
+      - [Read-only tools by default, "A fooled model can do little harm"]
+      - [Approval for changes, "A person sees the action first"]
+      - [Mark retrieved text as data, "Helps, but is no guarantee"]
+      - [Validate the output, "Catches unexpected content"]
+  uses: [Every application that puts foreign text into a prompt]
+  tip: No prompt wording stops it completely. Design so that a fooled model does no damage.
+  related: [web-security, agents-ref, rag-ref]
+  lessons: [prompt-injection, indirect-prompt-injection, guardrails]
+- id: ai-eval
+  title: Evaluating AI answers
+  summary: An evaluation runs a fixed set of questions and scores the answers, so you see whether a change helped.
+  keywords: [evaluation, test set, quality, regression, hallucination]
+  example:
+    title: One entry of an evaluation set
+    lang: json
+    source: |
+      {
+        "question": "How many days do I have to return an item?",
+        "mustMention": ["30 days"],
+        "mustNotMention": ["14 days"],
+        "expectedSource": "returns-policy.md"
+      }
+  uses: [Changing a prompt or model, Release checks]
+  tip: Start with 20 real questions, including some that have no answer in your documents.
+  related: [ml-metrics, prompt-patterns, testing-pyramid]
+  lessons: [ai-evaluation, testing-ai-responses, hallucinations]

@@ -52,7 +52,7 @@ diagram:
 example:
   title: "A chunk table with pgvector"
   text: >-
-    IntelliPLM keeps Change Requests in MySQL. For the document library, this example uses PostgreSQL with `pgvector`. The
+    SmartDesk keeps tickets in MySQL. For the document library, this example uses PostgreSQL with `pgvector`. The
     size 1536 is an example and must match your embedding model. Values starting with a colon are set by the backend.
   code:
     lang: sql

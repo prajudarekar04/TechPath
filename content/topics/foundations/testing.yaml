@@ -18,11 +18,11 @@ how:
     - title: Arrange, act, assert
       text: "Every test has three parts: prepare the situation, do one thing, check the outcome. If you cannot say in one sentence what is checked, split the test."
     - title: Test the rules as plain objects
-      text: "`ChangeRequest` needs no Spring and no database. Create one, call `approve()`, and check the state or the exception. These are the cheapest tests you can have."
+      text: "`Ticket` needs no Spring and no database. Create one, call `approve()`, and check the state or the exception. These are the cheapest tests you can have."
     - title: Replace neighbours with mocks
       text: "To test the service, give it a fake repository and notifier through the constructor. **Mockito** creates them, and you define what they return."
     - title: Test the web layer in a slice
-      text: "`@WebMvcTest(ChangeRequestController.class)` starts only the web part of Spring. It checks paths, JSON, validation and status codes without opening a port."
+      text: "`@WebMvcTest(TicketController.class)` starts only the web part of Spring. It checks paths, JSON, validation and status codes without opening a port."
     - title: Test the database with the real product
       text: "`@DataJpaTest` starts only the JPA part. With **Testcontainers** it can use a temporary MySQL in Docker, so your SQL meets the same database as in production."
     - title: Run them on every push
@@ -62,35 +62,35 @@ example:
     lang: java
     source: |
       @ExtendWith(MockitoExtension.class)
-      class ChangeRequestServiceTest {
-          @Mock ChangeRequestRepository repository;
+      class TicketServiceTest {
+          @Mock TicketRepository repository;
           @Mock ReviewNotifier notifier;
-          @InjectMocks ChangeRequestService service;
+          @InjectMocks TicketService service;
 
           @Test
           void submittingAnOpenRequestInformsReviewers() {
-              var request = new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera");
-              when(repository.findByNumber("CR-103")).thenReturn(Optional.of(request));
+              var request = new Ticket("TCK-103", "Correct tax rounding on invoices", "meera");
+              when(repository.findByNumber("TCK-103")).thenReturn(Optional.of(request));
 
-              service.submitForReview("CR-103");
+              service.submitForReview("TCK-103");
 
-              assertEquals(ChangeRequestState.UNDER_REVIEW, request.getState());
-              verify(notifier).reviewRequested("CR-103", "Correct BOM quantity for fan assembly");
+              assertEquals(TicketState.UNDER_REVIEW, request.getState());
+              verify(notifier).reviewRequested("TCK-103", "Correct tax rounding on invoices");
           }
 
           @Test
           void submittingTwiceIsRefusedAndSendsNothing() {
-              var request = new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera");
+              var request = new Ticket("TCK-103", "Correct tax rounding on invoices", "meera");
               request.submitForReview();
-              when(repository.findByNumber("CR-103")).thenReturn(Optional.of(request));
+              when(repository.findByNumber("TCK-103")).thenReturn(Optional.of(request));
 
-              assertThrows(IllegalStateException.class, () -> service.submitForReview("CR-103"));
+              assertThrows(IllegalStateException.class, () -> service.submitForReview("TCK-103"));
               verifyNoInteractions(notifier);
           }
       }
   explain:
     - "No Spring starts here. Both tests together need well under a second."
-    - "`ChangeRequest` is real, not a mock. Mock what is slow or external, not simple objects."
+    - "`Ticket` is real, not a mock. Mock what is slow or external, not simple objects."
     - "The test names are sentences about behaviour, so a failed test already explains what is broken."
 related:
   - { topic: dependency-injection, why: "Constructor injection is what allows mocks to replace real neighbours." }
@@ -123,7 +123,7 @@ quiz:
       - A unit test for all getters of the entity
     answer: 2
     why: A mock returns what you told it and never sees the table. Only a test that runs real SQL notices a wrong mapping.
-  - q: "A test calls `service.approve(\"CR-102\")` and has no assertion. Coverage rises to 95%. What does the test prove?"
+  - q: "A test calls `service.approve(\"TCK-102\")` and has no assertion. Coverage rises to 95%. What does the test prove?"
     options:
       - That the approval rule is correct
       - Only that no exception was thrown
@@ -152,8 +152,8 @@ task:
   goal: Have one useful test of each kind in your project.
   steps:
     - "Type in the two service tests and run them with `mvn test`."
-    - "Break the rule in `ChangeRequest.submitForReview` on purpose. Check that a test fails, then repair it."
-    - "Write a `@WebMvcTest` that expects 404 for CR-999. Provide the mocked service with `@MockitoBean`."
+    - "Break the rule in `Ticket.submitForReview` on purpose. Check that a test fails, then repair it."
+    - "Write a `@WebMvcTest` that expects 404 for TCK-999. Provide the mocked service with `@MockitoBean`."
     - "Write a `@DataJpaTest` with a MySQL Testcontainer that saves a request and finds it by number."
     - "Compare the running times of the three tests."
   hint: "`@MockitoBean` exists since Spring Boot 3.4; earlier versions use `@MockBean`. Add `@AutoConfigureTestDatabase(replace = Replace.NONE)` so that the repository test keeps your MySQL container."

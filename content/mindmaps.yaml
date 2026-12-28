@@ -210,9 +210,9 @@
       children:
         - { label: Deployment basics, topic: deployment-basics }
         - { label: Cloud vs On-premise, topic: cloud-vs-onprem }
-- id: ai-plm
-  title: Complete AI-powered PLM application
-  center: IntelliPLM
+- id: ai-application
+  title: Complete AI-powered application
+  center: SmartDesk
   subject: null
   description: Every subject joined in one application. Branch colours show the subject.
   branches:
@@ -226,7 +226,7 @@
     - label: Data
       subject: databases
       children:
-        - { label: "MySQL: Change Requests", topic: mysql, key: true }
+        - { label: "MySQL: Tickets", topic: mysql, key: true }
         - { label: "Object storage: files", topic: object-storage }
         - { label: "Vector DB: meanings", topic: vector-databases }
         - { label: Transactions, topic: transactions }

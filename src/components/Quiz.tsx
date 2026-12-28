@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, RotateCcw, X } from 'lucide-react'
 import { topicById, topicHref, type Question } from '../lib/content'
-import { recordAnswer, recordQuiz } from '../lib/store'
+import { recordAnswer, recordQuiz } from '../lib/session'
 import { Rich } from './ui'
 
 export interface QuizItem { topic: string; question: Question }
@@ -12,7 +12,7 @@ export function shuffle<T>(list: T[]) {
   return a
 }
 
-/** One question at a time, instant feedback, score at the end. `id` is where the best score is stored. */
+/** One question at a time, instant feedback, score at the end. `id` names the result kept for this session. */
 export default function Quiz({ items, id, showTopic, onExit, onNew }: { items: QuizItem[]; id?: string; showTopic?: boolean; onExit?: () => void; onNew?: () => void }) {
   const [round, setRound] = useState(0)
   const [index, setIndex] = useState(0)
@@ -32,7 +32,7 @@ export default function Quiz({ items, id, showTopic, onExit, onNew }: { items: Q
     return (
       <div>
         <h3 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none" data-testid="quiz-score">You scored {score} out of {list.length}</h3>
-        <p className="mt-1 text-muted">{score === list.length ? 'Every answer was right.' : `${wrong.length} to look at again. They are saved under Revision, in Mistakes.`}</p>
+        <p className="mt-1 text-muted">{score === list.length ? 'Every answer was right.' : `${wrong.length} to look at again. Repeat them under Practice, Mistakes. The list is kept until you close this tab.`}</p>
         {showTopic && weak.length > 0 && <ul className="mt-3 space-y-1">{weak.map((t) => t && <li key={t.id}><Link className="link" to={topicHref(t.id)}>Revise {t.title}</Link></li>)}</ul>}
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={() => { setRound(round + 1); setIndex(0); setAnswers([]); choose(null); focus() }}><RotateCcw size={16} aria-hidden />Try the same questions again</button>

@@ -10,8 +10,8 @@ why: >-
 analogy:
   title: One good engineer or a committee
   text: >-
-    One engineer can investigate a stuck Change Request alone. For a failed product launch, a lead may ask specialists for
-    electrical, mechanical and supplier reports. The lead must brief them well and combine contradicting reports. The lead is
+    One engineer can investigate a stuck ticket alone. For a failed product launch, a lead may ask specialists for
+    network, database and security reports. The lead must brief them well and combine contradicting reports. The lead is
     the coordinating agent, the specialists are the sub-agents, the briefing is their prompt, and the meetings are the extra
     cost. A committee for a one-hour job makes it slower.
 how:
@@ -36,7 +36,7 @@ how:
 diagram:
   caption: Coordinator and workers. All agents pass through the same backend checks.
   nodes:
-    - { id: goal, label: Large investigation, note: "Why were 30 Change Requests delayed this month?" }
+    - { id: goal, label: Large investigation, note: "Why were 30 tickets delayed this month?" }
     - { id: co, label: Coordinator agent, note: "Divides the work, writes briefings and later combines the findings.", focus: true }
     - { id: a1, label: Log agent, note: "Looks for error patterns. Has only log tools.", focus: true }
     - { id: a2, label: Workflow agent, note: "Checks steps and waiting times. Has only workflow tools.", focus: true }
@@ -57,22 +57,22 @@ diagram:
 example:
   title: Does this task need several agents?
   text: >-
-    Three IntelliPLM requests are compared below. The call numbers are rough examples, not measurements. They only show how
+    Three SmartDesk requests are compared below. The call numbers are rough examples, not measurements. They only show how
     the effort grows.
   code:
     lang: text
     source: |
       REQUEST                              DESIGN                     MODEL CALLS (example)
       "What does WF-2041 mean?"            RAG, no agent              1
-      "Why is CR-102 delayed?"             fixed workflow, or         1
+      "Why is TCK-102 delayed?"             fixed workflow, or         1
                                            one agent with 4 tools     about 5
-      "Why were 30 CRs delayed this        code groups the CRs, or    1 per group
+      "Why were 30 tickets delayed this        code groups the tickets, or    1 per group
        month? Compare logs, workflow       coordinator + 3 agents     about 25
        steps and guides."
 
       BRIEFING FOR THE LOG AGENT
-      Goal:    Find the most frequent workflow errors for these 30 CRs.
-      Known:   Period 1 to 30 June. CR list attached.
+      Goal:    Find the most frequent workflow errors for these 30 tickets.
+      Known:   Period 1 to 30 June. Ticket list attached.
       Tools:   searchLogs (read-only)
       Limits:  10 steps. Do not guess causes that are not in the logs.
       Return:  JSON list of { errorCode, count, exampleCr, exampleTime }
@@ -111,7 +111,7 @@ quiz:
       - Add a manager agent that watches every choice.
     answer: 1
     why: "The problem is the size and clarity of the menu. Fixing it is cheaper than adding more agents that face the same menu."
-  - q: "The log agent requests data about confidential CR-104 for a run that Ravi started. Whose permission counts?"
+  - q: "The log agent requests data about confidential TCK-104 for a run that Ravi started. Whose permission counts?"
     options:
       - The log agent's, because it makes the request.
       - The coordinator's, because it gave the task.
@@ -130,7 +130,7 @@ quiz:
   - q: Which task fits several parallel agents best?
     options:
       - Finding the cause of one delay, where each clue leads to the next.
-      - Changing the state of a single Change Request.
+      - Changing the state of a single ticket.
       - Reviewing ten unrelated guides for outdated steps.
       - Explaining one error code from an approved guide.
     answer: 2
@@ -139,7 +139,7 @@ task:
   title: Compare one agent with three
   goal: Make the decision with numbers instead of opinions.
   steps:
-    - "Prepare mock data for ten Change Requests with three different causes of delay."
+    - "Prepare mock data for ten tickets with three different causes of delay."
     - Solve the task with SQL and one model call. Then solve it with one agent.
     - Solve it with a coordinator and two workers. Write a full briefing for each.
     - Record model calls, tokens, time and correct causes for each version.

@@ -2,6 +2,7 @@
 // Run: npm run build && npm run test:e2e        Live site: BASE_URL=https://… npm run test:e2e
 import http from 'node:http'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { parse } from 'yaml'
@@ -25,6 +26,10 @@ const subjects = parse(fs.readFileSync(path.join(root, 'content/subjects.yaml'),
 const topics = subjects.flatMap((s) => s.topics)
 const maps = parse(fs.readFileSync(path.join(root, 'content/mindmaps.yaml'), 'utf8'))
 const labs = parse(fs.readFileSync(path.join(root, 'content/labs.yaml'), 'utf8'))
+const refFiles = fs.readdirSync(path.join(root, 'content/reference')).filter((f) => !f.startsWith('_'))
+const categories = parse(fs.readFileSync(path.join(root, 'content/reference/_categories.yaml'), 'utf8'))
+const refs = refFiles.flatMap((f) => parse(fs.readFileSync(path.join(root, 'content/reference', f), 'utf8')))
+const cases = parse(fs.readFileSync(path.join(root, 'content/case-studies.yaml'), 'utf8'))
 const browser = await pw.chromium.launch()
 const problems = []; let checks = 0
 const ok = (c, m) => { checks++; if (!c) { problems.push(m); console.log('  ✗', m) } }
@@ -47,13 +52,18 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
-const routes = ['/', '/roadmap', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
-  '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
-  '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/due', '/revision/cards', '/revision/flip', '/revision/mistakes', '/revision/notes', '/revision/bookmarks', '/progress']
+const routes = ['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
+  '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
+  '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes']
 
 const jobs = [
-  ['every page, desktop', async (p) => { for (const r of routes) { await p.go(r); await p.waitForTimeout(120); await collect(p); ok((await overflow(p)) <= 0, `${r} scrolls sideways on desktop`); ok(!(await p.getByText('This page does not exist').count()), `${r} not found`) } }],
-  ['every page, phone', async (p) => { for (const r of routes) { await p.go(r); await p.waitForTimeout(120); ok((await overflow(p)) <= 0, `${r} scrolls sideways on phone by ${await overflow(p)}px`) } }, { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }],
+  ...[0, 1, 2].flatMap((k) => [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }]].map(([size, opts]) => [`pages on ${size}, part ${k + 1}`, async (p) => {
+    for (const r of routes.filter((_, i) => i % 3 === k)) {
+      await p.go(r); await p.waitForTimeout(120); await collect(p)
+      ok((await overflow(p)) <= 0, `${r} scrolls sideways on ${size} by ${await overflow(p)}px`)
+      ok(!(await p.getByText('This page does not exist').count()), `${r} not found`)
+    }
+  }, opts])),
   ...[0, 1, 2].map((k) => [`every lesson, part ${k + 1}`, async (p) => {
     for (const t of topics.filter((_, i) => i % 3 === k)) {
       await p.go(`/topics/${t.id}`)
@@ -70,7 +80,18 @@ const jobs = [
       await collect(p)
     }
   }, k === 2 ? { viewport: { width: 375, height: 740 } } : {}]),
-  ['lesson, quiz, persistence', async (p) => {
+  ...[{}, { viewport: { width: 375, height: 740 } }].map((o, k) => [`every reference, ${k ? 'phone' : 'desktop'}`, async (p) => {
+    for (const r of refs) {
+      await p.go(`/reference/${r.id}`)
+      ok((await p.locator('main h1').innerText()) === r.title.replace(/`/g, ''), `${r.id}: wrong title`)
+      ok((await p.locator('main article').getByText('Common uses').count()) === 1, `${r.id}: uses missing`)
+      ok((await p.locator('.ref-table tbody tr').count()) === (r.table?.rows.length ?? 0), `${r.id}: table rows missing`)
+      ok((await overflow(p)) <= 0, `${r.id}: page scrolls sideways`)
+      ok(!(await p.locator('main').evaluate((m) => { const c = m.cloneNode(true); c.querySelectorAll('pre').forEach((x) => x.remove()); return c.textContent })).includes('`'), `${r.id}: formatting mark visible`)
+      await collect(p)
+    }
+  }, o]),
+  ['lesson, quiz, session', async (p) => {
     await p.go('/topics/indexing')
     const intro = p.getByRole('button', { name: 'Simple introduction' })
     await intro.click(); ok((await intro.getAttribute('aria-expanded')) === 'false', 'section does not close')
@@ -84,40 +105,40 @@ const jobs = [
       await q.getByRole('button', { name: /Next question|See my score/ }).click()
     }
     ok((await p.getByTestId('quiz-score').innerText()) === 'You scored 2 out of 3', 'quiz score wrong')
-    await p.getByLabel('My notes').fill('index note <b>x</b>')
-    await p.getByRole('button', { name: 'Bookmark', exact: true }).first().click()
-    await p.getByLabel('Status of Indexing').selectOption('completed')
+    ok(await p.getByRole('link', { name: 'SQL indexes' }).isVisible(), 'lesson does not link to its reference')
     await p.reload(); await p.locator('main h1').waitFor()
-    ok((await p.getByLabel('My notes').inputValue()) === 'index note <b>x</b>', 'note not saved')
-    ok((await p.getByLabel('Status of Indexing').inputValue()) === 'completed', 'status not saved')
-    ok(await p.getByRole('button', { name: 'Bookmarked' }).first().isVisible(), 'bookmark not saved')
+    ok(await p.getByText('This session: 2 of 3').count() === 1, 'session result lost on reload')
+    ok((await p.evaluate(() => localStorage.length)) === 0, 'something is stored permanently')
     await p.go('/revision/mistakes'); await p.getByRole('button', { name: /Practise 1 question/ }).click()
     await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: 'See my score' }).click()
     await p.getByRole('button', { name: 'Close quiz' }).click(); ok(await p.getByText('No open mistakes').isVisible(), 'mistake not cleared')
-    await p.go('/revision/bookmarks'); ok((await p.getByRole('link', { name: 'Indexing' }).count()) === 1, 'bookmark not listed')
-    await p.getByRole('button', { name: 'Remove bookmark: Indexing' }).click(); ok(await p.getByText('No bookmarks yet').isVisible(), 'bookmark not removed')
-    await p.go('/progress')
-    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save a backup' }).click()])
-    const file = await dl.path()
-    await p.getByRole('button', { name: 'Delete my data' }).click(); await p.getByRole('button', { name: 'Delete everything' }).click()
-    ok(await p.getByText('0 of 107 topics').isVisible(), 'reset failed')
-    await p.getByLabel('Backup file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1,"recent":5,"bookmarks":[{"href":"javascript:1"}],"quiz":{"a":1}}') })
-    await p.getByText('Backup restored').waitFor(); await p.go('/revision/bookmarks'); ok(await p.getByText('No bookmarks yet').isVisible(), 'unsafe bookmark imported')
-    await p.go('/progress'); await p.getByLabel('Backup file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') })
-    ok(await p.getByText('not a TechPath backup').isVisible(), 'bad file accepted')
-    await p.getByLabel('Backup file').setInputFiles(file); await p.getByText('1 of 107 topics').waitFor()
+    const other = await p.context().newPage(); await other.goto(`${base}#/quizzes`); await other.locator('main h1').waitFor(); ok((await other.evaluate(() => sessionStorage.length)) === 0, 'results leak into a new tab')
+    await p.go('/topics/redis?open=task'); ok(await p.getByRole('button', { name: /Practical task/ }).getAttribute('aria-expanded') === 'true', 'task link does not open the task')
   }],
-  ['revision cycle', async (p) => {
-    await p.go('/topics/redis'); await p.getByLabel('Status of Redis').selectOption('revision')
-    await p.go('/'); ok(await p.getByRole('link', { name: 'Revise 1 topic' }).isVisible(), 'no revision reminder')
-    await p.go('/revision/due'); await p.getByTestId('due').getByRole('button', { name: 'I remember this' }).click()
-    ok(await p.getByText('Nothing is due today').isVisible(), 'due list not cleared')
-    await p.evaluate(() => { const s = JSON.parse(localStorage['techpath:v1']); s.reviews.redis.at -= 8 * 864e5; localStorage['techpath:v1'] = JSON.stringify(s) })
-    await p.reload(); await p.getByTestId('due').waitFor(); ok(await p.getByRole('heading', { name: 'Redis' }).isVisible(), 'topic does not come back')
+  ['works without storage', async (p) => {
+    await p.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new Error('blocked') } }) })
+    await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
+    ok(await p.getByText('You scored 10 out of 10').isVisible(), 'quiz needs storage')
+  }],
+  ['old addresses', async (p) => { for (const [from, to] of [['/roadmap', '/paths'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url().endsWith(`#${to}`), `${from} leads to ${p.url()}`) }
+    await p.go('/nonsense'); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
+  ['quick reference', async (p) => {
+    await p.go('/'); await p.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Quick Reference' }).click(); await p.getByTestId('ref-count').waitFor()
+    ok((await p.getByTestId('ref-count').innerText()) === `${refs.length} entries`, 'reference count')
+    await p.getByRole('navigation', { name: 'Categories' }).getByRole('link', { name: 'Git and GitHub' }).click(); await p.getByRole('heading', { name: 'Java and OOP' }).waitFor({ state: 'detached' }); ok((await p.getByTestId('ref-count').innerText()) === '7 entries', 'category filter')
+    await p.reload(); await p.getByTestId('ref-count').waitFor(); ok((await p.getByTestId('ref-count').innerText()) === '7 entries', 'category lost on refresh')
+    await p.getByLabel('Filter references').pressSequentially('undo'); ok(await p.getByRole('link', { name: 'Undo things in Git' }).isVisible(), 'filter misses git-undo')
+    await p.getByLabel('Filter references').fill('pointer'); ok(await p.getByText('No entry in Git and GitHub').isVisible(), 'no empty state'); await p.getByRole('button', { name: 'Look in all categories' }).click(); await p.getByRole('link', { name: 'C pointers' }).click()
+    await p.getByRole('link', { name: 'C and C++' }).first().click(); ok(p.url().endsWith('c=c-cpp'), 'breadcrumb'); await p.goBack()
+    await p.getByRole('link', { name: 'Core Java revision' }).click(); await p.waitForURL(/topics\/core-java/)
   }],
   ['search and filters', async (p) => {
     await p.go('/'); await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('prompt injection'); await p.keyboard.press('Enter')
     await p.waitForURL(/prompt-injection/); ok(true, '')
+    for (const [q, want] of [['REST API', ['HTTP methods', 'HTTP status codes', 'JSON', 'Authentication', 'API testing checklist', 'REST API conventions']], ['undo commit', ['Undo things in Git']], ['big-o', ['Big-O notation']], ['c++', ['C++ standard containers']], ['banking', ['A customer is charged twice']]]) {
+      await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill(q); const got = await p.getByRole('option').allInnerTexts(); for (const w of want) ok(got.some((x) => x.includes(w)), `search ${q}: ${w} missing`); await p.keyboard.press('Escape') }
+    await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('sql'); await p.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Practice' }).click(); ok(!(await p.getByRole('option').allInnerTexts()).some((x) => /Reference|Lesson/.test(x)), 'area filter in search'); await p.keyboard.press('Escape')
+    await p.go('/'); await p.getByRole('button', { name: 'SQL join' }).click(); await p.getByRole('option', { name: /SQL joins/ }).waitFor(); ok((await p.getByRole('combobox').inputValue()) === 'SQL join' && await p.getByRole('option', { name: /SQL joins/ }).isVisible(), 'homepage example search'); await p.keyboard.press('Escape')
     await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('zzzz'); ok(await p.getByText('Nothing found').isVisible(), 'no empty state')
     await p.keyboard.press('Escape'); ok(!(await p.getByRole('combobox').isVisible()), 'Escape does not close search')
     await p.go('/subjects'); await p.getByLabel('Subject', { exact: true }).selectOption('databases'); await p.getByLabel('Importance').selectOption('advanced')
@@ -167,31 +188,28 @@ const jobs = [
       await g.getByRole('button', { name: 'Check order' }).click(); ok(await g.getByText('Correct. That is').isVisible(), `${a.id}: right order rejected`) }
     const g = p.getByTestId('arrange'); const before = await g.locator('[data-step]').first().innerText(); await g.locator('li').first().dragTo(g.locator('li').nth(2)); ok((await g.locator('[data-step]').first().innerText()) !== before, 'dragging does nothing')
     await p.go('/labs/scenarios'); for (const _ of labs.scenarios) { await p.getByTestId('scenario').locator('button[data-correct]').click(); ok(await p.getByText('Good choice').isVisible(), 'scenario feedback'); await p.getByRole('button', { name: /Next situation|Back to the first/ }).click() }
-    ok(await p.getByText(`Solved: ${labs.scenarios.length}`).isVisible(), 'scenario count')
-    for (const w of ['create-cr', 'where-data-lives', 'explain-error', 'rag-flow', 'investigate-cr', 'blocked-access']) { await p.go(`/labs/walkthroughs/${w}`); const n = p.getByRole('button', { name: 'Next step' }); while (await n.count()) await n.click(); ok(await p.getByText('Remember:').isVisible(), `${w}: no ending`) }
+    ok(await p.getByText(`Solved in this session: ${labs.scenarios.length}`).isVisible(), 'scenario count')
+    for (const w of ['create-ticket', 'where-data-lives', 'explain-error', 'rag-flow', 'investigate-ticket', 'blocked-access']) { await p.go(`/labs/walkthroughs/${w}`); const n = p.getByRole('button', { name: 'Next step' }); while (await n.count()) await n.click(); ok(await p.getByText('Remember:').isVisible(), `${w}: no ending`) }
     await p.go('/labs/databases'); await p.getByLabel('I need to store').selectOption('files'); ok((await p.getByText('Good fit').count()) === 1, 'database chooser')
-    await p.go('/labs/tasks'); await p.locator('main li input').first().check(); ok(await p.getByText('1 tasks finished').isVisible() , 'task not counted')
+    await p.go('/labs/tasks'); await p.getByLabel('Subject').selectOption('rag'); ok((await p.locator('main ul > li').count()) === 17, 'exercise list')
   }],
-  ['roadmap, project, cards', async (p) => {
-    await p.go('/roadmap'); await p.getByRole('button', { name: /I already know the 5/ }).click(); ok(await p.getByText('5 of 16').first().isVisible() || await p.getByText('2 of 16').first().isVisible(), 'familiar topics not marked')
-    await p.getByRole('button', { name: 'Move Databases and Data Engineering earlier' }).click(); await p.reload(); await p.locator('main h1').waitFor(); ok((await p.locator('main ol > li h2').first().innerText()).includes('Databases'), 'phase order not saved')
-    await p.getByRole('button', { name: 'Notes for MySQL' }).click(); await p.getByLabel('Notes: MySQL').fill('mine'); await p.go('/revision/notes'); ok((await p.getByLabel('MySQL', { exact: true }).inputValue()) === 'mine', 'roadmap note missing')
-    await p.go('/project/2'); await p.locator('main input[type=checkbox]').first().check(); await p.go('/project'); ok(await p.getByText('1 of 5 steps done').isVisible(), 'project step not saved')
-    const files = await p.locator('a[download]').evaluateAll((a) => a.map((x) => x.href)); ok(files.length === 6, 'sample files'); for (const f of files) ok((await p.request.get(f)).ok(), `missing ${f}`)
+  ['project, case studies, cards', async (p) => {
+    await p.go('/project'); const files = await p.locator('a[download]').evaluateAll((a) => a.map((x) => x.href)); ok(files.length === 6, 'sample files'); for (const f of files) ok((await p.request.get(f)).ok(), `missing ${f}`)
+    for (const c of cases) { await p.go(`/case-studies/${c.id}`); while (await p.getByRole('button', { name: /^Show the reasoning/ }).count()) await p.getByRole('button', { name: /^Show the reasoning/ }).first().click(); ok(await p.getByText(c.result.slice(0, 40)).isVisible(), `${c.id}: no result`) }
     await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText('2 of 107').isVisible(), 'flip card does not advance')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
-    ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/quizzes'); ok(await p.getByText('Best 10 of 10').isVisible(), 'best score not saved')
+    ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/quizzes'); ok(await p.getByText('This session: 10 of 10').isVisible(), 'session score missing')
   }],
   ['phone menu', async (p) => {
     await p.go('/'); await p.getByRole('button', { name: 'Open menu' }).click()
-    for (const n of ['Learning Roadmap', 'Subjects', 'Architecture Explorer', 'Mind Maps', 'Practical Labs', 'IntelliPLM Project', 'Quizzes', 'Revision & Notes', 'My Progress', 'Dashboard']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
+    for (const n of ['Learn', 'Quick Reference', 'Visualize', 'Practice', 'Projects']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
   }, { viewport: { width: 375, height: 740 } }],
 ]
-await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await test(...jobs.shift()) }))
+await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) }).map(async () => { while (jobs.length) await test(...jobs.shift()) }))
 
 // Every internal link found anywhere must point to a real page.
-const known = new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', '/revision'])
-for (const h of links) if (h.startsWith('#')) { const r = h.slice(1); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+const known = new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
+for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?open=\w+$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)

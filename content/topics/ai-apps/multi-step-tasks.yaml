@@ -17,7 +17,7 @@ analogy:
 how:
   steps:
     - title: Create a task record
-      text: "When the user asks for the CR-102 investigation, store a row with an id, the goal, the user and the status `RUNNING`. Return the id at once and work in the background."
+      text: "When the user asks for the TCK-102 investigation, store a row with an id, the goal, the user and the status `RUNNING`. Return the id at once and work in the background."
     - title: Save after every step
       text: "Store the tool, arguments, result and time. After a restart you can load the steps and continue, instead of paying for them again."
     - title: Set limits in code
@@ -54,7 +54,7 @@ diagram:
 example:
   title: "When the log service is down"
   text: >-
-    The investigation of CR-102 needs logs, but the log service answers with HTTP 503. The code below retries reads with a
+    The investigation of TCK-102 needs logs, but the log service answers with HTTP 503. The code below retries reads with a
     growing pause and gives up after three attempts. The run then continues without the logs.
   code:
     lang: java
@@ -123,8 +123,8 @@ quiz:
   - q: Which failure is worth retrying after a short pause?
     options:
       - HTTP 503 from the log search.
-      - HTTP 403 from the CR service.
-      - A CR number that fails validation.
+      - HTTP 403 from the ticket service.
+      - A ticket number that fails validation.
       - A tool name that does not exist.
     answer: 0
     why: "503 means that the service is temporarily unavailable. The other three give the same result however often you try."
@@ -150,4 +150,4 @@ task:
 card:
   meaning: A task that needs several model and tool calls, managed with state, limits, retries and a finish check.
   purpose: Lets longer AI work end reliably, even when parts of it fail.
-  example: "Logs unavailable for CR-102: finish with a PARTIAL report that says so."
+  example: "Logs unavailable for TCK-102: finish with a PARTIAL report that says so."

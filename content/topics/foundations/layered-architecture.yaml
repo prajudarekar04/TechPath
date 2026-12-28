@@ -22,9 +22,9 @@ how:
     - title: The repository loads and saves
       text: "With Spring Data JPA (Jakarta Persistence API) you declare an interface. Spring creates the implementation and derives the query from the method name `findByNumber`."
     - title: The entity maps to the table
-      text: "`@Entity` and `@Table(name = \"change_request\")` connect `ChangeRequest` with the MySQL table. One object stands for one row."
+      text: "`@Entity` and `@Table(name = \"ticket\")` connect `Ticket` with the MySQL table. One object stands for one row."
     - title: A response object crosses the border
-      text: "The service returns a **Data Transfer Object (DTO)** such as `ChangeRequestResponse`, not the entity. A new internal column is then not published by accident."
+      text: "The service returns a **Data Transfer Object (DTO)** such as `TicketResponse`, not the entity. A new internal column is then not published by accident."
   deeper:
     - title: From domain class to entity
       text: "JPA needs a no-argument constructor (it may be `protected`), and the fields it fills should not be `final`. Add `@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id` and put `@Enumerated(EnumType.STRING)` on the state, so the column holds 'OPEN' and not a position number. The rule methods stay as they are."
@@ -37,12 +37,12 @@ how:
 diagram:
   caption: One GET request on its way through the layers. Calls go down to MySQL, and the DTO returns to the browser.
   nodes:
-    - { id: ui, label: Browser, note: "Sends GET /api/change-requests/CR-102.", topic: json-api }
-    - { id: ctrl, label: Controller, note: "Reads 'CR-102' from the path and calls the service. Knows HTTP, not SQL.", focus: true }
+    - { id: ui, label: Browser, note: "Sends GET /api/tickets/TCK-102.", topic: json-api }
+    - { id: ctrl, label: Controller, note: "Reads 'TCK-102' from the path and calls the service. Knows HTTP, not SQL.", focus: true }
     - { id: svc, label: Service, note: "Runs the use case, decides what a missing request means, and builds the DTO.", focus: true }
-    - { id: dom, label: ChangeRequest entity, note: "Holds the data of one row and protects its state rules.", topic: oop }
+    - { id: dom, label: Ticket entity, note: "Holds the data of one row and protects its state rules.", topic: oop }
     - { id: repo, label: Repository, note: "Turns findByNumber into SQL. Knows the table, not HTTP.", focus: true }
-    - { id: db, label: MySQL, note: "Stores the change_request table.", topic: mysql }
+    - { id: db, label: MySQL, note: "Stores the ticket table.", topic: mysql }
   edges:
     - [ui, ctrl, HTTP request]
     - [ctrl, svc, "findByNumber()"]
@@ -51,34 +51,34 @@ diagram:
     - [repo, dom, builds from row]
     - [svc, ui, DTO as JSON]
 example:
-  title: Reading one Change Request from MySQL
+  title: Reading one ticket from MySQL
   text: >-
-    We replace the in-memory register with a real table. The path `GET /api/change-requests/CR-102` now goes through all three layers. The
+    We replace the in-memory register with a real table. The path `GET /api/tickets/TCK-102` now goes through all three layers. The
     service is the class from the dependency injection lesson with one more method.
   code:
     lang: java
     source: |
-      public record ChangeRequestResponse(String number, String title, ChangeRequestState state, String owner) {
-          static ChangeRequestResponse from(ChangeRequest r) {
-              return new ChangeRequestResponse(r.getNumber(), r.getTitle(), r.getState(), r.getOwner());
+      public record TicketResponse(String number, String title, TicketState state, String owner) {
+          static TicketResponse from(Ticket r) {
+              return new TicketResponse(r.getNumber(), r.getTitle(), r.getState(), r.getOwner());
           }
       }
 
-      public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long> {
-          Optional<ChangeRequest> findByNumber(String number);
+      public interface TicketRepository extends JpaRepository<Ticket, Long> {
+          Optional<Ticket> findByNumber(String number);
       }
 
-      // Added to ChangeRequestService
+      // Added to TicketService
       @Transactional(readOnly = true)
-      public ChangeRequestResponse findByNumber(String number) {
+      public TicketResponse findByNumber(String number) {
           return repository.findByNumber(number)
-                  .map(ChangeRequestResponse::from)
-                  .orElseThrow(() -> new ChangeRequestNotFoundException(number));
+                  .map(TicketResponse::from)
+                  .orElseThrow(() -> new TicketNotFoundException(number));
       }
 
-      // Added to ChangeRequestController, which now receives the service in its constructor
-      @GetMapping("/api/change-requests/{number}")
-      public ChangeRequestResponse get(@PathVariable String number) {
+      // Added to TicketController, which now receives the service in its constructor
+      @GetMapping("/api/tickets/{number}")
+      public TicketResponse get(@PathVariable String number) {
           return service.findByNumber(number);
       }
   explain:
@@ -124,7 +124,7 @@ quiz:
       - The entity can no longer be used in a transaction.
     answer: 2
     why: The table structure becomes your public contract. A DTO makes publishing a field a deliberate step.
-  - q: "Inside `ChangeRequestService`, method `importAll()` has no transaction and calls `this.importOne()`, which is marked `@Transactional`. What happens?"
+  - q: "Inside `TicketService`, method `importAll()` has no transaction and calls `this.importOne()`, which is marked `@Transactional`. What happens?"
     options:
       - The annotation on `importOne` has no effect.
       - Each call of `importOne` runs in its own transaction.
@@ -144,14 +144,14 @@ task:
   title: Connect the API to MySQL
   goal: See one request travel through all layers to a real table and back.
   steps:
-    - "Create the `change_request` table and insert CR-101 to CR-103."
+    - "Create the `ticket` table and insert TCK-101 to TCK-103."
     - "Add the JPA starter and the MySQL driver. Set `spring.datasource.url`, `spring.datasource.username` and `spring.datasource.password` (use `${DB_PASSWORD}`), and set `spring.jpa.hibernate.ddl-auto` to `validate`."
-    - "Turn `ChangeRequest` into an entity as described above, and add the repository, service and controller methods."
-    - "Set `logging.level.org.hibernate.SQL` to `debug`, call the endpoint for CR-102, and read the SQL."
+    - "Turn `Ticket` into an entity as described above, and add the repository, service and controller methods."
+    - "Set `logging.level.org.hibernate.SQL` to `debug`, call the endpoint for TCK-102, and read the SQL."
     - "Add the `priority` column to the entity but not to the response. Confirm that the JSON does not change."
   hint: "With `validate`, the application stops at start-up if the entity and table do not match. The message names the column."
-  done: "The JSON for CR-102 comes from MySQL, and you can point to the log line with the SQL statement."
+  done: "The JSON for TCK-102 comes from MySQL, and you can point to the log line with the SQL statement."
 card:
   meaning: Dividing a backend into a web layer, a business layer and a data layer that call each other in one direction.
   purpose: Gives each kind of code a fixed place and makes business actions reusable.
-  example: "Browser → `ChangeRequestController` → `ChangeRequestService` → `ChangeRequestRepository` → MySQL."
+  example: "Browser → `TicketController` → `TicketService` → `TicketRepository` → MySQL."

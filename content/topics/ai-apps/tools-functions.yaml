@@ -4,7 +4,7 @@ intro: >-
   (LLM). You give it a name, a description and a list of parameters. The model can then ask for it. The method itself is
   plain Java, and only your code can run it. If you have written a service method, you can already write a tool.
 why: >-
-  An LLM can explain what a stuck workflow is, but it cannot open your database and see that CR-102 has waited nine days.
+  An LLM can explain what a stuck workflow is, but it cannot open your database and see that TCK-102 has waited nine days.
   Copying all data into the prompt is not possible, and the data changes every minute. Tools solve this by giving the
   model a short menu of things it may ask for. The live data stays in your systems and is fetched only when needed.
 analogy:
@@ -16,7 +16,7 @@ analogy:
 how:
   steps:
     - title: Choose a method worth offering
-      text: "Start from the questions users ask. \"Why is CR-102 delayed?\" needs a status, a workflow step and logs. That suggests three tools, not one for every service method you own."
+      text: "Start from the questions users ask. \"Why is TCK-102 delayed?\" needs a status, a workflow step and logs. That suggests three tools, not one for every service method you own."
     - title: Describe it for the model
       text: "The definition has a **name**, a **description** of what it returns and when to use it, and a **parameter schema**. Most providers use JSON Schema for the parameters. The model reads this text, not your Java code."
     - title: Register it in the backend
@@ -27,9 +27,9 @@ how:
       text: "When the model asks for a tool, your code validates the arguments, checks the logged-in user's rights, runs the method and returns a small result."
   deeper:
     - title: Writing a good description
-      text: "`Gets data` is useless. Better: \"Returns the current workflow step and waiting time for one Change Request. Use it when the user asks why a CR is delayed. Does not return comments.\" Say what it does **not** do, and give the format of ids, such as `CR-102`."
+      text: "`Gets data` is useless. Better: \"Returns the current workflow step and waiting time for one ticket. Use it when the user asks why a ticket is delayed. Does not return comments.\" Say what it does **not** do, and give the format of ids, such as `TCK-102`."
     - title: How big should a tool be?
-      text: "A tool that is too small forces many calls. A tool like `runSql(query)` is too powerful and nearly impossible to secure. Aim for one clear business question per tool, such as `searchLogs(crNumber, fromDate)`."
+      text: "A tool that is too small forces many calls. A tool like `runSql(query)` is too powerful and nearly impossible to secure. Aim for one clear business question per tool, such as `searchLogs(ticketNumber, fromDate)`."
 diagram:
   caption: A tool is a normal service method with a description in front of it.
   nodes:
@@ -37,8 +37,8 @@ diagram:
     - { id: def, label: Tool definitions, note: "Name, description and parameter schema for each tool you decided to offer.", focus: true }
     - { id: reg, label: Tool registry, note: "Backend map from tool name to Java method. Unknown names are rejected here.", focus: true }
     - { id: chk, label: Validation and access check, note: "Checks the arguments and the logged-in user's rights before anything runs.", topic: authorisation }
-    - { id: svc, label: Service methods, note: "The same ChangeRequestService that your REST controller uses.", topic: layered-architecture }
-    - { id: db, label: CR and workflow data, note: "Live data. The model never connects to it directly.", topic: relational-databases }
+    - { id: svc, label: Service methods, note: "The same TicketService that your REST controller uses.", topic: layered-architecture }
+    - { id: db, label: Ticket and workflow data, note: "Live data. The model never connects to it directly.", topic: relational-databases }
   edges:
     - [def, llm, sent with request]
     - [llm, reg, asks by name]
@@ -48,40 +48,40 @@ diagram:
 example:
   title: Turning a service method into a tool
   text: >-
-    `ChangeRequestService` already finds a Change Request (CR). We wrap it in a tool with a clear description and a result
+    `TicketService` already finds a ticket. We wrap it in a tool with a clear description and a result
     that contains only what the model needs. `Tool` is our own small interface.
   code:
     lang: java
     source: |
-      public class GetChangeRequestTool implements Tool {
-        private final ChangeRequestService service;
+      public class GetTicketTool implements Tool {
+        private final TicketService service;
 
-        public GetChangeRequestTool(ChangeRequestService service) {
+        public GetTicketTool(TicketService service) {
           this.service = service;
         }
-        public String name() { return "getChangeRequest"; }
+        public String name() { return "getTicket"; }
 
         public String description() {
-          return "Returns title, state, priority and owner of ONE Change Request. "
-               + "Use it when the user names a CR such as CR-102. "
+          return "Returns title, state, priority and owner of ONE ticket. "
+               + "Use it when the user names a ticket such as TCK-102. "
                + "Does not return workflow steps or logs.";
         }
 
         public String run(Map<String, String> args, CurrentUser user) {
           String number = args.get("number");
-          if (number == null || !number.matches("CR-\\d{1,6}")) {
-            return "{\"error\": \"number must look like CR-102\"}";
+          if (number == null || !number.matches("TCK-\\d{1,6}")) {
+            return "{\"error\": \"number must look like TCK-102\"}";
           }
           // the service checks what this user may see
-          ChangeRequest cr = service.findVisible(number, user);
-          return Json.write(new CrSummary(cr.getTitle(), cr.getState(),
-              cr.getPriority(), cr.getOwner()));
+          Ticket ticket = service.findVisible(number, user);
+          return Json.write(new TicketSummary(ticket.getTitle(), ticket.getState(),
+              ticket.getPriority(), ticket.getOwner()));
         }
       }
   explain:
     - "`CurrentUser` comes from the login session. It is never a parameter that the model can fill in."
     - The error text helps the model correct its next request.
-    - "`CrSummary` is a small record, so internal columns do not reach the model by accident."
+    - "`TicketSummary` is a small record, so internal columns do not reach the model by accident."
 related:
   - { topic: function-calling, why: "This is the message format the model uses to ask for one of your tools." }
   - { topic: layered-architecture, why: "Tools sit beside controllers and call the same service layer." }
@@ -104,7 +104,7 @@ revision:
   - The user's identity comes from the session, not from the model.
   - Offer few tools with clear descriptions.
 quiz:
-  - q: "A model keeps calling `getChangeRequest` when users ask about workflow steps. What should you try first?"
+  - q: "A model keeps calling `getTicket` when users ask about workflow steps. What should you try first?"
     options:
       - Give the model direct read access to the workflow table.
       - Raise the temperature so that it tries other tools.
@@ -114,7 +114,7 @@ quiz:
     why: The model chooses from the text of the definitions. Clear limits between tools are the cheapest and most effective fix.
   - q: Which tool design is safest and still useful?
     options:
-      - "`searchLogs(crNumber, fromDate)`"
+      - "`searchLogs(ticketNumber, fromDate)`"
       - "`runSql(query)` with a warning in the prompt"
       - "`callUrl(url, method, body)`"
       - "`getCr(number, userId)` filled in by the model"
@@ -129,10 +129,10 @@ quiz:
     answer: 1
     why: The model only names the tool. Your backend owns the method, the credentials and the decision to run it.
 task:
-  title: Design a tool menu for the CR-102 investigation
+  title: Design a tool menu for the TCK-102 investigation
   goal: Practise choosing tools and describing them well.
   steps:
-    - "List the facts a person would need to answer \"Why is CR-102 delayed?\"."
+    - "List the facts a person would need to answer \"Why is TCK-102 delayed?\"."
     - Group them into at most four tools. Write name, description, parameters and result fields for each.
     - "Add one sentence to each description that says what the tool does not do."
     - "Give only your descriptions to an LLM or a colleague and ask which tool fits five sample questions."
@@ -142,4 +142,4 @@ task:
 card:
   meaning: An ordinary backend method that you describe and offer to a model.
   purpose: Lets a model ask for live data or an action while your code stays in control.
-  example: "`getWorkflowStatus(\"CR-102\")` returns \"Technical Review, waiting 9 days\"."
+  example: "`getWorkflowStatus(\"TCK-102\")` returns \"Technical Review, waiting 9 days\"."

@@ -55,7 +55,7 @@ diagram:
 example:
   title: One request through all layers
   text: >-
-    ravi asks why CR-102 is stuck. The orchestrating class puts the checks in order. Each check is a small class that can be tested without a model.
+    ravi asks why TCK-102 is stuck. The orchestrating class puts the checks in order. Each check is a small class that can be tested without a model.
   code:
     lang: java
     source: |

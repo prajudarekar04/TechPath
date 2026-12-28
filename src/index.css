@@ -78,3 +78,11 @@
   *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 @media print { nav, header button, .no-print { display: none !important; } }
+
+/* Quick Reference tables: first column is the term, long tables scroll inside their frame */
+.ref-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.ref-table th, .ref-table td { padding: 0.6rem 1.1rem; text-align: left; vertical-align: top; min-width: 7.5rem; }
+.ref-table thead th { font-size: 0.85rem; color: var(--color-muted); }
+.ref-table tbody tr { border-top: 1px solid var(--color-line); }
+.ref-table tbody th { font-weight: 600; }
+.ref-table .code-inline { overflow-wrap: normal; }

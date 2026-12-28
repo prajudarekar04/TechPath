@@ -48,7 +48,7 @@ diagram:
 example:
   title: "Two components, two tests"
   text: >-
-    In IntelliPLM the retriever and the answer writer are separate Spring services. That lets us test retrieval alone.
+    In SmartDesk the retriever and the answer writer are separate Spring services. That lets us test retrieval alone.
     The test below needs no LLM call, so it is cheap and gives a clear yes or no.
   code:
     lang: java

@@ -51,7 +51,7 @@ diagram:
     - [filter, e401, "missing or invalid"]
     - [ctx, api, "user = ravi"]
 example:
-  title: Requiring a login for the IntelliPLM API
+  title: Requiring a login for the SmartDesk API
   text: >-
     We protect every endpoint except the health check, and let Spring Security validate JWTs from the company identity
     provider. The chat endpoint then takes the user from the verified identity.
@@ -139,7 +139,7 @@ task:
   title: Protect one endpoint and prove it
   goal: See the difference between an anonymous request and an authenticated one.
   steps:
-    - "Add `spring-boot-starter-security` to a small Spring Boot project with `GET /api/change-requests`."
+    - "Add `spring-boot-starter-security` to a small Spring Boot project with `GET /api/tickets`."
     - "Define a `SecurityFilterChain` that uses `httpBasic(Customizer.withDefaults())` and one in-memory user `ravi`."
     - "Call the endpoint with `curl -i` without credentials, then with `-u ravi:...`."
     - "Add `Authentication auth` to the controller method and return `auth.getName()` in the response."

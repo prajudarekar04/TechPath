@@ -6,14 +6,14 @@ Version 3 – Status: approved – Audience: all engineers
 ## 4.1 Task not visible
 
 A user does not see an expected task. First confirm that the task is assigned to that user and not to a group.
-Then check that the user has read access to the Change Request. Refresh the task list after any change.
+Then check that the user has read access to the ticket. Refresh the task list after any change.
 
 ## 4.2 Disabled assignee
 
 Message: `WF-2041: Task assignee is disabled`.
 
 The workflow is waiting for a person whose account is disabled. The step does not move by itself, and no reminder
-is sent. The Change Request stays in the state UNDER_REVIEW.
+is sent. The ticket stays in the state UNDER_REVIEW.
 
 Resolution:
 1. Confirm in the workflow status which step is waiting and who the assignee is.
@@ -27,5 +27,5 @@ Do not enable the old account only to complete the task.
 
 Message: `WF-2055: Required attribute is empty`.
 
-The step cannot finish because a required attribute of the Change Request has no value. Open the Change Request,
+The step cannot finish because a required attribute of the ticket has no value. Open the ticket,
 fill in the attribute named in the message, and complete the task again.

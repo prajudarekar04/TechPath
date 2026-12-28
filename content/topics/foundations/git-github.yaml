@@ -52,14 +52,14 @@ diagram:
     - [pr, ci, triggers]
     - [ci, main, "merge if green"]
 example:
-  title: Putting the Change Request API under version control
+  title: Putting the ticket API under version control
   text: >-
     The project from the earlier lessons already runs. We record it in two meaningful steps and share it. The remote address below
     is a placeholder for your own empty repository.
   code:
     lang: bash
     source: |
-      cd intelliplm
+      cd smartdesk
       git init -b main
 
       # Keep build output, IDE files and local secrets out of history
@@ -67,17 +67,17 @@ example:
 
       git add .gitignore pom.xml src/main
       git status                     # read this before every commit
-      git commit -m "Add Change Request API with list and create"
+      git commit -m "Add ticket API with list and create"
 
       git add src/test
       git commit -m "Test that only OPEN requests can be submitted for review"
 
-      git remote add origin https://github.com/YOUR-USER/intelliplm.git
+      git remote add origin https://github.com/YOUR-USER/smartdesk.git
       git push -u origin main
 
       # Later: what happened to this file, and why?
-      git log --oneline -- src/main/java/com/example/intelliplm/ChangeRequest.java
-      git blame src/main/java/com/example/intelliplm/ChangeRequest.java
+      git log --oneline -- src/main/java/com/example/smartdesk/Ticket.java
+      git blame src/main/java/com/example/smartdesk/Ticket.java
   explain:
     - "The messages say what the project gains, not 'changes' or 'fix'. You will read them during a bug hunt a year from now."
     - "`-u` links your local `main` to the remote one, so later a plain `git push` is enough."
@@ -93,10 +93,10 @@ pros:
   - Reviews and automated checks happen before a change reaches everyone.
 cons:
   - The commands and their names take time to learn.
-  - Large binary files, such as CAD models, make a repository slow and cannot be merged.
+  - Large binary files, such as videos and design files, make a repository slow and cannot be merged.
   - History records only what people choose to explain well.
 useWhen: Use it for all source code, scripts, configuration and text documents, even when you work alone.
-avoidWhen: Do not store build output, passwords, or large binary data. CAD files belong in a PLM system, or in Git LFS (Large File Storage) if they must live beside code.
+avoidWhen: Do not store build output, passwords, or large binary data. Large design files belong in object storage, or in Git LFS (Large File Storage) if they must live beside code.
 revision:
   - Git is the tool; GitHub is a hosting service for it.
   - "Path of a change: working tree, staging area, commit, push."
@@ -138,7 +138,7 @@ quiz:
     why: You choose what enters each commit. The reviewer then sees the bug fix without formatting noise, and it can be reverted alone.
 task:
   title: Give your project a readable history
-  goal: Have the Change Request API on GitHub with commits that explain themselves.
+  goal: Have the ticket API on GitHub with commits that explain themselves.
   steps:
     - "Create the `.gitignore`, then the first commit. Check with `git status` that `target/` is not listed."
     - "Change two unrelated things and use `git add -p` to make two separate commits."

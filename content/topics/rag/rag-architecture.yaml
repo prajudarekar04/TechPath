@@ -44,7 +44,7 @@ diagram:
     - { id: ext, label: "Extract and chunk", note: "Offline: clean text is cut into passages.", topic: document-chunking }
     - { id: emb, label: "Embed chunks", note: "Offline: uses the shared embedding model.", topic: embeddings }
     - { id: vdb, label: "Vector database", note: "The meeting point of both sides.", topic: rag-vector-databases, focus: true }
-    - { id: ui, label: "User question", note: "Online: How do I resolve this Windchill workflow error?" }
+    - { id: ui, label: "User question", note: "Online: How do I resolve this workflow error?" }
     - { id: be, label: "RAG service", note: "Online: the Spring Boot part that controls every step, including access.", topic: ai-app-architecture, focus: true }
     - { id: ret, label: "Retrieval", note: "Online: embeds the question with the shared model and searches.", topic: retrieval-pipeline }
     - { id: llm, label: "LLM", note: "Online: writes the answer from the passages.", topic: llm-apis }

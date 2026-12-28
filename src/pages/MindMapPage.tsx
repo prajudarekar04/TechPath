@@ -6,7 +6,7 @@ import { ArrowRight, Eye, EyeOff, Maximize, Minimize2, Minus, Plus, Star } from 
 import { topicById, topicHref } from '../lib/content'
 import { useWidth } from '../components/FlowDiagram'
 import NotFound from '../components/NotFound'
-import { BookmarkButton, PageHeader, TopicLink, usePageTitle } from '../components/ui'
+import { PageHeader, TopicLink, usePageTitle } from '../components/ui'
 import { branchHue, connections, maps, type MindMap } from '../lib/maps'
 
 type D = { label: string; cls: string; side: 1 | -1; star?: boolean; open?: boolean; title: string; onPick: () => void; onFold?: () => void; center?: boolean }
@@ -123,7 +123,7 @@ function MapView({ m }: { m: MindMap }) {
   return (
     <>
       <p className="mb-2 text-sm"><Link className="link" to="/mindmaps">Mind Maps</Link></p>
-      <PageHeader title={m.title} lead={m.description}><BookmarkButton text item={{ kind: 'map', id: m.id, title: `Mind map: ${m.title}`, href: `/mindmaps/${m.id}` }} /></PageHeader>
+      <PageHeader title={m.title} lead={m.description} />
       <div className="mb-4 flex flex-wrap gap-2">
         <button type="button" className="btn" aria-pressed={mode === 'map'} onClick={() => setMode('map')}>Map</button>
         <button type="button" className="btn" aria-pressed={mode === 'compact'} onClick={() => setMode('compact')}>Revision list</button>

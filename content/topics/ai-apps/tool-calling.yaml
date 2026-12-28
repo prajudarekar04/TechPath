@@ -36,9 +36,9 @@ how:
 diagram:
   caption: "One question, two model calls. Your backend stands between the model and the data."
   nodes:
-    - { id: u, label: Engineer, note: "Asks: how long has CR-102 been waiting?" }
+    - { id: u, label: Engineer, note: "Asks: how long has TCK-102 been waiting?" }
     - { id: be, label: "Backend: call 1", note: "Sends the question and the allowed tools to the model.", topic: layered-architecture }
-    - { id: l1, label: "LLM: chooses a tool", note: "Returns getWorkflowStatus with CR-102. Runs nothing.", topic: function-calling }
+    - { id: l1, label: "LLM: chooses a tool", note: "Returns getWorkflowStatus with TCK-102. Runs nothing.", topic: function-calling }
     - { id: ex, label: Backend runs the tool, note: "Validates arguments, checks the user's permission, executes with a timeout.", focus: true }
     - { id: wf, label: Workflow data, note: "Returns step Technical Review, waiting 9 days." }
     - { id: be2, label: "Backend: call 2", note: "Sends the full exchange plus the tool result back to the model.", focus: true }
@@ -54,7 +54,7 @@ diagram:
 example:
   title: A small tool-calling loop in Java
   text: >-
-    The engineer asks how long CR-102 has been waiting. This loop serves any number of tools. `LlmClient`, `Message` and
+    The engineer asks how long TCK-102 has been waiting. This loop serves any number of tools. `LlmClient`, `Message` and
     `ToolRegistry` are our own classes, so the provider's format stays in one adapter.
   code:
     lang: java
@@ -126,7 +126,7 @@ quiz:
       - A short error saying the log search failed.
     answer: 3
     why: "An empty list would be read as \"no errors found\", which is false. A short honest message lets the model retry or report the gap."
-  - q: "The model requests `getWorkflowStatus` and `searchLogs` for CR-102 in one response. What is a good reaction?"
+  - q: "The model requests `getWorkflowStatus` and `searchLogs` for TCK-102 in one response. What is a good reaction?"
     options:
       - Run both at the same time and return two results.
       - Run only the first and ignore the second.
@@ -139,14 +139,14 @@ quiz:
       - The model weights open the web pages themselves.
       - The result is always correct, so no checks are needed.
       - The provider executes it, not your backend.
-      - It can read your private Change Request table.
+      - It can read your private ticket table.
     answer: 2
     why: "The provider executes the search, so your backend cannot check each query. Consider what data may leave with it."
 task:
   title: Complete one round trip by hand
   goal: Understand every message before a framework hides them.
   steps:
-    - "Write `getWorkflowStatus` as a Java method that returns fixed JSON for CR-102."
+    - "Write `getWorkflowStatus` as a Java method that returns fixed JSON for TCK-102."
     - Build a fake `LlmClient` whose first reply is a tool call and whose second reply is text.
     - "Write the loop and print the full message list before each model call."
     - Make the tool throw an exception and check what the model receives.
@@ -156,4 +156,4 @@ task:
 card:
   meaning: The full round trip in which a model requests a tool, your code runs it, and the result returns to the model.
   purpose: Lets answers use live data while the backend stays in control.
-  example: "Ask about CR-102, run `getWorkflowStatus`, answer \"9 days in Technical Review\"."
+  example: "Ask about TCK-102, run `getWorkflowStatus`, answer \"9 days in Technical Review\"."

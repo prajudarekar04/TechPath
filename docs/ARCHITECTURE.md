@@ -1,15 +1,18 @@
 # Architecture
 
 ```
-content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──► src/lib/content.ts ──► pages and components
-                                                                      src/lib/store.ts ◄──► browser localStorage
+content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──► src/lib/*.ts ──► pages and components
+                                             src/lib/session.ts ◄──► sessionStorage (this tab only)
 ```
 
-1. `src/main.tsx` starts `src/App.tsx`, which maps addresses to pages. Pages load on demand.
-2. `src/lib/content.ts` holds the types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
-3. `src/lib/store.ts` is the only file that reads or writes saved progress. It checks imported data before using it.
-4. `src/components/FlowDiagram.tsx` draws every lesson diagram from the `nodes` and `edges` in its YAML file.
-5. `scripts/validate-content.mjs` runs before each build and stops it when content is broken.
-6. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
+1. `src/main.tsx` starts `src/App.tsx`, which maps addresses to pages. Pages load on demand. `MOVED` in the same file redirects old addresses.
+2. `src/lib/nav.ts` lists the five areas and their pages. The header, area pages, homepage and search all read this list.
+3. `src/lib/content.ts` holds the lesson types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
+4. `src/lib/reference.ts` holds the Quick Reference entries and categories.
+5. `src/lib/search.ts` builds the search index in the browser when search is first opened. Hits contain the typed words. "Related" results come from the links between references, lessons, case studies and project steps.
+6. `src/lib/session.ts` is the only file that stores anything: quiz scores, wrong answers and solved exercises of this tab.
+7. `src/components/FlowDiagram.tsx` draws every lesson diagram from the `nodes` and `edges` in its YAML file.
+8. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
+9. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
 
-Shared files: a change in `FlowDiagram`, `Quiz`, `ui` or `store` affects many pages, so run the end-to-end test after it.
+Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

@@ -142,7 +142,7 @@ task:
   title: Play the model on paper
   goal: Experience how local choices lead to different, equally fluent answers.
   steps:
-    - "Write the start of a sentence: 'CR-102 is stuck because the'."
+    - "Write the start of a sentence: 'TCK-102 is stuck because the'."
     - "List four possible next words and give each a probability. The total should be 100%."
     - "Pick one with a random number from 1 to 100, add it, and repeat for eight words."
     - Do the whole exercise again from the same start.

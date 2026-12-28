@@ -1,0 +1,230 @@
+- id: http-methods-ref
+  title: HTTP methods
+  summary: The method says what a request wants to do with a resource.
+  keywords: [get, post, put, patch, delete, verb, rest api, idempotent, safe]
+  table:
+    head: [Method, Purpose, Repeat safely?]
+    rows:
+      - ["`GET`", "Read, changes nothing", "Yes"]
+      - ["`POST`", "Create, or start an action", "No"]
+      - ["`PUT`", Replace the whole resource, "Yes"]
+      - ["`PATCH`", Change some fields, Not guaranteed]
+      - ["`DELETE`", Remove, "Yes"]
+  example:
+    lang: http
+    source: |
+      POST /api/orders HTTP/1.1
+      Host: shop.example.com
+      Content-Type: application/json
+
+      {"productId": 42, "quantity": 2}
+  uses: [Designing endpoints, Reading API documentation]
+  tip: Never change data in a `GET`. Browsers, caches and crawlers may repeat it.
+  related: [http-status, rest-conventions, idempotency, js-fetch, curl]
+  lessons: [http-methods, rest-api]
+- id: http-status
+  title: HTTP status codes
+  summary: The three-digit code tells the client what happened. The first digit gives the group.
+  keywords: ["200", "201", "404", "500", "401", "403", error code, response code, rest api]
+  table:
+    head: [Code, Name, When]
+    rows:
+      - ["200", OK, The request worked]
+      - ["201", Created, A new resource exists]
+      - ["204", No Content, "Worked, nothing to return"]
+      - ["301 / 302", Redirect, "Look at another address, permanently or for now"]
+      - ["304", Not Modified, The cached copy is still valid]
+      - ["400", Bad Request, The input is invalid]
+      - ["401", Unauthorized, Not logged in]
+      - ["403", Forbidden, "Logged in, but not allowed"]
+      - ["404", Not Found, No such resource]
+      - ["409", Conflict, "Clashes with the current state"]
+      - ["429", Too Many Requests, Slow down]
+      - ["500", Internal Server Error, The server failed]
+      - ["502 / 503 / 504", Gateway or availability problem, "A server behind it failed, is overloaded or is too slow"]
+  uses: [Designing APIs, Debugging failed calls]
+  tip: Do not return 200 with an error text inside. Clients and monitoring would count it as a success.
+  related: [http-methods-ref, http-headers, js-fetch, java-exceptions]
+  lessons: [http-methods]
+- id: http-headers
+  title: Common HTTP headers
+  summary: Headers carry information about a request or response, such as format, login and caching.
+  keywords: [content-type, authorization, cache-control, accept, cookie, etag]
+  table:
+    head: [Header, Direction, Purpose]
+    rows:
+      - ["`Content-Type`", Both, Format of the body]
+      - ["`Accept`", Request, Format the client wants]
+      - ["`Authorization`", Request, "Credentials, for example `Bearer <token>`"]
+      - ["`Cookie` / `Set-Cookie`", Request / response, Session data]
+      - ["`Cache-Control`", Mostly response, How long a copy may be reused]
+      - ["`ETag` / `If-None-Match`", Response / request, Check whether a copy is still current]
+      - ["`Location`", Response, "Address of a new or moved resource"]
+      - ["`Retry-After`", Response, When to try again after 429 or 503]
+  uses: [Debugging API calls, Caching, Authentication]
+  tip: Do not write `Authorization` or cookie headers to logs.
+  related: [http-status, cors, auth-compare, json-ref]
+  lessons: [http-methods, api-security]
+- id: rest-conventions
+  title: REST API conventions
+  summary: REST models data as resources with stable addresses and uses HTTP methods for the actions.
+  keywords: [rest api, endpoint, resource, url design, pagination, versioning, backend]
+  table:
+    head: [Request, Meaning]
+    rows:
+      - ["`GET /orders?status=open&page=2`", "List, filtered and in pages"]
+      - ["`POST /orders`", "Create, returns 201 and `Location`"]
+      - ["`GET /orders/42`", Read one]
+      - ["`PATCH /orders/42`", Change some fields]
+      - ["`DELETE /orders/42`", Remove]
+      - ["`GET /customers/7/orders`", Orders of one customer]
+  example:
+    lang: java
+    source: |
+      @RestController
+      @RequestMapping("/api/orders")
+      class OrderController {
+          @GetMapping("/{id}")
+          OrderDto get(@PathVariable long id) { return service.get(id); }
+      }
+  uses: [Backend services, Mobile and web applications, Integrations]
+  tip: Use plural nouns in the address. The verb is already in the method, so avoid `/getOrders`.
+  related: [http-methods-ref, http-status, json-ref, api-testing, auth-compare, idempotency]
+  lessons: [rest-api, layered-architecture]
+- id: json-ref
+  title: JSON
+  summary: JSON (JavaScript Object Notation) is the common text format for exchanging data between programs.
+  keywords: [json, object, array, format, serialize, parse, rest api]
+  syntax:
+    lang: json
+    source: |
+      {
+        "id": 42,
+        "customer": "Asha",
+        "paid": true,
+        "discount": null,
+        "items": [ { "sku": "SKU-015", "quantity": 2 } ]
+      }
+  example:
+    lang: javascript
+    source: |
+      const order = JSON.parse('{"id": 42, "items": [{"sku": "SKU-015"}]}');
+      console.log(order.items[0].sku);
+      console.log(JSON.stringify({ paid: true, note: undefined }));
+    output: |
+      SKU-015
+      {"paid":true}
+  uses: [REST APIs, Configuration, Log records]
+  tip: JSON has no comments, no trailing commas and no date type. Send dates as text such as `2026-03-01T10:00:00Z`.
+  related: [js-fetch, py-files, rest-conventions, java-records]
+  lessons: [json-api]
+- id: curl
+  title: curl
+  summary: "`curl` sends HTTP requests from the command line. It is the quickest way to try an API."
+  keywords: [curl, http client, api testing, terminal, request]
+  syntax:
+    lang: bash
+    source: |
+      curl -i URL                       # show status and headers
+      curl -X DELETE URL                # choose the method
+      curl -H "Authorization: Bearer $TOKEN" URL
+      curl -L -o file.zip URL           # follow redirects, save
+  example:
+    lang: bash
+    source: |
+      curl -i https://shop.example.com/api/orders \
+        -H "Content-Type: application/json" \
+        -d '{"productId": 42, "quantity": 2}'
+  uses: [Trying an endpoint, Scripts, Checking whether a service answers]
+  tip: "`-d` already makes it a POST. Keep tokens in a variable, not in the command, because the shell saves its history."
+  related: [http-methods-ref, api-testing, linux-pipes]
+  lessons: [http-methods]
+- id: api-testing
+  title: API testing checklist
+  summary: An API test sends real requests and checks status, body and side effects, also for wrong input.
+  keywords: [api test, integration test, postman, contract, rest api]
+  table:
+    head: [Check, Example]
+    rows:
+      - [Normal case, "Valid order gives 201 and a `Location` header"]
+      - [Invalid input, "Quantity -1 gives 400 with a clear message"]
+      - [Missing login, "No token gives 401"]
+      - [Wrong user, "Another customer's order gives 403 or 404"]
+      - [Unknown resource, "`/orders/999999` gives 404"]
+      - [Repeat, "The same payment sent twice is booked once"]
+  example:
+    lang: java
+    source: |
+      mockMvc.perform(post("/api/orders")
+              .contentType(MediaType.APPLICATION_JSON)
+              .content("{\"productId\": 42, \"quantity\": -1}"))
+          .andExpect(status().isBadRequest());
+  uses: [Automated tests in a pipeline, Checking a partner's API]
+  tip: Test the refusals too. Most security problems are in the cases nobody tried.
+  related: [rest-conventions, http-status, curl, testing-pyramid]
+  lessons: [testing, api-security]
+- id: auth-compare
+  title: Authentication and authorisation
+  summary: Authentication proves who you are (401 if it fails). Authorisation decides what you may do (403 if it fails).
+  keywords: [login, token, jwt, oauth, session, api key, permission, rest api]
+  table:
+    head: [Method, How it works, Typical use]
+    rows:
+      - [Session cookie, The server remembers the login, Websites]
+      - [Bearer token (JWT), "A signed token travels with each request", "APIs, mobile apps"]
+      - [OAuth 2.0, "An app gets limited access without the password", "Access to another service"]
+      - [OpenID Connect, "Login on top of OAuth 2.0", "Sign in with a provider"]
+      - [API key, One secret per program, Server-to-server calls]
+  uses: [Protecting APIs, Choosing a login method]
+  tip: The content of a JWT is only encoded, not encrypted. Do not put secrets in it.
+  related: [http-headers, http-status, web-security, tls]
+  lessons: [authentication, authorisation, rbac]
+- id: cors
+  title: CORS
+  summary: CORS (Cross-Origin Resource Sharing) lets a server say which other websites may read its responses in a browser.
+  keywords: [cors, origin, preflight, options, access-control-allow-origin, blocked]
+  example:
+    lang: http
+    source: |
+      HTTP/1.1 200 OK
+      Access-Control-Allow-Origin: https://shop.example.com
+      Access-Control-Allow-Methods: GET, POST
+      Access-Control-Allow-Headers: Content-Type, Authorization
+  uses: [A frontend and an API on different domains or ports]
+  tip: Only browsers enforce CORS. It is not a login, so the API still needs its own checks.
+  related: [js-fetch, http-headers, web-security]
+  lessons: [api-security]
+- id: web-security
+  title: Common web vulnerabilities
+  summary: Most attacks on web applications belong to a few known groups, and each has a standard defence.
+  keywords: [xss, csrf, sql injection, owasp, security, ssrf]
+  table:
+    head: [Attack, What happens, Main defence]
+    rows:
+      - [SQL injection, Input becomes part of a query, Query parameters]
+      - [Cross-site scripting (XSS), Foreign script runs in your page, "Escape output, use `textContent`"]
+      - [Cross-site request forgery (CSRF), "Another site sends a request with the user's cookie", "`SameSite` cookies and CSRF tokens"]
+      - [Broken access control, "A user opens someone else's record", Check the owner on the server]
+      - [SSRF, The server is tricked into calling internal addresses, List of allowed targets]
+      - [Exposed secrets, Keys in code or logs, Environment variables or a secret store]
+  uses: [Code reviews, Security checklists]
+  tip: Broken access control is among the most common. Test each endpoint as a different user.
+  related: [sql-injection, auth-compare, cors, js-dom]
+  lessons: [api-security, authorisation, input-validation]
+- id: idempotency
+  title: Idempotency
+  summary: An idempotent operation has the same effect whether it runs once or several times. This makes retries safe.
+  keywords: [retry, duplicate, idempotency key, payment, safe repeat]
+  example:
+    title: A payment that is booked once
+    lang: http
+    source: |
+      POST /api/payments HTTP/1.1
+      Idempotency-Key: 7f3c9a52-order-42
+      Content-Type: application/json
+
+      {"orderId": 42, "amount": "59.97"}
+  uses: [Payments, Message queues, Clients that retry after a timeout]
+  tip: Store the key with a unique constraint in the same transaction as the payment. Checking first and inserting later leaves a gap.
+  related: [http-methods-ref, sql-transactions-ref, message-queue]
+  lessons: [http-methods, transactions]

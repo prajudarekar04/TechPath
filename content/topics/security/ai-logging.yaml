@@ -4,14 +4,14 @@ intro: >-
   result. You already know normal logging. The new parts are that the "logic" is partly in a prompt, and that inputs and outputs are long texts
   which may be confidential.
 why: >-
-  A user says: "Yesterday the assistant told me something wrong about CR-102." A stack trace does not exist, because nothing failed. The same question may
+  A user says: "Yesterday the assistant told me something wrong about TCK-102." A stack trace does not exist, because nothing failed. The same question may
   give another answer today. To explain yesterday's answer you must know what the model received. But if you simply log each prompt, your log becomes a
   second, badly protected copy of confidential data.
 analogy:
   title: The visitor book of an archive
   text: >-
     An archive writes down who came, when, which file was requested, and whether it was handed out. It does not copy the content of the file into the visitor book. With the
-    book you can later follow every step. The visitor is the user, the file number is the document or Change Request id, and the refused request is a denied tool call. The rule is the same:
+    book you can later follow every step. The visitor is the user, the file number is the document or ticket id, and the refused request is a denied tool call. The rule is the same:
     record references and decisions, not the secret itself.
 how:
   steps:
@@ -54,7 +54,7 @@ diagram:
 example:
   title: One event for each model call and each tool call
   text: >-
-    A wrapper around `LlmClient` writes one structured event per call. The tool runner writes one event per decision. For ravi's attempt to open CR-104 we can see everything important,
+    A wrapper around `LlmClient` writes one structured event per call. The tool runner writes one event per decision. For ravi's attempt to open TCK-104 we can see everything important,
     without any confidential content.
   code:
     lang: java
@@ -79,7 +79,7 @@ example:
       // Resulting lines (shortened, the trace id is added by tracing):
       // trace=7f3a event=retrieval  chunks=[TG-07#4.2, TG-03#1.1]
       // trace=7f3a event=llm_call   feature=chat promptVersion=v4 ms=2140
-      // trace=7f3a event=tool_call  tool=getCr cr=CR-104 user=ravi
+      // trace=7f3a event=tool_call  tool=getCr ticket=TCK-104 user=ravi
       //            outcome=denied
   explain:
     - "The key-value style is the fluent API of SLF4J 2, which Spring Boot 3 uses. The fields appear only if your log format prints them."
@@ -122,16 +122,16 @@ quiz:
       - "Refused calls are billed at a higher price"
       - "The database requires an entry for each call"
     answer: 0
-    why: "Several refusals for CR-104 by one user are a signal that somebody should look at."
+    why: "Several refusals for TCK-104 by one user are a signal that somebody should look at."
   - q: "Which log line is the best choice?"
     options:
       - "`The user asked something and it did not work`"
-      - "`event=llm_call prompt=<full text of CR-104 and comments>`"
+      - "`event=llm_call prompt=<full text of TCK-104 and comments>`"
       - "`apiKey=${LLM_API_KEY} status=ok`"
       - "`event=tool_call tool=getCr outcome=denied ms=12`"
     answer: 3
     why: "It is short, searchable and contains no secret. The others are vague or store data that does not belong in a log."
-  - q: "neha approves the cancellation of CR-103. Where should this fact be stored?"
+  - q: "neha approves the cancellation of TCK-103. Where should this fact be stored?"
     options:
       - "Only in the console log of the server"
       - "In an audit table, in the same transaction"
@@ -145,12 +145,12 @@ task:
   steps:
     - "Write the wrapper `callAndLog` around your `LlmClient`, and a fake client for practice."
     - "Add events for search and tool calls with ids and result."
-    - "Ask one question that works and one that tries to open CR-104 as ravi."
+    - "Ask one question that works and one that tries to open TCK-104 as ravi."
     - "Give only the log to a colleague and let them tell you what happened."
-    - "Search the log for the title of CR-104. It must not appear."
+    - "Search the log for the title of TCK-104. It must not appear."
   hint: "Add `%kvp` to a Logback pattern to print the key-value pairs."
   done: "Your colleague can retell both requests in the right order, and the search finds no confidential text."
 card:
   meaning: Structured recording of model calls, sources and tool decisions without confidential contents.
   purpose: Lets you explain later why the assistant answered as it did.
-  example: "`event=tool_call tool=getCr cr=CR-104 user=ravi outcome=denied`"
+  example: "`event=tool_call tool=getCr ticket=TCK-104 user=ravi outcome=denied`"

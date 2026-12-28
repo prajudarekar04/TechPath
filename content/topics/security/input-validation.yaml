@@ -22,14 +22,14 @@ how:
     - title: Prefer a list of allowed values
       text: "Say what is allowed (an **allowlist**), not what is forbidden. A list of bad values is never complete."
     - title: Check the business rules
-      text: "Some rules need data: does CR-102 exist, and may a change go from `OPEN` to `RESOLVED`? These checks belong in the service."
+      text: "Some rules need data: does TCK-102 exist, and may a change go from `OPEN` to `RESOLVED`? These checks belong in the service."
     - title: Answer clearly
       text: "Return `400` with the field and reason. For a tool call, return a short error text to the model, so that it can correct the argument once."
   deeper:
     - title: Validation does not replace safe use
       text: "A valid title may contain a quote or `<b>`. Use parameterised SQL and escape text when you display it. Validation reduces bad data. It does not make text safe for every place."
     - title: Valid is not the same as allowed
-      text: "`CR-104` has a perfect format. ravi may still not see it. Validation comes first, and authorisation comes after it."
+      text: "`TCK-104` has a perfect format. ravi may still not see it. Validation comes first, and authorisation comes after it."
     - title: What about the chat message itself?
       text: "You can limit its length and reject empty text. You cannot validate free text into being harmless. For that you need limits on what the model can cause."
 diagram:
@@ -52,29 +52,29 @@ diagram:
 example:
   title: The same rules for the REST endpoint and the AI tool
   text: >-
-    Searching for Change Requests is possible by REST and through the assistant. Both use one record with its rules. The controller uses
+    Searching for tickets is possible by REST and through the assistant. Both use one record with its rules. The controller uses
     `@Valid`. The tool runs the validator itself, because no controller is involved.
   code:
     lang: java
     source: |
-      enum CrState { OPEN, UNDER_REVIEW, APPROVED,
+      enum TicketState { OPEN, UNDER_REVIEW, APPROVED,
                      IMPLEMENTATION, RESOLVED, CANCELLED }
 
-      record CrSearch(
-          @Pattern(regexp = "CR-[0-9]{1,6}") String number, // null = any
-          CrState state,
+      record TicketSearch(
+          @Pattern(regexp = "TCK-[0-9]{1,6}") String number, // null = any
+          TicketState state,
           @Min(1) @Max(50) int limit) {}
 
       // REST: Spring answers 400 when a rule is broken
-      @PostMapping("/api/change-requests/search")
-      List<CrView> search(@Valid @RequestBody CrSearch s) {
+      @PostMapping("/api/tickets/search")
+      List<TicketView> search(@Valid @RequestBody TicketSearch s) {
         return service.search(s);
       }
 
       // AI tool: the arguments are JSON text written by the model
       String searchTool(String argsJson) throws JsonProcessingException {
-        CrSearch s = objectMapper.readValue(argsJson, CrSearch.class);
-        Set<ConstraintViolation<CrSearch>> errors = validator.validate(s);
+        TicketSearch s = objectMapper.readValue(argsJson, TicketSearch.class);
+        Set<ConstraintViolation<TicketSearch>> errors = validator.validate(s);
         if (!errors.isEmpty()) {
           return "Invalid arguments: " + errors.stream()
               .map(e -> e.getPropertyPath() + " " + e.getMessage())
@@ -112,11 +112,11 @@ quiz:
     options:
       - "Use the closest state, for example UNDER_REVIEW"
       - "Reject it and name the allowed values in the error"
-      - "Ignore the filter and return all Change Requests"
+      - "Ignore the filter and return all tickets"
       - "Add STUCK to the enum so that the call will not fail again"
     answer: 1
     why: "Guessing hides mistakes. A clear error lets the model correct its call without your code inventing a meaning."
-  - q: "The number `CR-104` passes the pattern check. What does this tell you?"
+  - q: "The number `TCK-104` passes the pattern check. What does this tell you?"
     options:
       - "The value has the expected format"
       - "The user is allowed to open the record"
@@ -132,7 +132,7 @@ quiz:
       - "You cannot list every bad value"
     answer: 3
     why: "There are endless wrong values but only a few right ones. Listing the right ones is complete."
-  - q: "The title `O'Brien bracket` causes an SQL error. What is the correct repair?"
+  - q: "The title `O'Brien order` causes an SQL error. What is the correct repair?"
     options:
       - "Forbid quotes in all titles"
       - "Delete quotes before saving"
@@ -144,7 +144,7 @@ task:
   title: Send bad data to one tool
   goal: Make a tool that stays calm, whatever arguments arrive.
   steps:
-    - "Create the `CrSearch` record with `spring-boot-starter-validation` and the tool method."
+    - "Create the `TicketSearch` record with `spring-boot-starter-validation` and the tool method."
     - "Write tests with six inputs: valid, wrong format, unknown state, limit 10000, a missing field and text that is not JSON."
     - "Decide what a missing `limit` should mean. As an `int` it becomes 0 with Jackson's usual defaults."
     - "Make sure each bad input returns a short, helpful message and no stack trace."

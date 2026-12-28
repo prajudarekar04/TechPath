@@ -1,0 +1,37 @@
+# Suggested learning paths. They are only a suggested order; every lesson can be opened directly.
+- id: backend
+  title: Build a backend
+  for: You know some programming and want to build your first web service.
+  outcome: You can build a tested REST API with a database.
+  subject: foundations
+  topics: [core-java, oop, spring-boot, layered-architecture, rest-api, http-methods, json-api, relational-databases, sql-revision, testing]
+- id: data
+  title: Work with data
+  for: You want to design tables, write good queries and choose the right database.
+  outcome: You can design a database and explain why a query is slow.
+  subject: databases
+  topics: [relational-databases, sql-revision, tables-joins, normalisation, indexing, transactions, caching, document-databases]
+- id: ai-feature
+  title: Add AI to an application
+  for: You can call a REST API and want to use a language model safely.
+  outcome: You can add a model call with a fixed output format, checks and cost control.
+  subject: llm
+  topics: [llms, tokens, context-windows, llm-apis, llm-requests-responses, system-prompts, prompt-engineering, structured-output, json-responses, hallucinations]
+- id: document-answers
+  title: Answer questions from documents
+  for: You know the basics of language models and want answers with sources.
+  outcome: You can plan a RAG system and find out why it gives a wrong answer.
+  subject: rag
+  topics: [why-external-knowledge, what-is-rag, document-chunking, embeddings, vector-databases, similarity-search, metadata-filtering, rag-architecture, sources-citations, rag-limitations]
+- id: agents
+  title: Tools and agents
+  for: You want a model to use live data and complete tasks in several steps.
+  outcome: You can offer tools to a model and keep risky actions under human control.
+  subject: ai-apps
+  topics: [ai-chatbots, function-calling, tool-calling, read-only-tools, action-tools, human-approval, ai-agents, multi-step-tasks, ai-app-architecture]
+- id: production
+  title: Secure and run it
+  for: Your application works and now has to be safe and reliable for real users.
+  outcome: You can protect an API, watch it in production and release it repeatably.
+  subject: security
+  topics: [authentication, authorisation, api-security, input-validation, sensitive-data, prompt-injection, logging, observability, metrics, deployment-basics]

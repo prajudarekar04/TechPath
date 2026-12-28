@@ -32,13 +32,13 @@ how:
     - title: Why comparing Integer with == sometimes works
       text: "Boxing an `int` between -128 and 127 reuses cached `Integer` objects, so `==` returns true. Above 127 you normally get different objects and `==` returns false. Such code passes tests with small ids and fails in production. Use `equals`, or compare primitives."
     - title: equals and hashCode belong together
-      text: "If two objects are equal, their hash codes must be equal too. Override only `equals` and a `HashSet` may keep two copies of CR-102. A `record` generates both methods for you."
+      text: "If two objects are equal, their hash codes must be equal too. Override only `equals` and a `HashSet` may keep two copies of TCK-102. A `record` generates both methods for you."
     - title: Immutable objects are the easy way out
       text: "An object that never changes can be shared between threads and callers without copying or locking. `String`, `Instant` and most records work this way. The old `java.util.Date` does not: anyone holding it can change it."
 diagram:
   caption: From source file to running program. Click the stack and the heap to see where references and objects live.
   nodes:
-    - { id: src, label: "ChangeRequest.java", note: "The source code you write and commit to Git.", topic: git-github }
+    - { id: src, label: "Ticket.java", note: "The source code you write and commit to Git.", topic: git-github }
     - { id: javac, label: javac compiler, note: "Checks types and syntax. Catches many errors before the program runs." }
     - { id: cls, label: Bytecode (.class), note: "Platform-independent instructions, usually packed in a JAR file." }
     - { id: jvm, label: Java Virtual Machine, note: "Loads classes, interprets bytecode and compiles hot methods with the JIT compiler.", focus: true }
@@ -55,7 +55,7 @@ diagram:
 example:
   title: Three bugs that pass a quick review
   text: >-
-    These lines come from a first draft of our Change Request code. All of them compile. One gives the wrong answer only
+    These lines come from a first draft of our ticket code. All of them compile. One gives the wrong answer only
     for larger numbers, and two silently do nothing.
   code:
     lang: java
@@ -68,9 +68,9 @@ example:
           }
 
           public static void main(String[] args) {
-              StringBuilder title = new StringBuilder("Update pump housing drawing");
+              StringBuilder title = new StringBuilder("Update checkout page layout");
               rename(title);
-              System.out.println(title); // Update pump housing drawing (urgent)
+              System.out.println(title); // Update checkout page layout (urgent)
 
               Integer a = 1000, b = 1000;
               System.out.println(a == b);      // normally false: two objects
@@ -102,7 +102,7 @@ cons:
   - Start-up and memory use are higher than for native programs.
   - "`null` references still cause run-time failures the compiler does not catch."
   - Garbage collection hides memory leaks until the server is short of heap.
-useWhen: Java suits long-running business servers with many developers and long maintenance, such as PLM integrations and REST backends.
+useWhen: Java suits long-running business servers with many developers and long maintenance, such as banking systems, online shops and REST backends.
 avoidWhen: For a ten-line file script or a data experiment, Python is usually quicker to write. For very small, fast-starting tools, a native language may fit better.
 revision:
   - The JVM runs bytecode; the class file version must not be newer than the JVM.
@@ -111,7 +111,7 @@ revision:
   - Local variables live on a thread's stack; objects live on the shared heap.
   - Reachable objects are never collected, so growing static maps leak memory.
 quiz:
-  - q: "A method receives a `ChangeRequest` parameter, sets its title, and then assigns `new ChangeRequest()` to the parameter. What does the caller see?"
+  - q: "A method receives a `Ticket` parameter, sets its title, and then assigns `new Ticket()` to the parameter. What does the caller see?"
     options:
       - The new object, with all of its fields still empty
       - The old object with its old title

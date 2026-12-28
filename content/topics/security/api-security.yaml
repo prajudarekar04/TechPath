@@ -56,7 +56,7 @@ diagram:
 example:
   title: Safe defaults for the assistant endpoint
   text: >-
-    The assistant endpoint is the most expensive one in IntelliPLM. We allow only our own web page as a browser origin, keep everything else closed,
+    The assistant endpoint is the most expensive one in SmartDesk. We allow only our own web page as a browser origin, keep everything else closed,
     and limit each user before a model call is made. `RateLimiter` is our own small interface; it can be backed by Redis.
   code:
     lang: java
@@ -67,7 +67,7 @@ example:
           .cors(Customizer.withDefaults()) // uses our CorsConfigurationSource
           .authorizeHttpRequests(a -> a
             .requestMatchers("/actuator/health").permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/change-requests/**")
+            .requestMatchers(HttpMethod.GET, "/api/tickets/**")
               .hasAnyRole("ENGINEER", "REVIEWER")
             .requestMatchers("/api/assistant/**").hasRole("ENGINEER")
             .anyRequest().denyAll())
@@ -144,7 +144,7 @@ quiz:
     why: "Everything sent to the browser or a model can be read back, and Git keeps history. The server's secret store is the right place."
 task:
   title: Attack your own API politely
-  goal: Check each protection layer of your local Change Request API.
+  goal: Check each protection layer of your local ticket API.
   steps:
     - "Call an endpoint without a token, with an expired token and with the wrong role. Note the status codes."
     - "Send a title with 100,000 characters and an unknown state value."

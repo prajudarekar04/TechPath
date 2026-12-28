@@ -1,4 +1,9 @@
-# Content guide – how to write a TechPath lesson
+# Content guide
+
+All content is YAML in `content/`. No component has to change when you add or edit content.
+This guide covers lessons first, then references, learning paths and case studies.
+
+# Lessons
 
 One lesson = one YAML file: `content/topics/<subject>/<topic-id>.yaml`.
 The topic must also be listed in `content/subjects.yaml`.
@@ -6,9 +11,8 @@ Run `npm run validate` after every change; the build fails if a lesson is broken
 
 ## Who we write for
 
-A Computer Science (AI) graduate who works as a PLM Windchill developer. Knows Core Java, SQL and
-basic REST. New to modern AI architecture. Prefers simple English, short sentences, diagrams and
-examples. Not a beginner in programming: do not explain what a variable is.
+Students, developers and technology enthusiasts. Assume basic programming knowledge, but no knowledge of the topic
+itself. Readers prefer simple English, short sentences, diagrams and examples, and many read English as a second language.
 
 ## Rules
 
@@ -17,29 +21,32 @@ examples. Not a beginner in programming: do not explain what a variable is.
 - Be technically correct. If something depends on version or vendor, say so. Never quote model
   prices, model names or context sizes as if permanent; use "for example" numbers and label them.
 - Never suggest that every project needs every technology. Mention the simpler alternative.
-- Never invent real Windchill API classes or methods. Windchill examples use the mock world below,
-  through *our own* REST endpoints or our own mock classes. Conceptual Windchill words are fine
-  (Change Request, Promotion Request, lifecycle state, workflow, MethodServer log, WTPart).
+- Use generic examples: web, enterprise, e-commerce, banking or cloud. Name a special product or industry only when it
+  really helps the explanation.
+- Never invent API classes or methods of real products. Use the mock world below for application code.
 - All data is fictional. No real companies, people or secrets. Use `${LLM_API_KEY}` style placeholders.
 - LLM calls are shown vendor-neutral: our own interface `LlmClient` (e.g. `llm.complete(system, user)`),
   or a generic JSON body, unless the lesson is explicitly about HTTP details.
 - The model never executes anything or checks permissions. The backend does. Keep this consistent.
 - Depth is proportional to the concept. A lesson is typically 700-1100 words including code. Keep code under ~25 lines.
 
-## The shared mock world (project "IntelliPLM")
+## The shared mock world (project "SmartDesk")
 
-- Spring Boot backend, package `com.example.intelliplm`, MySQL table `change_request`
-  (`id` BIGINT, `number` e.g. 'CR-102', `title`, `state`, `priority`, `owner`, `created_at`, `updated_at`).
-  Java class `ChangeRequest`, `ChangeRequestController`, `ChangeRequestService`, `ChangeRequestRepository`.
-  REST: `GET/POST /api/change-requests`, `GET /api/change-requests/{number}`.
+Lessons that need one continuous application use SmartDesk, a support-ticket application with an AI assistant.
+
+- Spring Boot backend, package `com.example.smartdesk`, MySQL table `ticket`
+  (`id` BIGINT, `number` e.g. 'TCK-102', `title`, `state`, `priority`, `owner`, `created_at`, `updated_at`).
+  Java classes `Ticket`, `TicketController`, `TicketService`, `TicketRepository`.
+  REST: `GET/POST /api/tickets`, `GET /api/tickets/{number}`.
 - States: `OPEN`, `UNDER_REVIEW`, `APPROVED`, `IMPLEMENTATION`, `RESOLVED`, `CANCELLED`.
-- CR-101 "Replace bracket material" (RESOLVED, owner asha). CR-102 "Update pump housing drawing"
-  (UNDER_REVIEW, owner ravi, stuck: the review task is waiting for a user whose account is disabled).
-  CR-103 "Correct BOM quantity for fan assembly" (OPEN, owner meera). CR-104 confidential (owner neha).
-- Workflow table/tool: `getWorkflowStatus("CR-102")` → step "Technical Review", waiting 9 days.
+- TCK-101 "Replace expired certificate" (RESOLVED, owner asha). TCK-102 "Update checkout page layout"
+  (UNDER_REVIEW, owner ravi, stuck: the review task waits for a user whose account is disabled).
+  TCK-103 "Correct tax rounding on invoices" (OPEN, owner meera). TCK-104 "Confidential payroll access" (owner neha).
+- Workflow tool: `getWorkflowStatus("TCK-102")` → step "Technical Review", waiting 9 days.
 - Logs contain `WF-2041: Task assignee is disabled`. (Fictional error code.)
 - Documents: "TG-07 Workflow Troubleshooting Guide" section 4.2 "Disabled assignee", "TG-03 Login and Access Guide",
-  "CR Process Handbook".
+  "Ticket Process Handbook".
+- Shop examples use products such as SKU-015 "Basic T-shirt" and SKU-040 "Laptop 14".
 
 ## Text formatting
 
@@ -69,3 +76,55 @@ See `content/topics/databases/indexing.yaml` for a complete example.
 | `card` | concept and flip cards | `meaning` (one sentence), `purpose`, `example` (short) |
 
 Section L (related topics, prerequisites, next) is generated from `content/subjects.yaml`.
+
+# Quick references
+
+Categories are in `content/reference/_categories.yaml`; the entries are in one file per category, such as
+`content/reference/git.yaml`. To add an entry, append it to the file:
+
+```yaml
+- id: git-tag                      # unique, used in the address /reference/git-tag
+  title: Git tags
+  summary: A tag gives a fixed name to one commit, usually a release.
+  keywords: [release, version]     # other words people may search for
+  syntax:                          # optional
+    lang: bash
+    source: git tag -a NAME -m "MESSAGE"
+  example:                         # optional; "output" makes it a tested example
+    lang: bash
+    source: |
+      git init -q demo && cd demo
+      git commit -q --allow-empty -m "First"
+      git tag -a v1.0 -m "First release"
+      git tag
+    output: |
+      v1.0
+  uses: [Mark a release, Go back to an exact version]
+  tip: "`git push` does not send tags. Use `git push --tags`."   # optional
+  related: [git-daily]             # ids of other references
+  lessons: [git-github]                   # ids of topics in subjects.yaml
+```
+
+- `table` (`head`, `rows`) can be used with or instead of `syntax` when a list of commands or values is clearer.
+- Keep it short. The summary answers the question; the linked lesson explains it. Do not copy lesson text.
+- Give an `output` wherever the example can run by itself. `npm run test:examples` runs it and compares the result.
+- To add a category, add it to `_categories.yaml` and create the file with the same name.
+
+# Learning paths and case studies
+
+- `content/paths.yaml`: `id`, `title`, `for` (who it helps), `outcome`, `subject` (colour), `topics` (ids in order).
+- `content/case-studies.yaml`: `id`, `title`, `area`, `subject`, `situation`, `decisions` (`question`, `answer`), `result`,
+  `topics`, `references`. Invent the company and the numbers.
+
+# Diagrams, practice and project
+
+| File | Content |
+|---|---|
+| `architecture.yaml` | Boxes and connections of the Architecture Explorer |
+| `mindmaps.yaml`, `connections.yaml` | Mind maps, and the links in How concepts connect |
+| `walkthroughs.yaml` | Step-by-step walkthroughs |
+| `labs.yaml` | Match, arrange and scenario exercises |
+| `databases-compare.yaml` | The database comparison |
+| `project.yaml` | The ten versions of SmartDesk |
+
+Copy an existing entry and change it. `npm run validate` reports missing fields and broken links.

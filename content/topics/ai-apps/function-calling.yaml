@@ -5,7 +5,7 @@ intro: >-
   model does not call anything, even though the name suggests it. It fills in a form, and your code decides what to do
   with it.
 why: >-
-  Before this feature, developers asked the model to write lines like `ACTION: getStatus CR-102` and then parsed them with
+  Before this feature, developers asked the model to write lines like `ACTION: getStatus TCK-102` and then parsed them with
   regular expressions. It failed whenever the model added a friendly sentence or changed the format. Function calling
   makes the request a separate, machine-readable part of the response. Your code no longer has to guess whether the model
   is talking to the user or asking for data.
@@ -21,25 +21,25 @@ how:
     - title: You send function definitions
       text: "Along with the messages, you send a list of functions. Each has a name, a description and a parameter schema, usually JSON Schema."
     - title: The model decides whether one is needed
-      text: "For \"What is a Change Request?\" it answers in text. For \"What is the state of CR-102?\" it sees that it lacks the data and that `getChangeRequest` fits."
+      text: "For \"What is a ticket?\" it answers in text. For \"What is the state of TCK-102?\" it sees that it lacks the data and that `getTicket` fits."
     - title: It outputs a name and arguments
-      text: "The response contains something like `getChangeRequest` with `{\"number\": \"CR-102\"}`, plus a call id. The model took `CR-102` from the user's words and placed it in the right field."
+      text: "The response contains something like `getTicket` with `{\"number\": \"TCK-102\"}`, plus a call id. The model took `TCK-102` from the user's words and placed it in the right field."
     - title: Your code inspects the request
       text: "Check that the name is known, parse the JSON, validate each value and check the user's permission. Only then run the method, or refuse."
   deeper:
     - title: "Function calling or tool calling?"
       text: "Most people and many vendor documents use the two terms **interchangeably**. In TechPath we separate them to keep the idea clear. **Function calling** is the model's output: name plus arguments. **Tool calling** is the whole round trip: request, execution, result, final answer. When you read other material, treat them as the same topic."
     - title: Valid JSON is not a correct value
-      text: "Some providers offer a strict mode that forces the output to match the schema. That guarantees the shape, not the truth. The model can still send `CR-120` instead of `CR-102`, or invent a date the user never gave. Validate values against your own rules and data."
+      text: "Some providers offer a strict mode that forces the output to match the schema. That guarantees the shape, not the truth. The model can still send `TCK-120` instead of `TCK-102`, or invent a date the user never gave. Validate values against your own rules and data."
     - title: Controlling the choice
       text: "Most APIs have a setting, often called **tool choice**. Typical options are: let the model decide, force it to use some function, force one named function, or allow none. Forcing one named function is also a common way to get structured output."
 diagram:
   caption: The model stops at the request. Everything after it is your code.
   nodes:
-    - { id: u, label: User question, note: "\"What is the state of CR-102?\"", topic: user-prompts }
+    - { id: u, label: User question, note: "\"What is the state of TCK-102?\"", topic: user-prompts }
     - { id: sch, label: Function schemas, note: "Names, descriptions and parameter types you send with the request.", topic: tools-functions }
     - { id: llm, label: LLM, note: "Compares the question with the descriptions and decides to answer or to request a function.", topic: llms }
-    - { id: call, label: "Name + arguments", note: "getChangeRequest with number = CR-102. This is data, not execution.", focus: true }
+    - { id: call, label: "Name + arguments", note: "getTicket with number = TCK-102. This is data, not execution.", focus: true }
     - { id: val, label: Backend checks, note: "Known name? Valid arguments? Is this user allowed?", topic: input-validation }
     - { id: run, label: Method runs, note: "Your Java method is executed by your own code." }
     - { id: no, label: Request refused, note: "Nothing runs. The model or user receives a clear reason." }
@@ -61,21 +61,21 @@ example:
       {
         "sent": {
           "name": "searchLogs",
-          "description": "Finds log lines for one Change Request. Newest first.",
+          "description": "Finds log lines for one ticket. Newest first.",
           "parameters": {
             "type": "object",
             "properties": {
-              "crNumber": { "type": "string", "pattern": "^CR-[0-9]+$" },
+              "ticketNumber": { "type": "string", "pattern": "^TCK-[0-9]+$" },
               "level":    { "type": "string", "enum": ["ERROR", "WARN", "INFO"] },
               "days":     { "type": "integer", "minimum": 1, "maximum": 30 }
             },
-            "required": ["crNumber"]
+            "required": ["ticketNumber"]
           }
         },
         "received": {
           "callId": "call_7f3",
           "name": "searchLogs",
-          "arguments": { "crNumber": "CR-102", "level": "ERROR", "days": 10 }
+          "arguments": { "ticketNumber": "TCK-102", "level": "ERROR", "days": 10 }
         }
       }
   explain:
@@ -97,7 +97,7 @@ cons:
   - Formats differ between providers, so a small adapter is needed.
   - Quality drops when many similar functions are offered.
 useWhen: Use it when free text must become a precise request, for example a chat sentence that turns into a filtered log search.
-avoidWhen: Avoid it when the input is already structured. A form with a CR number field needs no model to extract the number.
+avoidWhen: Avoid it when the input is already structured. A form with a ticket number field needs no model to extract the number.
 revision:
   - "The model outputs a function name and arguments. It runs nothing."
   - The schema tells the model which fields and types are allowed.
@@ -105,7 +105,7 @@ revision:
   - Your backend validates, authorises and then executes, or refuses.
   - "\"Function calling\" and \"tool calling\" are often used as synonyms."
 quiz:
-  - q: "The response contains `getChangeRequest` with `{\"number\": \"CR-102\"}`. What has happened to the database so far?"
+  - q: "The response contains `getTicket` with `{\"number\": \"TCK-102\"}`. What has happened to the database so far?"
     options:
       - It has been read once, by the model provider.
       - It has been read, and the row is hidden in the response.
@@ -113,20 +113,20 @@ quiz:
       - It has been locked until the final answer is written.
     answer: 2
     why: The response is only a request in JSON. A query happens only if your backend chooses to run the method.
-  - q: "Strict schema mode is on, and the model returns `{\"number\": \"CR-999\"}` for a CR that does not exist. Why did strict mode not prevent this?"
+  - q: "Strict schema mode is on, and the model returns `{\"number\": \"TCK-999\"}` for a ticket that does not exist. Why did strict mode not prevent this?"
     options:
       - It checks the shape and type, not whether the value is true.
       - It works only for functions with two or more parameters.
       - It is applied after the function has been executed.
       - It is switched off when the question contains a number.
     answer: 0
-    why: "`CR-999` is a valid string in the right field. Only your data can tell you that the record does not exist."
-  - q: "The user asks \"Search the logs\" without naming a CR. `crNumber` is required. What is the best behaviour to design for?"
+    why: "`TCK-999` is a valid string in the right field. Only your data can tell you that the record does not exist."
+  - q: "The user asks \"Search the logs\" without naming a ticket. `ticketNumber` is required. What is the best behaviour to design for?"
     options:
-      - Let the model fill in the most recently created CR.
-      - Return the logs of all CRs to be on the safe side.
+      - Let the model fill in the most recently created ticket.
+      - Return the logs of all tickets to be on the safe side.
       - Make the field optional so that the call never fails.
-      - Have the model ask the user which CR they mean.
+      - Have the model ask the user which ticket they mean.
     answer: 3
     why: "A guessed argument gives a confident answer about the wrong record. Tell the model in the prompt or description to ask when a required value is missing."
   - q: How do most vendor documents use the terms function calling and tool calling?
@@ -141,7 +141,7 @@ task:
   title: Turn sentences into function calls
   goal: Practise schema design and see where a model guesses.
   steps:
-    - "Write a schema for `searchChangeRequests` with `state` (enum), `owner` and `olderThanDays`."
+    - "Write a schema for `searchTickets` with `state` (enum), `owner` and `olderThanDays`."
     - "Write five user sentences, for example \"Show me Ravi's reviews that are stuck for more than a week\"."
     - Send them to an LLM with the schema, or write the expected arguments by hand first.
     - Compare expected and received arguments. Mark every value the user did not state.
@@ -151,4 +151,4 @@ task:
 card:
   meaning: A model feature that returns a function name and arguments matching your schema.
   purpose: Turns a sentence into a precise request that code can check.
-  example: "\"Errors for CR-102?\" becomes `searchLogs(crNumber=CR-102, level=ERROR)`."
+  example: "\"Errors for TCK-102?\" becomes `searchLogs(ticketNumber=TCK-102, level=ERROR)`."

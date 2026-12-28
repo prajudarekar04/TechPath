@@ -2,7 +2,6 @@
 # To add a topic: add a line here, then create content/topics/<subject>/<id>.yaml
 #
 # tier : essential | optional | advanced
-# start: familiar | revise | new      (assumed starting point; the learner can change it)
 # layer: practice | frontend | backend | ai | knowledge | tools | data | guard
 # pre  : ids of topics that should be understood first
 
@@ -12,24 +11,24 @@
   short: Foundations
   purpose: Understand how to build, connect, test and maintain software applications.
   why: Every AI feature still sits inside an ordinary application. If the backend is weak, the AI layer on top of it will be weak too.
-  example: Build a Change Request Management REST API with Java, Spring Boot and MySQL.
+  example: Build a ticket management REST API with Java, Spring Boot and MySQL.
   topics:
-    - { id: core-java, title: Core Java revision, tier: essential, start: familiar, layer: backend, pre: [], summary: "The building blocks of every Java program: types, classes, references and the JVM." }
-    - { id: oop, title: Object-Oriented Programming, tier: essential, start: familiar, layer: backend, pre: [core-java], summary: "Modelling software as objects that hold data and behaviour and hide their inner details." }
-    - { id: collections-exceptions, title: Collections and exception handling, tier: essential, start: revise, layer: backend, pre: [core-java, oop], summary: "Choosing the right container for data, and failing in a clear and controlled way." }
-    - { id: java-streams, title: Java Streams and modern Java, tier: essential, start: revise, layer: backend, pre: [collections-exceptions], summary: "Describing what to do with data using lambdas, streams, records and other modern features." }
-    - { id: spring-boot, title: Spring Boot fundamentals, tier: essential, start: new, layer: backend, pre: [oop, collections-exceptions], summary: "A framework that sets up a production-style Java web application with very little configuration." }
-    - { id: dependency-injection, title: Dependency Injection, tier: essential, start: new, layer: backend, pre: [oop, spring-boot], summary: "Giving an object the things it needs instead of letting it create them itself." }
-    - { id: layered-architecture, title: "Controllers, Services and Repositories", tier: essential, start: revise, layer: backend, pre: [dependency-injection], summary: "Splitting a backend into web, business and data layers, each with one job." }
-    - { id: rest-api, title: REST API architecture, tier: essential, start: revise, layer: backend, pre: [layered-architecture], summary: "A consistent way to expose resources, such as Change Requests, over HTTP." }
-    - { id: http-methods, title: HTTP methods and status codes, tier: essential, start: revise, layer: backend, pre: [rest-api], summary: "The verbs that say what you want and the numbers that say what happened." }
-    - { id: json-api, title: JSON and API communication, tier: essential, start: revise, layer: frontend, pre: [rest-api], summary: "The text format that lets a browser, a Java service and an AI model exchange data." }
-    - { id: git-github, title: Git and GitHub, tier: essential, start: revise, layer: practice, pre: [], summary: "Recording every change to code, and sharing that history with other people." }
-    - { id: branching-merging, title: "Branching, merging and rebasing", tier: essential, start: new, layer: practice, pre: [git-github], summary: "Working on changes in isolation and then bringing them back together safely." }
-    - { id: debugging, title: Debugging, tier: essential, start: revise, layer: practice, pre: [core-java], summary: "A methodical way to go from 'it is broken' to 'this line is the cause'." }
-    - { id: logging, title: Logging, tier: essential, start: revise, layer: guard, pre: [debugging], summary: "Leaving a useful written trail of what the application did and why." }
-    - { id: testing, title: Unit and integration testing, tier: essential, start: revise, layer: practice, pre: [layered-architecture], summary: "Small programs that prove your code works, and keep proving it after every change." }
-    - { id: software-architecture, title: Software architecture basics, tier: optional, start: new, layer: backend, pre: [layered-architecture, rest-api], summary: "The big decisions about how a system is divided and how its parts talk to each other." }
+    - { id: core-java, title: Core Java revision, tier: essential, layer: backend, pre: [], summary: "The building blocks of every Java program: types, classes, references and the JVM." }
+    - { id: oop, title: Object-Oriented Programming, tier: essential, layer: backend, pre: [core-java], summary: "Modelling software as objects that hold data and behaviour and hide their inner details." }
+    - { id: collections-exceptions, title: Collections and exception handling, tier: essential, layer: backend, pre: [core-java, oop], summary: "Choosing the right container for data, and failing in a clear and controlled way." }
+    - { id: java-streams, title: Java Streams and modern Java, tier: essential, layer: backend, pre: [collections-exceptions], summary: "Describing what to do with data using lambdas, streams, records and other modern features." }
+    - { id: spring-boot, title: Spring Boot fundamentals, tier: essential, layer: backend, pre: [oop, collections-exceptions], summary: "A framework that sets up a production-style Java web application with very little configuration." }
+    - { id: dependency-injection, title: Dependency Injection, tier: essential, layer: backend, pre: [oop, spring-boot], summary: "Giving an object the things it needs instead of letting it create them itself." }
+    - { id: layered-architecture, title: "Controllers, Services and Repositories", tier: essential, layer: backend, pre: [dependency-injection], summary: "Splitting a backend into web, business and data layers, each with one job." }
+    - { id: rest-api, title: REST API architecture, tier: essential, layer: backend, pre: [layered-architecture], summary: "A consistent way to expose resources, such as tickets, over HTTP." }
+    - { id: http-methods, title: HTTP methods and status codes, tier: essential, layer: backend, pre: [rest-api], summary: "The verbs that say what you want and the numbers that say what happened." }
+    - { id: json-api, title: JSON and API communication, tier: essential, layer: frontend, pre: [rest-api], summary: "The text format that lets a browser, a Java service and an AI model exchange data." }
+    - { id: git-github, title: Git and GitHub, tier: essential, layer: practice, pre: [], summary: "Recording every change to code, and sharing that history with other people." }
+    - { id: branching-merging, title: "Branching, merging and rebasing", tier: essential, layer: practice, pre: [git-github], summary: "Working on changes in isolation and then bringing them back together safely." }
+    - { id: debugging, title: Debugging, tier: essential, layer: practice, pre: [core-java], summary: "A methodical way to go from 'it is broken' to 'this line is the cause'." }
+    - { id: logging, title: Logging, tier: essential, layer: guard, pre: [debugging], summary: "Leaving a useful written trail of what the application did and why." }
+    - { id: testing, title: Unit and integration testing, tier: essential, layer: practice, pre: [layered-architecture], summary: "Small programs that prove your code works, and keep proving it after every change." }
+    - { id: software-architecture, title: Software architecture basics, tier: optional, layer: backend, pre: [layered-architecture, rest-api], summary: "The big decisions about how a system is divided and how its parts talk to each other." }
 
 - id: databases
   number: 2
@@ -37,27 +36,27 @@
   short: Databases
   purpose: Understand how different types of data are stored, retrieved and managed.
   why: Choosing storage by the shape of the data, and by how you will ask for it, is one of the most valuable design skills. Most applications need only one or two databases.
-  example: Decide where Change Requests, CAD files, logs and document embeddings should each live.
+  example: Decide where tickets, attachments, logs and document embeddings should each live.
   topics:
-    - { id: relational-databases, title: Relational databases, tier: essential, start: familiar, layer: data, pre: [], summary: "Data stored in related tables with strict rules, so it stays correct." }
-    - { id: sql-revision, title: SQL revision, tier: essential, start: familiar, layer: data, pre: [relational-databases], summary: "The language for asking questions of relational data and changing it." }
-    - { id: mysql, title: MySQL, tier: essential, start: familiar, layer: data, pre: [sql-revision], summary: "A popular, simple-to-run relational database used by many web applications." }
-    - { id: postgresql, title: PostgreSQL, tier: optional, start: new, layer: data, pre: [sql-revision], summary: "A feature-rich relational database that can also store JSON documents and vectors." }
-    - { id: tables-joins, title: "Tables, relationships and joins", tier: essential, start: revise, layer: data, pre: [sql-revision], summary: "Linking tables with keys and combining their rows to answer a question." }
-    - { id: indexing, title: Indexing, tier: essential, start: revise, layer: data, pre: [tables-joins], summary: "Extra lookup structures that let the database find rows without reading them all." }
-    - { id: transactions, title: Transactions, tier: essential, start: revise, layer: data, pre: [sql-revision], summary: "Grouping several changes so that either all of them happen or none of them do." }
-    - { id: normalisation, title: Database normalisation, tier: essential, start: revise, layer: data, pre: [tables-joins], summary: "Organising tables so each fact is stored in exactly one place." }
-    - { id: mongodb, title: MongoDB, tier: optional, start: new, layer: data, pre: [document-databases], summary: "A widely used document database that stores flexible, JSON-like records." }
-    - { id: document-databases, title: Document databases, tier: optional, start: new, layer: data, pre: [relational-databases, json-api], summary: "Storing a whole nested record together instead of spreading it across tables." }
-    - { id: redis, title: Redis, tier: optional, start: new, layer: data, pre: [relational-databases], summary: "A very fast in-memory data store, most often used for caching and short-lived data." }
-    - { id: caching, title: Caching, tier: essential, start: new, layer: data, pre: [redis], summary: "Keeping a copy of expensive results close by, and knowing when that copy is stale." }
-    - { id: vector-databases, title: Vector databases, tier: essential, start: new, layer: data, pre: [relational-databases, indexing], summary: "Databases that find items by similarity of meaning instead of exact match." }
-    - { id: embeddings-storage, title: Embeddings storage, tier: optional, start: new, layer: data, pre: [vector-databases], summary: "What to save next to each vector so search results stay useful, filterable and up to date." }
-    - { id: elasticsearch, title: Elasticsearch / OpenSearch, tier: optional, start: new, layer: data, pre: [full-text-search], summary: "Search engines built to search and analyse huge volumes of text and logs." }
-    - { id: full-text-search, title: Full-text search, tier: essential, start: new, layer: data, pre: [indexing], summary: "Finding documents by the words they contain, ranked by relevance." }
-    - { id: object-storage, title: Object storage, tier: essential, start: new, layer: data, pre: [relational-databases], summary: "Cheap, durable storage for whole files such as CAD models and PDFs." }
-    - { id: graph-databases, title: Graph databases, tier: advanced, start: new, layer: data, pre: [tables-joins], summary: "Databases where relationships are first-class, so many-step connections are easy to follow." }
-    - { id: time-series-databases, title: Time-series databases, tier: advanced, start: new, layer: data, pre: [indexing], summary: "Databases tuned for measurements that arrive constantly with a timestamp." }
+    - { id: relational-databases, title: Relational databases, tier: essential, layer: data, pre: [], summary: "Data stored in related tables with strict rules, so it stays correct." }
+    - { id: sql-revision, title: SQL revision, tier: essential, layer: data, pre: [relational-databases], summary: "The language for asking questions of relational data and changing it." }
+    - { id: mysql, title: MySQL, tier: essential, layer: data, pre: [sql-revision], summary: "A popular, simple-to-run relational database used by many web applications." }
+    - { id: postgresql, title: PostgreSQL, tier: optional, layer: data, pre: [sql-revision], summary: "A feature-rich relational database that can also store JSON documents and vectors." }
+    - { id: tables-joins, title: "Tables, relationships and joins", tier: essential, layer: data, pre: [sql-revision], summary: "Linking tables with keys and combining their rows to answer a question." }
+    - { id: indexing, title: Indexing, tier: essential, layer: data, pre: [tables-joins], summary: "Extra lookup structures that let the database find rows without reading them all." }
+    - { id: transactions, title: Transactions, tier: essential, layer: data, pre: [sql-revision], summary: "Grouping several changes so that either all of them happen or none of them do." }
+    - { id: normalisation, title: Database normalisation, tier: essential, layer: data, pre: [tables-joins], summary: "Organising tables so each fact is stored in exactly one place." }
+    - { id: mongodb, title: MongoDB, tier: optional, layer: data, pre: [document-databases], summary: "A widely used document database that stores flexible, JSON-like records." }
+    - { id: document-databases, title: Document databases, tier: optional, layer: data, pre: [relational-databases, json-api], summary: "Storing a whole nested record together instead of spreading it across tables." }
+    - { id: redis, title: Redis, tier: optional, layer: data, pre: [relational-databases], summary: "A very fast in-memory data store, most often used for caching and short-lived data." }
+    - { id: caching, title: Caching, tier: essential, layer: data, pre: [redis], summary: "Keeping a copy of expensive results close by, and knowing when that copy is stale." }
+    - { id: vector-databases, title: Vector databases, tier: essential, layer: data, pre: [relational-databases, indexing], summary: "Databases that find items by similarity of meaning instead of exact match." }
+    - { id: embeddings-storage, title: Embeddings storage, tier: optional, layer: data, pre: [vector-databases], summary: "What to save next to each vector so search results stay useful, filterable and up to date." }
+    - { id: elasticsearch, title: Elasticsearch / OpenSearch, tier: optional, layer: data, pre: [full-text-search], summary: "Search engines built to search and analyse huge volumes of text and logs." }
+    - { id: full-text-search, title: Full-text search, tier: essential, layer: data, pre: [indexing], summary: "Finding documents by the words they contain, ranked by relevance." }
+    - { id: object-storage, title: Object storage, tier: essential, layer: data, pre: [relational-databases], summary: "Cheap, durable storage for whole files such as images, videos and PDFs." }
+    - { id: graph-databases, title: Graph databases, tier: advanced, layer: data, pre: [tables-joins], summary: "Databases where relationships are first-class, so many-step connections are easy to follow." }
+    - { id: time-series-databases, title: Time-series databases, tier: advanced, layer: data, pre: [indexing], summary: "Databases tuned for measurements that arrive constantly with a timestamp." }
 
 - id: llm
   number: 3
@@ -65,26 +64,26 @@
   short: AI & LLMs
   purpose: Understand how modern AI models work and how applications communicate with them.
   why: An LLM is called over HTTP like any other API, but it behaves very differently from normal code. Knowing how it behaves is what lets you use it safely.
-  example: Send a Windchill error message to an LLM API and get back a structured explanation.
+  example: Send an application error message to an LLM API and get back a structured explanation.
   topics:
-    - { id: ai-overview, title: Artificial Intelligence overview, tier: essential, start: revise, layer: ai, pre: [], summary: "The broad field of making computers do tasks that seem to need human intelligence." }
-    - { id: ml-vs-dl, title: Machine Learning vs Deep Learning, tier: essential, start: revise, layer: ai, pre: [ai-overview], summary: "Learning patterns from data, and the special case that uses many-layered neural networks." }
-    - { id: generative-ai, title: Generative AI, tier: essential, start: new, layer: ai, pre: [ml-vs-dl], summary: "Models that create new text, images, code or audio instead of only labelling data." }
-    - { id: llms, title: Large Language Models (LLMs), tier: essential, start: new, layer: ai, pre: [generative-ai], summary: "Models trained on huge amounts of text to predict what comes next, and so to write and reason in language." }
-    - { id: how-llms-respond, title: How LLMs generate responses, tier: essential, start: new, layer: ai, pre: [llms, tokens], summary: "One small piece of text at a time, each chosen from a list of likely next pieces." }
-    - { id: tokens, title: Tokens, tier: essential, start: new, layer: ai, pre: [llms], summary: "The small chunks of text a model reads and writes, and the unit you pay for." }
-    - { id: context-windows, title: Context windows, tier: essential, start: new, layer: ai, pre: [tokens], summary: "The limited amount of text a model can consider in one request." }
-    - { id: llm-apis, title: LLM APIs, tier: essential, start: new, layer: ai, pre: [llms, rest-api], summary: "Using a model over HTTP from your own backend, like any other web service." }
-    - { id: llm-requests-responses, title: API requests and responses, tier: essential, start: new, layer: ai, pre: [llm-apis, json-api, tokens], summary: "What goes into a model call, what comes out, and which fields you must check." }
-    - { id: system-prompts, title: System prompts, tier: essential, start: new, layer: ai, pre: [llm-requests-responses], summary: "Standing instructions from the developer that shape every answer." }
-    - { id: user-prompts, title: User prompts, tier: essential, start: new, layer: ai, pre: [system-prompts], summary: "The actual question or task of the moment, which must be treated as untrusted input." }
-    - { id: prompt-engineering, title: Prompt engineering, tier: essential, start: new, layer: ai, pre: [system-prompts, user-prompts], summary: "Writing clear instructions, context and examples, then testing and improving them." }
-    - { id: hallucinations, title: Hallucinations, tier: essential, start: new, layer: ai, pre: [how-llms-respond], summary: "Confident, fluent answers that are simply not true." }
-    - { id: temperature-parameters, title: Temperature and model parameters, tier: optional, start: new, layer: ai, pre: [how-llms-respond, llm-requests-responses], summary: "Settings that control how varied, how long and how costly a response can be." }
-    - { id: structured-output, title: Structured output, tier: essential, start: new, layer: ai, pre: [prompt-engineering, json-api], summary: "Making a model answer in a fixed shape that code can rely on." }
-    - { id: json-responses, title: JSON responses, tier: essential, start: new, layer: ai, pre: [structured-output], summary: "Parsing, validating and safely using a model's JSON inside a Java application." }
-    - { id: model-limitations, title: Model limitations, tier: essential, start: new, layer: ai, pre: [hallucinations, context-windows], summary: "What models are bad at, and which jobs should stay with ordinary code." }
-    - { id: api-cost-latency, title: API cost and latency, tier: essential, start: new, layer: ai, pre: [tokens, llm-requests-responses], summary: "Why model calls cost money and take seconds, and how to keep both under control." }
+    - { id: ai-overview, title: Artificial Intelligence overview, tier: essential, layer: ai, pre: [], summary: "The broad field of making computers do tasks that seem to need human intelligence." }
+    - { id: ml-vs-dl, title: Machine Learning vs Deep Learning, tier: essential, layer: ai, pre: [ai-overview], summary: "Learning patterns from data, and the special case that uses many-layered neural networks." }
+    - { id: generative-ai, title: Generative AI, tier: essential, layer: ai, pre: [ml-vs-dl], summary: "Models that create new text, images, code or audio instead of only labelling data." }
+    - { id: llms, title: Large Language Models (LLMs), tier: essential, layer: ai, pre: [generative-ai], summary: "Models trained on huge amounts of text to predict what comes next, and so to write and reason in language." }
+    - { id: how-llms-respond, title: How LLMs generate responses, tier: essential, layer: ai, pre: [llms, tokens], summary: "One small piece of text at a time, each chosen from a list of likely next pieces." }
+    - { id: tokens, title: Tokens, tier: essential, layer: ai, pre: [llms], summary: "The small chunks of text a model reads and writes, and the unit you pay for." }
+    - { id: context-windows, title: Context windows, tier: essential, layer: ai, pre: [tokens], summary: "The limited amount of text a model can consider in one request." }
+    - { id: llm-apis, title: LLM APIs, tier: essential, layer: ai, pre: [llms, rest-api], summary: "Using a model over HTTP from your own backend, like any other web service." }
+    - { id: llm-requests-responses, title: API requests and responses, tier: essential, layer: ai, pre: [llm-apis, json-api, tokens], summary: "What goes into a model call, what comes out, and which fields you must check." }
+    - { id: system-prompts, title: System prompts, tier: essential, layer: ai, pre: [llm-requests-responses], summary: "Standing instructions from the developer that shape every answer." }
+    - { id: user-prompts, title: User prompts, tier: essential, layer: ai, pre: [system-prompts], summary: "The actual question or task of the moment, which must be treated as untrusted input." }
+    - { id: prompt-engineering, title: Prompt engineering, tier: essential, layer: ai, pre: [system-prompts, user-prompts], summary: "Writing clear instructions, context and examples, then testing and improving them." }
+    - { id: hallucinations, title: Hallucinations, tier: essential, layer: ai, pre: [how-llms-respond], summary: "Confident, fluent answers that are simply not true." }
+    - { id: temperature-parameters, title: Temperature and model parameters, tier: optional, layer: ai, pre: [how-llms-respond, llm-requests-responses], summary: "Settings that control how varied, how long and how costly a response can be." }
+    - { id: structured-output, title: Structured output, tier: essential, layer: ai, pre: [prompt-engineering, json-api], summary: "Making a model answer in a fixed shape that code can rely on." }
+    - { id: json-responses, title: JSON responses, tier: essential, layer: ai, pre: [structured-output], summary: "Parsing, validating and safely using a model's JSON inside a Java application." }
+    - { id: model-limitations, title: Model limitations, tier: essential, layer: ai, pre: [hallucinations, context-windows], summary: "What models are bad at, and which jobs should stay with ordinary code." }
+    - { id: api-cost-latency, title: API cost and latency, tier: essential, layer: ai, pre: [tokens, llm-requests-responses], summary: "Why model calls cost money and take seconds, and how to keep both under control." }
 
 - id: rag
   number: 4
@@ -92,25 +91,25 @@
   short: RAG
   purpose: Understand how AI applications use external documents and company-specific information.
   why: A general model has never read your company's documents. Retrieval is how you give it the right page at the right moment.
-  example: Answer "How do I resolve this Windchill workflow error?" from approved troubleshooting documents, with sources.
+  example: Answer "How do I resolve this workflow error?" from approved troubleshooting documents, with sources.
   topics:
-    - { id: why-external-knowledge, title: Why LLMs need external knowledge, tier: essential, start: new, layer: knowledge, pre: [hallucinations, context-windows], summary: "Models do not know your private, recent or changing information." }
-    - { id: what-is-rag, title: "What is RAG?", tier: essential, start: new, layer: knowledge, pre: [why-external-knowledge, llm-apis], summary: "Retrieval-Augmented Generation: look up relevant text first, then let the model answer from it." }
-    - { id: retrieval-vs-generation, title: Retrieval vs Generation, tier: essential, start: new, layer: knowledge, pre: [what-is-rag], summary: "Finding facts and wording an answer are two different jobs, done by different parts." }
-    - { id: document-processing, title: Document processing, tier: essential, start: new, layer: knowledge, pre: [what-is-rag, object-storage], summary: "Turning a messy pile of files into clean, traceable text ready for search." }
-    - { id: text-extraction, title: Text extraction, tier: essential, start: new, layer: knowledge, pre: [document-processing], summary: "Getting readable text out of PDFs, Word files, web pages and scans." }
-    - { id: document-chunking, title: Document chunking, tier: essential, start: new, layer: knowledge, pre: [text-extraction, context-windows], summary: "Cutting long documents into small passages that each hold one idea." }
-    - { id: chunk-size-overlap, title: Chunk size and overlap, tier: optional, start: new, layer: knowledge, pre: [document-chunking, tokens], summary: "Balancing precise search against enough context, and protecting ideas at the edges." }
-    - { id: embeddings, title: Embeddings, tier: essential, start: new, layer: knowledge, pre: [document-chunking], summary: "Lists of numbers that represent meaning, so similar texts get similar numbers." }
-    - { id: semantic-similarity, title: Semantic similarity, tier: essential, start: new, layer: knowledge, pre: [embeddings], summary: "Measuring how close two texts are in meaning, even when they share no words." }
-    - { id: rag-vector-databases, title: Vector databases in RAG, tier: essential, start: new, layer: knowledge, pre: [embeddings, vector-databases], summary: "The searchable library of chunks that a RAG system looks things up in." }
-    - { id: similarity-search, title: Similarity search, tier: essential, start: new, layer: knowledge, pre: [semantic-similarity, rag-vector-databases], summary: "Finding the stored chunks closest to the question, quickly." }
-    - { id: metadata-filtering, title: Metadata filtering, tier: essential, start: new, layer: knowledge, pre: [similarity-search], summary: "Narrowing a search by facts such as version, document type or who may read it." }
-    - { id: retrieval-pipeline, title: Retrieval pipeline, tier: essential, start: new, layer: knowledge, pre: [similarity-search, metadata-filtering], summary: "The ordered steps between a user's question and the final set of passages." }
-    - { id: rag-architecture, title: RAG architecture, tier: essential, start: new, layer: knowledge, pre: [retrieval-pipeline, prompt-engineering], summary: "How the offline indexing side and the online question side fit together." }
-    - { id: sources-citations, title: Sources and citations, tier: essential, start: new, layer: knowledge, pre: [rag-architecture], summary: "Showing where each claim came from so a person can check it." }
-    - { id: rag-limitations, title: RAG limitations, tier: essential, start: new, layer: knowledge, pre: [rag-architecture], summary: "What RAG does not fix, and questions it is the wrong tool for." }
-    - { id: improving-retrieval, title: Improving retrieval quality, tier: advanced, start: new, layer: knowledge, pre: [rag-limitations, full-text-search], summary: "Measuring retrieval first, then improving it with hybrid search, re-ranking and better chunks." }
+    - { id: why-external-knowledge, title: Why LLMs need external knowledge, tier: essential, layer: knowledge, pre: [hallucinations, context-windows], summary: "Models do not know your private, recent or changing information." }
+    - { id: what-is-rag, title: "What is RAG?", tier: essential, layer: knowledge, pre: [why-external-knowledge, llm-apis], summary: "Retrieval-Augmented Generation: look up relevant text first, then let the model answer from it." }
+    - { id: retrieval-vs-generation, title: Retrieval vs Generation, tier: essential, layer: knowledge, pre: [what-is-rag], summary: "Finding facts and wording an answer are two different jobs, done by different parts." }
+    - { id: document-processing, title: Document processing, tier: essential, layer: knowledge, pre: [what-is-rag, object-storage], summary: "Turning a messy pile of files into clean, traceable text ready for search." }
+    - { id: text-extraction, title: Text extraction, tier: essential, layer: knowledge, pre: [document-processing], summary: "Getting readable text out of PDFs, Word files, web pages and scans." }
+    - { id: document-chunking, title: Document chunking, tier: essential, layer: knowledge, pre: [text-extraction, context-windows], summary: "Cutting long documents into small passages that each hold one idea." }
+    - { id: chunk-size-overlap, title: Chunk size and overlap, tier: optional, layer: knowledge, pre: [document-chunking, tokens], summary: "Balancing precise search against enough context, and protecting ideas at the edges." }
+    - { id: embeddings, title: Embeddings, tier: essential, layer: knowledge, pre: [document-chunking], summary: "Lists of numbers that represent meaning, so similar texts get similar numbers." }
+    - { id: semantic-similarity, title: Semantic similarity, tier: essential, layer: knowledge, pre: [embeddings], summary: "Measuring how close two texts are in meaning, even when they share no words." }
+    - { id: rag-vector-databases, title: Vector databases in RAG, tier: essential, layer: knowledge, pre: [embeddings, vector-databases], summary: "The searchable library of chunks that a RAG system looks things up in." }
+    - { id: similarity-search, title: Similarity search, tier: essential, layer: knowledge, pre: [semantic-similarity, rag-vector-databases], summary: "Finding the stored chunks closest to the question, quickly." }
+    - { id: metadata-filtering, title: Metadata filtering, tier: essential, layer: knowledge, pre: [similarity-search], summary: "Narrowing a search by facts such as version, document type or who may read it." }
+    - { id: retrieval-pipeline, title: Retrieval pipeline, tier: essential, layer: knowledge, pre: [similarity-search, metadata-filtering], summary: "The ordered steps between a user's question and the final set of passages." }
+    - { id: rag-architecture, title: RAG architecture, tier: essential, layer: knowledge, pre: [retrieval-pipeline, prompt-engineering], summary: "How the offline indexing side and the online question side fit together." }
+    - { id: sources-citations, title: Sources and citations, tier: essential, layer: knowledge, pre: [rag-architecture], summary: "Showing where each claim came from so a person can check it." }
+    - { id: rag-limitations, title: RAG limitations, tier: essential, layer: knowledge, pre: [rag-architecture], summary: "What RAG does not fix, and questions it is the wrong tool for." }
+    - { id: improving-retrieval, title: Improving retrieval quality, tier: advanced, layer: knowledge, pre: [rag-limitations, full-text-search], summary: "Measuring retrieval first, then improving it with hybrid search, re-ranking and better chunks." }
 
 - id: ai-apps
   number: 5
@@ -118,24 +117,24 @@
   short: AI Apps & Agents
   purpose: Understand how AI moves beyond answering questions and starts interacting with software systems.
   why: The model only suggests. Your code decides and acts. Understanding that boundary is the key to tools and agents.
-  example: Investigate why CR-102 is delayed, using status, workflow, logs and documents.
+  example: Investigate why TCK-102 is delayed, using status, workflow, logs and documents.
   topics:
-    - { id: ai-chatbots, title: AI chatbots, tier: essential, start: new, layer: ai, pre: [llm-requests-responses, system-prompts], summary: "A conversation interface around an LLM, with the history managed by your application." }
-    - { id: tools-functions, title: Tools and functions, tier: essential, start: new, layer: tools, pre: [ai-chatbots, layered-architecture], summary: "Ordinary methods in your backend that you choose to offer to a model." }
-    - { id: function-calling, title: Function calling, tier: essential, start: new, layer: tools, pre: [tools-functions, structured-output], summary: "The model returns the name and arguments of a function; your code decides whether to run it." }
-    - { id: tool-calling, title: Tool calling, tier: essential, start: new, layer: tools, pre: [function-calling], summary: "The full round trip: the model requests a tool, your code runs it, the result goes back." }
-    - { id: connecting-apis, title: Connecting APIs with LLMs, tier: essential, start: new, layer: tools, pre: [tool-calling, rest-api], summary: "Wrapping existing REST APIs so a model can use them simply and safely." }
-    - { id: read-only-tools, title: Read-only tools, tier: essential, start: new, layer: tools, pre: [tool-calling], summary: "Tools that only look things up, and the safest place to begin." }
-    - { id: action-tools, title: Action-taking tools, tier: essential, start: new, layer: tools, pre: [read-only-tools], summary: "Tools that change something, and so need permission checks, confirmation and an audit trail." }
-    - { id: ai-agents, title: AI agents, tier: essential, start: new, layer: ai, pre: [tool-calling], summary: "A model working in a loop: choose a step, use a tool, look at the result, repeat until done." }
-    - { id: agent-workflows, title: Agent workflows, tier: optional, start: new, layer: ai, pre: [ai-agents], summary: "Fixed step-by-step AI pipelines, and when they beat a free-running agent." }
-    - { id: planning-execution, title: Planning and execution, tier: optional, start: new, layer: ai, pre: [ai-agents], summary: "Deciding the steps first, carrying them out, and changing the plan when results surprise you." }
-    - { id: multi-step-tasks, title: Multi-step tasks, tier: essential, start: new, layer: ai, pre: [ai-agents], summary: "Keeping a longer task on track with state, limits, retries and a clear finish." }
-    - { id: agent-memory, title: Agent memory, tier: optional, start: new, layer: ai, pre: [ai-agents, context-windows], summary: "What an agent keeps within a task and what your application stores between tasks." }
-    - { id: agent-orchestration, title: Agent orchestration, tier: advanced, start: new, layer: ai, pre: [agent-workflows, multi-step-tasks], summary: "The code around the model that runs the loop, routes work and enforces limits." }
-    - { id: mcp, title: MCP – Model Context Protocol, tier: optional, start: new, layer: tools, pre: [tool-calling, connecting-apis], summary: "An open standard for connecting AI applications to tools and data sources." }
-    - { id: ai-app-architecture, title: AI application architecture, tier: essential, start: new, layer: ai, pre: [ai-agents, rag-architecture, software-architecture], summary: "Where chat, prompts, RAG, tools and agents sit inside a normal Spring Boot application." }
-    - { id: multi-agent, title: Multi-agent concepts, tier: advanced, start: new, layer: ai, pre: [agent-orchestration], summary: "Several specialised agents sharing a job, and why one is usually enough." }
+    - { id: ai-chatbots, title: AI chatbots, tier: essential, layer: ai, pre: [llm-requests-responses, system-prompts], summary: "A conversation interface around an LLM, with the history managed by your application." }
+    - { id: tools-functions, title: Tools and functions, tier: essential, layer: tools, pre: [ai-chatbots, layered-architecture], summary: "Ordinary methods in your backend that you choose to offer to a model." }
+    - { id: function-calling, title: Function calling, tier: essential, layer: tools, pre: [tools-functions, structured-output], summary: "The model returns the name and arguments of a function; your code decides whether to run it." }
+    - { id: tool-calling, title: Tool calling, tier: essential, layer: tools, pre: [function-calling], summary: "The full round trip: the model requests a tool, your code runs it, the result goes back." }
+    - { id: connecting-apis, title: Connecting APIs with LLMs, tier: essential, layer: tools, pre: [tool-calling, rest-api], summary: "Wrapping existing REST APIs so a model can use them simply and safely." }
+    - { id: read-only-tools, title: Read-only tools, tier: essential, layer: tools, pre: [tool-calling], summary: "Tools that only look things up, and the safest place to begin." }
+    - { id: action-tools, title: Action-taking tools, tier: essential, layer: tools, pre: [read-only-tools], summary: "Tools that change something, and so need permission checks, confirmation and an audit trail." }
+    - { id: ai-agents, title: AI agents, tier: essential, layer: ai, pre: [tool-calling], summary: "A model working in a loop: choose a step, use a tool, look at the result, repeat until done." }
+    - { id: agent-workflows, title: Agent workflows, tier: optional, layer: ai, pre: [ai-agents], summary: "Fixed step-by-step AI pipelines, and when they beat a free-running agent." }
+    - { id: planning-execution, title: Planning and execution, tier: optional, layer: ai, pre: [ai-agents], summary: "Deciding the steps first, carrying them out, and changing the plan when results surprise you." }
+    - { id: multi-step-tasks, title: Multi-step tasks, tier: essential, layer: ai, pre: [ai-agents], summary: "Keeping a longer task on track with state, limits, retries and a clear finish." }
+    - { id: agent-memory, title: Agent memory, tier: optional, layer: ai, pre: [ai-agents, context-windows], summary: "What an agent keeps within a task and what your application stores between tasks." }
+    - { id: agent-orchestration, title: Agent orchestration, tier: advanced, layer: ai, pre: [agent-workflows, multi-step-tasks], summary: "The code around the model that runs the loop, routes work and enforces limits." }
+    - { id: mcp, title: MCP – Model Context Protocol, tier: optional, layer: tools, pre: [tool-calling, connecting-apis], summary: "An open standard for connecting AI applications to tools and data sources." }
+    - { id: ai-app-architecture, title: AI application architecture, tier: essential, layer: ai, pre: [ai-agents, rag-architecture, software-architecture], summary: "Where chat, prompts, RAG, tools and agents sit inside a normal Spring Boot application." }
+    - { id: multi-agent, title: Multi-agent concepts, tier: advanced, layer: ai, pre: [agent-orchestration], summary: "Several specialised agents sharing a job, and why one is usually enough." }
 
 - id: security
   number: 6
@@ -143,26 +142,26 @@
   short: Security & Ops
   purpose: Understand how to build safe, reliable and maintainable AI applications.
   why: A model can be fooled by text. Security must therefore live in your backend, and you must be able to see what the system actually did.
-  example: Stop a manipulated assistant from showing another employee's confidential Change Request.
+  example: Stop a manipulated assistant from showing another employee's confidential ticket.
   topics:
-    - { id: authentication, title: Authentication, tier: essential, start: revise, layer: guard, pre: [http-methods], summary: "Proving who is making a request." }
-    - { id: authorisation, title: Authorisation, tier: essential, start: revise, layer: guard, pre: [authentication], summary: "Deciding what that person is allowed to see or do." }
-    - { id: rbac, title: Role-based access control, tier: essential, start: revise, layer: guard, pre: [authorisation], summary: "Giving permissions to roles, and roles to people." }
-    - { id: api-security, title: API security, tier: essential, start: new, layer: guard, pre: [authorisation, rest-api], summary: "Protecting endpoints from misuse with HTTPS, checks, limits and safe defaults." }
-    - { id: prompt-injection, title: Prompt injection, tier: essential, start: new, layer: guard, pre: [system-prompts, user-prompts], summary: "A user writing text that tries to override the developer's instructions." }
-    - { id: indirect-prompt-injection, title: Indirect prompt injection, tier: essential, start: new, layer: guard, pre: [prompt-injection, what-is-rag], summary: "Hostile instructions hidden inside documents, web pages or tool results the model reads." }
-    - { id: guardrails, title: Guardrails, tier: essential, start: new, layer: guard, pre: [prompt-injection], summary: "Checks placed around the model to limit what goes in, what comes out and what can happen." }
-    - { id: input-validation, title: Input validation, tier: essential, start: revise, layer: guard, pre: [api-security], summary: "Rejecting bad data at the door, including arguments suggested by a model." }
-    - { id: output-validation, title: Output validation, tier: essential, start: new, layer: guard, pre: [json-responses, guardrails], summary: "Checking a model's answer before showing it, storing it or acting on it." }
-    - { id: sensitive-data, title: Sensitive data protection, tier: essential, start: new, layer: guard, pre: [authorisation, llm-apis], summary: "Keeping confidential data out of prompts, logs and places it does not belong." }
-    - { id: human-approval, title: Human approval, tier: essential, start: new, layer: guard, pre: [action-tools], summary: "Pausing before a risky action so a person can review and decide." }
-    - { id: ai-evaluation, title: AI evaluation, tier: essential, start: new, layer: guard, pre: [prompt-engineering], summary: "Measuring answer quality on a fixed set of examples instead of trusting a feeling." }
-    - { id: testing-ai-responses, title: Testing AI responses, tier: essential, start: new, layer: guard, pre: [testing, ai-evaluation], summary: "Automated tests for a component that may word its answer differently each time." }
-    - { id: observability, title: Observability, tier: essential, start: new, layer: guard, pre: [logging], summary: "Being able to understand what a running system is doing from the data it emits." }
-    - { id: ai-logging, title: Logging for AI applications, tier: essential, start: revise, layer: guard, pre: [observability, sensitive-data], summary: "Recording model calls and tool use in a searchable form, without leaking secrets." }
-    - { id: metrics, title: Metrics, tier: essential, start: new, layer: guard, pre: [observability], summary: "Numbers measured over time, such as request rate, errors and duration." }
-    - { id: tracing, title: Tracing, tier: optional, start: new, layer: guard, pre: [observability], summary: "Following one request through every step and service it touches." }
-    - { id: latency-monitoring, title: Latency monitoring, tier: optional, start: new, layer: guard, pre: [metrics, api-cost-latency], summary: "Watching how long users wait, especially the slowest requests." }
-    - { id: token-cost-monitoring, title: Token and cost monitoring, tier: optional, start: new, layer: guard, pre: [metrics, api-cost-latency], summary: "Tracking what each feature and user spends on model calls, with limits and alerts." }
-    - { id: deployment-basics, title: Deployment basics, tier: essential, start: new, layer: guard, pre: [git-github, testing], summary: "Getting the same tested build from your laptop to a server, repeatably." }
-    - { id: cloud-vs-onprem, title: Cloud vs On-premise deployment, tier: optional, start: new, layer: guard, pre: [deployment-basics, sensitive-data], summary: "Who runs the machines and the model, and what that means for data, cost and effort." }
+    - { id: authentication, title: Authentication, tier: essential, layer: guard, pre: [http-methods], summary: "Proving who is making a request." }
+    - { id: authorisation, title: Authorisation, tier: essential, layer: guard, pre: [authentication], summary: "Deciding what that person is allowed to see or do." }
+    - { id: rbac, title: Role-based access control, tier: essential, layer: guard, pre: [authorisation], summary: "Giving permissions to roles, and roles to people." }
+    - { id: api-security, title: API security, tier: essential, layer: guard, pre: [authorisation, rest-api], summary: "Protecting endpoints from misuse with HTTPS, checks, limits and safe defaults." }
+    - { id: prompt-injection, title: Prompt injection, tier: essential, layer: guard, pre: [system-prompts, user-prompts], summary: "A user writing text that tries to override the developer's instructions." }
+    - { id: indirect-prompt-injection, title: Indirect prompt injection, tier: essential, layer: guard, pre: [prompt-injection, what-is-rag], summary: "Hostile instructions hidden inside documents, web pages or tool results the model reads." }
+    - { id: guardrails, title: Guardrails, tier: essential, layer: guard, pre: [prompt-injection], summary: "Checks placed around the model to limit what goes in, what comes out and what can happen." }
+    - { id: input-validation, title: Input validation, tier: essential, layer: guard, pre: [api-security], summary: "Rejecting bad data at the door, including arguments suggested by a model." }
+    - { id: output-validation, title: Output validation, tier: essential, layer: guard, pre: [json-responses, guardrails], summary: "Checking a model's answer before showing it, storing it or acting on it." }
+    - { id: sensitive-data, title: Sensitive data protection, tier: essential, layer: guard, pre: [authorisation, llm-apis], summary: "Keeping confidential data out of prompts, logs and places it does not belong." }
+    - { id: human-approval, title: Human approval, tier: essential, layer: guard, pre: [action-tools], summary: "Pausing before a risky action so a person can review and decide." }
+    - { id: ai-evaluation, title: AI evaluation, tier: essential, layer: guard, pre: [prompt-engineering], summary: "Measuring answer quality on a fixed set of examples instead of trusting a feeling." }
+    - { id: testing-ai-responses, title: Testing AI responses, tier: essential, layer: guard, pre: [testing, ai-evaluation], summary: "Automated tests for a component that may word its answer differently each time." }
+    - { id: observability, title: Observability, tier: essential, layer: guard, pre: [logging], summary: "Being able to understand what a running system is doing from the data it emits." }
+    - { id: ai-logging, title: Logging for AI applications, tier: essential, layer: guard, pre: [observability, sensitive-data], summary: "Recording model calls and tool use in a searchable form, without leaking secrets." }
+    - { id: metrics, title: Metrics, tier: essential, layer: guard, pre: [observability], summary: "Numbers measured over time, such as request rate, errors and duration." }
+    - { id: tracing, title: Tracing, tier: optional, layer: guard, pre: [observability], summary: "Following one request through every step and service it touches." }
+    - { id: latency-monitoring, title: Latency monitoring, tier: optional, layer: guard, pre: [metrics, api-cost-latency], summary: "Watching how long users wait, especially the slowest requests." }
+    - { id: token-cost-monitoring, title: Token and cost monitoring, tier: optional, layer: guard, pre: [metrics, api-cost-latency], summary: "Tracking what each feature and user spends on model calls, with limits and alerts." }
+    - { id: deployment-basics, title: Deployment basics, tier: essential, layer: guard, pre: [git-github, testing], summary: "Getting the same tested build from your laptop to a server, repeatably." }
+    - { id: cloud-vs-onprem, title: Cloud vs On-premise deployment, tier: optional, layer: guard, pre: [deployment-basics, sensitive-data], summary: "Who runs the machines and the model, and what that means for data, cost and effort." }

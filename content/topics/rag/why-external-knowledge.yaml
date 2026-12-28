@@ -5,7 +5,7 @@ intro: >-
   still produce a confident answer. External knowledge means giving the model the right facts together with the
   question, so it does not have to rely on what it learned in training.
 why: >-
-  An engineer asks "How do I resolve this Windchill workflow error?" and pastes `WF-2041: Task assignee is disabled`.
+  An engineer asks "How do I resolve this workflow error?" and pastes `WF-2041: Task assignee is disabled`.
   The fix is written in your internal guide TG-07. A general model was never trained on TG-07, so it can only offer
   general workflow advice or guess what WF-2041 means. Before retrieval techniques became common, teams either
   accepted this or tried to train knowledge into a model, which is slow and hard to keep current.
@@ -21,9 +21,9 @@ how:
     - title: "Training stops at a cutoff date"
       text: "A model's internal knowledge is fixed when training ends. This is called the **knowledge cutoff**. Using the model does not teach it anything new; its parameters stay the same between requests."
     - title: "Some knowledge was never public"
-      text: "TG-07, the CR Process Handbook and your internal error codes were not on the public internet. No newer general model will know them either."
+      text: "TG-07, the Ticket Process Handbook and your internal error codes were not on the public internet. No newer general model will know them either."
     - title: "Some knowledge changes all the time"
-      text: "The state of CR-102 can change this afternoon. That value belongs in a database and must be read live."
+      text: "The state of TCK-102 can change this afternoon. That value belongs in a database and must be read live."
     - title: "The model still answers"
       text: "An LLM produces likely text. When the fact is missing, a likely-sounding wrong answer can come out. This is a **hallucination**."
     - title: "The application supplies the missing facts"
@@ -37,9 +37,9 @@ diagram:
   caption: "One question, two sources of knowledge. The backend adds what the model was never trained on."
   nodes:
     - { id: user, label: "Engineer's question", note: "How do I resolve WF-2041 in my workflow?", topic: user-prompts }
-    - { id: app, label: "IntelliPLM backend", note: "Decides what information this question needs and collects it.", topic: layered-architecture }
-    - { id: docs, label: "Internal documents", note: "TG-07 and the CR Process Handbook. Private, and not part of any general model's training.", topic: what-is-rag, focus: true }
-    - { id: live, label: "Live data", note: "The current workflow step of CR-102. It must be read at question time.", topic: connecting-apis, focus: true }
+    - { id: app, label: "SmartDesk backend", note: "Decides what information this question needs and collects it.", topic: layered-architecture }
+    - { id: docs, label: "Internal documents", note: "TG-07 and the Ticket Process Handbook. Private, and not part of any general model's training.", topic: what-is-rag, focus: true }
+    - { id: live, label: "Live data", note: "The current workflow step of TCK-102. It must be read at question time.", topic: connecting-apis, focus: true }
     - { id: prompt, label: "Prompt with facts", note: "The question plus the selected facts, sent in one request.", topic: context-windows }
     - { id: llm, label: "LLM", note: "Brings language skill and general knowledge. Its parameters do not change.", topic: llms }
     - { id: ans, label: "Grounded answer", note: "Based on the supplied facts, so a person can compare it with them." }
@@ -59,10 +59,10 @@ example:
   code:
     lang: java
     source: |
-      String question = "How do I resolve WF-2041 on my Change Request?";
+      String question = "How do I resolve WF-2041 on my ticket?";
 
       // 1. The model can only guess what our private error code means
-      String guess = llm.complete("You are a PLM support assistant.", question);
+      String guess = llm.complete("You are a support assistant.", question);
 
       // 2. The same model, with the missing fact in the prompt
       String passage = """
@@ -72,7 +72,7 @@ example:
           to an active user in the same role.
           """;
       String system = """
-          You are a PLM support assistant.
+          You are a support assistant.
           Answer only from the reference text.
           If the text does not contain the answer, say so.
           """;
@@ -112,10 +112,10 @@ quiz:
       - "No, unless the temperature setting is raised first."
     answer: 1
     why: "A later cutoff adds more public knowledge. TG-07 is private, so your application must supply it."
-  - q: "An engineer asks, \"Which step is CR-102 waiting in right now?\" Where should the fact come from?"
+  - q: "An engineer asks, \"Which step is TCK-102 waiting in right now?\" Where should the fact come from?"
     options:
-      - "A model fine-tuned every month on old Change Requests"
-      - "The workflow section of the CR Process Handbook"
+      - "A model fine-tuned every month on old tickets"
+      - "The workflow section of the Ticket Process Handbook"
       - "The model's own general knowledge about workflows"
       - "A live read from the workflow system"
     answer: 3
@@ -132,7 +132,7 @@ task:
   title: "Sort questions by the knowledge they need"
   goal: "Learn to choose between the plain model, documents and live data."
   steps:
-    - "Write down ten real questions a PLM engineer might ask an assistant."
+    - "Write down ten real questions a support engineer might ask an assistant."
     - "Label each one as general knowledge, internal document, or live system data."
     - "Ask an LLM one internal-document question without any context and save the answer. Use invented details, not company data."
     - "Paste a short reference text that you wrote yourself, ask again and compare."

@@ -1,12 +1,12 @@
 id: read-only-tools
 intro: >-
-  A read-only tool looks something up and changes nothing. Examples are `getChangeRequest`, `getWorkflowStatus` and
+  A read-only tool looks something up and changes nothing. Examples are `getTicket`, `getWorkflowStatus` and
   `searchLogs`. If a Large Language Model
   (LLM) calls the wrong one, you get a useless answer but no damage. That makes them the best first
   step towards AI that works with your systems. They are safer than action tools, but they still need access checks.
 why: >-
   Models make mistakes, and users type unexpected things. If the first version of your assistant can also approve or cancel
-  Change Requests, every mistake has a consequence. Starting with lookups lets you learn how well the model chooses tools
+  tickets, every mistake has a consequence. Starting with lookups lets you learn how well the model chooses tools
   while the worst case stays small. In many support tasks, collecting the facts is most of the work anyway.
 analogy:
   title: The reading room of an archive
@@ -17,9 +17,9 @@ analogy:
 how:
   steps:
     - title: Define what the tool may read
-      text: "Name the data and the limits: one Change Request (CR), or log lines for one CR in the last 30 days."
+      text: "Name the data and the limits: one ticket, or log lines for one ticket in the last 30 days."
     - title: Check the user, not the model
-      text: "The backend applies the same access rule as the normal screen. If Ravi cannot open CR-104 in the application, the tool must not return it either."
+      text: "The backend applies the same access rule as the normal screen. If Ravi cannot open TCK-104 in the application, the tool must not return it either."
     - title: Make it technically unable to write
       text: "Use a database user that has only `SELECT`, or a read-only API scope. Then a coding mistake cannot turn a lookup into a change."
     - title: Limit the amount
@@ -32,36 +32,36 @@ how:
     - title: A read that quietly writes
       text: "Check for side effects. A method that marks a notification as read, extends a session or creates a report file is not read-only, even if its name starts with `get`."
 diagram:
-  caption: Three lookups collect the evidence for CR-102. No path in this picture leads to a change.
+  caption: Three lookups collect the evidence for TCK-102. No path in this picture leads to a change.
   nodes:
     - { id: llm, label: LLM, note: "Chooses which lookup is needed and explains the results.", topic: llms }
     - { id: gate, label: Access check and limits, note: "Same rules as the normal screens, plus row limits and timeouts.", topic: authorisation }
-    - { id: cr, label: getChangeRequest, note: "Returns state UNDER_REVIEW and owner ravi.", focus: true }
+    - { id: ticket, label: getTicket, note: "Returns state UNDER_REVIEW and owner ravi.", focus: true }
     - { id: wf, label: getWorkflowStatus, note: "Returns step Technical Review, waiting 9 days.", focus: true }
     - { id: log, label: searchLogs, note: "Returns WF-2041: Task assignee is disabled, with a timestamp.", focus: true }
     - { id: ro, label: Read-only connection, note: "A database user with SELECT rights only. A write attempt fails here.", topic: relational-databases }
     - { id: ev, label: Collected evidence, note: "Facts with ids and times, returned to the model for the answer." }
   edges:
     - [llm, gate, tool requests]
-    - [gate, cr]
+    - [gate, ticket]
     - [gate, wf]
     - [gate, log]
-    - [cr, ro]
+    - [ticket, ro]
     - [wf, ro]
     - [log, ro]
     - [ro, ev, facts only]
 example:
   title: A log search that cannot be misused easily
   text: >-
-    The tool reads from our mock table `workflow_log`. The backend resolves the CR through the service first. If the user
-    may not see the CR, the search never starts.
+    The tool reads from our mock table `workflow_log`. The backend resolves the ticket through the service first. If the user
+    may not see the ticket, the search never starts.
   code:
     lang: java
     source: |
       @Transactional(readOnly = true)
-      public List<LogLine> searchLogs(String crNumber, int days, CurrentUser user) {
-        // throws AccessDeniedException if this user may not open the CR
-        ChangeRequest cr = changeRequests.findVisible(crNumber, user);
+      public List<LogLine> searchLogs(String ticketNumber, int days, CurrentUser user) {
+        // throws AccessDeniedException if this user may not open the ticket
+        Ticket ticket = tickets.findVisible(ticketNumber, user);
 
         int safeDays = Math.max(1, Math.min(days, 30));      // the model may ask for 9999
         Instant from = Instant.now().minus(safeDays, ChronoUnit.DAYS);
@@ -69,13 +69,13 @@ example:
         return jdbc.query("""
             SELECT logged_at, level, message
             FROM workflow_log
-            WHERE cr_number = ? AND logged_at >= ?
+            WHERE ticket_number = ? AND logged_at >= ?
             ORDER BY logged_at DESC
             LIMIT 50
             """,
             (rs, i) -> new LogLine(rs.getTimestamp("logged_at").toInstant(),
                 rs.getString("level"), rs.getString("message")),
-            cr.getNumber(), Timestamp.from(from));
+            ticket.getNumber(), Timestamp.from(from));
       }
   explain:
     - "`readOnly = true` is mainly a hint; its effect depends on the driver and database. The real protection is a database user without write rights."
@@ -111,7 +111,7 @@ quiz:
       - A lower temperature for tool requests.
     answer: 1
     why: "The database refuses the write regardless of what the model or your code does. The other options rely on good behaviour."
-  - q: "Ravi asks the assistant about CR-104, which is confidential and not visible to him. What should happen?"
+  - q: "Ravi asks the assistant about TCK-104, which is confidential and not visible to him. What should happen?"
     options:
       - The backend refuses, because Ravi has no right to read it.
       - The tool returns it, because reading changes nothing.
@@ -139,14 +139,14 @@ task:
   title: Prove that your tool cannot write
   goal: Enforce read-only at the database, not by trust.
   steps:
-    - "In a local MySQL, create a user such as `cr_reader` and grant only `SELECT` on your schema."
+    - "In a local MySQL, create a user such as `ticket_reader` and grant only `SELECT` on your schema."
     - "Configure the tool's data source to use this user."
     - Implement a lookup with a row limit and an access check.
     - "Temporarily add an `UPDATE` to the tool and run it. Note the error, then remove it."
     - Call the tool as a user who may not see the record.
-  hint: "`GRANT SELECT ON intelliplm.* TO 'cr_reader'@'localhost';` The password belongs in configuration, not in code."
+  hint: "`GRANT SELECT ON smartdesk.* TO 'ticket_reader'@'localhost';` The password belongs in configuration, not in code."
   done: The update is refused by MySQL, and the unauthorised user receives no data.
 card:
   meaning: A tool that looks up information and changes nothing.
   purpose: Gives a model access to facts while keeping the damage of a wrong call small.
-  example: "`searchLogs(\"CR-102\", 10)` finds `WF-2041: Task assignee is disabled`."
+  example: "`searchLogs(\"TCK-102\", 10)` finds `WF-2041: Task assignee is disabled`."

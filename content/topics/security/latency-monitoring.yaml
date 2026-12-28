@@ -114,7 +114,7 @@ quiz:
   - q: "The first token arrives quickly, but complete answers take 30 seconds. What should you try first?"
     options:
       - "Ask for a shorter answer"
-      - "Add an index to the CR table"
+      - "Add an index to the ticket table"
       - "Remove documents from the prompt"
       - "Increase the login time limit"
     answer: 0

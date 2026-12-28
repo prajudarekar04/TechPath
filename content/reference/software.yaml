@@ -1,0 +1,176 @@
+- id: solid
+  title: SOLID principles
+  summary: These are five guidelines for object-oriented code that is easy to change and test.
+  keywords: [single responsibility, open closed, liskov, interface segregation, dependency inversion]
+  table:
+    head: [Letter, Principle, In plain words]
+    rows:
+      - [S, Single responsibility, One reason to change]
+      - [O, Open/closed, Add new behaviour without editing old code]
+      - [L, Liskov substitution, A subclass works wherever its parent works]
+      - [I, Interface segregation, Several small interfaces instead of one big one]
+      - [D, Dependency inversion, "Depend on interfaces and not on concrete classes"]
+  uses: [Code reviews, Designing classes]
+  tip: They are guidelines. An interface with a single implementation and no test need is often only extra code.
+  related: [oop-principles, design-patterns, clean-code]
+  lessons: [oop, dependency-injection]
+- id: design-patterns
+  title: Common design patterns
+  summary: A design pattern is a named solution to a problem that appears again and again.
+  keywords: [singleton, factory, strategy, observer, builder, adapter, gang of four]
+  table:
+    head: [Pattern, Problem it solves, Example]
+    rows:
+      - [Strategy, Exchangeable behaviour, Shipping cost methods]
+      - [Factory, Hide how an object is created, Create a parser by file type]
+      - [Builder, Many optional values, HTTP request]
+      - [Observer, Inform others about an event, Order placed]
+      - [Adapter, Make an existing interface fit, Wrap a payment provider]
+      - [Decorator, Add behaviour around an object, Add logging or caching]
+      - [Singleton, Exactly one instance, "Prefer a framework-managed object"]
+  example:
+    title: Strategy with a lambda
+    lang: java
+    source: |
+      Map<String, UnaryOperator<Double>> discounts = Map.of(
+          "STUDENT", price -> price * 0.8,
+          "NONE",    price -> price);
+      System.out.println(discounts.get("STUDENT").apply(50.0));
+    output: |
+      40.0
+  uses: [Talking about design, Replacing long conditions]
+  tip: Start with the problem. A pattern without the problem only adds classes.
+  related: [solid, oop-principles, clean-code]
+  lessons: [oop, dependency-injection]
+- id: clean-code
+  title: Readable code
+  summary: Code is read far more often than it is written. Good names and small functions save the next reader time.
+  keywords: [clean code, naming, refactoring, dry, kiss, yagni, code smell]
+  table:
+    head: [Rule, Meaning]
+    rows:
+      - [Clear names, "`daysUntilRenewal` instead of `d`"]
+      - [Small functions, One task each]
+      - [Early return, "Handle special cases first, avoid deep nesting"]
+      - [DRY, "Don't repeat yourself: one place for each rule"]
+      - [KISS, "Keep it simple"]
+      - [YAGNI, "You aren't gonna need it: build it when it is needed"]
+  example:
+    lang: javascript
+    source: |
+      function shippingCost(order) {
+        if (order.items.length === 0) return 0;
+        if (order.total >= 50) return 0;
+        return order.express ? 12 : 5;
+      }
+      console.log(shippingCost({ items: ["mouse"], total: 20, express: true }));
+    output: |
+      12
+  uses: [Daily coding, Code reviews]
+  tip: A comment should explain why. If it explains what the code does, try a better name first.
+  related: [solid, testing-pyramid, pull-request]
+  lessons: [layered-architecture, testing]
+- id: testing-pyramid
+  title: Types of software tests
+  summary: Write many fast unit tests, fewer integration tests and only a few tests through the whole system.
+  keywords: [unit test, integration test, end-to-end, e2e, tdd, mock, test pyramid]
+  table:
+    head: [Test, Checks, Speed]
+    rows:
+      - [Unit, One class or function alone, Milliseconds]
+      - [Integration, "Several parts, for example with a real database", Seconds]
+      - [End-to-end, "The whole application as a user sees it", Slow]
+      - [Regression, "That old errors do not come back", Depends]
+      - [Load, "Behaviour with many users", Minutes or more]
+  example:
+    title: "Arrange, act, assert"
+    lang: java
+    source: |
+      @Test
+      void freeShippingFromFifty() {
+          var order = new Order(new BigDecimal("50.00"));   // arrange
+          var cost = shipping.costFor(order);               // act
+          assertEquals(BigDecimal.ZERO, cost);              // assert
+      }
+  uses: [Safe changes, Documentation of the expected behaviour]
+  tip: When you fix a bug, write a test that fails first. It proves the fix and stops the bug from returning.
+  related: [api-testing, ci-cd, clean-code]
+  lessons: [testing]
+- id: architecture-styles
+  title: Monolith and microservices
+  summary: A monolith is one deployable application. Microservices split it into small services that are deployed separately.
+  keywords: [microservices, monolith, modular, event-driven, architecture style]
+  table:
+    head: ["", Monolith, Microservices]
+    rows:
+      - [Deployment, All together, Each service alone]
+      - [Calls between parts, "In memory, fast", "Over the network, can fail"]
+      - [Data, One database, One database for each service]
+      - [Good for, "Small teams, new products", "Many teams, different scaling needs"]
+  uses: [Planning a system]
+  tip: A modular monolith with clear boundaries is a good start. You can split it later where it hurts.
+  related: [rest-conventions, message-queue, scaling, kubernetes]
+  lessons: [software-architecture]
+- id: message-queue
+  title: Message queues
+  summary: A queue stores messages until a receiver is ready. The sender does not have to wait.
+  keywords: [kafka, rabbitmq, sqs, event, asynchronous, pub/sub]
+  table:
+    head: [Term, Meaning]
+    rows:
+      - [Producer / consumer, Sends / processes messages]
+      - [Queue, "Each message goes to one consumer"]
+      - [Topic (publish/subscribe), "Each subscriber gets every message"]
+      - [Dead-letter queue, "Place for messages that keep failing"]
+  uses: [Sending email after an order, Smoothing traffic peaks, Connecting services]
+  tip: Many systems deliver a message at least once, so it can arrive twice. Make the consumer idempotent.
+  related: [idempotency, architecture-styles, dsa-stack-queue]
+  lessons: [software-architecture]
+- id: caching-ref
+  title: Caching
+  summary: A cache keeps a copy of a slow or expensive result, so the next request is fast.
+  keywords: [cache, ttl, redis, invalidation, stale, performance]
+  table:
+    head: [Where, Example]
+    rows:
+      - [Browser, "`Cache-Control` for images and scripts"]
+      - [CDN, "Static files close to the user"]
+      - [Application, "A map or Redis with product details"]
+      - [Database, "Its own memory for recent pages"]
+  uses: [Data that is read often and changes rarely]
+  tip: "Decide first how old the data may be, then set an expiry time (TTL). Add a cache only after you have measured the slow part."
+  related: [http-headers, dsa-hash-table, scaling, load-balancer]
+  lessons: [caching, redis]
+- id: semver
+  title: Semantic versioning
+  summary: "A version `MAJOR.MINOR.PATCH` tells users what to expect from an update."
+  keywords: [version, semver, release, breaking change, dependency]
+  table:
+    head: [Part, Increase it for, Example]
+    rows:
+      - [MAJOR, "A change that breaks existing use", "1.4.2 to 2.0.0"]
+      - [MINOR, A new compatible feature, "1.4.2 to 1.5.0"]
+      - [PATCH, A compatible fix, "1.4.2 to 1.4.3"]
+      - ["`^1.4.2` (npm)", "Allows 1.4.2 up to, but not including, 2.0.0", ""]
+      - ["`~1.4.2` (npm)", "Allows 1.4.2 up to, but not including, 1.5.0", ""]
+  uses: [Publishing a library, Updating dependencies]
+  tip: Commit the lock file, for example `package-lock.json`. Then everyone installs the same versions.
+  related: [commit-messages, ci-cd, git-daily]
+  lessons: [git-github, deployment-basics]
+- id: agile-terms
+  title: "Agile, Scrum and Kanban"
+  summary: Agile teams deliver in small steps and adjust often. Scrum works in fixed periods, Kanban with a steady flow.
+  keywords: [scrum, sprint, kanban, backlog, user story, definition of done]
+  table:
+    head: [Term, Meaning]
+    rows:
+      - [Sprint, "Fixed period, usually one to four weeks"]
+      - [Backlog, "Ordered list of possible work"]
+      - [User story, "“As a customer I want to save my cart, so that I can finish later”"]
+      - [Definition of done, "What must be true before work counts as finished"]
+      - [Retrospective, "Meeting about how to work better"]
+      - [WIP limit, "Maximum number of tasks in progress (Kanban)"]
+  uses: [Planning team work]
+  tip: A story is ready when the team can say how it will be tested.
+  related: [pull-request, testing-pyramid, ci-cd]
+  lessons: [software-architecture]

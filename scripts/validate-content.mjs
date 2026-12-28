@@ -17,7 +17,6 @@ const isStr = (v) => typeof v === 'string' && v.trim().length > 0
 
 for (const [id, t] of topics) {
   if (!['essential', 'optional', 'advanced'].includes(t.tier)) errors.push(`subjects: ${id} bad tier`)
-  if (!['familiar', 'revise', 'new'].includes(t.start)) errors.push(`subjects: ${id} bad start`)
   if (!['practice', 'frontend', 'backend', 'ai', 'knowledge', 'tools', 'data', 'guard'].includes(t.layer)) errors.push(`subjects: ${id} bad layer`)
   for (const p of t.pre) if (!topics.has(p)) errors.push(`subjects: ${id} unknown prerequisite ${p}`)
 }
@@ -87,7 +86,39 @@ function checkLesson(file, id, t) {
   str(l.card, ['meaning', 'purpose', 'example'], 'card.')
 }
 
-let count = 0
+/** Quick Reference entries: content/reference/<category>.yaml */
+function checkReferences() {
+  const all = new Map(), cats = read('reference/_categories.yaml') ?? []
+  const files = fs.readdirSync(path.join(root, 'reference')).filter((f) => !f.startsWith('_')).map((f) => f.replace('.yaml', ''))
+  for (const f of files) if (!cats.some((c) => c.id === f)) errors.push(`reference/${f}.yaml is not listed in _categories.yaml`)
+  for (const c of cats) {
+    if (!subjects.some((s) => s.id === c.subject)) errors.push(`reference category ${c.id}: unknown subject ${c.subject}`)
+    for (const r of read(`reference/${c.id}.yaml`) ?? []) {
+      if (all.has(r.id)) errors.push(`reference ${r.id} is used twice`)
+      all.set(r.id, r)
+    }
+  }
+  const known = ['id', 'title', 'summary', 'keywords', 'syntax', 'table', 'example', 'uses', 'tip', 'related', 'lessons']
+  for (const [id, r] of all) {
+    const E = (m) => errors.push(`reference ${id}: ${m}`)
+    for (const k of Object.keys(r)) if (!known.includes(k)) E(`unknown field ${k}`)
+    if (!/^[a-z0-9-]+$/.test(id)) E('id may contain only a-z, 0-9 and -')
+    if (!isStr(r.title) || !isStr(r.summary)) E('title and summary are needed')
+    if (r.summary?.length > 260) E('summary is too long, keep it to one or two sentences')
+    if (!r.syntax && !r.table && !r.example) E('needs syntax, a table or an example')
+    for (const k of ['syntax', 'example']) if (r[k] && (!isStr(r[k].lang) || !isStr(r[k].source))) E(`${k} needs lang and source`)
+    if (r.table && !r.table.rows?.every((x) => x.length === r.table.head.length && x.every((c) => typeof c === 'string'))) E('every table row needs one text for each column (quote numbers)')
+    for (const k of ['keywords', 'uses']) if (!r[k]?.length || !r[k].every(isStr)) E(`${k} needs a list of texts`)
+    if (!r.lessons?.length) E('link at least one lesson')
+    r.lessons?.forEach((t) => { if (!topics.has(t)) E(`unknown lesson ${t}`) })
+    if (!r.related?.length) E('link at least one related reference')
+    r.related?.forEach((x) => { if (!all.has(x) || x === id) E(`unknown related reference ${x}`) })
+  }
+  refCount = all.size
+  return all
+}
+
+let count = 0, refCount = 0
 for (const [id, t] of topics) {
   if (only && t.subject !== only) continue
   const file = `topics/${t.subject}/${id}.yaml`
@@ -112,7 +143,17 @@ if (!only) {
   labs?.scenarios.forEach((m) => { ref(`scenario ${m.id}`, m.topic); if (!(m.answer in m.options)) errors.push(`scenario ${m.id}: bad answer`) })
   read('walkthroughs.yaml')?.forEach((w) => { if (!subjects.some((s) => s.id === w.subject)) errors.push(`walkthrough ${w.id}`); if (w.steps.length < 5) errors.push(`walkthrough ${w.id} too short`) })
   read('databases-compare.yaml')?.rows.forEach((r) => ref('compare', r.topic))
+  const refs = checkReferences()
+  const unique = (name, list) => { const ids = list.map((x) => x.id); ids.forEach((id, i) => { if (ids.indexOf(id) !== i) errors.push(`${name}: ${id} is used twice`) }) }
+  const paths = read('paths.yaml') ?? []; unique('paths', paths)
+  paths.forEach((p) => { p.topics.forEach((t) => ref(`path ${p.id}`, t)); for (const k of ['title', 'for', 'outcome']) if (!isStr(p[k])) errors.push(`path ${p.id}: ${k} must be text`) })
+  const cases = read('case-studies.yaml') ?? []; unique('case studies', cases)
+  cases.forEach((c) => {
+    c.topics.forEach((t) => ref(`case study ${c.id}`, t))
+    c.references.forEach((r) => { if (!refs.has(r)) errors.push(`case study ${c.id}: unknown reference ${r}`) })
+    if (!isStr(c.situation) || !isStr(c.result) || !c.decisions?.length || !c.decisions.every((d) => isStr(d.question) && isStr(d.answer))) errors.push(`case study ${c.id}: situation, decisions and result are needed`)
+  })
 }
 
 if (errors.length) { console.error(`✗ ${errors.length} content problem(s)\n` + errors.map((e) => '  - ' + e).join('\n')); process.exit(1) }
-console.log(`✓ content OK: ${count} lessons`)
+console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references`}`)

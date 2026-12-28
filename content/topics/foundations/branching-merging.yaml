@@ -8,11 +8,11 @@ why: >-
   unfinished code. Older tools made branches slow and merging painful, so teams avoided them. In Git a branch costs almost
   nothing, so each small task can have one.
 analogy:
-  title: Marking up a copy of a drawing
+  title: Marking up a copy of a document
   text: >-
-    You take a copy of a released drawing and mark your change. Meanwhile, someone else releases another change to the original. To **merge**, you lay
-    both sheets together and release a combined drawing, keeping both sheets on file. To **rebase**, you take a fresh copy of the
-    newest release and draw your marks again on it. The drawing is `main`, your marked copy is the branch. If you both changed the same dimension,
+    You take a copy of a published document and mark your change. Meanwhile, someone else publishes another change to the original. To **merge**, you lay
+    both sheets together and publish a combined version, keeping both sheets on file. To **rebase**, you take a fresh copy of the
+    newest version and make your changes again on it. The document is `main`, your marked copy is the branch. If you both changed the same sentence,
     someone must decide, and that is a **conflict**.
 how:
   steps:
@@ -56,7 +56,7 @@ diagram:
 example:
   title: A feature branch from start to finish
   text: >-
-    You add the "submit for review" endpoint. While you work, a colleague changes `ChangeRequestController` on `main`. You put
+    You add the "submit for review" endpoint. While you work, a colleague changes `TicketController` on `main`. You put
     your commits on top of the new `main` and solve one conflict.
   code:
     lang: bash
@@ -73,9 +73,9 @@ example:
       git fetch origin
       git rebase origin/main
 
-      # CONFLICT in ChangeRequestController.java
+      # CONFLICT in TicketController.java
       # Edit the file, remove <<<<<<< ======= >>>>>>> and check the result
-      git add src/main/java/com/example/intelliplm/ChangeRequestController.java
+      git add src/main/java/com/example/smartdesk/TicketController.java
       git rebase --continue
 
       mvn verify                          # does the combined code still work?

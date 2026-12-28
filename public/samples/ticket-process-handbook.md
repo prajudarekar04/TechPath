@@ -1,11 +1,11 @@
-# CR Process Handbook
+# Ticket Process Handbook
 
 Version 2 – Status: approved – Audience: all engineers
 (Fictional training document from TechPath)
 
-## 1 Purpose of a Change Request
+## 1 Purpose of a ticket
 
-A Change Request (CR) describes a problem or improvement and asks for a decision. It does not change the product
+A ticket describes a problem or improvement and asks for a decision. It does not change the product
 by itself.
 
 ## 2 States

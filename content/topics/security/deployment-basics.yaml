@@ -4,7 +4,7 @@ intro: >-
   A good deployment is automatic, can be checked and can be undone in minutes.
 why: >-
   "It works on my machine" is a well-known sentence, because machines differ: another Java version, a missing setting, a forgotten file. If somebody copies files by hand
-  at night, nobody knows exactly what is running afterwards. You may know this from customisations on a PLM server, where one missed step costs hours. A fixed process
+  at night, nobody knows exactly what is running afterwards. You may know this from manual server updates, where one missed step costs hours. A fixed process
   removes this kind of error.
 analogy:
   title: A play on tour
@@ -35,7 +35,7 @@ diagram:
   nodes:
     - { id: git, label: Git push, note: "Code, prompts and database scripts have versions.", topic: git-github }
     - { id: ci, label: Pipeline, note: "Compiles and runs the tests. Stops on the first error.", topic: testing }
-    - { id: img, label: "Image intelliplm:1.8.0", note: "The one package that is used everywhere.", focus: true }
+    - { id: img, label: "Image smartdesk:1.8.0", note: "The one package that is used everywhere.", focus: true }
     - { id: test, label: Test environment, note: "The same image with test settings. Evaluation and manual checks happen here.", topic: ai-evaluation }
     - { id: prod, label: Production, note: "The same image with production settings.", focus: true }
     - { id: hc, label: Health check, note: "Users reach the new version only when it is ready." }
@@ -51,13 +51,13 @@ diagram:
     - [hc, old, "not ready"]
     - [mon, old, "worse values"]
 example:
-  title: Packing IntelliPLM into a container image
+  title: Packing SmartDesk into a container image
   text: >-
     A container image holds the application together with its Java version. The `Dockerfile` below first builds the application and then copies only the result into a small image.
   code:
     lang: dockerfile
     source: |
-      # Step 1: build with the full JDK (finalName is intelliplm)
+      # Step 1: build with the full JDK (finalName is smartdesk)
       FROM eclipse-temurin:21-jdk AS build
       WORKDIR /src
       COPY . .
@@ -66,15 +66,15 @@ example:
       # Step 2: only the runtime and the finished jar
       FROM eclipse-temurin:21-jre
       WORKDIR /app
-      RUN useradd --system intelliplm
-      COPY --from=build /src/target/intelliplm.jar app.jar
-      USER intelliplm
+      RUN useradd --system smartdesk
+      COPY --from=build /src/target/smartdesk.jar app.jar
+      USER smartdesk
       EXPOSE 8080
       ENTRYPOINT ["java", "-jar", "app.jar"]
 
       # Start it. Settings come from outside:
       # docker run -p 8080:8080 \
-      #   -e SPRING_DATASOURCE_URL -e LLM_API_KEY intelliplm:1.8.0
+      #   -e SPRING_DATASOURCE_URL -e LLM_API_KEY smartdesk:1.8.0
       # Check it:
       # curl http://localhost:8080/actuator/health/readiness
   explain:
@@ -132,7 +132,7 @@ task:
   title: Release, break and go back
   goal: Practise a full deployment including the return to the old version.
   steps:
-    - "Build your Change Request API as image version 1.0.0 and start it with settings from environment variables."
+    - "Build your ticket API as image version 1.0.0 and start it with settings from environment variables."
     - "Change a text, build 1.1.0 and replace the running version."
     - "Build 1.2.0 with a mistake on purpose, for example a wrong database address as default, and deploy it."
     - "Notice the problem by the health check, go back to 1.1.0 and measure the time."
@@ -142,4 +142,4 @@ task:
 card:
   meaning: Bringing a tested package to a server in a repeatable way.
   purpose: Makes releases safe, traceable and easy to undo.
-  example: "`intelliplm:1.8.0` runs in test and production, with different settings only."
+  example: "`smartdesk:1.8.0` runs in test and production, with different settings only."

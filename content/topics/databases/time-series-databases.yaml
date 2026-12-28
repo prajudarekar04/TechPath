@@ -27,7 +27,7 @@ how:
       text: "**Downsampling** keeps, for example, hourly averages. A **retention** rule drops old raw data in whole blocks, which is fast."
   deeper:
     - title: Cardinality is the main danger
-      text: "The number of series is the product of all label values. Adding `cr_number` or a user id as a label creates a new series for each value and can exhaust memory. Use labels with few possible values, and put details into logs."
+      text: "The number of series is the product of all label values. Adding `ticket_number` or a user id as a label creates a new series for each value and can exhaust memory. Use labels with few possible values, and put details into logs."
     - title: Averages hide pain
       text: "If 90 requests take 100 ms and 10 take 10 seconds, the average is 1,090 ms, which describes nobody. Look at percentiles. **p95** is the value that 95 percent of requests stay at or below."
     - title: Gauges and counters
@@ -78,7 +78,7 @@ example:
                WITHIN GROUP (ORDER BY duration_ms) AS p95_ms
       FROM api_timing
       WHERE ts > now() - INTERVAL '6 hours'
-        AND endpoint = '/api/change-requests'
+        AND endpoint = '/api/tickets'
       GROUP BY period, server
       ORDER BY period;
   explain:
@@ -107,7 +107,7 @@ cons:
   - Not suited to records that are edited often.
   - Another system to run, if you do not use an extension or a hosted service.
 useWhen: Use it for monitoring servers and applications, or for sensor data at a steady high rate.
-avoidWhen: Do not use it for business records or detailed event texts. The history of CR-102 belongs in MySQL, and error lines belong in logs.
+avoidWhen: Do not use it for business records or detailed event texts. The history of TCK-102 belongs in MySQL, and error lines belong in logs.
 revision:
   - A point has a metric name, labels, a value and a timestamp.
   - Each combination of labels is its own series.
@@ -115,7 +115,7 @@ revision:
   - Retention and downsampling keep storage under control.
   - "Never use ids with many values as labels."
 quiz:
-  - q: "A developer adds the Change Request number as a label on the request-duration metric. What is the risk?"
+  - q: "A developer adds the ticket number as a label on the request-duration metric. What is the risk?"
     options:
       - The timestamps lose their time zone.
       - The number of series explodes.
@@ -143,7 +143,7 @@ task:
   title: Watch your API over time
   goal: Collect a metric and read a trend from it.
   steps:
-    - "Add Spring Boot Actuator and the Micrometer Prometheus registry to IntelliPLM."
+    - "Add Spring Boot Actuator and the Micrometer Prometheus registry to SmartDesk."
     - "Expose `/actuator/prometheus` for local use and read the raw text."
     - "Run Prometheus locally and let it collect from your application every 15 seconds."
     - "Send a few hundred requests, some to an endpoint with an artificial delay."

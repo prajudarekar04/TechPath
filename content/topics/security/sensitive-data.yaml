@@ -4,7 +4,7 @@ intro: >-
   text to more places than before, for example into prompts, to a model provider, into logs and into a vector database. Protecting it means knowing these places
   and sending only what is needed.
 why: >-
-  In a classic application, a confidential Change Request lives in one database with one set of rules. When you add an assistant, the same text
+  In a classic application, a confidential ticket lives in one database with one set of rules. When you add an assistant, the same text
   may also be in a prompt, a provider's system, a chat history, a trace and an embedding index. Each copy needs protection
   and must be deleted one day. It is easy to protect the database well and forget the copy in the log.
 analogy:
@@ -18,7 +18,7 @@ how:
     - title: Classify the data
       text: "Decide simple levels, such as public, internal and confidential, and mark records and documents. The code can only follow a rule if the level is stored."
     - title: Check permission before building the prompt
-      text: "Load only what the logged-in user may see. If CR-104 is never loaded for ravi, it cannot appear in his answer."
+      text: "Load only what the logged-in user may see. If TCK-104 is never loaded for ravi, it cannot appear in his answer."
     - title: Send the minimum
       text: "To explain a stuck workflow the model needs step, days and error code. It does not need the full record or the owner's email address."
     - title: Mask what is not needed
@@ -35,7 +35,7 @@ how:
 diagram:
   caption: One confidential record can end up in many places. Filters belong before the copies are made.
   nodes:
-    - { id: db, label: Change Request data, note: "The original, with owner and confidentiality.", topic: mysql }
+    - { id: db, label: Ticket data, note: "The original, with owner and confidentiality.", topic: mysql }
     - { id: authz, label: Permission filter, note: "Loads only what this user may see.", topic: authorisation }
     - { id: min, label: Minimise and mask, note: "Selects the needed fields and replaces personal values.", focus: true }
     - { id: prov, label: Model provider, note: "Perhaps outside your company. Contract, region and storage time matter.", topic: llm-apis }
@@ -50,10 +50,10 @@ diagram:
     - [min, vec, "with access labels"]
     - [min, hist, "with expiry date"]
 example:
-  title: Asking about CR-102 without sending everything
+  title: Asking about TCK-102 without sending everything
   text: >-
     Log lines and comments sometimes contain email addresses. We build the model input from selected fields and mask addresses in the free text.
-    The assistant still finds out why CR-102 is stuck.
+    The assistant still finds out why TCK-102 is stuck.
   code:
     lang: java
     source: |
@@ -61,7 +61,7 @@ example:
           Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
 
       String buildContext(String number, String logLine) {
-        ChangeRequest cr = service.getVisible(number);   // permission first
+        Ticket ticket = service.getVisible(number);   // permission first
         WorkflowStatus wf = workflow.getStatus(number);
 
         String safeLog = EMAIL.matcher(logLine).replaceAll("[EMAIL]");
@@ -72,12 +72,12 @@ example:
             Workflow step: %s
             Waiting days: %d
             Log: %s
-            """.formatted(cr.getState(), wf.step(), wf.waitingDays(), safeLog);
+            """.formatted(ticket.getState(), wf.step(), wf.waitingDays(), safeLog);
       }
   explain:
     - "The owner, title and comments are not sent, because they do not help to answer the question."
     - "'WF-2041: Task assignee is disabled' passes unchanged, and that is the useful part."
-    - "For CR-104 and user ravi, `getVisible` stops everything before a prompt exists."
+    - "For TCK-104 and user ravi, `getVisible` stops everything before a prompt exists."
 related:
   - { topic: authorisation, why: "The first filter: what a user may not see must not be loaded." }
   - { topic: ai-logging, why: "Logs are the copy most often forgotten." }
@@ -100,7 +100,7 @@ revision:
   - Protect embeddings like the original text.
   - "Set a storage time and a way to delete every copy."
 quiz:
-  - q: "The assistant loads all Change Requests and tells the model to 'mention only those that ravi may see'. What is wrong?"
+  - q: "The assistant loads all tickets and tells the model to 'mention only those that ravi may see'. What is wrong?"
     options:
       - "Models cannot read more than ten records"
       - "The instruction should be in the user message"
@@ -128,7 +128,7 @@ task:
   title: Follow one confidential text through your system
   goal: Find every copy of a sensitive value.
   steps:
-    - "Put a unique test word such as `ZEBRA-7731` into the description of a practice Change Request."
+    - "Put a unique test word such as `ZEBRA-7731` into the description of a practice ticket."
     - "Ask the assistant a question that uses this record."
     - "Search for the word in the log files, database tables, cache, vector index and browser storage."
     - "For each place write down who can read it and when it is deleted."
@@ -138,4 +138,4 @@ task:
 card:
   meaning: Protecting information that would cause harm in the wrong hands, in every place it is copied to.
   purpose: Keeps confidential data out of prompts, logs and indexes that do not need it.
-  example: "For CR-102 the model gets state, step, days and error code, but not the owner's email."
+  example: "For TCK-102 the model gets state, step, days and error code, but not the owner's email."

@@ -1,0 +1,51 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, Search } from 'lucide-react'
+import { subjects, topics } from '../lib/content'
+import { AREAS } from '../lib/nav'
+import { BigPicture } from '../components/BigPicture'
+import { useOpenSearch } from '../components/Layout'
+import { usePageTitle } from '../components/ui'
+import categories from '../../content/reference/_categories.yaml'
+
+const TRY = ['REST API', 'Undo a commit', 'SQL join', 'Big-O', 'Docker', 'Embeddings']
+
+export default function Home() {
+  usePageTitle('')
+  const openSearch = useOpenSearch()
+  return (
+    <div className="space-y-12">
+      <section className="pt-2 lg:pt-6">
+        <h1 className="max-w-[22ch] text-4xl font-bold sm:text-5xl">Understand technology. Look it up. Build with it.</h1>
+        <p className="prose-tp mt-4 text-lg text-muted">TechPath is a free, open-source place for students, developers and technology enthusiasts to find technical information quickly, understand concepts visually and practise their skills.</p>
+        <button type="button" onClick={() => openSearch()} className="mt-6 flex min-h-14 w-full max-w-2xl items-center gap-3 rounded-2xl border-2 border-[#b9c0d1] bg-white px-5 text-left text-lg text-muted hover:border-brand"><Search size={20} aria-hidden />Search a topic or command</button>
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 text-[0.95rem] text-muted">Try {TRY.map((t) => <button key={t} type="button" className="link min-h-8" onClick={() => openSearch(t)}>{t}</button>)}</p>
+      </section>
+
+      <nav aria-label="Areas">
+        <ul className="card grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+          {AREAS.map((a) => <li key={a.id} className={`s-${a.hue}`}><Link to={a.to} className="group block h-full p-5"><a.icon size={22} aria-hidden className="text-[var(--strong)]" /><span className="mt-2 block text-lg font-bold group-hover:underline">{a.label}</span><span className="mt-0.5 block text-[0.95rem] text-muted">{a.text}</span></Link></li>)}
+        </ul>
+      </nav>
+
+      <div className="grid gap-10 lg:grid-cols-2">
+        <section aria-labelledby="ref">
+          <h2 id="ref" className="text-2xl font-bold">Need a quick answer?</h2>
+          <p className="mb-3 mt-1 text-muted">Open a category of the Quick Reference.</p>
+          <ul className="grid gap-x-6 sm:grid-cols-2">{(categories as { id: string; title: string }[]).map((c) => <li key={c.id}><Link to={`/reference?c=${c.id}`} className="link flex min-h-10 items-center">{c.title}</Link></li>)}</ul>
+        </section>
+        <section aria-labelledby="subs">
+          <h2 id="subs" className="text-2xl font-bold">Want to learn it properly?</h2>
+          <p className="mb-3 mt-1 text-muted">{topics.length} lessons in {subjects.length} subjects. Start anywhere, or follow a <Link className="link" to="/paths">learning path</Link>.</p>
+          <ul>{subjects.map((s) => <li key={s.id} className={`s-${s.id}`}><Link to={`/subjects/${s.id}`} className="flex min-h-11 items-center gap-3 rounded-xl hover:underline"><span aria-hidden className="size-3.5 shrink-0 rounded-md bg-[var(--mid)]" /><span className="font-semibold">{s.title}</span><span className="ml-auto shrink-0 text-sm text-muted">{s.topics.length} lessons</span></Link></li>)}</ul>
+        </section>
+      </div>
+
+      <section aria-labelledby="big">
+        <h2 id="big" className="text-2xl font-bold">See how the parts fit together</h2>
+        <p className="mb-3 mt-1 text-muted">This is the path of one question through an AI-powered application. Select a stop to learn about it.</p>
+        <div className="card p-4"><BigPicture /></div>
+        <Link className="link mt-2 inline-flex min-h-8 items-center gap-1" to="/architecture">Open the Architecture Explorer<ArrowRight size={15} aria-hidden /></Link>
+      </section>
+    </div>
+  )
+}

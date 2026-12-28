@@ -27,7 +27,7 @@ how:
     - title: Use deep learning for raw, complex data
       text: "**Deep learning** is machine learning with many-layered neural networks. It works well on images, sound and language."
     - title: Generate when the answer is new content
-      text: "**Generative AI** creates text, images or code. LLMs are the text-focused members of this family and are what we call from IntelliPLM."
+      text: "**Generative AI** creates text, images or code. LLMs are the text-focused members of this family and are what we call from SmartDesk."
   deeper:
     - title: Narrow and general AI
       text: "Every AI feature you will build is a tool for a limited set of tasks. Artificial General Intelligence (AGI), a system as capable as a human across all tasks, has no single agreed definition, and experts disagree about how near it is. You do not need to settle that to build useful software."
@@ -51,9 +51,9 @@ diagram:
     - [ml, dl]
     - [dl, gen]
 example:
-  title: Three ways to handle a Windchill error message
+  title: Three ways to handle an error message
   text: >-
-    Users paste error text into IntelliPLM. Known codes can be answered from a table. Only the unknown or
+    Users paste error text into SmartDesk. Known codes can be answered from a table. Only the unknown or
     unclear ones need a language model. The code makes this order visible.
   code:
     lang: java
@@ -77,7 +77,7 @@ example:
                   return known;                       // ordinary code wins
               }
               return llm.complete(                    // messy input: use AI
-                  "Explain Windchill error messages in simple English.",
+                  "Explain error messages in simple English.",
                   message);
           }
       }
@@ -107,7 +107,7 @@ revision:
   - Start from the task, not from the technology.
   - If a short list of rules solves the problem, use code.
 quiz:
-  - q: "IntelliPLM must show a fixed help text for 40 known error codes. What fits best?"
+  - q: "SmartDesk must show a fixed help text for 40 known error codes. What fits best?"
     options:
       - A neural network trained on the 40 codes
       - A lookup table in normal code
@@ -126,8 +126,8 @@ quiz:
   - q: "Which task gives the strongest reason to use AI?"
     options:
       - Grouping free-text problem descriptions by topic
-      - Checking whether a user may approve a Change Request
-      - Counting the open Change Requests per owner
+      - Checking whether a user may approve a ticket
+      - Counting the open tickets per owner
       - Moving a request from OPEN to UNDER_REVIEW
     answer: 0
     why: "Free text varies without limit, so exact rules are not practical. The other three have precise rules and must be right every time."
@@ -135,7 +135,7 @@ task:
   title: Sort your own work into code, ML and generative AI
   goal: Practise choosing by task instead of by fashion.
   steps:
-    - List eight tasks from your Windchill work, such as finding overdue tasks or explaining a log error.
+    - List eight tasks from your daily work, such as finding overdue tasks or explaining a log error.
     - For each one, write the input and the exact output in one line.
     - "Mark it as ordinary code, prediction from past data, or generated content."
     - For every task marked as AI, write down what happens if the answer is wrong.

@@ -4,7 +4,7 @@ intro: >-
   mark the start, make the changes, and finish with `COMMIT` or `ROLLBACK`. In Spring Boot you usually write
   `@Transactional` on a service method and let the framework do this.
 why: >-
-  Approving a Change Request may update its state, close the review task and write a history row. If the server crashes
+  Approving a ticket may update its state, close the review task and write a history row. If the server crashes
   after the first step, the request says APPROVED while the task is still open, and nobody knows who approved it. Without
   transactions, every program would need its own repair code for every possible half-finished state.
 analogy:
@@ -29,15 +29,15 @@ how:
     - title: Isolation levels
       text: "`READ COMMITTED` sees only committed data, but a repeated read may change; it is PostgreSQL's default. `REPEATABLE READ` keeps your view of the data stable; it is the default in MySQL's InnoDB. `SERIALIZABLE` behaves as if transactions ran one after another, at the price of more waiting or retries."
     - title: Lost updates and optimistic locking
-      text: "Two people open CR-103, both edit, and the second save overwrites the first. A `@Version` column in JPA prevents this: the update succeeds only if the version is still the one you read. Otherwise you get an exception and can ask the user to reload."
+      text: "Two people open TCK-103, both edit, and the second save overwrites the first. A `@Version` column in JPA prevents this: the update succeeds only if the version is still the one you read. Otherwise you get an exception and can ask the user to reload."
     - title: Spring traps
       text: "By default, checked exceptions do **not** cause a rollback; use `rollbackFor` if you need it. Calling a `@Transactional` method from another method of the same class bypasses Spring's proxy, so no transaction starts."
 diagram:
-  caption: Approving a Change Request. One failure anywhere sends all three changes back.
+  caption: Approving a ticket. One failure anywhere sends all three changes back.
   nodes:
     - { id: svc, label: Service method, note: "Marked with @Transactional. Spring opens the transaction before it runs.", topic: layered-architecture }
     - { id: tx, label: Open transaction, note: "All statements below share one connection and one fate.", focus: true }
-    - { id: s1, label: Update CR state, note: "UNDER_REVIEW becomes APPROVED." }
+    - { id: s1, label: Update ticket state, note: "UNDER_REVIEW becomes APPROVED." }
     - { id: s2, label: Close review task, note: "Sets completed_at on the workflow task." }
     - { id: s3, label: Insert history row, note: "Records who approved the request and when." }
     - { id: ok, label: COMMIT, note: "All three changes become permanent and visible to others." }
@@ -50,7 +50,7 @@ diagram:
     - [s3, ok, no error]
     - [s3, rb, any error]
 example:
-  title: Approving a Change Request safely
+  title: Approving a ticket safely
   text: >-
     The service performs three changes. The notification is sent only after the commit, because an email cannot be rolled
     back. The listener method belongs in a separate Spring component.
@@ -59,21 +59,21 @@ example:
     source: |
       @Transactional
       public void approve(String number, String approver) {
-          ChangeRequest cr = repository.findByNumber(number)
+          Ticket ticket = repository.findByNumber(number)
               .orElseThrow(() -> new NotFoundException(number));
-          if (!"UNDER_REVIEW".equals(cr.getState())) {
-              throw new InvalidStateException(number, cr.getState());
+          if (!"UNDER_REVIEW".equals(ticket.getState())) {
+              throw new InvalidStateException(number, ticket.getState());
           }
-          cr.setState("APPROVED");
-          taskRepository.completeOpenTask(cr.getId());
+          ticket.setState("APPROVED");
+          taskRepository.completeOpenTask(ticket.getId());
           historyRepository.save(
-              new HistoryEntry(cr.getId(), "APPROVED", approver));
-          events.publishEvent(new CrApproved(number));
+              new HistoryEntry(ticket.getId(), "APPROVED", approver));
+          events.publishEvent(new TicketApproved(number));
       }
 
       // In another component: runs only if the commit succeeded
       @TransactionalEventListener
-      public void notifyOwner(CrApproved event) {
+      public void notifyOwner(TicketApproved event) {
           mailService.sendApproved(event.number());
       }
   explain:
@@ -110,7 +110,7 @@ quiz:
       - The model would see uncommitted data.
     answer: 2
     why: "Model calls are slow. Get the answer first, or commit first, then use a short transaction to save the result."
-  - q: "Two users load CR-103 at the same time and both save. How can you stop the second from silently overwriting the first?"
+  - q: "Two users load TCK-103 at the same time and both save. How can you stop the second from silently overwriting the first?"
     options:
       - Check a version column in the update.
       - Add a unique index on the title.
@@ -148,4 +148,4 @@ task:
 card:
   meaning: "A group of changes that succeeds or fails as one."
   purpose: "Prevents half-finished business operations."
-  example: "Approve CR-102, close its task and write history together."
+  example: "Approve TCK-102, close its task and write history together."

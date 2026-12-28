@@ -16,7 +16,7 @@ analogy:
 how:
   steps:
     - title: State the goal and the finish line
-      text: "For example: \"Find the cause of the delay of CR-102. Finished means cause, evidence and suggested action.\""
+      text: "For example: \"Find the cause of the delay of TCK-102. Finished means cause, evidence and suggested action.\""
     - title: The model drafts a plan
       text: "It returns a short list as structured output. Each step has a purpose and, if known, the tool to use."
     - title: The backend checks the plan
@@ -35,7 +35,7 @@ how:
 diagram:
   caption: The plan is checked before anything runs, and only the remaining steps change after a surprise.
   nodes:
-    - { id: goal, label: Goal, note: "Find the cause of the CR-102 delay, with evidence." }
+    - { id: goal, label: Goal, note: "Find the cause of the TCK-102 delay, with evidence." }
     - { id: plan, label: "LLM: plan", note: "Writes or rewrites the remaining steps as structured data.", focus: true }
     - { id: chk, label: "Backend: check plan", note: "Known tools, allowed for this user, not too many steps.", topic: guardrails }
     - { id: ex, label: "Backend: run one step", note: "Executes the tool and stores the result with the step.", focus: true, topic: tool-calling }
@@ -57,10 +57,10 @@ example:
     lang: json
     source: |
       {
-        "goal": "Find the cause of the delay of CR-102",
+        "goal": "Find the cause of the delay of TCK-102",
         "revision": 2,
         "steps": [
-          { "id": 1, "tool": "getChangeRequest",  "status": "DONE",
+          { "id": 1, "tool": "getTicket",  "status": "DONE",
             "result": "UNDER_REVIEW, owner ravi" },
           { "id": 2, "tool": "getWorkflowStatus", "status": "DONE",
             "result": "Technical Review, waiting 9 days" },
@@ -127,7 +127,7 @@ quiz:
   - q: For which task is an explicit planning step least useful?
     options:
       - Investigating a fault that spans five systems.
-      - Returning the current state of CR-101.
+      - Returning the current state of TCK-101.
       - Preparing a migration that a lead must review.
       - Collecting evidence over several hours with pauses.
     answer: 1
@@ -139,11 +139,11 @@ task:
     - "Define Java records `Plan` and `PlanStep` with id, tool, purpose and status."
     - "Write a validator that rejects unknown tools, more than 8 steps and duplicate ids."
     - "Mark steps that use an action tool as `NEEDS_APPROVAL`."
-    - Ask an LLM for a plan for CR-102, or write three plans yourself, one of them bad.
+    - Ask an LLM for a plan for TCK-102, or write three plans yourself, one of them bad.
     - "Simulate a surprise in step 3 and create revision 2 that keeps the finished steps."
   hint: "Compare tool names with the same registry that executes them, so the two lists can never differ."
   done: The bad plan is rejected with a clear reason, and revision 2 still contains the original results.
 card:
   meaning: Writing the steps of a task first, then running them and adjusting the rest when results differ.
   purpose: Keeps longer AI tasks on course and makes intentions reviewable.
-  example: "Drop \"send reminder\" for CR-102 after the log shows a disabled assignee."
+  example: "Drop \"send reminder\" for TCK-102 after the log shows a disabled assignee."

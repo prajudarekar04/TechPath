@@ -49,7 +49,7 @@ diagram:
 example:
   title: Finding the expensive feature
   text: >-
-    IntelliPLM writes one row to `llm_usage` for each model call. When the daily cost doubles, one query shows the cause.
+    SmartDesk writes one row to `llm_usage` for each model call. When the daily cost doubles, one query shows the cause.
   code:
     lang: sql
     source: |
@@ -70,7 +70,7 @@ example:
       -- feature      prompt  calls  avg_in  avg_out   cost
       -- chat         v5        900   11800      310  34.65
       -- chat         v4        850    3900      290  12.41
-      -- cr-summary   v2       2400    1200      150  12.24
+      -- ticket-summary   v2       2400    1200      150  12.24
   explain:
     - "The example prices are 3 per million input tokens and 10 per million output tokens, in any currency."
     - "Version 5 sends three times as much input. Somebody raised the number of chunks from 5 to 15."

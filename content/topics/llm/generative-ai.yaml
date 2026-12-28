@@ -15,7 +15,7 @@ analogy:
     In a design office, one person sorts incoming drawings into trays: approved, rework, reject. Another
     person draws a new part from your description. The sorter chooses from fixed trays, the drafter fills an
     empty sheet. The sorter is a classification model, the drafter is a generative model, and your description
-    is the prompt. A clean drawing can still have a wrong dimension, so someone must check it.
+    is the prompt. A tidy drawing can still have a wrong dimension, so someone must check it.
 how:
   steps:
     - title: Learn patterns from many examples
@@ -54,16 +54,16 @@ diagram:
 example:
   title: Label or explanation?
   text: >-
-    IntelliPLM uses both kinds of result. Routing a ticket needs one label from a fixed list. Helping the user
+    SmartDesk uses both kinds of result. Routing a ticket needs one label from a fixed list. Helping the user
     needs written text. Our `LlmClient` can serve both, but the label is checked against an enum.
   code:
     lang: java
     source: |
-      enum Team { WORKFLOW, LOGIN, BOM, UNKNOWN }
+      enum Team { WORKFLOW, LOGIN, BILLING, UNKNOWN }
 
       Team route(String error) {
           String answer = llm.complete(
-              "Answer with one word: WORKFLOW, LOGIN, BOM or UNKNOWN.",
+              "Answer with one word: WORKFLOW, LOGIN, BILLING or UNKNOWN.",
               error);
           try {
               return Team.valueOf(answer.trim().toUpperCase());
@@ -74,7 +74,7 @@ example:
 
       String explain(String error) {
           return llm.complete(
-              "Explain this Windchill error to an engineer in three sentences.",
+              "Explain this error to a user in three sentences.",
               error);                       // free text: no enum can check it
       }
   explain:
@@ -103,12 +103,12 @@ revision:
   - Good wording is not proof of correct content.
   - Treat generated output as a draft until it is checked.
 quiz:
-  - q: "Which IntelliPLM feature really needs a generative model?"
+  - q: "Which SmartDesk feature really needs a generative model?"
     options:
-      - Sorting Change Requests by creation date
+      - Sorting tickets by creation date
       - Counting workflow errors per week
       - Summarising a long review discussion
-      - Checking that a BOM quantity is positive
+      - Checking that a order quantity is positive
     answer: 2
     why: "A summary is new text that depends on the whole discussion. The others are a sort, a count and a simple condition."
   - q: "The generated explanation reads very professionally. What does that tell you?"

@@ -7,7 +7,7 @@ import { ArrowRight } from 'lucide-react'
 import { topicById, topicHref, type Diagram } from '../lib/content'
 import { Rich } from './ui'
 
-/** Lets long class names such as ChangeRequestController wrap at a capital letter. */
+/** Lets long class names such as TicketController wrap at a capital letter. */
 const breakable = (s: string) => s.split(' ').map((w) => (w.length > 16 ? w.replace(/([a-z])([A-Z])/g, '$1\u200b$2') : w)).join(' ')
 
 type Data = { label: string; cls: string; dir: 'LR' | 'TB'; pressed: boolean; onPick: () => void }

@@ -16,7 +16,7 @@ export default function Collapse({ id, title, teaser, open, onToggle, children }
     return () => el.removeEventListener('beforematch', found)
   }, [])
   return (
-    <section id={`sec-${id}`} className="scroll-mt-20 border-b border-line last:border-b-0">
+    <section id={`sec-${id}`} className="scroll-mt-28 border-b border-line last:border-b-0">
       <h2><button type="button" aria-expanded={open} aria-controls={`body-${id}`} onClick={() => onToggle(!open)} className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left hover:bg-[#fafbfc]">
         <ChevronDown size={18} aria-hidden className="lesson-chevron shrink-0 text-muted" />
         <span className="text-lg font-bold">{title}</span>

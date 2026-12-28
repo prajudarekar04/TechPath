@@ -2,10 +2,10 @@ id: human-approval
 intro: >-
   Human approval means that a system pauses before a risky action and asks a person. The assistant prepares the action, a person
   sees exactly what will happen, and only then does the backend run it. This is also called **human in the loop**. You already
-  know the pattern from review steps in PLM (Product Lifecycle Management) workflows.
+  know the pattern from payment approvals in banking or code review in Git.
 why: >-
   A model can misunderstand a request, and hidden text can mislead it. With read-only tools the result is a wrong answer. With tools that act, it may be a cancelled
-  Change Request. Some actions cannot be undone, and a computer cannot carry responsibility for them. A short pause turns
+  ticket. Some actions cannot be undone, and a computer cannot carry responsibility for them. A short pause turns
   a possible accident into a proposal that somebody declined.
 analogy:
   title: A payment that needs a second signature
@@ -20,7 +20,7 @@ how:
     - title: Store the proposal
       text: "When the model suggests a risky tool, the backend does **not** run it. It saves a pending action with tool, exact arguments, requester and expiry time."
     - title: Show it clearly
-      text: "The person sees real values from the database: 'Cancel CR-103, Correct BOM quantity for fan assembly, state OPEN'. Do not show only the model's own description, because that may be wrong."
+      text: "The person sees real values from the database: 'Cancel TCK-103, Correct tax rounding on invoices, state OPEN'. Do not show only the model's own description, because that may be wrong."
     - title: A person with the right decides
       text: "The click goes to a normal, protected endpoint. The backend checks who clicked and whether this person may approve. A 'yes' in the chat text, read by the model, is not an approval."
     - title: Check again and run once
@@ -35,8 +35,8 @@ how:
 diagram:
   caption: The model proposes and a person decides. The backend runs only what was stored and approved.
   nodes:
-    - { id: user, label: "meera's request", note: "'Please cancel CR-103.'" }
-    - { id: llm, label: Model, note: "Suggests cancelChangeRequest('CR-103'). It cannot run it.", topic: function-calling }
+    - { id: user, label: "meera's request", note: "'Please cancel TCK-103.'" }
+    - { id: llm, label: Model, note: "Suggests cancelTicket('TCK-103'). It cannot run it.", topic: function-calling }
     - { id: pend, label: Pending action, note: "Database row with exact arguments, requester and expiry time.", focus: true }
     - { id: person, label: Person decides, note: "Sees real values from the database and clicks approve or reject.", focus: true }
     - { id: check, label: Backend checks again, note: "Approver's right, expiry and current state.", topic: authorisation }
@@ -53,9 +53,9 @@ diagram:
     - [run, audit]
     - [rej, audit]
 example:
-  title: Cancelling a Change Request with approval
+  title: Cancelling a ticket with approval
   text: >-
-    The assistant suggested cancelling CR-103. The proposal is stored as a `PendingAction`, our own table. The approve button calls this method. The model
+    The assistant suggested cancelling TCK-103. The proposal is stored as a `PendingAction`, our own table. The approve button calls this method. The model
     is no longer involved at this point.
   code:
     lang: java
@@ -74,8 +74,8 @@ example:
         if (a.getRequestedBy().equals(approver)) {
           throw new AccessDeniedException("Second person needed");
         }
-        // uses the stored number and checks that CR-103 is still OPEN
-        changeRequests.cancel(a.getTargetNumber(), approver);
+        // uses the stored number and checks that TCK-103 is still OPEN
+        tickets.cancel(a.getTargetNumber(), approver);
         a.markDone(approver, Instant.now(clock));
       }
   explain:
@@ -113,7 +113,7 @@ quiz:
       - "Wait for the click on the protected approve button"
     answer: 3
     why: "The model can misread or invent a yes, or take it from a document. An approval must come from an authenticated person outside the model."
-  - q: "An approval arrives after two days. Meanwhile CR-103 has moved to IMPLEMENTATION. What is correct?"
+  - q: "An approval arrives after two days. Meanwhile TCK-103 has moved to IMPLEMENTATION. What is correct?"
     options:
       - "Check the state again and stop with a conflict"
       - "Cancel it, because the approval is still valid"
@@ -138,8 +138,8 @@ task:
     - "Write `POST /api/pending-actions/{id}/approve` and `/reject` with a role check."
     - "Test: approve twice, approve after expiry, approve as the requester, and approve after the state has changed."
   hint: "In Spring Data JPA, `@Lock(LockModeType.PESSIMISTIC_WRITE)` on a repository method locks the row during the transaction."
-  done: "CR-103 is cancelled exactly once in the good case, and all four problem cases change nothing."
+  done: "TCK-103 is cancelled exactly once in the good case, and all four problem cases change nothing."
 card:
   meaning: A pause before a risky action so that a responsible person can review and decide.
   purpose: Turns possible model mistakes into proposals that can be rejected.
-  example: "The assistant prepares the cancellation of CR-103, and a reviewer has to click approve."
+  example: "The assistant prepares the cancellation of TCK-103, and a reviewer has to click approve."

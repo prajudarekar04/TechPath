@@ -1,0 +1,256 @@
+- id: html-structure
+  title: HTML page structure
+  summary: HTML describes the meaning of content. Semantic tags such as `main` and `nav` help browsers, search engines and screen readers.
+  keywords: [tags, semantic, doctype, head, body, header, footer]
+  syntax:
+    lang: html
+    source: |
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Shop</title>
+        </head>
+        <body>
+          <header><nav>…</nav></header>
+          <main><h1>Products</h1></main>
+          <footer>…</footer>
+        </body>
+      </html>
+  uses: [Every web page]
+  tip: Use one `h1`, keep heading levels in order, and use a `button` for actions and an `a` for navigation.
+  related: [html-forms, css-flexbox, js-dom]
+  lessons: [json-api]
+- id: html-forms
+  title: HTML forms
+  summary: A form collects input. Labels, input types and `required` give you accessibility and basic checks without JavaScript.
+  keywords: [input, label, submit, validation, required]
+  example:
+    lang: html
+    source: |
+      <form action="/api/newsletter" method="post">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <button type="submit">Subscribe</button>
+      </form>
+  uses: [Login, Checkout, Search, Contact pages]
+  tip: Browser checks are only a convenience. The server must validate everything again.
+  related: [html-structure, js-fetch, http-methods-ref]
+  lessons: [input-validation]
+- id: css-selectors
+  title: CSS selectors and specificity
+  summary: A selector chooses elements. When two rules conflict, the more specific one wins, and then the later one.
+  keywords: [class, id, specificity, cascade, hover, pseudo-class]
+  table:
+    head: [Selector, Matches]
+    rows:
+      - ["`.card`", "Elements with the class card"]
+      - ["`#cart`", "The element with the id cart"]
+      - ["`nav a`", "Links anywhere inside nav"]
+      - ["`ul > li`", "Direct children only"]
+      - ["`a:hover`, `a:focus-visible`", "Mouse over, or keyboard focus"]
+      - ["`input[type=email]`", By attribute]
+      - ["`li:nth-child(odd)`", Every second item]
+  example:
+    lang: css
+    source: |
+      .button          { background: #2b3252; color: white; }
+      .button:hover    { background: #3d4670; }
+      .button:disabled { opacity: 0.5; }
+  uses: [Styling components, States such as hover and focus]
+  tip: Specificity order is id, then class, then tag name. Styling by class keeps rules easy to override.
+  related: [css-flexbox, css-grid, html-structure]
+  lessons: [software-architecture]
+- id: css-flexbox
+  title: CSS flexbox
+  summary: Flexbox arranges items in one direction, a row or a column, and shares out the free space.
+  keywords: [flex, center, align-items, justify-content, layout, gap]
+  table:
+    head: [Property, Effect]
+    rows:
+      - ["`flex-direction`", "`row` (default) or `column`"]
+      - ["`justify-content`", "Position along the main direction"]
+      - ["`align-items`", "Position across it"]
+      - ["`gap`", Space between items]
+      - ["`flex-wrap: wrap`", Continue on the next line]
+      - ["`flex: 1` (on an item)", Take the free space]
+  example:
+    lang: css
+    source: |
+      .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .toolbar .search { flex: 1; }
+
+      /* Centre something both ways */
+      .hero { display: flex; justify-content: center; align-items: center; min-height: 50vh; }
+  uses: [Toolbars, Centring, Lists of tags]
+  tip: "Long text can push a flex item too wide. Set `min-width: 0` on that item."
+  related: [css-grid, css-responsive, css-selectors]
+  lessons: [software-architecture]
+- id: css-grid
+  title: CSS grid
+  summary: Grid arranges items in rows and columns at the same time.
+  keywords: [grid, columns, layout, auto-fill, minmax]
+  syntax:
+    lang: css
+    source: |
+      display: grid;
+      grid-template-columns: 200px 1fr;   /* fixed and flexible */
+      gap: 16px;
+  example:
+    lang: css
+    source: |
+      /* Product cards: as many columns as fit, each at least 220px */
+      .products {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+      }
+  uses: [Page layouts, Card galleries, Forms with aligned labels]
+  tip: "Use flexbox for one direction and grid for two."
+  related: [css-flexbox, css-responsive]
+  lessons: [software-architecture]
+- id: css-responsive
+  title: Responsive design and media queries
+  summary: A responsive page adapts to the screen. Write the small layout first, then add rules for wider screens.
+  keywords: [media query, mobile, breakpoint, mobile first, dark mode]
+  syntax:
+    lang: css
+    source: |
+      @media (min-width: 768px) { … }
+      @media (prefers-color-scheme: dark) { … }
+      @media (prefers-reduced-motion: reduce) { … }
+  example:
+    lang: css
+    source: |
+      .page { display: grid; gap: 24px; }
+
+      @media (min-width: 900px) {
+        .page { grid-template-columns: 1fr 280px; }
+      }
+      img { max-width: 100%; height: auto; }
+  uses: [Phones and desktops, Dark mode, Respecting user settings]
+  tip: Without the viewport meta tag, phones show the page as a shrunken desktop page.
+  related: [html-structure, css-grid, css-flexbox]
+  lessons: [software-architecture]
+- id: js-functions
+  title: JavaScript variables and functions
+  summary: Use `const` by default and `let` when a value must change. Arrow functions are the short form.
+  keywords: [const, let, var, arrow function, destructuring, spread, template literal]
+  syntax:
+    lang: javascript
+    source: |
+      const add = (a, b = 0) => a + b;
+      const { name, ...rest } = user;      // take fields out
+      const copy = { ...user, name: "x" }; // copy and change
+      user?.address?.city ?? "unknown";    // safe access and default
+  example:
+    lang: javascript
+    source: |
+      const user = { name: "Asha", role: "admin" };
+      const greet = ({ name, role = "guest" }) => `${name} (${role})`;
+      console.log(greet(user), greet({ name: "Ravi" }));
+      console.log("5" == 5, "5" === 5);
+    output: |
+      Asha (admin) Ravi (guest)
+      true false
+  uses: [All JavaScript code]
+  tip: Compare with `===`. The `==` operator converts types first and gives surprising results.
+  related: [js-array-methods, js-async, py-functions]
+  lessons: [json-api]
+- id: js-array-methods
+  title: JavaScript array methods
+  summary: "`map`, `filter` and `reduce` create new values from an array and leave the original unchanged."
+  keywords: [map, filter, reduce, find, forEach, sort, array]
+  table:
+    head: [Method, Returns]
+    rows:
+      - ["`map(fn)`", "A new array with each result"]
+      - ["`filter(fn)`", "Items for which fn is true"]
+      - ["`find(fn)`", "The first match or `undefined`"]
+      - ["`some(fn)` / `every(fn)`", "`true` or `false`"]
+      - ["`reduce(fn, start)`", "One combined value"]
+      - ["`toSorted(fn)`", "A sorted copy. `sort` changes the array itself"]
+  example:
+    lang: javascript
+    source: |
+      const orders = [{ total: 40, paid: true }, { total: 25, paid: false }, { total: 60, paid: true }];
+      const paid = orders.filter((o) => o.paid).map((o) => o.total);
+      console.log(paid, paid.reduce((sum, t) => sum + t, 0));
+      console.log([10, 9, 1].sort(), [10, 9, 1].sort((a, b) => a - b));
+    output: |
+      [ 40, 60 ] 100
+      [ 1, 10, 9 ] [ 1, 9, 10 ]
+  uses: [Preparing data for a page, Totals, Searching]
+  tip: "`sort()` without a function compares as text. Pass `(a, b) => a - b` for numbers."
+  related: [js-functions, java-streams-ref, py-comprehensions]
+  lessons: [java-streams]
+- id: js-async
+  title: "JavaScript promises and async/await"
+  summary: A promise is a result that arrives later. `await` pauses the function until it is ready, without blocking the page.
+  keywords: [promise, async, await, then, asynchronous, Promise.all]
+  syntax:
+    lang: javascript
+    source: |
+      async function load() {
+        try { return await task(); }
+        catch (error) { /* handle */ }
+      }
+  example:
+    lang: javascript
+    source: |
+      const wait = (ms, value) => new Promise((done) => setTimeout(() => done(value), ms));
+
+      async function main() {
+        console.log("start");
+        const [user, cart] = await Promise.all([wait(20, "Asha"), wait(10, "3 items")]);
+        console.log(user, cart);
+      }
+      main();
+      console.log("page still works");
+    output: |
+      start
+      page still works
+      Asha 3 items
+  uses: [Network requests, Files, Timers]
+  tip: Independent requests should start together with `Promise.all`. Awaiting them one by one is slower.
+  related: [js-fetch, js-functions, os-process-thread]
+  lessons: [json-api]
+- id: js-fetch
+  title: JavaScript fetch
+  summary: "`fetch` sends an HTTP request from the browser or Node.js and returns a promise."
+  keywords: [fetch, ajax, http request, api call, json, POST]
+  example:
+    lang: javascript
+    source: |
+      async function createOrder(order) {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(order),
+        });
+        if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+        return response.json();
+      }
+  uses: [Loading data, Sending forms, Calling REST APIs]
+  tip: "`fetch` fails only on network errors. A 404 or 500 is a normal response, so check `response.ok`."
+  related: [js-async, http-methods-ref, http-status, json-ref, cors]
+  lessons: [json-api, rest-api]
+- id: js-dom
+  title: JavaScript DOM and events
+  summary: The DOM (Document Object Model) is the page as a tree of objects. You find elements, change them and react to events.
+  keywords: [querySelector, addEventListener, click, textContent, innerHTML, event]
+  example:
+    lang: javascript
+    source: |
+      const list = document.querySelector("#cart");
+
+      document.querySelector("#add").addEventListener("click", () => {
+        const item = document.createElement("li");
+        item.textContent = document.querySelector("#name").value;
+        list.append(item);
+      });
+  uses: [Menus and dialogs, Live validation, Updating a page without reload]
+  tip: Put user text in `textContent`. With `innerHTML` a user could insert a script, which is called cross-site scripting (XSS).
+  related: [html-structure, js-functions, web-security]
+  lessons: [output-validation]

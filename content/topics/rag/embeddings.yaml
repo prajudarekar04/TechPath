@@ -95,7 +95,7 @@ cons:
   - "It is hard to explain why two vectors are close."
   - "Changing the model means embedding everything again."
 useWhen: "Use embeddings when people describe the same thing in different words, as in support search, finding similar tickets or RAG."
-avoidWhen: "Skip them for exact lookups. Finding CR-102 or `WF-2041` is a job for SQL or keyword search."
+avoidWhen: "Skip them for exact lookups. Finding TCK-102 or `WF-2041` is a job for SQL or keyword search."
 revision:
   - "An embedding is a fixed-length list of numbers that represents meaning."
   - "Similar meanings give vectors that are close together."

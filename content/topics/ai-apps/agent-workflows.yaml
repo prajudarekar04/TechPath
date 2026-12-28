@@ -2,7 +2,7 @@ id: agent-workflows
 intro: >-
   An agent workflow is a pipeline of steps that you fix in code, with a Large Language Model (LLM) used inside some of
   them. Your code decides the order; the model only does its own part, such as classifying or summarising. If you know
-  Windchill workflows, the idea is familiar: a defined path, some conditions, and people or systems doing each step. For
+  business workflows, the idea is familiar: a defined path, some conditions, and people or systems doing each step. For
   many business tasks this is a better choice than a free agent.
 why: >-
   A free agent can choose a different path every time. That is hard to test, and hard to explain to an auditor. At the same
@@ -32,9 +32,9 @@ how:
     - title: Terms are not standardised
       text: "Some vendors say \"agentic workflow\" for both fixed pipelines and free agents. Do not argue about the name. Ask who chooses the next step: code or model."
 diagram:
-  caption: A routed workflow for CR questions. The model fills two boxes; code owns all arrows.
+  caption: A routed workflow for ticket questions. The model fills two boxes; code owns all arrows.
   nodes:
-    - { id: in, label: Question about a CR, note: "Free text from an engineer." }
+    - { id: in, label: Question about a ticket, note: "Free text from an engineer." }
     - { id: cls, label: "LLM: classify", note: "Returns one of DELAY, HOW_TO or OTHER. Code checks the value.", topic: structured-output }
     - { id: route, label: "Code: route", note: "A normal switch statement. The path is fixed and testable.", focus: true }
     - { id: facts, label: Fetch status and logs, note: "Three service calls in fixed order. No model involved.", topic: read-only-tools }
@@ -52,24 +52,24 @@ diagram:
     - [docs, wr, evidence]
     - [wr, out]
 example:
-  title: The CR-102 investigation as fixed code
+  title: The TCK-102 investigation as fixed code
   text: >-
     The delay investigation nearly always needs the same facts, so we write the order in Java. The model is called once, to
     explain evidence that is already collected. Compare this with the agent run in the AI agents lesson.
   code:
     lang: java
     source: |
-      public DelayReport investigate(String crNumber, CurrentUser user) {
-        ChangeRequest cr = crService.findVisible(crNumber, user);
-        WorkflowStatus wf = workflow.statusOf(cr);
-        List<LogLine> errors = logs.findErrors(cr, 30);
+      public DelayReport investigate(String ticketNumber, CurrentUser user) {
+        Ticket ticket = ticketService.findVisible(ticketNumber, user);
+        WorkflowStatus wf = workflow.statusOf(ticket);
+        List<LogLine> errors = logs.findErrors(ticket, 30);
 
         String searchText = errors.isEmpty()
             ? "workflow step " + wf.step() + " waiting too long"
             : errors.get(0).message();
         List<Passage> guides = documents.search(searchText, 3, user);
 
-        Evidence evidence = new Evidence(cr, wf, errors, guides);
+        Evidence evidence = new Evidence(ticket, wf, errors, guides);
         try {
           String text = llm.complete(
               "Explain the likely cause using only this evidence. Name the source.",
@@ -121,7 +121,7 @@ quiz:
       - Use a safe default path and record the event.
     answer: 3
     why: "Checking between steps stops an odd output from spreading. The log entry tells you to improve the prompt."
-  - q: What is the main reason to prefer the fixed version of the CR-102 investigation?
+  - q: What is the main reason to prefer the fixed version of the TCK-102 investigation?
     options:
       - Fixed code can read data the agent has no permission for.
       - An agent is not able to use more than one tool.
@@ -141,11 +141,11 @@ task:
   title: Convert an agent run into a workflow
   goal: Learn to see which decisions really need a model.
   steps:
-    - Take the CR-102 trace from the AI agents lesson, or one of your own.
+    - Take the TCK-102 trace from the AI agents lesson, or one of your own.
     - "Mark each decision as \"always the same\" or \"depends on the result\"."
     - Draw a flowchart. Use normal code for every fixed decision.
     - Implement it with at most two LLM steps, both with checked output.
-    - "Test it with three cases: a disabled assignee, no log errors, and an unknown CR."
+    - "Test it with three cases: a disabled assignee, no log errors, and an unknown ticket."
   hint: "\"No errors in the log\" is a branch too. Decide what the report should say then."
   done: All three cases give a sensible report, and you can state how many model calls each one uses.
 card:

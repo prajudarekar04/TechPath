@@ -2,8 +2,9 @@
 
 | Issue | Cause | Workaround |
 |---|---|---|
-| Progress is missing on another device | Data is stored in one browser | My Progress → Save a backup, then restore it on the other device |
-| Clearing browser data deletes progress | Same | Save a backup first |
+| Quiz scores are gone after closing the tab | Intended: results are kept for the session only | None needed |
+| Data of version 1 is still in some browsers | Version 1 saved progress and notes in `localStorage` under `techpath:v1`. Version 2 does not read, change or delete it | Delete the site data in the browser settings, or keep the value if you still need your notes |
 | The detailed architecture view is small on phones | 17 boxes on a narrow screen | Use the simple view, play an example (it zooms in), or zoom and drag |
-| Editing the text of a quiz question removes it from saved mistakes | Mistakes are stored by question text | None needed |
-| Some facts depend on version | Tools change | Lessons say so; check the official documentation, especially for the Model Context Protocol and Spring Boot 4 |
+| Search does not correct typing mistakes | It compares the beginnings of words | Type a shorter part of the word |
+| Search is in English only | All content is English | None |
+| Some facts depend on version | Tools change | Lessons say so; check the official documentation |

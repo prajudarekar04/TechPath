@@ -1,7 +1,7 @@
 id: rest-api
 intro: >-
   An Application Programming Interface (API) lets one program use another. REST (Representational State Transfer) is a style for
-  building APIs on top of HTTP. You model your system as **resources** with addresses, such as `/api/change-requests/CR-102`, and use the
+  building APIs on top of HTTP. You model your system as **resources** with addresses, such as `/api/tickets/TCK-102`, and use the
   standard HTTP methods to read or change them. This lesson is about designing that contract, not only making it work.
 why: >-
   Older integrations invented their own operation names and message formats, often with heavy XML envelopes. Each client had to
@@ -16,9 +16,9 @@ analogy:
 how:
   steps:
     - title: Name the things, not the actions
-      text: "Use plural nouns: `/api/change-requests`. Avoid `/getChangeRequest` or `/createCR`. The method (GET, POST) already carries the verb."
+      text: "Use plural nouns: `/api/tickets`. Avoid `/getTicket` or `/createCR`. The method (GET, POST) already carries the verb."
     - title: Address one item under its collection
-      text: "`/api/change-requests/CR-102` is one request, and `/api/change-requests/CR-102/comments` holds its comments. Going deeper than that gets hard to use."
+      text: "`/api/tickets/TCK-102` is one request, and `/api/tickets/TCK-102/comments` holds its comments. Going deeper than that gets hard to use."
     - title: Filter with query parameters
       text: "`?state=OPEN&page=0&size=20` narrows a list. Give each list a maximum page size from the first day. Adding one later breaks clients that expect everything."
     - title: Send a representation, not the row
@@ -29,7 +29,7 @@ how:
       text: "Adding an optional field is safe for most clients. Renaming or removing one breaks them. For breaking changes, offer a new version such as `/api/v2/...` and give clients time to move."
   deeper:
     - title: Business actions that are not plain updates
-      text: "'Submit for review' is more than changing a field: it has rules and side effects. Two common designs are a sub-resource, `POST /api/change-requests/CR-103/review-submissions`, and a clearly named action, `POST .../CR-103/submit`. Both are fine. Pick one style and stay with it."
+      text: "'Submit for review' is more than changing a field: it has rules and side effects. Two common designs are a sub-resource, `POST /api/tickets/TCK-103/review-submissions`, and a clearly named action, `POST .../TCK-103/submit`. Both are fine. Pick one style and stay with it."
     - title: Page numbers versus cursors
       text: "`page=5000` makes the database walk past many rows, and items shift when new ones arrive. For very large or fast-changing lists, return a **cursor**, meaning 'continue after this item'."
     - title: Describe it so machines can read it
@@ -37,13 +37,13 @@ how:
 diagram:
   caption: Different clients use the same contract. None of them knows about the tables behind it.
   nodes:
-    - { id: web, label: Web dashboard, note: "Shows and filters Change Requests.", topic: json-api }
-    - { id: job, label: Another system, note: "For example, a PLM integration that creates requests at night." }
+    - { id: web, label: Web dashboard, note: "Shows and filters tickets.", topic: json-api }
+    - { id: job, label: Another system, note: "For example, a nightly import job that creates tickets." }
     - { id: ai, label: AI assistant backend, note: "Reads request data through the same API or the same services.", topic: connecting-apis }
     - { id: api, label: REST contract, note: "Resources, methods, status codes and JSON shapes. This is what you promise to clients.", focus: true }
     - { id: ctrl, label: Controllers, note: "Java methods that implement the contract.", topic: layered-architecture }
     - { id: svc, label: Services and repositories, note: "Rules and data access, free to change while the contract stays the same.", topic: layered-architecture }
-    - { id: db, label: MySQL, note: "The change_request table is an internal detail.", topic: mysql }
+    - { id: db, label: MySQL, note: "The ticket table is an internal detail.", topic: mysql }
   edges:
     - [web, api, HTTP + JSON]
     - [job, api, HTTP + JSON]
@@ -52,34 +52,34 @@ diagram:
     - [ctrl, svc]
     - [svc, db, SQL]
 example:
-  title: Listing and creating Change Requests
+  title: Listing and creating tickets
   text: >-
     We complete the collection resource. The list accepts a filter and a limited page size. Creating returns the address of the new
     item. The client does not choose the number; the backend assigns it.
   code:
     lang: java
     source: |
-      public record CreateChangeRequest(@NotBlank @Size(max = 200) String title,
+      public record CreateTicket(@NotBlank @Size(max = 200) String title,
                                         @NotBlank String owner) {}
 
       @RestController
-      @RequestMapping("/api/change-requests")
-      public class ChangeRequestController {
-          private final ChangeRequestService service;
+      @RequestMapping("/api/tickets")
+      public class TicketController {
+          private final TicketService service;
 
-          public ChangeRequestController(ChangeRequestService service) { this.service = service; }
+          public TicketController(TicketService service) { this.service = service; }
 
           @GetMapping
-          public List<ChangeRequestResponse> list(@RequestParam ChangeRequestState state,
+          public List<TicketResponse> list(@RequestParam TicketState state,
                                                   @RequestParam(defaultValue = "0") int page,
                                                   @RequestParam(defaultValue = "20") int size) {
               return service.findByState(state, Math.max(page, 0), Math.clamp(size, 1, 100));
           }
 
           @PostMapping
-          public ResponseEntity<ChangeRequestResponse> create(@Valid @RequestBody CreateChangeRequest body) {
-              ChangeRequestResponse created = service.create(body);
-              URI location = URI.create("/api/change-requests/" + created.number());
+          public ResponseEntity<TicketResponse> create(@Valid @RequestBody CreateTicket body) {
+              TicketResponse created = service.create(body);
+              URI location = URI.create("/api/tickets/" + created.number());
               return ResponseEntity.created(location).body(created); // 201 + Location header
           }
           // get(number) from the previous lesson becomes @GetMapping("/{number}")
@@ -112,14 +112,14 @@ revision:
   - The JSON is a public contract, separate from the table.
   - Adding fields is usually safe; renaming or removing them is not.
 quiz:
-  - q: Which design fits REST best for reading the comments of CR-102?
+  - q: Which design fits REST best for reading the comments of TCK-102?
     options:
       - "`POST /api/getComments` with the number in the body"
-      - "`GET /api/comments/list/CR-102/all`"
-      - "`GET /api/readChangeRequestComments?cr=CR-102`"
-      - "`GET /api/change-requests/CR-102/comments`"
+      - "`GET /api/comments/list/TCK-102/all`"
+      - "`GET /api/readTicketComments?ticket=TCK-102`"
+      - "`GET /api/tickets/TCK-102/comments`"
     answer: 3
-    why: The address names a resource that belongs to CR-102, and GET already says that you want to read it.
+    why: The address names a resource that belongs to TCK-102, and GET already says that you want to read it.
   - q: "You rename the field `owner` to `assignedTo` in the response. The new name is clearer. What is the consequence?"
     options:
       - Clients adapt, because JSON fields are found by position.
@@ -136,7 +136,7 @@ quiz:
       - The database no longer needs transactions.
     answer: 0
     why: No copy keeps private knowledge about a client between requests, so the load balancer is free to choose.
-  - q: "`GET /api/change-requests` returns every row. It works today with 300 rows. What should the design include from the start?"
+  - q: "`GET /api/tickets` returns every row. It works today with 300 rows. What should the design include from the start?"
     options:
       - A second endpoint for each state
       - A longer timeout in all clients
@@ -149,7 +149,7 @@ task:
   goal: Have a list and a create endpoint that behave well with bad input too.
   steps:
     - "Add the validation starter `spring-boot-starter-validation`, then the controller above."
-    - "Add `List<ChangeRequest> findByState(ChangeRequestState state, Pageable pageable)` to the repository and call it from the service with `PageRequest.of(page, size)`."
+    - "Add `List<Ticket> findByState(TicketState state, Pageable pageable)` to the repository and call it from the service with `PageRequest.of(page, size)`."
     - "Write `create` in the service. For practice, build the number from a counter table or a fixed list."
     - "Call the API with a blank title, with `state=DONE`, and with `size=100000`. Note each result."
     - "Write one line for each endpoint that a client developer would need to use it."
@@ -158,4 +158,4 @@ task:
 card:
   meaning: A style of API in which resources have URLs and are read or changed with standard HTTP methods.
   purpose: Gives different clients one predictable way to use a system.
-  example: "`GET /api/change-requests?state=OPEN&size=20`"
+  example: "`GET /api/tickets?state=OPEN&size=20`"

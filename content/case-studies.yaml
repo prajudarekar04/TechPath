@@ -1,0 +1,53 @@
+# Short design case studies. The reader decides first, then opens the reasoning.
+# All companies and numbers are invented.
+- id: shop-search
+  title: Slow product search in an online shop
+  area: E-commerce
+  subject: databases
+  situation: >-
+    An online shop has grown from 5,000 to 800,000 products. The search page runs `LIKE '%shoes%'` on MySQL and needs six
+    seconds. Customers also find nothing when they mistype a word. The team has three developers.
+  decisions:
+    - question: Why is the current query slow, and does an ordinary index help?
+      answer: "The pattern starts with a wildcard, so a normal index cannot be used and every row is read. An index on the name column alone will not fix it."
+    - question: Would you add a search engine at once?
+      answer: "Try the full-text index of the existing database first. It removes the full scan and needs no new system. A search engine is justified here if tolerance for typing mistakes, ranking and filters matter to the business, which is likely in a shop."
+    - question: If you add a search engine, which system holds the truth?
+      answer: "The relational database. The search index is a copy that can be rebuilt at any time. Price and stock are read again from the database before checkout."
+  result: "Phase 1 uses the full-text index and measures the time. Phase 2 adds a search engine that is filled from the database, only if the measurements and customers ask for it."
+  topics: [indexing, full-text-search, elasticsearch, caching]
+  references: [sql-index, big-o, caching-ref, sql-vs-nosql]
+- id: double-payment
+  title: A customer is charged twice
+  area: Banking
+  subject: foundations
+  situation: >-
+    A payment service calls a bank API. The bank sometimes answers after the 10-second timeout. The app then shows an error,
+    the customer presses Pay again, and two payments are booked.
+  decisions:
+    - question: Does a timeout mean that the payment failed?
+      answer: "No. It means that the result is unknown. The request may have been completed after you stopped waiting."
+    - question: How can the client repeat the request safely?
+      answer: "It creates one idempotency key for each intended payment and sends the same key on every retry. The server stores the key with a unique constraint and returns the first result for a repeated key."
+    - question: What should the customer see while the result is unknown?
+      answer: "“Your payment is being checked”, not “failed”. The service asks the bank for the status and then updates the page. The button stays disabled."
+  result: "The payment gets a state PENDING, an idempotency key and a status check. A daily comparison with the bank's list finds anything that was missed."
+  topics: [http-methods, transactions, rest-api, logging]
+  references: [idempotency, sql-transactions-ref, http-status, db-keys]
+- id: photo-service
+  title: Photo uploads that survive a traffic peak
+  area: Cloud
+  subject: security
+  situation: >-
+    A photo service stores uploads on the disk of one server and creates five sizes during the request. After a TV
+    report, traffic is 20 times higher. The disk is full, uploads time out, and a second server cannot see the files of the first.
+  decisions:
+    - question: Where should the photos be stored?
+      answer: "In object storage, which all servers can reach and which grows without disk planning. The database keeps only the key, owner and size."
+    - question: How do you make the upload request fast?
+      answer: "Store the original, put a message in a queue and answer at once. Workers create the sizes in the background. During a peak the queue gets longer, but uploads keep working."
+    - question: What allows you to add more web servers?
+      answer: "They must be stateless. Files are in object storage and sessions are in a shared store or in a signed token. Then a load balancer can use any server."
+  result: "Browsers upload directly to object storage with a short-lived link. Queue length is the number to watch, and it also decides how many workers run."
+  topics: [object-storage, caching, metrics, deployment-basics]
+  references: [message-queue, scaling, load-balancer, cloud-models]

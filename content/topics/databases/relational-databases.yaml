@@ -1,8 +1,8 @@
 id: relational-databases
 intro: >-
   A relational database stores data in tables, and tables refer to each other through keys. The database itself
-  enforces rules: a Change Request must have a title, a number must be unique, an owner must exist. You ask for data
-  with SQL (Structured Query Language). Windchill stores its business data in one too, usually Oracle or SQL Server.
+  enforces rules: a ticket must have a title, a number must be unique, an owner must exist. You ask for data
+  with SQL (Structured Query Language). Most banking, shop and enterprise systems store their business data in one.
 why: >-
   Early applications kept data in their own files. Each program had to know the file layout, duplicate records drifted
   apart, and two users saving together could corrupt data. The relational model separated **what** you want from **how**
@@ -18,9 +18,9 @@ how:
     - title: You define a schema
       text: "Each table has named columns with data types. `created_at` accepts dates only, so nobody can store 'next week' in it."
     - title: Every row gets a primary key
-      text: "A primary key identifies exactly one row. Often it is a generated `id`, while the business number, such as CR-102, gets its own unique constraint."
+      text: "A primary key identifies exactly one row. Often it is a generated `id`, while the business number, such as TCK-102, gets its own unique constraint."
     - title: Foreign keys connect tables
-      text: "`change_request.owner` points to `app_user.username`. The database refuses an owner that does not exist."
+      text: "`ticket.owner` points to `app_user.username`. The database refuses an owner that does not exist."
     - title: You describe the result in SQL
       text: "SQL is **declarative**. You state which rows you want, and the query optimizer chooses the steps."
     - title: Changes run in transactions
@@ -31,24 +31,24 @@ how:
     - title: How far one server goes
       text: "One well-indexed relational server comfortably serves many business applications with millions of rows. The usual growth path is better indexes, then more memory, then read replicas. Splitting data over many servers comes last."
 diagram:
-  caption: Three related tables behind the Change Request API. The database checks every rule before it saves.
+  caption: Three related tables behind the ticket API. The database checks every rule before it saves.
   nodes:
-    - { id: api, label: Spring Boot backend, note: "Sends SQL through the ChangeRequestRepository.", topic: spring-boot }
+    - { id: api, label: Spring Boot backend, note: "Sends SQL through the TicketRepository.", topic: spring-boot }
     - { id: db, label: Relational database, note: "Checks types, keys and constraints, then runs the query or change.", focus: true }
     - { id: users, label: "Table: app_user", note: "One row per user: username, display name and whether the account is active.", topic: tables-joins }
-    - { id: cr, label: "Table: change_request", note: "One row per Change Request. The owner column refers to app_user.", topic: tables-joins }
-    - { id: task, label: "Table: workflow_task", note: "One row per workflow step. It refers to a Change Request and to an assignee." }
+    - { id: ticket, label: "Table: ticket", note: "One row per ticket. The owner column refers to app_user.", topic: tables-joins }
+    - { id: task, label: "Table: workflow_task", note: "One row per workflow step. It refers to a ticket and to an assignee." }
     - { id: log, label: Transaction log, note: "Changes are recorded here first, so committed data can be recovered after a crash.", topic: transactions }
   edges:
     - [api, db, SQL]
     - [db, users]
-    - [db, cr]
+    - [db, ticket]
     - [db, task]
     - [db, log, "on commit"]
 example:
-  title: Letting the database protect Change Requests
+  title: Letting the database protect tickets
   text: >-
-    We define users and Change Requests. The rules sit in the table definition, so they apply to the Spring Boot
+    We define users and tickets. The rules sit in the table definition, so they apply to the Spring Boot
     application, to a nightly script and to anyone typing SQL by hand.
   code:
     lang: sql
@@ -59,7 +59,7 @@ example:
         active       BOOLEAN NOT NULL DEFAULT TRUE
       );
 
-      CREATE TABLE change_request (
+      CREATE TABLE ticket (
         id         BIGINT AUTO_INCREMENT PRIMARY KEY,
         number     VARCHAR(20)  NOT NULL UNIQUE,
         title      VARCHAR(200) NOT NULL,
@@ -72,20 +72,20 @@ example:
       );
 
       -- Rejected: there is no user called 'nobody'
-      INSERT INTO change_request (number, title, priority, owner)
-      VALUES ('CR-105', 'Test', 'LOW', 'nobody');
+      INSERT INTO ticket (number, title, priority, owner)
+      VALUES ('TCK-105', 'Test', 'LOW', 'nobody');
   explain:
-    - "`UNIQUE` on `number` stops two Change Requests from both becoming CR-102, even if two users save at once."
+    - "`UNIQUE` on `number` stops two tickets from both becoming TCK-102, even if two users save at once."
     - "The foreign key rejects bad data at the door, instead of leaving you to clean it up later."
     - "`AUTO_INCREMENT` is MySQL syntax. PostgreSQL uses identity columns. The ideas are the same."
 database:
   problem: "Business data must stay correct while many users and programs read and change it at the same time."
-  data: "Structured records with clear relationships: Change Requests, users, workflow tasks, orders, invoices."
+  data: "Structured records with clear relationships: Tickets, users, workflow tasks, orders, invoices."
   why: "It combines strict rules, transactions and a flexible query language in one mature tool. You can ask new questions later without redesigning storage."
   vsSql: "This **is** the SQL baseline. Every other database in this subject gives up some of these guarantees, or some query freedom, to become better at one special job."
   when: "Start here by default for any application that has users, records, states and relationships."
   unnecessary: "A script that reads one small file, or a static website, needs no database. For a single-user tool, an embedded database such as SQLite is often enough."
-  aiRole: "It stays the source of truth. When a user asks an assistant about CR-102, the backend reads the live state from here and passes it to the model. It often stores chat history and audit records too."
+  aiRole: "It stays the source of truth. When a user asks an assistant about TCK-102, the backend reads the live state from here and passes it to the model. It often stores chat history and audit records too."
 related:
   - { topic: sql-revision, why: "SQL is the language you use to query and change relational data." }
   - { topic: normalisation, why: "It guides how you divide facts between tables." }
@@ -124,7 +124,7 @@ quiz:
       - You describe the result and not the steps.
     answer: 3
     why: "The optimizer picks the plan. The same query can run differently after you add an index."
-  - q: "A new internal tool will manage 20,000 Change Requests for 100 users. Which storage choice is most sensible?"
+  - q: "A new internal tool will manage 20,000 tickets for 100 users. Which storage choice is most sensible?"
     options:
       - One relational database
       - A relational, a graph and a vector database
@@ -137,12 +137,12 @@ task:
   goal: See how constraints protect data.
   steps:
     - Create the two tables from the example in a local MySQL database.
-    - "Insert users asha, ravi and meera, then CR-101, CR-102 and CR-103."
-    - "Try to insert a second CR-102, then a row without a title, then one with an unknown owner."
-    - "Try to delete the user ravi while CR-102 still refers to him."
+    - "Insert users asha, ravi and meera, then TCK-101, TCK-102 and TCK-103."
+    - "Try to insert a second TCK-102, then a row without a title, then one with an unknown owner."
+    - "Try to delete the user ravi while TCK-102 still refers to him."
   hint: "Read each error message fully. It names the constraint that was violated."
   done: "All four bad operations are rejected, and you can name the rule that stopped each one."
 card:
   meaning: "A database that stores data in linked tables and enforces rules on it."
   purpose: "Keeps shared business data correct and easy to query."
-  example: "`change_request.owner` must match an existing user."
+  example: "`ticket.owner` must match an existing user."

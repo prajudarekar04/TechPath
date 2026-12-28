@@ -1,7 +1,7 @@
 id: mongodb
 intro: >-
   MongoDB is the most widely used document database. It stores documents in **collections**, in a binary JSON-like format
-  called BSON. In our scenario it could hold flexible product metadata, where every part type has different attributes. You
+  called BSON. In our scenario it could hold flexible product metadata, where every product type has different attributes. You
   write queries as small documents instead of SQL text.
 why: >-
   Web teams around 2009 were releasing changes every week, and their data was mostly nested objects. Altering large tables
@@ -20,7 +20,7 @@ how:
     - title: MongoDB stores it in a collection
       text: "The collection is created on the first insert. By default there is no fixed structure to declare."
     - title: You query with a filter document
-      text: "`{ 'attributes.material': 'aluminium' }` finds nested values. Operators such as `$gt` and `$in` cover comparisons."
+      text: "`{ 'attributes.material': 'cotton' }` finds nested values. Operators such as `$gt` and `$in` cover comparisons."
     - title: Indexes make filters fast
       text: "They work like relational indexes. Without one, MongoDB scans the whole collection."
     - title: Pipelines answer bigger questions
@@ -29,61 +29,61 @@ how:
     - title: Replica sets
       text: "Production systems normally run at least three members. One primary accepts writes, and the others copy its changes. If the primary fails, the remaining members elect a new one. The **write concern** decides how many members must confirm a write."
     - title: Limits to know
-      text: "One document can be at most 16 MB. Lists that grow forever, such as log entries inside a part, are therefore a design mistake. Transactions over several documents exist, but they need a replica set and are not meant for every operation."
+      text: "One document can be at most 16 MB. Lists that grow forever, such as log entries inside a product, are therefore a design mistake. Transactions over several documents exist, but they need a replica set and are not meant for every operation."
     - title: Validation
       text: "You can attach a JSON Schema to a collection. MongoDB then rejects documents with missing or wrongly typed fields. You keep the flexibility only where you want it."
 diagram:
-  caption: Reading flexible part metadata, with MySQL still holding the business records.
+  caption: Reading flexible product metadata, with MySQL still holding the business records.
   nodes:
-    - { id: api, label: Product API, note: "Our own REST endpoint for parts and their metadata.", topic: rest-api }
+    - { id: api, label: Product API, note: "Our own REST endpoint for products and their metadata.", topic: rest-api }
     - { id: drv, label: Spring Data MongoDB, note: "Converts Java objects to BSON and sends the queries." }
     - { id: pri, label: MongoDB primary, note: "Accepts writes and, by default, serves reads.", focus: true }
     - { id: idx, label: Index on material, note: "Finds matching documents without scanning the collection.", topic: indexing }
-    - { id: col, label: product_metadata, note: "The collection. One document for each part, with varying attributes.", topic: document-databases }
+    - { id: col, label: product_metadata, note: "The collection. One document for each product, with varying attributes.", topic: document-databases }
     - { id: sec, label: Secondary members, note: "Keep copies and take over if the primary fails." }
-    - { id: sql, label: MySQL, note: "Change Requests and users stay in relational tables.", topic: mysql }
+    - { id: sql, label: MySQL, note: "Tickets and users stay in relational tables.", topic: mysql }
   edges:
-    - [api, drv, part metadata]
-    - [api, sql, Change Requests]
+    - [api, drv, product metadata]
+    - [api, sql, tickets]
     - [drv, pri, query]
     - [pri, idx]
     - [idx, col, matches]
     - [pri, sec, replication]
 example:
-  title: Storing and finding part metadata
+  title: Storing and finding product metadata
   text: >-
-    These commands run in `mongosh`, the MongoDB shell. We insert a bracket and a motor, add an index on a nested field, and
+    These commands run in `mongosh`, the MongoDB shell. We insert a shirt and a laptop, add an index on a nested field, and
     ask two questions.
   code:
     lang: javascript
     source: |
       db.product_metadata.insertMany([
-        { partNumber: 'BRK-015', name: 'Mounting bracket',
-          attributes: { material: 'aluminium', thicknessMm: 4 } },
-        { partNumber: 'MTR-040', name: 'Fan motor',
-          attributes: { voltage: 24, maxRpm: 2800 } }
+        { productNumber: 'SKU-015', name: 'Basic T-shirt',
+          attributes: { material: 'cotton', weightGrams: 180 } },
+        { productNumber: 'SKU-040', name: 'Laptop 14',
+          attributes: { memoryGb: 16, screenInch: 14 } }
       ]);
 
-      db.product_metadata.createIndex({ partNumber: 1 }, { unique: true });
+      db.product_metadata.createIndex({ productNumber: 1 }, { unique: true });
       db.product_metadata.createIndex({ 'attributes.material': 1 });
 
-      // All aluminium parts, showing two fields only
+      // All cotton products, showing two fields only
       db.product_metadata.find(
-        { 'attributes.material': 'aluminium' },
-        { _id: 0, partNumber: 1, name: 1 }
+        { 'attributes.material': 'cotton' },
+        { _id: 0, productNumber: 1, name: 1 }
       );
 
-      // Number of parts per material
+      // Number of products per material
       db.product_metadata.aggregate([
         { $match: { 'attributes.material': { $exists: true } } },
-        { $group: { _id: '$attributes.material', parts: { $sum: 1 } } }
+        { $group: { _id: '$attributes.material', products: { $sum: 1 } } }
       ]);
   explain:
     - "Dot notation reaches into nested fields, in filters and in indexes."
     - "`_id` is always unique, but your business number is not. Add your own unique index."
     - "`$group` does the job of `GROUP BY` in SQL."
 database:
-  problem: "Part metadata differs by type and keeps changing, so a fixed table would need constant migrations."
+  problem: "Product metadata differs by type and keeps changing, so a fixed table would need constant migrations."
   data: "Flexible product metadata as nested documents: attributes, certificates and configuration options."
   why: "It stores nested objects directly, indexes fields inside them, and has good Spring Data support."
   vsSql: "It has collections instead of tables and filter documents instead of SQL. Joins exist as `$lookup` but are not its strength. Consistency across records needs more thought than with foreign keys."
@@ -112,7 +112,7 @@ revision:
   - One document is limited to 16 MB, so avoid endless lists.
   - Add schema validation when data quality matters.
 quiz:
-  - q: "A developer adds every log line of a part to a list inside its document. What will go wrong first?"
+  - q: "A developer adds every log line of a product to a list inside its document. What will go wrong first?"
     options:
       - MongoDB rejects lists with mixed types.
       - The replica set stops electing a primary.
@@ -120,15 +120,15 @@ quiz:
       - The document grows too large.
     answer: 3
     why: "Unbounded lists make each update heavier and finally reach 16 MB. Store log lines elsewhere, one record per entry."
-  - q: "Two documents with `partNumber: 'BRK-015'` exist, although `_id` is unique. Why was this possible?"
+  - q: "Two documents with `productNumber: 'SKU-015'` exist, although `_id` is unique. Why was this possible?"
     options:
       - The driver ignored the primary key.
-      - No unique index covered `partNumber`.
+      - No unique index covered `productNumber`.
       - Collections always allow duplicate ids.
       - The write was sent to a secondary.
     answer: 1
     why: "MongoDB guarantees uniqueness only for `_id` and for fields with a unique index."
-  - q: "IntelliPLM uses MySQL and needs three optional attributes per part. Why might adding MongoDB be a poor choice?"
+  - q: "SmartDesk uses MySQL and needs three optional attributes per product. Why might adding MongoDB be a poor choice?"
     options:
       - It adds a system to run for a small need.
       - It cannot be used from Spring Boot.
@@ -138,16 +138,16 @@ quiz:
     why: "A JSON column solves this with the database you already operate and back up."
 task:
   title: Build a small metadata store
-  goal: Store, validate and query varied part documents.
+  goal: Store, validate and query varied product documents.
   steps:
     - "Start MongoDB locally and open `mongosh`."
-    - "Insert ten parts of three different types."
-    - "Create a unique index on `partNumber` and try to insert a duplicate."
+    - "Insert ten products of three different types."
+    - "Create a unique index on `productNumber` and try to insert a duplicate."
     - "Run `find(...).explain('executionStats')` before and after adding an index on `attributes.material`."
-    - "Add a validator that requires `partNumber` and `name`, then test it with a bad document."
+    - "Add a validator that requires `productNumber` and `name`, then test it with a bad document."
   hint: "In the explain output, `COLLSCAN` means a full scan and `IXSCAN` means an index was used."
   done: "The duplicate and the invalid document are rejected, and your query shows `IXSCAN`."
 card:
   meaning: "A widely used database for flexible, JSON-like documents."
   purpose: "Stores nested records whose fields vary."
-  example: "Part metadata where only motors have a `voltage`."
+  example: "Product metadata where only laptops have `memoryGb`."

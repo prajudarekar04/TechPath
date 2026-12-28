@@ -4,7 +4,7 @@ intro: >-
   object. It says what it needs, usually in its constructor, and somebody else passes it in. In Spring, that somebody is the
   application context. The idea is simple and also works in plain Java, without a framework.
 why: >-
-  If `ChangeRequestService` calls `new EmailReviewNotifier("mail.internal")`, it is tied to that class and that server. A unit test
+  If `TicketService` calls `new EmailReviewNotifier("mail.internal")`, it is tied to that class and that server. A unit test
   would send real mail. Changing to chat messages means editing the service, and every class that creates notifiers must
   know their settings. DI separates **using** an object from **building** it.
 analogy:
@@ -16,7 +16,7 @@ analogy:
 how:
   steps:
     - title: The class declares its needs
-      text: "`ChangeRequestService(ChangeRequestRepository repository, ReviewNotifier notifier)` is an honest list. Anyone reading the constructor sees all dependencies."
+      text: "`TicketService(TicketRepository repository, ReviewNotifier notifier)` is an honest list. Anyone reading the constructor sees all dependencies."
     - title: Spring learns which beans exist
       text: "Classes marked `@Component`, `@Service`, `@Repository` or `@RestController` become beans. For classes you cannot annotate, write a method marked `@Bean`."
     - title: Spring works out the order
@@ -38,9 +38,9 @@ diagram:
   caption: The container builds the objects and hands them over. The service never sees the word new.
   nodes:
     - { id: ctx, label: Spring container, note: "Reads the constructors, creates beans in the right order and passes them in.", topic: spring-boot, focus: true }
-    - { id: ctrl, label: ChangeRequestController, note: "Needs only the service.", topic: layered-architecture }
-    - { id: svc, label: ChangeRequestService, note: "Declares two needs in its constructor. Knows only their types.", focus: true }
-    - { id: repo, label: ChangeRequestRepository, note: "Database access. In a unit test this is a mock.", topic: layered-architecture }
+    - { id: ctrl, label: TicketController, note: "Needs only the service.", topic: layered-architecture }
+    - { id: svc, label: TicketService, note: "Declares two needs in its constructor. Knows only their types.", focus: true }
+    - { id: repo, label: TicketRepository, note: "Database access. In a unit test this is a mock.", topic: layered-architecture }
     - { id: notif, label: ReviewNotifier, note: "An interface. The service cannot tell which implementation it got." }
     - { id: mail, label: EmailReviewNotifier, note: "Used in production." }
     - { id: fake, label: Mock notifier, note: "Used in tests. Records calls and sends nothing.", topic: testing }
@@ -65,27 +65,27 @@ example:
       }
 
       @Service
-      public class ChangeRequestService {
-          private final ChangeRequestRepository repository;
+      public class TicketService {
+          private final TicketRepository repository;
           private final ReviewNotifier notifier;
 
           // One constructor: no @Autowired needed
-          public ChangeRequestService(ChangeRequestRepository repository, ReviewNotifier notifier) {
+          public TicketService(TicketRepository repository, ReviewNotifier notifier) {
               this.repository = repository;
               this.notifier = notifier;
           }
 
           @Transactional
           public void submitForReview(String number) {
-              ChangeRequest request = repository.findByNumber(number)
-                      .orElseThrow(() -> new ChangeRequestNotFoundException(number));
+              Ticket request = repository.findByNumber(number)
+                      .orElseThrow(() -> new TicketNotFoundException(number));
               request.submitForReview(); // the object checks its own rule
               notifier.reviewRequested(request.getNumber(), request.getTitle());
           }
       }
   explain:
     - "Both fields are `final`, so the service can never exist half-built."
-    - "In a test you write `new ChangeRequestService(mockRepository, mockNotifier)`. Spring is not needed."
+    - "In a test you write `new TicketService(mockRepository, mockNotifier)`. Spring is not needed."
     - "To replace mail by chat you add one class. This service does not change."
 related:
   - { topic: oop, why: "DI is most useful when classes depend on interfaces at real boundaries." }
@@ -155,4 +155,4 @@ task:
 card:
   meaning: Giving an object its dependencies from outside instead of letting it create them.
   purpose: Keeps classes replaceable and easy to test.
-  example: "`new ChangeRequestService(mockRepository, mockNotifier)` tests the service with no database and no mail."
+  example: "`new TicketService(mockRepository, mockNotifier)` tests the service with no database and no mail."

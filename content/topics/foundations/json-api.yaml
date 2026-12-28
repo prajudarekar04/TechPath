@@ -1,7 +1,7 @@
 id: json-api
 intro: >-
   JSON (JavaScript Object Notation) is a text format for structured data. It is how the browser and our Java backend exchange
-  Change Requests, and how our backend will later talk to an AI model. The format takes five minutes to learn. The work is in what happens
+  tickets, and how our backend will later talk to an AI model. The format takes five minutes to learn. The work is in what happens
   at the border: dates, missing fields, big numbers and failed calls.
 why: >-
   A JavaScript object and a Java object look completely different in memory, so you cannot send either one over a network. Both sides need a
@@ -29,20 +29,20 @@ how:
     - title: Missing is not the same as null
       text: "`{}` and `{\"owner\": null}` both give `null` in a Java record. For a partial update the difference matters: 'leave the owner' or 'remove the owner'. Either forbid `null`, or read the body as a `JsonNode` and check which fields are present."
     - title: Large numbers lose digits in the browser
-      text: "JavaScript numbers are exact only up to 2^53 - 1, about 9 quadrillion. A larger Java `long` id is silently rounded. Send such ids as strings, or use the business number `CR-102`."
+      text: "JavaScript numbers are exact only up to 2^53 - 1, about 9 quadrillion. A larger Java `long` id is silently rounded. Send such ids as strings, or use the business number `TCK-102`."
     - title: Unknown fields
       text: "Spring Boot's default Jackson setup ignores fields your record does not know. This lets old servers accept newer clients, but a misspelled field name also passes silently."
     - title: The browser may block the answer
       text: "If the page comes from another origin than the API, the browser requires permission in **CORS** (Cross-Origin Resource Sharing) headers. CORS protects browser users. It does not protect your API from other programs."
 diagram:
-  caption: The full round trip of creating a Change Request, from the form to the table and back to the page.
+  caption: The full round trip of creating a ticket, from the form to the table and back to the page.
   nodes:
     - { id: form, label: Form in the browser, note: "The user types a title and presses Create." }
     - { id: fetch, label: "fetch() with JSON body", note: "Turns the values into text and sends them as POST.", focus: true }
-    - { id: jin, label: Jackson reads JSON, note: "Creates a CreateChangeRequest record. Broken JSON stops here with a 400.", focus: true }
+    - { id: jin, label: Jackson reads JSON, note: "Creates a CreateTicket record. Broken JSON stops here with a 400.", focus: true }
     - { id: svc, label: Controller and service, note: "Validates the input, assigns the number and saves.", topic: layered-architecture }
-    - { id: db, label: MySQL, note: "INSERT INTO change_request …", topic: mysql }
-    - { id: jout, label: Jackson writes JSON, note: "Converts ChangeRequestResponse to text, with status 201.", focus: true }
+    - { id: db, label: MySQL, note: "INSERT INTO ticket …", topic: mysql }
+    - { id: jout, label: Jackson writes JSON, note: "Converts TicketResponse to text, with status 201.", focus: true }
     - { id: page, label: Updated page, note: "Checks response.ok, parses the body and shows the new number." }
   edges:
     - [form, fetch, submit]
@@ -59,8 +59,8 @@ example:
   code:
     lang: javascript
     source: |
-      async function createChangeRequest(title, owner) {
-        const response = await fetch('/api/change-requests', {
+      async function createTicket(title, owner) {
+        const response = await fetch('/api/tickets', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ title, owner }),
@@ -74,11 +74,11 @@ example:
         return response.json()
       }
 
-      const created = await createChangeRequest('Correct BOM quantity for fan assembly', 'meera')
-      // { number: 'CR-103', title: 'Correct BOM quantity for fan assembly', state: 'OPEN', owner: 'meera' }
+      const created = await createTicket('Correct tax rounding on invoices', 'meera')
+      // { number: 'TCK-103', title: 'Correct tax rounding on invoices', state: 'OPEN', owner: 'meera' }
       document.querySelector('#message').textContent = `${created.number} was created`
   explain:
-    - "The names `title` and `owner` must match the record `CreateChangeRequest`. No compiler checks this across the border."
+    - "The names `title` and `owner` must match the record `CreateTicket`. No compiler checks this across the border."
     - "Checking `response.ok` is your job. Forgetting it is the most common `fetch` mistake."
     - "`textContent` shows the value as plain text. With `innerHTML`, a title containing HTML could run as a script."
 related:
@@ -120,7 +120,7 @@ quiz:
       - Set a different character encoding in the header.
     answer: 0
     why: The value is above 2^53 - 1, where JavaScript numbers are no longer exact. A string keeps every digit.
-  - q: "A client sends `{\"titel\": \"New bracket\", \"owner\": \"asha\"}` with a typing mistake. Spring Boot uses default settings, and `title` is `@NotBlank`. What happens?"
+  - q: "A client sends `{\"titel\": \"New landing page\", \"owner\": \"asha\"}` with a typing mistake. Spring Boot uses default settings, and `title` is `@NotBlank`. What happens?"
     options:
       - Jackson corrects the name, because it is similar.
       - Reading fails because `titel` is an unknown field.
@@ -138,16 +138,16 @@ quiz:
     why: "Different ports mean different origins, and only browsers enforce CORS. It is no replacement for authentication."
 task:
   title: Build a tiny page for your API
-  goal: Follow one Change Request from a form to the database and back.
+  goal: Follow one ticket from a form to the database and back.
   steps:
     - "Put an `index.html` with a title field, an owner field and a message area in `src/main/resources/static`."
     - "Add the function above and call it when the form is submitted."
     - "In the browser's Network tab, find the request. Look at its method, headers, body and status."
     - "Submit a blank title and show the `detail` text to the user."
-    - "Add an `Instant createdAt` to `ChangeRequestResponse` and display it in the user's local time."
+    - "Add an `Instant createdAt` to `TicketResponse` and display it in the user's local time."
   hint: "Use `new Date(text).toLocaleString()` for the date. Files in the `static` folder have the same origin as the API, so you need no CORS setup. For failed validation Spring's default `detail` is a general sentence; override `handleMethodArgumentNotValid` in `ApiExceptionHandler` to name the field."
   done: "A new row appears in MySQL, its number appears on the page, and a blank title shows a readable message."
 card:
   meaning: A simple text format for objects and lists that every programming language can read and write.
   purpose: Lets programs with different internals exchange data.
-  example: "`{\"number\": \"CR-102\", \"state\": \"UNDER_REVIEW\", \"owner\": \"ravi\"}`"
+  example: "`{\"number\": \"TCK-102\", \"state\": \"UNDER_REVIEW\", \"owner\": \"ravi\"}`"

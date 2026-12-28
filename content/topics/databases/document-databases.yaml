@@ -4,13 +4,13 @@ intro: >-
   Notation). A document can hold nested objects and lists, and two documents in the same collection may have different
   fields. You read the whole thing in one step, without joins.
 why: >-
-  Some data has no single shape. A bracket has a material and a thickness; a motor has a voltage, a speed and a list of
+  Some data has no single shape. A shirt has a material and sizes; a laptop has memory, a screen and a list of
   certificates. In tables this leads to dozens of empty columns or to generic name-value rows that are painful to query.
   Document databases remove the mismatch between nested objects in your code and flat rows in storage.
 analogy:
   title: A project folder on your desk
   text: >-
-    Everything about one project sits in one folder: the drawing list, notes and approvals. You take the folder and have it
+    Everything about one project sits in one folder: the task list, notes and approvals. You take the folder and have it
     all. A folder is a document, the cabinet drawer is a collection, and the papers are nested fields. The catch: when a
     supplier moves, you must correct the address in every folder that mentions it.
 how:
@@ -31,15 +31,15 @@ how:
     - title: Atomic changes
       text: "Changing one document is atomic, so embedding related data avoids many multi-record transactions. If you regularly need to change five documents together, the data is probably relational."
 diagram:
-  caption: The same part, stored as one document or spread over tables.
+  caption: The same product, stored as one document or spread over tables.
   nodes:
-    - { id: app, label: Java object, note: "A Part with nested attributes and a list of certificates.", topic: json-api }
+    - { id: app, label: Java object, note: "A Product with nested attributes and a list of certificates.", topic: json-api }
     - { id: doc, label: Document database, note: "Saves the object as one document and returns it in one read.", focus: true }
-    - { id: one, label: One nested document, note: "Attributes and certificates are embedded in the part." }
+    - { id: one, label: One nested document, note: "Attributes and certificates are embedded in the product." }
     - { id: rel, label: Relational database, note: "Splits the object into rows with keys.", topic: relational-databases }
-    - { id: t1, label: part, note: "One row with the common fields." }
+    - { id: t1, label: product, note: "One row with the common fields." }
     - { id: t2, label: part_attribute, note: "One row per attribute name and value." }
-    - { id: t3, label: part_certificate, note: "One row per certificate." }
+    - { id: t3, label: product_certificate, note: "One row per certificate." }
   edges:
     - [app, doc, save whole]
     - [doc, one]
@@ -48,36 +48,36 @@ diagram:
     - [rel, t2]
     - [rel, t3]
 example:
-  title: Two parts with different attributes
+  title: Two products with different attributes
   text: >-
     Both documents live in a collection named `product_metadata`. They share a few fields and differ in the rest. The
-    supplier is only referenced, because many parts use the same supplier and its address may change.
+    supplier is only referenced, because many products use the same supplier and its address may change.
   code:
     lang: json
     source: |
       [
         {
-          "partNumber": "BRK-015",
-          "name": "Mounting bracket",
+          "productNumber": "SKU-015",
+          "name": "Basic T-shirt",
           "schemaVersion": 2,
           "supplierId": "SUP-7",
-          "attributes": { "material": "aluminium", "thicknessMm": 4 }
+          "attributes": { "material": "cotton", "weightGrams": 180 }
         },
         {
-          "partNumber": "MTR-040",
-          "name": "Fan motor",
+          "productNumber": "SKU-040",
+          "name": "Laptop 14",
           "schemaVersion": 2,
           "supplierId": "SUP-3",
-          "attributes": { "voltage": 24, "maxRpm": 2800 },
+          "attributes": { "memoryGb": 16, "screenInch": 14 },
           "certificates": [
             { "type": "safety", "validUntil": "2027-05-31" }
           ]
         }
       ]
   explain:
-    - "Neither part carries empty fields for attributes it does not have."
-    - "Certificates belong to one part and stay few, so they are embedded."
-    - "Units are part of the field names (`thicknessMm`). Flexible data needs clear naming even more than tables do."
+    - "Neither product carries empty fields for attributes it does not have."
+    - "Certificates belong to one product and stay few, so they are embedded."
+    - "Units are part of the field names (`weightGrams`). Flexible data needs clear naming even more than tables do."
 database:
   problem: "Records are nested, or their fields vary so much that a fixed table layout becomes awkward."
   data: "Product metadata, catalogue items, form submissions, configuration and content pages."
@@ -108,12 +108,12 @@ revision:
   - The schema still exists, but mostly in your code.
   - A JSON column in a relational database is often enough.
 quiz:
-  - q: "A part is used by 500 assemblies, and its price changes weekly. How should an assembly document refer to it?"
+  - q: "A product is listed in 500 gift bundles, and its price changes weekly. How should a bundle document refer to it?"
     options:
-      - Embed the full part, price included, in each assembly.
-      - Store the part number and look up the price.
-      - Copy the price into the assembly name.
-      - Keep all 500 assemblies inside the part document.
+      - Embed the full product, price included, in each bundle.
+      - Store the product number and look up the price.
+      - Copy the price into the bundle name.
+      - Keep all 500 bundles inside the product document.
     answer: 1
     why: "Shared data that changes often should be referenced. Embedding would need 500 updates every week."
   - q: "What does 'flexible schema' mean for the application developer?"
@@ -124,11 +124,11 @@ quiz:
       - Every query has to read the whole collection.
     answer: 2
     why: "The database accepts variation, so your code must cope with missing or older fields."
-  - q: "Change Requests are fully structured, but each part type has five extra attributes. The team already uses MySQL. What is the simplest option?"
+  - q: "Tickets are fully structured, but each product type has five extra attributes. The team already uses MySQL. What is the simplest option?"
     options:
       - Use a JSON column for the extras.
       - Move all data to a document database.
-      - Create one database per part type.
+      - Create one database per product type.
       - Add every possible attribute as a column.
     answer: 0
     why: "The variation is small. A JSON column keeps one database, one backup and working joins."
@@ -136,14 +136,14 @@ task:
   title: Model product metadata twice
   goal: Feel the trade-off between tables and documents.
   steps:
-    - "Choose three part types with different attributes, for example bracket, motor and cable."
+    - "Choose three product types with different attributes, for example shirt, laptop and book."
     - "Write one JSON document for each."
     - "Design relational tables that hold the same data."
-    - "For both designs, describe how you would answer: all aluminium parts, one complete part, and all parts of supplier SUP-7."
+    - "For both designs, describe how you would answer: all cotton products, one complete product, and all products of supplier SUP-7."
     - "Decide which design you would choose, and write two reasons."
   hint: "Look at which design makes the most frequent question easiest, not at which one looks shorter."
   done: "You can name one question that is easier with documents and one that is easier with tables."
 card:
   meaning: "A database that stores whole nested records as JSON-like documents."
   purpose: "Handles records whose fields vary or nest deeply."
-  example: "A bracket with a material and a motor with a voltage, side by side."
+  example: "A shirt with a material and a laptop with memory, side by side."

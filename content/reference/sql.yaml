@@ -1,0 +1,241 @@
+- id: sql-select
+  title: SQL SELECT
+  summary: "`SELECT` reads rows. You say which columns, from which table, which rows, in what order and how many."
+  keywords: [query, where, order by, limit, like, in, between, "null"]
+  syntax:
+    lang: sql
+    source: |
+      SELECT columns FROM table
+      WHERE condition
+      ORDER BY column DESC
+      LIMIT 10;
+  example:
+    lang: sql
+    source: |
+      SELECT id, total
+      FROM orders
+      WHERE status = 'PAID' AND total >= 40
+      ORDER BY total DESC;
+    output: |
+      3 | 60.00
+      1 | 40.00
+  uses: [Lists and reports, Checking data]
+  tip: "`column = NULL` is never true. Write `IS NULL`."
+  related: [sql-joins, sql-group-by, sql-index]
+  lessons: [sql-revision]
+- id: sql-joins
+  title: SQL joins
+  summary: A join combines rows from two tables through a matching column.
+  keywords: [inner join, left join, outer join, foreign key, relationship]
+  table:
+    head: [Join, Rows you get]
+    rows:
+      - ["`JOIN` / `INNER JOIN`", Only rows with a match on both sides]
+      - ["`LEFT JOIN`", "All left rows. Missing right values are NULL"]
+      - ["`RIGHT JOIN`", All right rows]
+      - ["`FULL JOIN`", "All rows from both. Not available in MySQL"]
+      - ["`CROSS JOIN`", Every combination]
+  example:
+    lang: sql
+    source: |
+      SELECT c.name, COUNT(o.id) AS orders
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_id = c.id
+      GROUP BY c.name
+      ORDER BY c.name;
+    output: |
+      Asha | 2
+      Neha | 0
+      Ravi | 1
+  uses: [Combining related tables, Finding missing records]
+  tip: A `WHERE` condition on the right table turns a `LEFT JOIN` into an inner join. Put it in the `ON` part.
+  related: [sql-select, sql-group-by, db-keys]
+  lessons: [tables-joins]
+- id: sql-group-by
+  title: SQL GROUP BY and aggregates
+  summary: "`GROUP BY` puts rows into groups, and functions such as `COUNT` and `SUM` give one result for each group."
+  keywords: [count, sum, avg, having, aggregate, report]
+  syntax:
+    lang: sql
+    source: |
+      SELECT column, COUNT(*), SUM(x), AVG(x)
+      FROM table
+      WHERE row_condition
+      GROUP BY column
+      HAVING group_condition;
+  example:
+    lang: sql
+    source: |
+      SELECT status, COUNT(*) AS n, SUM(total) AS total
+      FROM orders
+      GROUP BY status
+      HAVING COUNT(*) > 1;
+    output: |
+      PAID | 2 | 100.00
+  uses: [Reports, Dashboards, Finding duplicates]
+  tip: "`WHERE` filters rows before grouping and `HAVING` filters groups after it."
+  related: [sql-select, sql-joins, sql-window]
+  lessons: [sql-revision]
+- id: sql-window
+  title: SQL window functions
+  summary: A window function calculates over related rows but keeps every row in the result.
+  keywords: [over, partition by, row_number, rank, running total]
+  syntax:
+    lang: sql
+    source: |
+      ROW_NUMBER() OVER (PARTITION BY group_column ORDER BY sort_column)
+      SUM(x)       OVER (ORDER BY sort_column)
+  example:
+    lang: sql
+    source: |
+      SELECT id, total,
+             SUM(total)   OVER (ORDER BY id)         AS running_total,
+             RANK()       OVER (ORDER BY total DESC) AS place
+      FROM orders
+      ORDER BY id;
+    output: |
+      1 | 40.00 | 40.00 | 2
+      2 | 25.00 | 65.00 | 3
+      3 | 60.00 | 125.00 | 1
+  uses: [Running totals, Top row per group, Comparing with the previous row]
+  tip: You cannot use a window function in `WHERE`. Calculate it in a subquery and filter outside.
+  related: [sql-group-by, sql-select]
+  lessons: [sql-revision]
+- id: sql-write
+  title: "SQL INSERT, UPDATE and DELETE"
+  summary: These statements add, change and remove rows. `UPDATE` and `DELETE` without `WHERE` affect the whole table.
+  keywords: [insert, update, delete, modify, crud]
+  syntax:
+    lang: sql
+    source: |
+      INSERT INTO table (a, b) VALUES (1, 2);
+      UPDATE table SET a = 3 WHERE id = 7;
+      DELETE FROM table WHERE id = 7;
+  example:
+    lang: sql
+    source: |
+      BEGIN;
+      UPDATE orders SET status = 'SHIPPED' WHERE id = 1;
+      SELECT id, status FROM orders WHERE id = 1;
+      ROLLBACK;
+      SELECT id, status FROM orders WHERE id = 1;
+    output: |
+      1 | SHIPPED
+      1 | PAID
+  uses: [Saving forms, Data corrections]
+  tip: Run a `SELECT` with the same `WHERE` first, so you see exactly which rows will change.
+  related: [sql-transactions-ref, sql-select, sql-injection]
+  lessons: [sql-revision, transactions]
+- id: db-keys
+  title: Primary, foreign and unique keys
+  summary: Keys keep data correct. The database refuses rows that break them.
+  keywords: [primary key, foreign key, unique, constraint, create table, schema]
+  table:
+    head: [Constraint, Guarantees]
+    rows:
+      - ["`PRIMARY KEY`", "One unique, non-empty identifier for each row"]
+      - ["`FOREIGN KEY`", The referenced row exists]
+      - ["`UNIQUE`", No duplicate value]
+      - ["`NOT NULL`", A value is present]
+      - ["`CHECK`", "A rule such as `amount > 0` holds"]
+  example:
+    lang: sql
+    source: |
+      CREATE TABLE payment (
+        id        BIGINT PRIMARY KEY,
+        order_id  INT NOT NULL REFERENCES orders (id),
+        reference VARCHAR(40) NOT NULL UNIQUE,
+        amount    DECIMAL(10, 2) NOT NULL CHECK (amount > 0)
+      );
+  uses: [Designing tables, Stopping invalid data at the last line]
+  tip: MySQL before version 9.0 ignores the short column form `REFERENCES …`. Write a separate `FOREIGN KEY` line there.
+  related: [sql-joins, sql-index, normal-forms]
+  lessons: [relational-databases, normalisation]
+- id: normal-forms
+  title: Normal forms
+  summary: Normalisation stores each fact in one place, so an update cannot leave two different versions.
+  keywords: [1NF, 2NF, 3NF, normalization, normalisation, redundancy]
+  table:
+    head: [Form, Rule, Broken by]
+    rows:
+      - [1NF, One value in each cell, "A cell with `laptop, mouse`"]
+      - [2NF, Every column depends on the whole key, "Product name in an order line table"]
+      - [3NF, No column depends on another non-key column, "City stored next to postcode in orders"]
+  uses: [Designing tables, Cleaning up spreadsheets]
+  tip: "Copying a value can be right when it is history. An order should keep the price at the time of purchase."
+  related: [db-keys, sql-joins]
+  lessons: [normalisation]
+- id: sql-index
+  title: SQL indexes
+  summary: An index is a sorted lookup structure that finds rows without reading the whole table. It makes reads faster and writes a little slower.
+  keywords: [create index, explain, performance, slow query, b-tree, composite index]
+  syntax:
+    lang: sql
+    source: |
+      CREATE INDEX idx_orders_customer_date ON orders (customer_id, created_at);
+      EXPLAIN SELECT … ;
+  uses: [Columns used in WHERE and JOIN, Sorting large tables]
+  tip: An index on `(customer_id, created_at)` helps a filter on `customer_id` alone, but usually not one on `created_at` alone.
+  related: [sql-select, db-keys, big-o, binary-search]
+  lessons: [indexing]
+- id: sql-transactions-ref
+  title: SQL transactions and ACID
+  summary: A transaction makes several changes succeed or fail together.
+  keywords: [begin, commit, rollback, acid, isolation, atomic]
+  table:
+    head: [Letter, Promise]
+    rows:
+      - [Atomicity, All changes happen or none]
+      - [Consistency, Constraints hold before and after]
+      - [Isolation, Parallel transactions do not disturb each other]
+      - [Durability, Committed data survives a crash]
+  example:
+    title: Transfer money between two accounts
+    lang: sql
+    source: |
+      BEGIN;
+      UPDATE accounts SET balance = balance - 100 WHERE id = 1 AND balance >= 100;
+      UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+      COMMIT;
+      SELECT id, balance FROM accounts ORDER BY id;
+    output: |
+      1 | 400.00
+      2 | 300.00
+  uses: [Payments, Orders with several rows, Stock changes]
+  tip: The application must check that the first update changed one row, and roll back if it did not.
+  related: [sql-write, db-keys, idempotency]
+  lessons: [transactions]
+- id: sql-injection
+  title: SQL injection
+  summary: If user text becomes part of the SQL command, an attacker can change the command. Query parameters prevent it.
+  keywords: [prepared statement, parameter, security, attack, sanitize]
+  example:
+    lang: java
+    source: |
+      // Unsafe: "SELECT * FROM users WHERE name = '" + input + "'"
+
+      // Safe: the value is sent separately from the command
+      PreparedStatement ps = connection.prepareStatement(
+          "SELECT id FROM users WHERE name = ?");
+      ps.setString(1, input);
+  uses: [Every query that contains input]
+  tip: Column and table names cannot be parameters. Choose them from a fixed list in your code.
+  related: [sql-write, web-security, py-strings]
+  lessons: [input-validation, api-security]
+- id: sql-vs-nosql
+  title: SQL and NoSQL compared
+  summary: Relational databases enforce structure and relationships. NoSQL is a group of other models, each good at one kind of access.
+  keywords: [nosql, mongodb, redis, document, key value, choose database]
+  table:
+    head: [Type, Example, Good for]
+    rows:
+      - [Relational, "PostgreSQL, MySQL", "Business records, transactions, reports"]
+      - [Document, MongoDB, Nested records that differ in shape]
+      - [Key-value, Redis, "Caching, sessions, counters"]
+      - [Search engine, "Elasticsearch, OpenSearch", Text and log search]
+      - [Graph, Neo4j, Many-step relationships]
+      - [Vector, "pgvector, Qdrant", Search by meaning]
+  uses: [Choosing storage for a new project]
+  tip: Start with one relational database. Add another when you can name the problem it solves.
+  related: [sql-select, embeddings-ref, sql-index]
+  lessons: [relational-databases, document-databases, redis]

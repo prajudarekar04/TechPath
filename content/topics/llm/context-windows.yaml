@@ -6,7 +6,7 @@ intro: >-
   request, except for what it learned in training.
 why: >-
   Reading more text needs more memory and computation, so every model has a limit. You meet it as soon as you
-  want to send a full MethodServer log or a complete guide. Even when everything fits, sending all of it costs
+  want to send a full server log or a complete guide. Even when everything fits, sending all of it costs
   more, takes longer and can hide the one important line. So the skill is not filling the window but choosing
   what goes into it.
 analogy:

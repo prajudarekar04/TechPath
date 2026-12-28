@@ -3,9 +3,16 @@
 | Decision | Reason |
 |---|---|
 | Static site, no backend | GitHub Pages serves static files only. No cost, no server to secure. |
-| Progress in `localStorage` | Works without login. Limit: one browser only. Backup and restore reduce the risk. |
+| Results only in `sessionStorage` | The site is for finding and understanding, not for tracking people. Nothing to back up, sync or protect. |
+| Five areas in one header | The purpose of each page is clear, and no page is more than two levels deep. |
+| Learning paths are only lists | A reader who wants a quick answer is never sent through a course. |
+| Quick references are separate from lessons | A reference answers in seconds and links to the lesson, so text is not repeated. |
+| Reference examples state their output | A script can run them and find mistakes. |
+| Search runs in the browser and is loaded on first use | No search service is needed and the first page stays small. |
+| Generic examples (tickets, shop, bank, cloud) | They are understood without knowledge of one industry or product. |
 | Addresses with `/#/` | Refresh and deep links work on GitHub Pages without server rules. |
-| Lessons as YAML files | Content stays separate from code and can be checked automatically. Code examples need no escaping. |
-| One download per subject | The first page stays small. Lesson text loads when a subject is opened. |
-| Fifth status "Already understood" | Known topics count as progress but are not scheduled for revision. |
-| Mock Windchill data only | No company data, and no invented Windchill API names. |
+| Old addresses redirect | Existing links keep working. |
+| Content as YAML files | Content stays separate from code and can be checked automatically. |
+| One download per subject | Lesson text loads when a subject is opened. |
+| MIT license | Short, well known, and allows reuse. |
+| No dark theme | It was not supported before and would need a second set of diagram colours. |

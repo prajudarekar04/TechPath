@@ -5,7 +5,7 @@ intro: >-
   machine learning works well on tables of data. Deep learning is stronger on raw text, images and sound,
   and it is the base of every Large Language Model (LLM).
 why: >-
-  Some patterns are real but too complicated to write as rules. Which Change Requests will be late? Many small
+  Some patterns are real but too complicated to write as rules. Which tickets will be late? Many small
   signals matter together. Classic machine learning solved this for table data, but a person still had to
   choose the useful signals, called **features**. That fails for an image or a sentence, because nobody can
   list the features. Deep learning was adopted because it learns the features by itself.
@@ -20,7 +20,7 @@ analogy:
 how:
   steps:
     - title: Collect examples
-      text: "Each example has an input and often a known answer, called a **label**. For past Change Requests, the label could be 'late' or 'on time'."
+      text: "Each example has an input and often a known answer, called a **label**. For past tickets, the label could be 'late' or 'on time'."
     - title: Prepare the input
       text: "For classic ML, you choose features such as priority, number of reviewers and days open. For deep learning, you can give rawer data, such as the full title and description as text."
     - title: Train
@@ -37,10 +37,10 @@ how:
 diagram:
   caption: The two routes differ in one step, who finds the useful features. Click the highlighted nodes to compare.
   nodes:
-    - { id: data, label: Past examples, note: "Historic records with known results, for example Change Requests that were late or on time.", topic: relational-databases }
+    - { id: data, label: Past examples, note: "Historic records with known results, for example tickets that were late or on time.", topic: relational-databases }
     - { id: feat, label: Hand-picked features, note: "A person decides which columns matter: priority, reviewer count, days open." }
     - { id: ml, label: Classic ML model, note: "For example a decision tree. Trains quickly, often on modest data, and can be easier to explain.", focus: true }
-    - { id: raw, label: Raw text or images, note: "Full descriptions or drawings, with little manual preparation." }
+    - { id: raw, label: Raw text or images, note: "Full descriptions or photos, with little manual preparation." }
     - { id: dl, label: Deep neural network, note: "Many layers learn the useful features themselves. Usually needs more data and computing power.", focus: true }
     - { id: test, label: Test on unseen data, note: "Shows whether the model generalises or only memorised its examples." }
     - { id: use, label: Prediction in the app, note: "Inference: the trained model answers for a new case. The backend decides what to do with it.", topic: layered-architecture }
@@ -55,8 +55,7 @@ diagram:
 example:
   title: Rules, classic ML and deep learning on the same tickets
   text: >-
-    IntelliPLM receives problem reports and wants to route each one to the workflow, login or BOM (Bill of
-    Materials) team. The sketch below shows what a tiny trained text classifier does at run time. The numbers
+    SmartDesk receives problem reports and wants to route each one to the workflow, login or billing team. The sketch below shows what a tiny trained text classifier does at run time. The numbers
     came from training. Nobody typed them as rules.
   code:
     lang: java
@@ -77,7 +76,7 @@ example:
           return score;   // higher = more likely a workflow problem
       }
 
-      // workflowScore("CR-102 is stuck, assignee disabled")  -> 3.8
+      // workflowScore("TCK-102 is stuck, assignee disabled")  -> 3.8
       // workflowScore("Cannot reset my password")            -> -2.4
   explain:
     - "The code is trivial. The knowledge is in the weights, and new tickets can change them through retraining."
@@ -105,7 +104,7 @@ revision:
   - Training adjusts the weights; inference uses them.
   - Always test on data the model has not seen.
 quiz:
-  - q: "You have 3,000 past Change Requests as table rows and want to predict lateness. What is a sensible first try?"
+  - q: "You have 3,000 past tickets as table rows and want to predict lateness. What is a sensible first try?"
     options:
       - Train a new LLM on the 3,000 rows
       - A classic ML model such as a decision tree

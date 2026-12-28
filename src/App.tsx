@@ -3,9 +3,13 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { Loading } from './components/ui'
 import NotFound from './components/NotFound'
-import Dashboard from './pages/Dashboard'
+import Home from './pages/Home'
 
-const Roadmap = lazy(() => import('./pages/Roadmap'))
+const AreaPage = lazy(() => import('./pages/AreaPage'))
+const Paths = lazy(() => import('./pages/Paths'))
+const ReferenceList = lazy(() => import('./pages/ReferenceList'))
+const ReferencePage = lazy(() => import('./pages/ReferencePage'))
+const CaseStudies = lazy(() => import('./pages/CaseStudies'))
 const Subjects = lazy(() => import('./pages/Subjects'))
 const SubjectPage = lazy(() => import('./pages/SubjectPage'))
 const TopicPage = lazy(() => import('./pages/TopicPage'))
@@ -16,7 +20,6 @@ const Labs = lazy(() => import('./pages/Labs'))
 const Project = lazy(() => import('./pages/Project'))
 const Quizzes = lazy(() => import('./pages/Quizzes'))
 const Revision = lazy(() => import('./pages/Revision'))
-const ProgressPage = lazy(() => import('./pages/ProgressPage'))
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -25,30 +28,39 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 const page = (el: ReactNode) => <Boundary><Suspense fallback={<Loading />}>{el}</Suspense></Boundary>
 
+/** Addresses of earlier versions still lead to a useful page. */
+const MOVED: Record<string, string> = {
+  roadmap: '/paths', progress: '/subjects', revision: '/revision/flip', 'revision/due': '/revision/flip', 'revision/notes': '/revision/cards', 'revision/bookmarks': '/revision/cards', 'mindmaps/ai-plm': '/mindmaps/ai-application',
+}
+
 // HashRouter keeps every deep link and refresh working on GitHub Pages without server rules.
 export default function App() {
   return (
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="roadmap" element={page(<Roadmap />)} />
+          <Route index element={<Home />} />
+          <Route path="paths" element={page(<Paths />)} />
+          <Route path="reference" element={page(<ReferenceList />)} />
+          <Route path="reference/:id" element={page(<ReferencePage />)} />
+          {['visualize', 'practice', 'projects'].map((id) => <Route key={id} path={id} element={page(<AreaPage key={id} id={id} />)} />)}
+          <Route path="case-studies" element={page(<CaseStudies />)} />
+          <Route path="case-studies/:id" element={page(<CaseStudies />)} />
           <Route path="subjects" element={page(<Subjects />)} />
           <Route path="subjects/:id" element={page(<SubjectPage />)} />
           <Route path="topics/:id" element={page(<TopicPage />)} />
           <Route path="architecture" element={page(<Architecture />)} />
           <Route path="mindmaps" element={page(<MindMaps />)} />
           <Route path="mindmaps/:id" element={page(<MindMapPage />)} />
-          <Route path="labs" element={<Navigate to="/labs/walkthroughs" replace />} />
+          <Route path="labs" element={<Navigate to="/practice" replace />} />
           <Route path="labs/:tab" element={page(<Labs />)} />
           <Route path="labs/:tab/:item" element={page(<Labs />)} />
           <Route path="project" element={page(<Project />)} />
           <Route path="project/:v" element={page(<Project />)} />
           <Route path="quizzes" element={page(<Quizzes />)} />
           <Route path="quizzes/:id" element={page(<Quizzes />)} />
-          <Route path="revision" element={<Navigate to="/revision/due" replace />} />
+          {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
           <Route path="revision/:tab" element={page(<Revision />)} />
-          <Route path="progress" element={page(<ProgressPage />)} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

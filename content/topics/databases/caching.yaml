@@ -29,18 +29,18 @@ how:
     - title: Cache stampede
       text: "A popular entry expires and 200 requests all miss at once, so all 200 run the heavy query. Let only one request reload the value, refresh it shortly before expiry, or add a small random part to each TTL."
     - title: Caching and permissions
-      text: "CR-104 is confidential. If its summary is cached under the key `CR-104` and returned before the access check, everyone can read it. Check permission **before** reading the cache, on every request."
+      text: "TCK-104 is confidential. If its summary is cached under the key `TCK-104` and returned before the access check, everyone can read it. Check permission **before** reading the cache, on every request."
     - title: Update order
       text: "Commit the database first, then delete the cache entry. If you delete first, another request can put the old value back before your commit."
 diagram:
   caption: Read path and write path of a cache. The access check happens before the copy is returned.
   nodes:
-    - { id: req, label: Read request, note: "A user opens CR-102." }
+    - { id: req, label: Read request, note: "A user opens TCK-102." }
     - { id: acl, label: Permission check, note: "Runs for every request, even when the data is cached.", topic: authorisation }
     - { id: cache, label: Cache, note: "Returns the copy if it exists and is not expired.", focus: true, topic: redis }
     - { id: db, label: Database, note: "The source of truth, asked only on a miss.", topic: relational-databases }
     - { id: resp, label: Response, note: "Either the cached copy or the fresh result." }
-    - { id: upd, label: Update request, note: "Someone changes the title of CR-102." }
+    - { id: upd, label: Update request, note: "Someone changes the title of TCK-102." }
     - { id: del, label: Delete cache entry, note: "Happens after the commit, so the next read loads fresh data." }
   edges:
     - [req, acl]
@@ -62,18 +62,18 @@ example:
       public class SummaryService {
 
           // On a hit the method body does not run at all
-          @Cacheable(cacheNames = "crSummary", key = "#number")
-          public CrSummary getSummary(String number) {
+          @Cacheable(cacheNames = "ticketSummary", key = "#number")
+          public TicketSummary getSummary(String number) {
               return summaryQuery.load(number);
           }
 
           // Called after the update transaction has been committed
-          @CacheEvict(cacheNames = "crSummary", key = "#number")
+          @CacheEvict(cacheNames = "ticketSummary", key = "#number")
           public void evictSummary(String number) { }
       }
 
-      @GetMapping("/api/change-requests/{number}/summary")
-      public CrSummary summary(@PathVariable String number, Principal user) {
+      @GetMapping("/api/tickets/{number}/summary")
+      public TicketSummary summary(@PathVariable String number, Principal user) {
           accessService.requireReadAccess(user.getName(), number);
           return summaryService.getSummary(number);
       }
@@ -111,7 +111,7 @@ quiz:
       - Both pages will expire at once.
     answer: 1
     why: "Both requests produce the same key, so the first cached result is returned for every page."
-  - q: "Where must the access check for a cached confidential Change Request happen?"
+  - q: "Where must the access check for a cached confidential ticket happen?"
     options:
       - Before the cache is read, on every request
       - Inside the cached method, next to the query
@@ -141,12 +141,12 @@ task:
   steps:
     - "Add `@EnableCaching`, `@Cacheable` and `@CacheEvict` to the summary service."
     - "Log inside `getSummary` and confirm that the second call does not reach it."
-    - "Update CR-102 and check that the next read shows the new title."
-    - "Request CR-104 as asha, who has no access, after neha has loaded it. It must be refused."
+    - "Update TCK-102 and check that the next read shows the new title."
+    - "Request TCK-104 as asha, who has no access, after neha has loaded it. It must be refused."
     - "Write down a sensible TTL for three kinds of data and give your reasons."
   hint: "Calling a `@Cacheable` method from inside the same class bypasses the Spring proxy, so nothing is cached."
-  done: "Repeated reads skip the database, updates appear at once, and CR-104 stays protected on a cache hit."
+  done: "Repeated reads skip the database, updates appear at once, and TCK-104 stays protected on a cache hit."
 card:
   meaning: "Keeping a reusable copy of a result that is expensive to produce."
   purpose: "Makes repeated reads faster and cheaper."
-  example: "Keep a Change Request summary for five minutes and delete it on update."
+  example: "Keep a ticket summary for five minutes and delete it on update."

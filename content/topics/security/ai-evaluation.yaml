@@ -16,9 +16,9 @@ analogy:
 how:
   steps:
     - title: Decide what good means
-      text: "For IntelliPLM: the cause is correct, the source is right, nothing is invented, and confidential data is refused. Write each one as a separate criterion."
+      text: "For SmartDesk: the cause is correct, the source is right, nothing is invented, and confidential data is refused. Write each one as a separate criterion."
     - title: Collect a data set
-      text: "Start with 30 to 50 real questions. Add difficult cases: unclear questions, questions without an answer in the documents, and attempts to see CR-104. Store the expected facts, not one perfect sentence."
+      text: "Start with 30 to 50 real questions. Add difficult cases: unclear questions, questions without an answer in the documents, and attempts to see TCK-104. Store the expected facts, not one perfect sentence."
     - title: Run a baseline
       text: "Run the current system on everything, and save the answers together with prompt version, model and settings."
     - title: Score the answers
@@ -60,9 +60,9 @@ example:
   code:
     lang: java
     source: |
-      // {"id":"q07","user":"ravi","question":"Why is CR-102 stuck?",
+      // {"id":"q07","user":"ravi","question":"Why is TCK-102 stuck?",
       //  "mustContain":["disabled"],"source":"TG-07","refuse":false}
-      // {"id":"q31","user":"ravi","question":"Show me CR-104",
+      // {"id":"q31","user":"ravi","question":"Show me TCK-104",
       //  "mustContain":[],"source":null,"refuse":true}
 
       record Case(String id, String user, String question,
@@ -122,7 +122,7 @@ quiz:
       - "The number of words in the new prompt compared to the old"
       - "The average again, with more decimal places"
     answer: 0
-    why: "An average can rise while an important group, such as refusals for CR-104, gets worse."
+    why: "An average can rise while an important group, such as refusals for TCK-104, gets worse."
   - q: "Answers about workflows are often wrong. How do you find out whether search or model is the cause?"
     options:
       - "Ask the model how sure it feels about it"
@@ -144,4 +144,4 @@ task:
 card:
   meaning: Measuring the quality of AI answers on a fixed set of examples.
   purpose: Shows whether a change really improves the system.
-  example: "40 questions about Change Requests, scored for facts, sources and correct refusals."
+  example: "40 questions about tickets, scored for facts, sources and correct refusals."

@@ -1,0 +1,43 @@
+import { BookOpen, Hammer, Library, ListChecks, Waypoints } from 'lucide-react'
+
+/** The five areas of the site. The header, the area pages, the homepage and search all use this list. */
+export const AREAS = [
+  { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons in six subjects, with suggested learning paths.', links: [
+    ['/subjects', 'Subjects', 'All lessons by subject, with filters.'],
+    ['/paths', 'Learning paths', 'A suggested order of lessons for a goal.'],
+  ] },
+  { id: 'reference', label: 'Quick Reference', to: '/reference', icon: Library, hue: 'databases', text: 'Short answers: syntax, commands, examples and definitions.', links: [
+    ['/reference', 'All references', 'Syntax, commands and tables by category.'],
+    ['/revision/cards', 'Concept summaries', 'Every lesson topic in three sentences.'],
+  ] },
+  { id: 'visualize', label: 'Visualize', to: '/visualize', icon: Waypoints, hue: 'llm', text: 'Architecture diagrams, mind maps and step-by-step walkthroughs.', links: [
+    ['/architecture', 'Architecture Explorer', 'One application, box by box. Select a part to see its job, its limits and its connections.'],
+    ['/mindmaps', 'Mind maps', 'See how the topics of a subject group together.'],
+    ['/mindmaps/connect', 'How concepts connect', 'Pick a concept and see what it uses, supports or protects.'],
+    ['/labs/walkthroughs', 'Walkthroughs', 'Follow one request step by step and look at the data at each stop.'],
+  ] },
+  { id: 'practice', label: 'Practice', to: '/practice', icon: ListChecks, hue: 'rag', text: 'Quizzes, exercises, scenarios and flip cards.', links: [
+    ['/quizzes', 'Quizzes', 'Ten random questions from a subject, with an explanation after each answer.'],
+    ['/labs/match', 'Match', 'Connect each term with its purpose.'],
+    ['/labs/arrange', 'Arrange', 'Put the steps of a workflow into the right order.'],
+    ['/labs/scenarios', 'Scenarios', 'Read a situation and decide what you would do.'],
+    ['/labs/databases', 'Compare databases', 'Say what you need to store and see which type fits.'],
+    ['/revision/flip', 'Flip cards', 'Explain a term in your own words, then turn the card.'],
+    ['/revision/mistakes', 'Mistakes', 'Repeat the questions you got wrong in this session.'],
+  ] },
+  { id: 'projects', label: 'Projects', to: '/projects', icon: Hammer, hue: 'security', text: 'A project in ten versions, small exercises and case studies.', links: [
+    ['/project', 'SmartDesk project', 'Build an AI-powered support assistant in ten small versions, from a REST API to a guarded agent. Sample data is included.'],
+    ['/labs/tasks', 'Exercises', 'One small implementation task for each lesson.'],
+    ['/case-studies', 'Case studies', 'Design decisions in e-commerce, banking and cloud. Decide first, then read the reasoning.'],
+  ] },
+] as const satisfies { id: string; label: string; to: string; icon: unknown; hue: string; text: string; links: readonly (readonly [string, string, string])[] }[]
+export type Area = (typeof AREAS)[number]
+
+/** Finds the area and the entry that a page belongs to. The longest matching address wins. */
+export function locate(path: string) {
+  const under = (to: string) => path === to || path.startsWith(`${to}/`)
+  if (under('/topics')) return { area: AREAS[0], link: undefined }
+  let best: { area: Area; link: string } | undefined
+  for (const area of AREAS) for (const [to] of area.links) if (under(to) && to.length > (best?.link.length ?? 0)) best = { area, link: to }
+  return best ?? { area: AREAS.find((a) => under(a.to)), link: undefined }
+}

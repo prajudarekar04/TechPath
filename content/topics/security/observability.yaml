@@ -35,7 +35,7 @@ how:
 diagram:
   caption: "From a symptom to the cause: metric, then trace, then log."
   nodes:
-    - { id: app, label: IntelliPLM backend, note: "Emits signals through Micrometer, SLF4J and OpenTelemetry.", topic: ai-app-architecture }
+    - { id: app, label: SmartDesk backend, note: "Emits signals through Micrometer, SLF4J and OpenTelemetry.", topic: ai-app-architecture }
     - { id: met, label: Metrics, note: "How often, how fast, how many errors? Shows THAT something is wrong.", topic: metrics }
     - { id: tra, label: Traces, note: "The path of one request with times. Shows WHERE.", topic: tracing }
     - { id: log, label: Logs, note: "Single events with details. Show WHY.", topic: ai-logging }
@@ -54,7 +54,7 @@ diagram:
 example:
   title: Finding out why the assistant became slow
   text: >-
-    At 10:05 an alert says that chat answers take too long. With the settings below, IntelliPLM sends metrics and traces, and writes the trace id into each log line.
+    At 10:05 an alert says that chat answers take too long. With the settings below, SmartDesk sends metrics and traces, and writes the trace id into each log line.
   code:
     lang: yaml
     source: |
@@ -64,7 +64,7 @@ example:
       #        micrometer-tracing-bridge-otel + an OTLP exporter
       spring:
         application:
-          name: intelliplm
+          name: smartdesk
       management:
         endpoints:
           web:
