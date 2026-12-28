@@ -7,7 +7,7 @@ body:
     attributes:
       label: Page
       description: Copy the address from your browser
-      placeholder: https://prajudarekar04.github.io/TechPath/#/topics/indexing
+      placeholder: https://prajudarekar04.github.io/TechUnfold/#/topics/indexing
     validations: { required: true }
   - type: textarea
     id: problem

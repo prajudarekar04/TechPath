@@ -24,3 +24,4 @@
 | The VB.NET lessons use .NET 10 and not .NET 11 | .NET 10 is the long-term support release. Both end on 14 November 2028. |
 | Quizzes have two levels, *Basics* and *Real-world* | The first questions were too hard for students. They stay as *Real-world*; *Basics* is new and comes first. |
 | No area tabs on pages about one single thing | "All references" looked active on a page that shows one reference. The link above the title already leads back. |
+| The project was renamed from TechPath to TechUnfold | Lessons unfold section by section, and several training companies already use the name TechPath. The storage keys keep the prefix `techpath:`, so that visitors keep their chosen theme. |

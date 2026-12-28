@@ -7,13 +7,13 @@ import { AREAS, isDetail, locate } from '../lib/nav'
 // The search index covers all content, so it is loaded when search is first used.
 const loadSearch = () => import('./Search')
 const SearchDialog = lazy(loadSearch)
-const REPO = 'https://github.com/prajudarekar04/TechPath'
+const REPO = 'https://github.com/prajudarekar04/TechUnfold'
 export const useOpenSearch = () => useOutletContext<(text?: string) => void>()
 
 /** The icon library has no brand logos, so the GitHub mark is drawn here. */
 const GitHubMark = ({ size }: { size: number }) => <svg viewBox="0 0 16 16" width={size} height={size} fill="currentColor" aria-hidden><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg>
 
-const Brand = () => <span className="flex items-center gap-2.5 text-lg font-bold"><img src="./favicon.svg" alt="" width={30} height={30} />TechPath</span>
+const Brand = () => <span className="flex items-center gap-2.5 text-lg font-bold"><img src="./favicon.svg" alt="" width={30} height={30} />TechUnfold</span>
 
 export default function Layout() {
   const { pathname } = useLocation()
@@ -42,14 +42,14 @@ export default function Layout() {
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
         <div className={`${wide} flex min-h-14 items-center gap-1 lg:min-h-16 lg:gap-6`}>
           <button type="button" className="icon-btn -ml-2 lg:hidden" aria-label="Open menu" onClick={() => drawer.current?.showModal()}><Menu size={22} aria-hidden /></button>
-          <Link to="/" aria-label="TechPath home"><Brand /></Link>
+          <Link to="/" aria-label="TechUnfold home"><Brand /></Link>
           <nav aria-label="Main" className="hidden lg:block">
             <ul className="flex gap-1">{AREAS.map((a) => <li key={a.id}><Link to={a.to} aria-current={a === area ? (pathname === a.to ? 'page' : 'true') : undefined} className={`flex min-h-10 items-center rounded-xl px-3 font-semibold ${a === area ? 'bg-brand text-white' : 'text-muted hover:bg-hover'}`}>{a.label}</Link></li>)}</ul>
           </nav>
           <button type="button" className="icon-btn ml-auto lg:hidden" aria-label="Search" onClick={() => openSearch()}><SearchIcon size={20} aria-hidden /></button>
           <button type="button" onClick={() => openSearch()} onPointerEnter={() => void loadSearch()} className="ml-auto hidden min-h-10 w-52 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-muted hover:border-edge lg:flex"><SearchIcon size={17} aria-hidden />Search<kbd className="ml-auto font-sans text-xs">Ctrl K</kbd></button>
           <div className="-mr-2 flex lg:-ml-4">
-            <a href={REPO} target="_blank" rel="noopener" className="icon-btn hidden lg:inline-grid" aria-label="TechPath on GitHub (opens in a new tab)" title="TechPath on GitHub"><GitHubMark size={19} /></a>
+            <a href={REPO} target="_blank" rel="noopener" className="icon-btn hidden lg:inline-grid" aria-label="TechUnfold on GitHub (opens in a new tab)" title="TechUnfold on GitHub"><GitHubMark size={19} /></a>
             <ThemeMenu />
           </div>
         </div>

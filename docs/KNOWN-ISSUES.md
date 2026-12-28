@@ -8,3 +8,4 @@
 | Search does not correct typing mistakes | It compares the beginnings of words | Type a shorter part of the word |
 | Search is in English only | All content is English | None |
 | Some facts depend on version | Tools change | Lessons say so; check the official documentation |
+| Links to `/TechPath/` no longer work | The project was renamed, and the repository name is part of the site address | Use https://prajudarekar04.github.io/TechUnfold/ |

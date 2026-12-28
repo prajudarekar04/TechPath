@@ -24,7 +24,7 @@ export function PageHeader({ title, lead, children }: { title: string; lead?: st
 }
 
 export function usePageTitle(title: string) {
-  useEffect(() => { document.title = title ? `${title} – TechPath` : 'TechPath' }, [title])
+  useEffect(() => { document.title = title ? `${title} – TechUnfold` : 'TechUnfold' }, [title])
 }
 
 export function SubjectChip({ id }: { id: string }) {

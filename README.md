@@ -1,15 +1,15 @@
-# TechPath
+# TechUnfold
 
-[![Build](https://github.com/prajudarekar04/TechPath/actions/workflows/deploy.yml/badge.svg)](https://github.com/prajudarekar04/TechPath/actions/workflows/deploy.yml)
+[![Build](https://github.com/prajudarekar04/TechUnfold/actions/workflows/deploy.yml/badge.svg)](https://github.com/prajudarekar04/TechUnfold/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-TechPath aims to be an open-source, interactive technology learning and reference platform where students, developers and
+TechUnfold aims to be an open-source, interactive technology learning and reference platform where students, developers and
 technology enthusiasts can quickly find technical information, understand concepts visually, practise skills and build
 practical knowledge, all in one place.
 
-**[Open TechPath](https://prajudarekar04.github.io/TechPath/)**. It is free: no login, no tracking and no API key.
+**[Open TechUnfold](https://prajudarekar04.github.io/TechUnfold/)**. It is free: no login, no tracking and no API key.
 
-[![TechPath homepage with search, five areas and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechPath/)
+[![TechUnfold homepage with search, five areas and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechUnfold/)
 
 ## What is inside
 
@@ -33,8 +33,8 @@ Only this choice is remembered in the browser (`localStorage`).
 You need Node.js 22 or later.
 
 ```bash
-git clone https://github.com/prajudarekar04/TechPath.git
-cd TechPath
+git clone https://github.com/prajudarekar04/TechUnfold.git
+cd TechUnfold
 npm install
 npm run dev
 ```
@@ -45,7 +45,7 @@ Other useful commands are under [Commands](#commands).
 
 ## Ways to help
 
-- **Found a mistake?** [Report it](https://github.com/prajudarekar04/TechPath/issues/new/choose).
+- **Found a mistake?** [Report it](https://github.com/prajudarekar04/TechUnfold/issues/new/choose).
 - **A small correction?** Edit the file on GitHub. Nothing to install.
 - **Want to add a reference, lesson or exercise?** Content is plain YAML, and most additions need no code.
 - **Find it useful?** A star helps others to discover it.
@@ -90,10 +90,10 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 Every push to `main` is built and published by `.github/workflows/deploy.yml`. For a fork, make the repository public and
 choose **Settings → Pages → Source: GitHub Actions**. Paths are relative, so no setting changes when the name is different.
 
-To test a published site: `BASE_URL=https://prajudarekar04.github.io/TechPath/ npm run test:e2e`
+To test a published site: `BASE_URL=https://prajudarekar04.github.io/TechUnfold/ npm run test:e2e`
 
 ## License
 
-[MIT](LICENSE): you may use, change and share TechPath if you keep the copyright and license notice.
+[MIT](LICENSE): you may use, change and share TechUnfold if you keep the copyright and license notice.
 The notices of the libraries and fonts in the published site are in
-[third-party-licenses.md](https://prajudarekar04.github.io/TechPath/third-party-licenses.md).
+[third-party-licenses.md](https://prajudarekar04.github.io/TechUnfold/third-party-licenses.md).

@@ -1,4 +1,4 @@
-// End-to-end test of the built site, served from /TechPath/ like on GitHub Pages.
+// End-to-end test of the built site, served from /TechUnfold/ like on GitHub Pages.
 // Run: npm run build && npm run test:e2e        Live site: BASE_URL=https://… npm run test:e2e
 import http from 'node:http'
 import fs from 'node:fs'
@@ -14,12 +14,12 @@ const dist = path.join(root, 'dist')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' }
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname)
-  const f = path.join(dist, p.replace(/^\/TechPath\//, '/').replace(/\/$/, '/index.html'))
-  if (!p.startsWith('/TechPath/') || !f.startsWith(dist) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }
+  const f = path.join(dist, p.replace(/^\/TechUnfold\//, '/').replace(/\/$/, '/index.html'))
+  if (!p.startsWith('/TechUnfold/') || !f.startsWith(dist) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }
   r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r)
 })
 let base = process.env.BASE_URL
-if (!base) { await new Promise((ok) => server.listen(0, ok)); base = `http://localhost:${server.address().port}/TechPath/` }
+if (!base) { await new Promise((ok) => server.listen(0, ok)); base = `http://localhost:${server.address().port}/TechUnfold/` }
 base = base.replace(/\/?$/, '/')
 
 const subjects = parse(fs.readFileSync(path.join(root, 'content/subjects.yaml'), 'utf8'))
@@ -139,6 +139,7 @@ const jobs = [
     ok((await p.getByTestId('quiz-score').innerText()) === 'You scored 2 out of 3', 'quiz score wrong')
     ok(await p.getByRole('link', { name: 'SQL indexes' }).isVisible(), 'lesson does not link to its reference')
     await p.reload(); await p.locator('main h1').waitFor();
+    await p.getByRole('button', { name: /Knowledge check/ }).waitFor()
     ok(await p.getByText('This session: Basics 2 of 2, Real-world 2 of 3').count() === 1, 'session result lost on reload')
     ok((await p.evaluate(() => localStorage.length)) === 0, 'something is stored permanently')
     await p.go('/revision/mistakes'); await p.getByRole('button', { name: /Practise 1 question/ }).click()
@@ -207,12 +208,12 @@ const jobs = [
   }, { viewport: { width, height: 800 } }]),
   ...[1280, 1024, 375, 320].map((width) => [`GitHub links at ${width}px`, async (p) => {
     await p.go('/reference')
-    const repo = 'https://github.com/prajudarekar04/TechPath', star = p.locator('footer').getByRole('link', { name: 'Star on GitHub' }), icon = p.locator('header').getByRole('link', { name: 'TechPath on GitHub' })
+    const repo = 'https://github.com/prajudarekar04/TechUnfold', star = p.locator('footer').getByRole('link', { name: 'Star on GitHub' }), icon = p.locator('header').getByRole('link', { name: 'TechUnfold on GitHub' })
     ok(await star.isVisible(), 'star link missing'); ok(await icon.isVisible() === width >= 1024, 'GitHub icon in the header')
     for (const l of width >= 1024 ? [star, icon] : [star]) ok(await l.getAttribute('href') === repo && await l.getAttribute('target') === '_blank', 'GitHub link target')
     ok((await overflow(p)) <= 0, 'page scrolls sideways'); ok((await p.locator('header').boundingBox()).height <= 66, 'header wraps')
     await p.context().route('https://github.com/**', (r) => r.fulfill({ body: 'GitHub' }))
-    const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('#/reference'), 'TechPath was left')
+    const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('#/reference'), 'TechUnfold was left')
   }, { viewport: { width, height: 800 } }]),
   ['old addresses', async (p) => { for (const [from, to] of [['/roadmap', '/paths'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url().endsWith(`#${to}`), `${from} leads to ${p.url()}`) }
     await p.go('/nonsense'); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],

@@ -5,7 +5,7 @@ import { VERSIONS_FILE, parseContent } from './scripts/yaml.mjs'
 
 /** Turns every content/*.yaml file into a plain JavaScript module at build time. */
 const yaml = (): Plugin => ({
-  name: 'techpath-yaml',
+  name: 'techunfold-yaml',
   enforce: 'pre',
   transform(code, id) {
     if (!id.endsWith('.yaml')) return

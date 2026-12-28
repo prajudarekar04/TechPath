@@ -1,7 +1,7 @@
 # TG-03 Login and Access Guide
 
 Version 5 – Status: approved – Audience: all engineers
-(Fictional training document from TechPath)
+(Fictional training document from TechUnfold)
 
 ## 2.1 Login fails
 

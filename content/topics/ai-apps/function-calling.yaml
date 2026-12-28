@@ -28,7 +28,7 @@ how:
       text: "Check that the name is known, parse the JSON, validate each value and check the user's permission. Only then run the method, or refuse."
   deeper:
     - title: "Function calling or tool calling?"
-      text: "Most people and many vendor documents use the two terms **interchangeably**. In TechPath we separate them to keep the idea clear. **Function calling** is the model's output: name plus arguments. **Tool calling** is the whole round trip: request, execution, result, final answer. When you read other material, treat them as the same topic."
+      text: "Most people and many vendor documents use the two terms **interchangeably**. In TechUnfold we separate them to keep the idea clear. **Function calling** is the model's output: name plus arguments. **Tool calling** is the whole round trip: request, execution, result, final answer. When you read other material, treat them as the same topic."
     - title: Valid JSON is not a correct value
       text: "Some providers offer a strict mode that forces the output to match the schema. That guarantees the shape, not the truth. The model can still send `TCK-120` instead of `TCK-102`, or invent a date the user never gave. Validate values against your own rules and data."
     - title: Controlling the choice

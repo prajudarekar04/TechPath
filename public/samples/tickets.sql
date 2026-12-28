@@ -1,4 +1,4 @@
--- TechPath / SmartDesk mock data. All names and records are fictional.
+-- TechUnfold / SmartDesk mock data. All names and records are fictional.
 CREATE TABLE app_user (
   username   VARCHAR(50) PRIMARY KEY,
   role       VARCHAR(20) NOT NULL,

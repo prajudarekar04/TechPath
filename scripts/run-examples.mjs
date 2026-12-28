@@ -50,7 +50,7 @@ for (const r of refs) {
   if (!run[e.lang]) { bad.push(`${r.id}: cannot run ${e.lang}`); continue }
   if (e.lang === 'sql' && !process.env.PG_URL) { skipped++; continue }
   const [file, wrap, cmd] = run[e.lang]
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techpath-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techunfold-'))
   fs.writeFileSync(path.join(tmp, file), wrap(e.source))
   const p = spawnSync('bash', ['-c', cmd], { cwd: tmp, env, encoding: 'utf8', timeout: 60_000 })
   if (p.status === 0 && tidy(p.stdout) === tidy(e.output)) ok++
@@ -60,7 +60,7 @@ for (const r of refs) {
 // Each VB.NET example is its own small project. Four are built at the same time.
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let r; (r = vb.shift());) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techpath-'))
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techunfold-'))
     fs.writeFileSync(path.join(tmp, 'app.vbproj'), vbproj); fs.writeFileSync(path.join(tmp, 'Program.vb'), r.example.source)
     const [code, out] = await new Promise((done) => execFile('dotnet', ['run'], { cwd: tmp, env, timeout: 120_000 }, (e, stdout) => done([e?.code ?? 0, stdout])))
     if (code === 0 && tidy(out) === tidy(r.example.output)) ok++

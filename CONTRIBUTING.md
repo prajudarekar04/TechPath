@@ -1,10 +1,10 @@
-# Contributing to TechPath
+# Contributing to TechUnfold
 
 Thank you for helping. Small corrections are as useful as new lessons, and you do not need to be an expert.
 
 | I want to… | Start here |
 |---|---|
-| Report a mistake or suggest a topic | [Open an issue](https://github.com/prajudarekar04/TechPath/issues/new/choose) |
+| Report a mistake or suggest a topic | [Open an issue](https://github.com/prajudarekar04/TechUnfold/issues/new/choose) |
 | Fix a typing mistake | [Edit on GitHub](#fix-a-typing-mistake-without-installing-anything), nothing to install |
 | Add a quick reference, lesson or exercise | [Your first contribution](#your-first-contribution-step-by-step) |
 | Change the application | [Change code](#change-code) |
@@ -23,11 +23,11 @@ You need a GitHub account, [Git](https://git-scm.com/) and [Node.js](https://nod
 A short quick reference is a good first task. For a new lesson or a larger change, please open an issue first, so that
 nobody does the same work twice.
 
-1. Select **Fork** on the [repository page](https://github.com/prajudarekar04/TechPath). Then download your copy. Replace `YOUR-NAME`:
+1. Select **Fork** on the [repository page](https://github.com/prajudarekar04/TechUnfold). Then download your copy. Replace `YOUR-NAME`:
 
    ```bash
-   git clone https://github.com/YOUR-NAME/TechPath.git
-   cd TechPath
+   git clone https://github.com/YOUR-NAME/TechUnfold.git
+   cd TechUnfold
    npm install
    ```
 

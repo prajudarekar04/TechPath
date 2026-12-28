@@ -16,7 +16,7 @@ export default function Home() {
     <div className="space-y-12">
       <section className="pt-2 lg:pt-6">
         <h1 className="max-w-[22ch] text-4xl font-bold sm:text-5xl">Understand technology. Look it up. Build with it.</h1>
-        <p className="prose-tp mt-4 text-lg text-muted">TechPath is a free, open-source place for students, developers and technology enthusiasts to find technical information quickly, understand concepts visually and practise their skills.</p>
+        <p className="prose-tp mt-4 text-lg text-muted">TechUnfold is a free, open-source place for students, developers and technology enthusiasts to find technical information quickly, understand concepts visually and practise their skills.</p>
         <button type="button" onClick={() => openSearch()} className="mt-6 flex min-h-14 w-full max-w-2xl items-center gap-3 rounded-2xl border-2 border-edge bg-surface px-5 text-left text-lg text-muted hover:border-brand"><Search size={20} aria-hidden />Search a topic or command</button>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 text-[0.95rem] text-muted">Try {TRY.map((t) => <button key={t} type="button" className="link min-h-8" onClick={() => openSearch(t)}>{t}</button>)}</p>
       </section>
