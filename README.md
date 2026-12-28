@@ -1,12 +1,15 @@
 # TechPath
 
+[![Build](https://github.com/prajudarekar04/TechPath/actions/workflows/deploy.yml/badge.svg)](https://github.com/prajudarekar04/TechPath/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 TechPath aims to be an open-source, interactive technology learning and reference platform where students, developers and
 technology enthusiasts can quickly find technical information, understand concepts visually, practise skills and build
 practical knowledge, all in one place.
 
-**Live site:** https://prajudarekar04.github.io/TechPath/
+**[Open TechPath](https://prajudarekar04.github.io/TechPath/)**. It is free: no login, no tracking and no API key.
 
-It is free to use. There is no login, no server, no tracking and no API key.
+[![TechPath homepage with search, five areas and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechPath/)
 
 ## What is inside
 
@@ -38,14 +41,16 @@ npm run dev
 
 Open the address shown in the terminal.
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the site for development |
-| `npm run validate` | Checks all content files and the links between them |
-| `npm run build` | Validates, checks types and builds into `dist/` |
-| `npm run preview` | Serves the built site |
-| `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
-| `npm run test:examples` | Runs the reference examples and compares their output. Needs the languages installed; SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
+Other useful commands are under [Commands](#commands).
+
+## Ways to help
+
+- **Found a mistake?** [Report it](https://github.com/prajudarekar04/TechPath/issues/new/choose).
+- **A small correction?** Edit the file on GitHub. Nothing to install.
+- **Want to add a reference, lesson or exercise?** Content is plain YAML, and most additions need no code.
+- **Find it useful?** A star helps others to discover it.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) guides you through your first contribution. The content format is in [CONTENT-GUIDE.md](CONTENT-GUIDE.md).
 
 ## Structure
 
@@ -67,10 +72,16 @@ docs/                 Architecture, decisions, known issues and status
 
 Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 
-## Contribute
+## Commands
 
-Corrections, references and lessons are welcome. Most changes need only a YAML file. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md); the content format is in [CONTENT-GUIDE.md](CONTENT-GUIDE.md).
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the site for development |
+| `npm run validate` | Checks all content files and the links between them |
+| `npm run build` | Validates, checks types and builds into `dist/` |
+| `npm run preview` | Serves the built site |
+| `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
+| `npm run test:examples` | Runs the reference examples and compares their output. Needs the languages installed; SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
 
 ## Deploy
 
@@ -81,4 +92,6 @@ To test a published site: `BASE_URL=https://prajudarekar04.github.io/TechPath/ n
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE): you may use, change and share TechPath if you keep the copyright and license notice.
+The notices of the libraries and fonts in the published site are in
+[third-party-licenses.md](https://prajudarekar04.github.io/TechPath/third-party-licenses.md).

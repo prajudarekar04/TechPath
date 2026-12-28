@@ -158,6 +158,15 @@ const jobs = [
     await pick('System'); ok(await look() === `${system},${system}` && (await p.evaluate(() => localStorage.length)) === 0, 'System does not restore the default')
     await p.getByRole('button', { name: 'Theme' }).focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); await p.keyboard.press('ArrowDown'); ok(await p.getByRole('radio', { name: 'Light' }).isChecked(), 'keyboard cannot change the theme')
   }, { colorScheme: system }]),
+  ...[1280, 1024, 375, 320].map((width) => [`GitHub links at ${width}px`, async (p) => {
+    await p.go('/reference')
+    const repo = 'https://github.com/prajudarekar04/TechPath', star = p.locator('footer').getByRole('link', { name: 'Star on GitHub' }), icon = p.locator('header').getByRole('link', { name: 'TechPath on GitHub' })
+    ok(await star.isVisible(), 'star link missing'); ok(await icon.isVisible() === width >= 1024, 'GitHub icon in the header')
+    for (const l of width >= 1024 ? [star, icon] : [star]) ok(await l.getAttribute('href') === repo && await l.getAttribute('target') === '_blank', 'GitHub link target')
+    ok((await overflow(p)) <= 0, 'page scrolls sideways'); ok((await p.locator('header').boundingBox()).height <= 66, 'header wraps')
+    await p.context().route('https://github.com/**', (r) => r.fulfill({ body: 'GitHub' }))
+    const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('#/reference'), 'TechPath was left')
+  }, { viewport: { width, height: 800 } }]),
   ['old addresses', async (p) => { for (const [from, to] of [['/roadmap', '/paths'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url().endsWith(`#${to}`), `${from} leads to ${p.url()}`) }
     await p.go('/nonsense'); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
   ['quick reference', async (p) => {

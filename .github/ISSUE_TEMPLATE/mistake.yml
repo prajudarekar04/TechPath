@@ -1,0 +1,22 @@
+name: Report a mistake
+description: Something on the site is wrong, unclear or broken
+labels: [bug]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Copy the address from your browser
+      placeholder: https://prajudarekar04.github.io/TechPath/#/topics/indexing
+    validations: { required: true }
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: For a display problem, add your browser and device. A screenshot helps.
+    validations: { required: true }
+  - type: textarea
+    id: correct
+    attributes:
+      label: What would be correct?
+      description: Optional. A link to the official documentation is very helpful.

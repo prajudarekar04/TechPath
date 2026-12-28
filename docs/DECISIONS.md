@@ -14,6 +14,6 @@
 | Old addresses redirect | Existing links keep working. |
 | Content as YAML files | Content stays separate from code and can be checked automatically. |
 | One download per subject | Lesson text loads when a subject is opened. |
-| MIT license | Short, well known, and allows reuse. |
+| MIT license | Short, well known, and allows reuse. One license for code and content is easier for contributors than two. |
 | Light, Dark and System theme | System is the default. One list of colour names with two values each, so no page needs special dark rules. |
 | The theme choice is the only thing in `localStorage` | It is a display setting, not user activity. It is removed when System is chosen. |

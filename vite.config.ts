@@ -16,5 +16,6 @@ const yaml = (): Plugin => ({
 export default defineConfig({
   base: './', // relative paths: works under any GitHub Pages repository name
   plugins: [yaml(), react(), tailwindcss()],
-  build: { chunkSizeWarningLimit: 700 },
+  // third-party-licenses.md lists the notices of the libraries inside the published files.
+  build: { chunkSizeWarningLimit: 700, license: { fileName: 'third-party-licenses.md' } },
 })
