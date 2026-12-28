@@ -103,6 +103,15 @@ revision:
   - "The model returns labels; the backend creates the links."
   - "An existing label does not prove that the claim is supported."
   - "Show the passage so that people can check it."
+basics:
+  - q: "What is a citation in an AI answer?"
+    options: ["A note that says where a statement comes from", "The price of the answer", "A compliment for the user", "An error code"]
+    answer: 0
+    why: "It lets readers open the source and check."
+  - q: "Why are sources useful for readers?"
+    options: ["They can check whether the answer is right", "They replace the answer", "They make the answer shorter", "They hide mistakes"]
+    answer: 0
+    why: "An answer with a source can be verified."
 quiz:
   - q: "The answer cites `[S2]`, and S2 was in the prompt. What do you know for certain?"
     options:

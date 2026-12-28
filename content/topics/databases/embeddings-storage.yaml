@@ -106,6 +106,15 @@ revision:
   - Use stable ids so that updates replace old chunks.
   - A content hash avoids needless embedding calls.
   - Deleting outdated chunks is part of the job.
+basics:
+  - q: "What is an embedding?"
+    options: ["A type of table join", "A password", "A list of numbers that represents a text's meaning", "A picture inside a document"]
+    answer: 2
+    why: "Texts with similar meaning get similar numbers."
+  - q: "Why should you store the original text next to its vector?"
+    options: ["Because text is faster to compare", "Because vectors are secret", "Because vectors expire every day", "Because people and models need the text, not the numbers"]
+    answer: 3
+    why: "The vector finds the passage. The text is what you show."
 quiz:
   - q: "Users get instructions from an old version of TG-07, although the new version was imported. What was probably forgotten?"
     options:

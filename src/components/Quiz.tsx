@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, RotateCcw, X } from 'lucide-react'
-import { topicById, topicHref, type Question } from '../lib/content'
+import { LEVELS, topicById, topicHref, type Level, type Question } from '../lib/content'
 import { recordAnswer, recordQuiz } from '../lib/session'
 import { Rich } from './ui'
 
@@ -11,6 +11,14 @@ export function shuffle<T>(list: T[]) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
   return a
 }
+
+/** Buttons to choose between Basics and Real-world questions. */
+export const LevelSwitch = ({ level, onChange }: { level: Level; onChange: (l: Level) => void }) => (
+  <div role="group" aria-label="Level" className="mb-5">
+    <div className="flex flex-wrap gap-1.5">{LEVELS.map((x) => <button key={x.id} type="button" className="btn" aria-pressed={x === level} onClick={() => onChange(x)}>{x.label}</button>)}</div>
+    <p className="mt-2 text-[0.95rem] text-muted">{level.text}</p>
+  </div>
+)
 
 /** One question at a time, instant feedback, score at the end. `id` names the result kept for this session. */
 export default function Quiz({ items, id, showTopic, onExit, onNew }: { items: QuizItem[]; id?: string; showTopic?: boolean; onExit?: () => void; onNew?: () => void }) {

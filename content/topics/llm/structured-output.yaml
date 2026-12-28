@@ -122,6 +122,15 @@ revision:
   - "Methods from weak to strong: prompt only, JSON mode, schema-constrained."
   - Give the model a legal way to say 'unknown'.
   - The schema guarantees shape at best, never truth.
+basics:
+  - q: "What is structured output?"
+    options: ["An answer in a fixed format, such as JSON", "An answer without words", "A printed answer", "An answer with a friendly tone"]
+    answer: 0
+    why: "Your program can then read each field safely."
+  - q: "Why is a fixed format useful for a program?"
+    options: ["It hides the answer", "It makes the text more beautiful", "It removes the need for a computer", "It knows where to find each value"]
+    answer: 3
+    why: "A free text can look different each time and is hard to read for code."
 quiz:
   - q: "The API guarantees your schema, and the answer says `\"category\": \"LOGIN\"` for a workflow error. What does this show?"
     options:

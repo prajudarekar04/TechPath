@@ -1,14 +1,14 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { subjectById, subjects, topicById, topicHref, unlocks, useLessons, type Lesson, type Topic } from '../lib/content'
+import { LEVELS, resultId, subjectById, subjects, topicById, topicHref, unlocks, useLessons, type Lesson, type Level, type Topic } from '../lib/content'
 import { referencesForTopic } from '../lib/reference'
 import { useSession } from '../lib/session'
 import { YouAreHere } from '../components/BigPicture'
 import BeforeAfter from '../components/BeforeAfter'
 import Collapse from '../components/Collapse'
 import NotFound from '../components/NotFound'
-import Quiz from '../components/Quiz'
+import Quiz, { LevelSwitch } from '../components/Quiz'
 import Figure from '../components/Figure'
 import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
@@ -68,7 +68,9 @@ function Topic_({ t }: { t: Topic }) {
 const DB: [keyof NonNullable<Lesson['database']>, string][] = [['problem', 'What problem does it solve?'], ['data', 'What kind of data does it store?'], ['why', 'Why was it introduced?'], ['vsSql', 'How is it different from SQL databases?'], ['when', 'When should you use it?'], ['unnecessary', 'When is it unnecessary?'], ['aiRole', 'How does it fit into an AI application?']]
 
 function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set<string>; toggle: (id: string, v: boolean) => void; next?: Topic }) {
-  const result = useSession().quiz[t.id]
+  const quiz = useSession().quiz
+  const [level, setLevel] = useState<Level>(LEVELS[0])
+  const results = LEVELS.flatMap((x) => { const r = quiz[resultId(t.id, x)]; return r ? [`${x.label} ${r.score} of ${r.total}`] : [] }).join(', ')
   const [deep, setDeep] = useState(false)
   const [hint, setHint] = useState(false)
   // Diagrams and quizzes are created the first time their section opens.
@@ -100,7 +102,7 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
           <div><h3 className="mb-1 font-bold">Use it when</h3><P>{l.useWhen}</P></div><div><h3 className="mb-1 font-bold">Skip it when</h3><P>{l.avoidWhen}</P></div>
         </div></>)}
       {Sec('revision', 'Quick revision', '5 points', <ol className="prose-tp list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[var(--strong)]">{l.revision.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ol>)}
-      {Sec('quiz', 'Knowledge check', result ? `This session: ${result.score} of ${result.total}` : `${l.quiz.length} questions`, seen.has('quiz') && <Quiz id={t.id} items={l.quiz.map((question) => ({ topic: t.id, question }))} />)}
+      {Sec('quiz', 'Knowledge check', results ? `This session: ${results}` : 'Basics and real-world', seen.has('quiz') && <><LevelSwitch level={level} onChange={setLevel} /><Quiz key={level.id} id={resultId(t.id, level)} items={level.of(l).map((question) => ({ topic: t.id, question }))} /></>)}
       {Sec('task', 'Practical task', l.task.title, <>
         <h3 className="mb-1 font-bold">{l.task.title}</h3><P>{l.task.goal}</P>
         <ol className="prose-tp mt-3 list-decimal space-y-1.5 pl-5">{l.task.steps.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ol>

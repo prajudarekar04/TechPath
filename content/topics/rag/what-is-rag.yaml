@@ -109,6 +109,15 @@ revision:
   - "Documents and questions must use the same embedding model."
   - "RAG adds knowledge to the prompt, not to the model."
   - "Answer quality depends first on retrieving the right passages."
+basics:
+  - q: "What does RAG stand for?"
+    options: ["Retrieval-augmented generation", "Read and go", "Rapid application guide", "Random answer generator"]
+    answer: 0
+    why: "First it retrieves relevant text, then a model generates the answer from it."
+  - q: "What is the first step when a user asks a RAG system a question?"
+    options: ["Deleting old documents", "Searching for relevant text", "Printing the answer", "Training a new model"]
+    answer: 1
+    why: "The passages that are found are then given to the model."
 quiz:
   - q: "TG-07 gets a new section today. What must happen before the RAG assistant can use it?"
     options:

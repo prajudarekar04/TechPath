@@ -107,6 +107,15 @@ revision:
   - Transactions belong on service methods.
   - Return DTOs, not entities.
   - Keep slow external calls out of database transactions.
+basics:
+  - q: "Which layer receives web requests?"
+    options: ["The repository", "The controller", "The database", "The entity"]
+    answer: 1
+    why: "The controller is the entrance for HTTP requests. It passes the work to a service."
+  - q: "What is the job of a repository class?"
+    options: ["Checking passwords", "Sending emails", "Showing web pages", "Reading and saving data"]
+    answer: 3
+    why: "The repository is the layer that talks to the database."
 quiz:
   - q: "A nightly job must close old requests using the same rule as the web page. Where must the rule be, so that both can use it?"
     options:

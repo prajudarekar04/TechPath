@@ -110,6 +110,15 @@ revision:
   - LLMs are one kind of generative AI, usually built with deep learning.
   - Start from the task, not from the technology.
   - If a short list of rules solves the problem, use code.
+basics:
+  - q: "What does AI stand for?"
+    options: ["Artificial intelligence", "Automatic internet", "Advanced interface", "Applied information"]
+    answer: 0
+    why: "AI is the general name for systems that do tasks that seem to need intelligence."
+  - q: "Which is an example of AI?"
+    options: ["A printed timetable", "A light switch", "A pocket calculator that adds two numbers", "A program that recognizes faces in photos"]
+    answer: 3
+    why: "Recognizing faces needs patterns that were learned from many examples."
 quiz:
   - q: "SmartDesk must show a fixed help text for 40 known error codes. What fits best?"
     options:

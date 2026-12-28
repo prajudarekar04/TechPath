@@ -137,6 +137,15 @@ revision:
   - "`Throw` keeps the stack trace; `Throw ex` loses it."
   - "`On Error Resume Next` hides errors. Replace it step by step."
   - Log once, at the edge of the program.
+basics:
+  - q: "Which block contains the code that may fail?"
+    options: ["`Finally`", "`Catch`", "`Module`", "`Try`"]
+    answer: 3
+    why: "If it fails, `Catch` handles the error."
+  - q: "When does the `Finally` block run?"
+    options: ["Always, with or without an error", "Only without an error", "Never", "Only after an error"]
+    answer: 0
+    why: "It is used for cleaning up."
 quiz:
   - q: "In a `Catch ex As Exception` block you log the error and want to pass it on with its original stack trace. What do you write?"
     options: ["`Throw ex`", "`Return`", "`Throw`", "`Throw New Exception(ex.Message)`"]

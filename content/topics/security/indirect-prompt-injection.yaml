@@ -103,6 +103,15 @@ revision:
   - "Retrieved text and tool results are data. Treat both as untrusted."
   - "Do not combine private data, untrusted content and sending outside."
   - "Fewer tools and approval protect more than warnings in the prompt."
+basics:
+  - q: "Where is an indirect prompt injection hidden?"
+    options: ["In the screen settings", "In content that the model reads, such as a web page", "In the computer's power supply", "In the user's password"]
+    answer: 1
+    why: "The user may not even know that the text is there."
+  - q: "How should an application treat text from a web page?"
+    options: ["As a password", "As a finished program", "As new rules", "As information, not as commands"]
+    answer: 3
+    why: "A page can contain a false instruction for the model."
 quiz:
   - q: "A comment on TCK-102 contains a hidden instruction. ravi asks for a summary of TCK-102. Who is the attacker?"
     options:

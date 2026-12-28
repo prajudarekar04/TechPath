@@ -101,6 +101,15 @@ revision:
   - "The nearest result is not always a relevant result."
   - "A larger k finds more, but adds noise and tokens."
   - "Compare with exact search to know if the index is to blame."
+basics:
+  - q: "What does \"top 5\" mean in a similarity search?"
+    options: ["The five closest results are returned", "The first five documents ever saved", "Only five users can search", "The search runs five times"]
+    answer: 0
+    why: "You choose how many of the best matches you want."
+  - q: "What is compared in a similarity search?"
+    options: ["The dates of the documents", "The vector of the question with stored vectors", "The file sizes", "The names of the authors"]
+    answer: 1
+    why: "The question is also turned into numbers first."
 quiz:
   - q: "A user asks about the canteen menu. The library has only workflow guides. What does a plain top-5 search return?"
     options:

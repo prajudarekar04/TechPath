@@ -103,6 +103,15 @@ revision:
   - "Use scores to rank; they are not probabilities."
   - "For a distance, smaller is better; for a similarity, larger is better."
   - "Similar text can still be wrong or say the opposite."
+basics:
+  - q: "What does \"semantic\" refer to?"
+    options: ["Size", "Meaning", "Spelling", "Color"]
+    answer: 1
+    why: "Semantic similarity compares what texts mean, not how they are written."
+  - q: "Which pair is most similar in meaning?"
+    options: ["\"I cannot log in\" and \"I cannot swim\"", "\"Log\" and \"Dog\"", "\"I cannot log in\" and \"My sign-in fails\"", "\"Tax\" and \"Taxi\""]
+    answer: 2
+    why: "Different words can describe the same problem."
 quiz:
   - q: "A passage has a cosine similarity of 0.82 to the question. What can you conclude?"
     options:

@@ -110,6 +110,15 @@ revision:
   - Full-text search is built in.
   - The pgvector extension adds similarity search.
   - One PostgreSQL server is often enough for a first AI application.
+basics:
+  - q: "What is PostgreSQL?"
+    options: ["A mail program", "An operating system", "A Java framework", "An open-source relational database"]
+    answer: 3
+    why: "Like MySQL, it stores tables and understands SQL."
+  - q: "Which statement about PostgreSQL is true?"
+    options: ["It can store tables and also JSON data", "It works without SQL", "It can store only pictures", "It runs only on phones"]
+    answer: 0
+    why: "It is known for its many data types, including JSON."
 quiz:
   - q: "A team with 30,000 document chunks already runs PostgreSQL and wants similarity search. What is a sensible first step?"
     options:

@@ -113,6 +113,15 @@ revision:
   - "Check readiness before users arrive, and watch the numbers afterwards."
   - "Prepare the way back before you go forward."
   - "Prompts and model versions belong to the release."
+basics:
+  - q: "What does deployment mean?"
+    options: ["Drawing a plan", "Writing the first line of code", "Making a program available for its users", "Deleting an old computer"]
+    answer: 2
+    why: "For example, copying a tested version to a server and starting it."
+  - q: "What is a rollback?"
+    options: ["Writing a new program", "Restarting the computer", "Going back to the previous version", "Installing a new screen"]
+    answer: 2
+    why: "If the new version has an error, users get the old one again."
 quiz:
   - q: "A team compiles the project again for production after testing. What is the risk?"
     options:

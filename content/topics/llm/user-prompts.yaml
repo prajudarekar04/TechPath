@@ -106,6 +106,15 @@ revision:
   - Mark where pasted data begins and ends.
   - Limit and clean user text, and never treat it as trusted.
   - Load only data the user is allowed to see.
+basics:
+  - q: "What is a user prompt?"
+    options: ["The question or task that the user sends", "The model's answer", "The price of the model", "An error message"]
+    answer: 0
+    why: "It says what the user wants to know or do."
+  - q: "Which prompt will probably give the better result?"
+    options: ["\"Do it.\"", "\"Text!\"", "\"Hmm?\"", "\"Summarize this text in three sentences.\""]
+    answer: 3
+    why: "It names the task and the length, so the model does not have to guess."
 quiz:
   - q: "A user writes only 'TCK-102 stuck, why?'. What is the best improvement in the application?"
     options:

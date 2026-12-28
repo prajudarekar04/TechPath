@@ -109,6 +109,15 @@ revision:
   - Private and recent facts must be supplied.
   - Output varies, so test with many cases.
   - Tools help, but the model can still choose wrongly.
+basics:
+  - q: "What does an LLM not know by itself?"
+    options: ["What a capital city is", "Common English words", "How a sentence is built", "Your private company data"]
+    answer: 3
+    why: "It knows only patterns from its training and what you send in the request."
+  - q: "Which tool is better than an LLM for an exact long calculation?"
+    options: ["A calculator or normal code", "A larger font", "A longer prompt", "A second LLM"]
+    answer: 0
+    why: "Code calculates exactly. A model predicts text."
 quiz:
   - q: "You give an LLM 600 tickets as text and ask how many are OPEN. It answers 143. What is the best view of this number?"
     options:

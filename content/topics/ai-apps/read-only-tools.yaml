@@ -102,6 +102,15 @@ revision:
   - Apply the same access rules as the normal application.
   - Enforce read-only with database rights or API scopes, not only by naming.
   - "Limit rows, time range and duration."
+basics:
+  - q: "What can a read-only tool do?"
+    options: ["Look at data without changing it", "Delete data", "Send money", "Change a password"]
+    answer: 0
+    why: "Reading is less risky than writing."
+  - q: "Which of these is a read-only action?"
+    options: ["Changing a price", "Closing a ticket", "Showing the state of a ticket", "Deleting a user"]
+    answer: 2
+    why: "It only shows information. The others change something."
 quiz:
   - q: "Which protection best guarantees that a lookup tool cannot change data?"
     options:

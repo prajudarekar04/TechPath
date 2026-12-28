@@ -100,6 +100,15 @@ revision:
   - Give the model a permitted answer for missing information.
   - It is strong guidance, not a security boundary.
   - Never store secrets in it, and version it in Git.
+basics:
+  - q: "Who normally writes the system prompt?"
+    options: ["The printer", "The end user", "The operating system", "The developer of the application"]
+    answer: 3
+    why: "It contains standing instructions, such as the role and the tone."
+  - q: "Which text belongs into a system prompt?"
+    options: ["\"What is the weather today?\"", "\"My order is late.\"", "\"Thank you, bye!\"", "\"Answer briefly and politely.\""]
+    answer: 3
+    why: "It is a general rule for every answer. The others are messages from a user."
 quiz:
   - q: "TCK-104 is confidential. Where must the rule 'only its owner may see it' be enforced?"
     options:

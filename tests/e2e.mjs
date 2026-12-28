@@ -128,6 +128,9 @@ const jobs = [
     await p.getByRole('button', { name: 'Query optimizer' }).click()
     ok(await p.getByText('Compares possible plans').isVisible(), 'diagram note missing')
     await p.getByRole('button', { name: /Knowledge check/ }).click()
+    for (let i = 0; i < 2; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByTestId('quiz').getByRole('button', { name: /Next question|See my score/ }).click() }
+    ok((await p.getByTestId('quiz-score').innerText()) === 'You scored 2 out of 2', 'basics is not the first level')
+    await p.getByRole('button', { name: 'Real-world', exact: true }).click()
     for (let i = 0; i < 3; i++) {
       const q = p.getByTestId('quiz')
       if (i === 0) await q.locator('button:not([data-correct])').first().click(); else await q.locator('button[data-correct]').click()
@@ -135,8 +138,8 @@ const jobs = [
     }
     ok((await p.getByTestId('quiz-score').innerText()) === 'You scored 2 out of 3', 'quiz score wrong')
     ok(await p.getByRole('link', { name: 'SQL indexes' }).isVisible(), 'lesson does not link to its reference')
-    await p.reload(); await p.locator('main h1').waitFor()
-    ok(await p.getByText('This session: 2 of 3').count() === 1, 'session result lost on reload')
+    await p.reload(); await p.locator('main h1').waitFor();
+    ok(await p.getByText('This session: Basics 2 of 2, Real-world 2 of 3').count() === 1, 'session result lost on reload')
     ok((await p.evaluate(() => localStorage.length)) === 0, 'something is stored permanently')
     await p.go('/revision/mistakes'); await p.getByRole('button', { name: /Practise 1 question/ }).click()
     await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: 'See my score' }).click()
@@ -291,6 +294,11 @@ const jobs = [
     await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText(`2 of ${topics.length}`).isVisible(), 'flip card does not advance')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
     ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/quizzes'); ok(await p.getByText('This session: 10 of 10').isVisible(), 'session score missing')
+    await p.getByRole('button', { name: 'Real-world', exact: true }).click(); await p.getByRole('button', { name: 'Real-world', exact: true, pressed: true }).waitFor(); ok(await p.getByText('This session: 10 of 10').count() === 0, 'levels share a score')
+    await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
+    ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
+    const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
+    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="#/"]').first().isVisible(), `${to} has no way back`) }
   }],
   ['phone menu', async (p) => {
     await p.go('/'); await p.getByRole('button', { name: 'Open menu' }).click()
@@ -301,7 +309,7 @@ await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) })
 
 // Every internal link found anywhere must point to a real page.
 const known = new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
-for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?open=\w+$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?(open=\w+|level=(basics|real))$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)

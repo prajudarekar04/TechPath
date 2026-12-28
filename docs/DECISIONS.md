@@ -22,3 +22,5 @@
 | VB.NET is its own subject and links to the general lessons | Object orientation, SQL and debugging are explained once. The VB.NET lessons show only what is different there. |
 | VB.NET versions are in one file, `content/versions.yaml` | A later change of the version is one edit, and the examples are tested against it. |
 | The VB.NET lessons use .NET 10 and not .NET 11 | .NET 10 is the long-term support release. Both end on 14 November 2028. |
+| Quizzes have two levels, *Basics* and *Real-world* | The first questions were too hard for students. They stay as *Real-world*; *Basics* is new and comes first. |
+| No area tabs on pages about one single thing | "All references" looked active on a page that shows one reference. The link above the title already leads back. |

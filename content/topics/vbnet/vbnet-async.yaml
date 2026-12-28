@@ -137,6 +137,15 @@ revision:
   - "Never use `.Result` or `.Wait()` on the UI thread."
   - Use `Task.Run` for long calculations.
   - Disable the button while the operation runs.
+basics:
+  - q: "What does `Await` do?"
+    options: ["It waits for a result without blocking the window", "It ends the program", "It repeats a loop", "It deletes a file"]
+    answer: 0
+    why: "The user can continue to use the window in the meantime."
+  - q: "Which task is a good reason for `Await`?"
+    options: ["Writing a comment", "Loading data from a slow server", "Adding 2 and 3", "Reading a variable"]
+    answer: 1
+    why: "Waiting for a server takes time. Simple calculations do not."
 quiz:
   - q: "A form calls `Dim x = LoadAsync().Result` and freezes forever. Why?"
     options:

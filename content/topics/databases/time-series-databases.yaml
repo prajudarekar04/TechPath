@@ -114,6 +114,15 @@ revision:
   - "Queries ask for time ranges and summaries, not single rows."
   - Retention and downsampling keep storage under control.
   - "Never use ids with many values as labels."
+basics:
+  - q: "What does every entry in a time series have?"
+    options: ["A timestamp", "A picture", "A password", "A foreign key"]
+    answer: 0
+    why: "Time series are measurements in the order of time."
+  - q: "Which data fits a time-series database?"
+    options: ["A list of countries", "The temperature, measured every minute", "A novel", "A company logo"]
+    answer: 1
+    why: "New values arrive all the time and belong to a moment."
 quiz:
   - q: "A developer adds the ticket number as a label on the request-duration metric. What is the risk?"
     options:

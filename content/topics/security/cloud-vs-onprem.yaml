@@ -102,6 +102,15 @@ revision:
   - "Usage-based cost suits varying load; own hardware needs steady use."
   - In the cloud, you remain responsible for access and settings.
   - "An own interface such as `LlmClient` keeps the choice open."
+basics:
+  - q: "What does \"cloud\" mean?"
+    options: ["A computer without a network", "Using computers of a provider over the internet", "Computers in an airplane", "A type of weather app"]
+    answer: 1
+    why: "You rent computing power and storage instead of buying machines."
+  - q: "What does \"on-premises\" mean?"
+    options: ["The servers are rented abroad", "There are no servers", "The software is free", "The servers are in your own building"]
+    answer: 3
+    why: "You buy, run and repair the machines yourself."
 quiz:
   - q: "SmartDesk runs on-premise and calls a cloud model with the text of a ticket. Which statement is right?"
     options:

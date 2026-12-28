@@ -119,6 +119,15 @@ revision:
   - Only `Overridable` procedures can be replaced with `Overrides`.
   - "`MustInherit` means abstract; `NotInheritable` means sealed."
   - Take warnings about shadowing seriously.
+basics:
+  - q: "Which keyword lets a VB.NET class inherit from another?"
+    options: ["`Imports`", "`Returns`", "`Copies`", "`Inherits`"]
+    answer: 3
+    why: "The class then has the members of its base class."
+  - q: "What is an interface?"
+    options: ["A list of members that a class promises to have", "A window with buttons", "A network cable", "A hidden variable"]
+    answer: 0
+    why: "A class fulfils the promise with `Implements`."
 quiz:
   - q: "Your class says `Implements INotifier` and has a `Sub Send`, but the compiler says that Send is not implemented. What is missing?"
     options:

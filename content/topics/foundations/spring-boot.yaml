@@ -116,6 +116,15 @@ revision:
   - The application context holds and connects all beans.
   - Component scanning covers the main class's package and below.
   - "Spring Boot 3 means Java 17+ and `jakarta.*`."
+basics:
+  - q: "What is Spring Boot mainly used for?"
+    options: ["Writing operating systems", "Editing videos", "Drawing pictures", "Building Java applications such as web services"]
+    answer: 3
+    why: "It sets up much of a Java web application automatically."
+  - q: "Which class or method usually starts a Spring Boot application?"
+    options: ["The first test", "The controller's constructor", "The `main` method", "The `pom.xml` file"]
+    answer: 2
+    why: "Like every Java program, it starts with `main`, which calls `SpringApplication.run`."
 quiz:
   - q: "The main class is in `com.example.smartdesk`. A new `@Service` in `com.example.shared` is not found. Why?"
     options:

@@ -108,6 +108,15 @@ revision:
   - Avoid calls first, then shorten them, then choose a smaller model.
   - Streaming improves the feeling, not the total cost.
   - Measure cost per user question, including history and retries.
+basics:
+  - q: "What does latency mean?"
+    options: ["The price of an answer", "The time you wait for an answer", "The number of users", "The length of a cable"]
+    answer: 1
+    why: "For example, two seconds between question and answer."
+  - q: "What usually makes a model call more expensive?"
+    options: ["A larger screen", "More input and output text", "A shorter question", "A slower keyboard"]
+    answer: 1
+    why: "Prices are usually based on the number of tokens."
 quiz:
   - q: "An explanation takes 12 seconds, and most of that time passes after the first word appears. What will help most?"
     options:

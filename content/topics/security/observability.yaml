@@ -104,6 +104,15 @@ revision:
   - OpenTelemetry produces and sends data. It does not store or display it.
   - "An AI answer can be wrong with status 200, so measure quality signals too."
   - Start small and add signals for questions you really have.
+basics:
+  - q: "What does observability help you to do?"
+    options: ["Protect the screen", "Write code without errors", "Watch videos", "Understand what happens inside a running system"]
+    answer: 3
+    why: "Logs, metrics and traces show the state from outside."
+  - q: "Which are the three classic kinds of signals?"
+    options: ["Mouse, keyboard and screen", "Red, yellow and green", "HTML, CSS and JavaScript", "Logs, metrics and traces"]
+    answer: 3
+    why: "Logs tell events, metrics are numbers, and traces show the path of a request."
 quiz:
   - q: "You know that some chat requests take 20 seconds. Which signal shows most directly which step is slow?"
     options:

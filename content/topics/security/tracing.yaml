@@ -103,6 +103,15 @@ revision:
   - Child spans show which step contains which.
   - Sampling lowers cost but may drop interesting requests.
   - "Look for the longest bar, repeated steps and gaps."
+basics:
+  - q: "What does a trace show?"
+    options: ["All users of a system", "The size of the screen", "The list of employees", "The way of one request through the system"]
+    answer: 3
+    why: "It shows each step and how long it took."
+  - q: "What does a trace help you to find?"
+    options: ["A spelling mistake", "The slowest step", "A new logo", "A lost password"]
+    answer: 1
+    why: "Each step has a duration, so the longest one is easy to see."
 quiz:
   - q: "In a trace, the root span takes 9 s, but its child spans add up to only 4 s and run one after another. What is the best explanation?"
     options:

@@ -125,6 +125,15 @@ revision:
   - Arguments from a model are untrusted input.
   - "`400` means badly formed. Valid data can still be forbidden."
   - "Parameterised SQL and output escaping are still needed."
+basics:
+  - q: "What is input validation?"
+    options: ["Saving data twice", "Checking data before using it", "Deleting the keyboard", "Printing the data"]
+    answer: 1
+    why: "For example, checking that an age is a number between 0 and 120."
+  - q: "Which value should a check for an email address refuse?"
+    options: ["`info@example.net`", "`asha@example.com`", "`asha.example.com`", "`ravi.k@example.org`"]
+    answer: 2
+    why: "The @ sign is missing."
 quiz:
   - q: "A model calls your tool with `{\"state\": \"STUCK\"}`. What is the best reaction?"
     options:

@@ -95,6 +95,15 @@ revision:
   - "Compare with `IS NULL`, never with `= NULL`."
   - "Row order is only guaranteed by `ORDER BY`."
   - Always bind user input as parameters.
+basics:
+  - q: "Which SQL command reads data?"
+    options: ["`SELECT`", "`INSERT`", "`DELETE`", "`UPDATE`"]
+    answer: 0
+    why: "`SELECT` returns rows. The other three change data."
+  - q: "What does `WHERE` do?"
+    options: ["It chooses which rows are used", "It names the database", "It sorts the rows", "It creates a table"]
+    answer: 0
+    why: "For example, `WHERE state = 'OPEN'` keeps only open tickets."
 quiz:
   - q: "You need owners with more than five open requests. Where does the condition on the count belong?"
     options:

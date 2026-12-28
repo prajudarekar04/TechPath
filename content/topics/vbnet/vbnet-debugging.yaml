@@ -99,6 +99,15 @@ revision:
   - Conditions stop only in the interesting case.
   - The Call Stack shows where a wrong value came from.
   - Turn on exception settings to find hidden exceptions.
+basics:
+  - q: "Which key sets a breakpoint in Visual Studio?"
+    options: ["`Tab`", "`F1`", "`F9`", "`Esc`"]
+    answer: 2
+    why: "You can also click in the left margin."
+  - q: "Which key starts a program with the debugger?"
+    options: ["`F5`", "`Caps Lock`", "`F2`", "`Delete`"]
+    answer: 0
+    why: "The program then stops at your first breakpoint."
 quiz:
   - q: "A loop handles 500 tickets, and only TCK-103 gives a wrong result. What is the fastest way?"
     options:

@@ -115,6 +115,15 @@ revision:
   - "The vector database is where both sides meet."
   - "Both sides must use the same embedding model."
   - "The backend controls every step; the LLM only writes text."
+basics:
+  - q: "Which two parts does a RAG system have?"
+    options: ["Preparing documents and answering questions", "Login and logout", "Buying and selling", "Printing and scanning"]
+    answer: 0
+    why: "Documents are prepared first. Questions are answered later, again and again."
+  - q: "What is sent to the model in a RAG system?"
+    options: ["Only the file names", "The question together with the found passages", "Only the user's name", "The whole database"]
+    answer: 1
+    why: "The model then answers with the help of these passages."
 quiz:
   - q: "Which step belongs only to the offline side?"
     options:

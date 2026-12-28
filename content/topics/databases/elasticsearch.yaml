@@ -109,6 +109,15 @@ revision:
   - An index is split into shards, and replicas are copies.
   - New documents become searchable after a short delay.
   - Keep the source of truth elsewhere and delete old logs by rule.
+basics:
+  - q: "What is Elasticsearch mainly used for?"
+    options: ["Searching large amounts of text", "Editing photos", "Writing Java code", "Sending text messages"]
+    answer: 0
+    why: "It is a search engine that you run for your own data, such as products or logs."
+  - q: "What do you usually send to Elasticsearch to search?"
+    options: ["A Word document", "A query in JSON over HTTP", "An image file", "A printed form"]
+    answer: 1
+    why: "It offers a REST API, so any programming language can use it."
 quiz:
   - q: "A filter for the exact server name `ms-node-01` gives strange partial matches. What is the likely cause?"
     options:

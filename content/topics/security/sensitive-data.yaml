@@ -112,6 +112,15 @@ revision:
   - Send only the fields that the question needs.
   - Protect embeddings like the original text.
   - "Set a storage time and a way to delete every copy."
+basics:
+  - q: "Which of these is sensitive data?"
+    options: ["The alphabet", "The name of a planet", "A person's medical record", "A public timetable"]
+    answer: 2
+    why: "It can harm a person if others see it."
+  - q: "What does encryption do?"
+    options: ["It deletes data", "It makes data public", "It sorts data", "It makes data unreadable without the key"]
+    answer: 3
+    why: "Only someone with the right key can read it."
 quiz:
   - q: "The assistant loads all tickets and tells the model to 'mention only those that ravi may see'. What is wrong?"
     options:

@@ -104,6 +104,15 @@ revision:
   - Temperature 0 does not guarantee identical output.
   - The output limit is a hard stop, not a request for brevity.
   - Some models do not accept sampling settings.
+basics:
+  - q: "What does a low temperature do?"
+    options: ["Answers become longer", "Answers become more predictable", "The computer gets colder", "The model runs offline"]
+    answer: 1
+    why: "With a low value, the model mostly takes the most likely token."
+  - q: "For which task can a higher temperature be useful?"
+    options: ["Collecting creative ideas", "Copying a text exactly", "Converting a date", "Reading a number from an invoice"]
+    answer: 0
+    why: "A higher value allows less likely words, so results vary more."
 quiz:
   - q: "A test compares the whole explanation with `assertEquals`. It fails sometimes, although temperature is 0. What is the right conclusion?"
     options:

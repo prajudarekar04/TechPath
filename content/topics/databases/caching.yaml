@@ -112,6 +112,15 @@ revision:
   - "Use a TTL, explicit deletion, or both."
   - Check permissions before reading the cache.
   - Commit first, then delete the cache entry.
+basics:
+  - q: "What is a cache?"
+    options: ["A store for copies that can be read quickly", "A list of errors", "A backup on tape", "A type of password"]
+    answer: 0
+    why: "It saves the time for fetching or calculating the same thing again."
+  - q: "What is a cache hit?"
+    options: ["The program crashed", "The data was wrong", "The data was found in the cache", "The cache was deleted"]
+    answer: 2
+    why: "If it is not in the cache, that is a cache miss."
 quiz:
   - q: "A list endpoint accepts `state` and `page`, but the cache key contains only `state`. What will users see?"
     options:

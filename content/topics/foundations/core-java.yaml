@@ -114,6 +114,15 @@ revision:
   - "Compare values with `equals`, not `==`."
   - Local variables live on a thread's stack; objects live on the shared heap.
   - Reachable objects are never collected, so growing static maps leak memory.
+basics:
+  - q: "What does the JVM do?"
+    options: ["It runs compiled Java bytecode", "It edits Java source files", "It designs web pages", "It stores database tables"]
+    answer: 0
+    why: "The compiler turns source code into bytecode, and the Java Virtual Machine runs that bytecode."
+  - q: "Which of these is a primitive type in Java?"
+    options: ["`String`", "`int`", "`Integer`", "`List`"]
+    answer: 1
+    why: "`int` holds a simple value. The other three are classes or interfaces."
 quiz:
   - q: "A method receives a `Ticket` parameter, sets its title, and then assigns `new Ticket()` to the parameter. What does the caller see?"
     options:

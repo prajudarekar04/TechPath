@@ -31,7 +31,7 @@ const docs: Doc[] = [
   ...(casesRaw as { id: string; title: string; area: string; situation: string; subject: string; topics: string[]; references: string[] }[]).map((c) => doc('Case study', c.title, c.situation, `/case-studies/${c.id}`, c.subject, c.area, [...c.topics.map(topicHref), ...c.references.map(refHref)])),
   ...(projectRaw as { versions: { version: number; title: string; goal: string; subject: string; tech: string[]; concepts: string[] }[] }).versions.map((v) => doc('Project step', `SmartDesk ${v.version}: ${v.title}`, v.goal, `/project/${v.version}`, v.subject, v.tech.join(' '), v.concepts.map(topicHref))),
   ...(['match', 'arrange'] as const).flatMap((k) => (labsRaw as Record<string, { id: string; title: string }[]>)[k].map((m) => doc('Exercise', m.title, k === 'match' ? 'Match each term with its purpose' : 'Put the steps into the right order', `/labs/${k}/${m.id}`, 'none', 'practice lab'))),
-  ...subjects.map((s) => doc('Quiz', `${s.short} quiz`, 'Ten random questions', `/quizzes/${s.id}`, s.id, 'test practice')),
+  ...subjects.map((s) => doc('Quiz', `${s.short} quiz`, 'Basics and real-world questions', `/quizzes/${s.id}`, s.id, 'test practice beginner student level')),
   ...AREAS.flatMap((a) => a.links.map(([to, label, text]) => doc('Page', label, text, to, 'none', a.label))),
 ]
 const byHref = new Map(docs.map((d) => [d.href, d]))

@@ -128,6 +128,15 @@ revision:
   - "2NF: no fact that depends on only part of a combined key."
   - "3NF: no fact that depends on a non-key column."
   - Denormalise only on purpose, with one clear source of truth.
+basics:
+  - q: "What is the goal of normalisation?"
+    options: ["Making all tables equal in size", "Sorting rows by name", "Storing each fact only once", "Using as few tables as possible"]
+    answer: 2
+    why: "If a fact is stored once, there are no two versions that disagree."
+  - q: "A customer's address is stored in each of their 50 orders. What is the problem?"
+    options: ["The table has too few rows", "A change of address needs 50 updates", "Orders cannot have a date", "The address cannot be read"]
+    answer: 1
+    why: "If one update is forgotten, the data contradicts itself."
 quiz:
   - q: "`ticket` has columns `owner` and `owner_department`. What is the main problem?"
     options:

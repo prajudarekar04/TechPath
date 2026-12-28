@@ -120,6 +120,15 @@ revision:
   - Use examples when a style is hard to describe.
   - Change one thing at a time and rerun all cases.
   - Missing facts need context, not better wording.
+basics:
+  - q: "What is prompt engineering?"
+    options: ["Repairing a model's neural network", "Building computer hardware", "Improving instructions so that a model gives better answers", "Translating code into machine language"]
+    answer: 2
+    why: "You write, test and improve the text that you give to a model."
+  - q: "What does it mean to give an example in a prompt?"
+    options: ["You train a new model", "You show the model what a good answer looks like", "You delete the question", "You pay for an answer"]
+    answer: 1
+    why: "One or two examples often explain a format better than a long description."
 quiz:
   - q: "You improve the prompt for one bad answer, and it now looks perfect. What should you do next?"
     options:

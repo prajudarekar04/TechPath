@@ -104,6 +104,15 @@ revision:
   - The buffer pool avoids disk reads, and the redo log protects commits.
   - InnoDB stores rows inside the primary key index, so keep that key short.
   - "Use `utf8mb4`, a limited database user and versioned migrations."
+basics:
+  - q: "What is MySQL?"
+    options: ["A relational database system", "A programming language", "A text editor", "A web browser"]
+    answer: 0
+    why: "MySQL stores data in tables and is used with SQL."
+  - q: "Which language do you use to query MySQL?"
+    options: ["Morse code", "HTML", "SQL", "CSS"]
+    answer: 2
+    why: "SQL is the common language of relational databases."
 quiz:
   - q: "All ten pool connections are busy because each request also calls a slow external service while holding one. What is the best fix?"
     options:

@@ -73,7 +73,8 @@ See `content/topics/databases/indexing.yaml` for a complete example.
 | `related` | G Related technologies | 3–5 of `topic` (id), `why` (how they connect) |
 | `pros`, `cons`, `useWhen`, `avoidWhen` | H Advantages and limitations | pros/cons: 2–4 items each; useWhen/avoidWhen: one or two sentences each |
 | `revision` | I Quick revision | exactly 5 points |
-| `quiz` | J Knowledge check | 3–5 of `q`, `options` (4), `answer` (index from 0), `why`. Test understanding, not wording. Wrong options must be plausible, of similar length to the right one; vary `answer`. The UI shuffles options, so never write "all of the above" or refer to option order |
+| `basics` | J Knowledge check, level *Basics* | 2–5 questions in the same format as `quiz`. Definitions and simple facts that a college student can answer after reading the introduction. Use short words and one idea for each question |
+| `quiz` | J Knowledge check, level *Real-world* | 3–5 of `q`, `options` (4), `answer` (index from 0), `why`. Test understanding, not wording. Wrong options must be plausible, of similar length to the right one; vary `answer`. The UI shuffles options, so never write "all of the above" or refer to option order |
 | `task` | K Practical task | `title`, `goal`, `steps` (3–6), `hint`, `done` (how to know it works) |
 | `card` | concept and flip cards | `meaning` (one sentence), `purpose`, `example` (short) |
 

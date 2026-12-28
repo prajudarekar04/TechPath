@@ -107,6 +107,15 @@ revision:
   - "`For i = 0 To 3` runs four times."
   - "`Dim a(2)` has three elements."
   - "`ByVal` is the default. `ByRef` can replace the caller's variable."
+basics:
+  - q: "How does an `If` block end in VB.NET?"
+    options: ["With a semicolon", "With `}`", "With `Stop`", "With `End If`"]
+    answer: 3
+    why: "VB.NET uses words to close blocks."
+  - q: "Which procedure returns a value?"
+    options: ["`Sub`", "`Function`", "`Module`", "`Dim`"]
+    answer: 1
+    why: "A `Sub` does something without returning a value."
 quiz:
   - q: "How many elements does `Dim scores(5) As Integer` create?"
     options: ["4", "5", "The size is not fixed", "6"]

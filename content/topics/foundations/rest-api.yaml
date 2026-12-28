@@ -115,6 +115,15 @@ revision:
   - Each request is complete in itself.
   - The JSON is a public contract, separate from the table.
   - Adding fields is usually safe; renaming or removing them is not.
+basics:
+  - q: "In a REST API, what identifies a resource?"
+    options: ["Its programming language", "The browser's name", "Its URL", "Its color"]
+    answer: 2
+    why: "For example, `/api/tickets/TCK-101` is the address of one ticket."
+  - q: "Which data format do most REST APIs use today?"
+    options: ["JSON", "DOCX", "EXE", "MP3"]
+    answer: 0
+    why: "JSON is a text format that is easy to read for programs and people."
 quiz:
   - q: Which design fits REST best for reading the comments of TCK-102?
     options:

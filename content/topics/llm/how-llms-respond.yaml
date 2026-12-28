@@ -105,6 +105,15 @@ revision:
   - The chosen token becomes part of the input for the next step.
   - Generation stops at an end token, a stop text or a limit.
   - Likely text is not the same as true text.
+basics:
+  - q: "How does an LLM write its answer?"
+    options: ["All words at once", "It asks a person", "Piece by piece, one token after another", "It copies one finished answer from a book"]
+    answer: 2
+    why: "Each new token is chosen with the text so far in mind."
+  - q: "Why can the same question give two different answers?"
+    options: ["Every user has a different model", "The next token is chosen with some chance", "The model is broken", "The keyboard changed"]
+    answer: 1
+    why: "The model has several likely next tokens, and it does not always take the same one."
 quiz:
   - q: "An explanation ends in the middle of a sentence. What is the most likely reason?"
     options:

@@ -98,6 +98,15 @@ revision:
   - Column order matters in a composite index.
   - Use `EXPLAIN` to check whether an index is really used.
   - Index for the queries you have, not for every column.
+basics:
+  - q: "What is the main purpose of an index?"
+    options: ["Making backups", "Saving disk space", "Encrypting data", "Finding rows faster"]
+    answer: 3
+    why: "It works like the index of a book: you jump to the right page."
+  - q: "What is a disadvantage of an index?"
+    options: ["Writing data takes a little longer", "It deletes old rows", "Reading data becomes impossible", "It can only be used once"]
+    answer: 0
+    why: "Every change in the table must also be written into the index."
 quiz:
   - q: "A table has an index on `(state, updated_at)`. Which query benefits least from it?"
     options:

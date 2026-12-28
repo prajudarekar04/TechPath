@@ -112,6 +112,15 @@ revision:
   - A query runs when you loop over it or call `ToList()`.
   - "`TryGetValue` is safe for keys that may be missing."
   - Replace `ArrayList` and `Hashtable` in old code.
+basics:
+  - q: "What does `List(Of String)` hold?"
+    options: ["A single letter", "Exactly one number", "Several texts in order", "Only pictures"]
+    answer: 2
+    why: "`Of String` says which type the list contains."
+  - q: "What is the index of the first item in a VB.NET list?"
+    options: ["1", "10", "-1", "0"]
+    answer: 3
+    why: "Counting starts with 0, so the first item is `names(0)`."
 quiz:
   - q: "You define a LINQ query, then add an item to the list, then loop over the query. Is the new item included?"
     options:

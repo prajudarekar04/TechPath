@@ -16,6 +16,8 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 9. `src/components/BeforeAfter.tsx` draws the optional `change` of a lesson or reference. It compares the two states itself to find what is new, changed or removed.
 10. `src/components/Figure.tsx` loads a drawing from `content/figures/` when its section opens, and places it as SVG in the page so that it follows the theme.
 11. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
-12. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
+12. Every lesson has two question lists: `basics` and `quiz` (shown as *Real-world*). `LEVELS` in `src/lib/content.ts` names them. The level of a subject quiz is in the address: `/quizzes/rag?level=real`.
+13. The tabs below the header are shown on overview pages only. `isDetail` in `src/lib/nav.ts` lists the pages about one single thing.
+14. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

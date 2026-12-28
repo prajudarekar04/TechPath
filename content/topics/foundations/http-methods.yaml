@@ -126,6 +126,15 @@ revision:
   - 401 is about identity, 403 is about permission.
   - 409 means a conflict with the current state.
   - Map exceptions to status codes in one central place.
+basics:
+  - q: "Which HTTP method is used to read data?"
+    options: ["`PUT`", "`GET`", "`POST`", "`DELETE`"]
+    answer: 1
+    why: "`GET` asks for data and should not change anything."
+  - q: "What does the status code 404 mean?"
+    options: ["Success", "Wrong password", "Not found", "Server is starting"]
+    answer: 2
+    why: "The server did not find anything at this address."
 quiz:
   - q: "A client sends a POST to create a ticket and gets a timeout. Why should it not simply send it again?"
     options:

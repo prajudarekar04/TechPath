@@ -109,6 +109,15 @@ revision:
   - "Close everything by default and open what you need."
   - CORS is a browser rule, not access control.
   - Provider keys stay on the server and out of the code.
+basics:
+  - q: "What does the \"S\" in HTTPS add?"
+    options: ["An encrypted connection", "A search function", "Social media", "More speed"]
+    answer: 0
+    why: "Nobody on the way can read or change the data."
+  - q: "Where should an API key never be?"
+    options: ["In public source code", "In a password manager", "In a protected server setting", "In a secret store"]
+    answer: 0
+    why: "Everyone can read public code, and programs search it for keys."
 quiz:
   - q: "A script from an unknown server calls your API successfully, although CORS allows only your web page. What does this show?"
     options:

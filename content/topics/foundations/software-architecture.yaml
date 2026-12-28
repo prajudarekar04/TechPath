@@ -110,6 +110,15 @@ revision:
   - A modular monolith is a strong default for a small team.
   - Synchronous calls are simple; messages absorb failures but delay results.
   - Record decisions together with their reasons.
+basics:
+  - q: "What does software architecture describe?"
+    options: ["The keyboard layout", "The main parts of a system and how they work together", "The names of all variables", "The color scheme of a website"]
+    answer: 1
+    why: "It is like the plan of a building: large parts and their connections."
+  - q: "What is a monolith?"
+    options: ["A program without a database", "A group of many small services", "One application that contains all functions", "A very fast computer"]
+    answer: 2
+    why: "A monolith is built and delivered as one unit. Microservices are many separate units."
 quiz:
   - q: "Five services share one database and read each other's tables. A renamed column breaks three of them. What is the real problem?"
     options:

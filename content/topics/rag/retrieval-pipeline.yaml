@@ -105,6 +105,15 @@ revision:
   - "Follow-up questions must become complete questions."
   - "The access filter is part of the search, not a later clean-up."
   - "Log each stage to see where the right passage was lost."
+basics:
+  - q: "What is a pipeline in software?"
+    options: ["A water tube in a data center", "Several steps, each using the result of the one before", "A single command", "A type of screen"]
+    answer: 1
+    why: "In retrieval, for example: clean the question, search, sort, choose."
+  - q: "What is the result of a retrieval pipeline?"
+    options: ["A bill", "A list of passwords", "A new language model", "A few relevant passages"]
+    answer: 3
+    why: "These passages are then used to answer the question."
 quiz:
   - q: "A user writes, \"And how do I fix that?\" Retrieval returns random passages. Which step is missing?"
     options:

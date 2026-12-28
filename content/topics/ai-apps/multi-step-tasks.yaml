@@ -103,6 +103,15 @@ revision:
   - Retry temporary failures of reads. Do not blindly retry actions.
   - Define a finish that code can check.
   - A partial, honest result is better than a confident guess.
+basics:
+  - q: "What is a multi-step task?"
+    options: ["A single question", "A task that nobody can do", "A task without a goal", "A task that needs several actions in a row"]
+    answer: 3
+    why: "For example: find the ticket, read the log, write a summary."
+  - q: "What should happen if one step fails?"
+    options: ["All data is deleted", "The result is guessed", "It is ignored", "The program notices it and tries again or stops"]
+    answer: 3
+    why: "Later steps often need the result of the failed one."
 quiz:
   - q: "`reassignTask` times out. Why is an automatic retry dangerous here?"
     options:

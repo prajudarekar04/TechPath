@@ -103,6 +103,15 @@ revision:
   - "Classic ML relies on chosen features; deep learning learns its own."
   - Training adjusts the weights; inference uses them.
   - Always test on data the model has not seen.
+basics:
+  - q: "How does machine learning get its rules?"
+    options: ["It learns them from data", "It copies them from a book", "A programmer writes each rule", "It asks the user each time"]
+    answer: 0
+    why: "The model finds patterns in many examples."
+  - q: "What does deep learning use?"
+    options: ["Only tables", "Deep folders", "Very long `if` statements", "Neural networks with many layers"]
+    answer: 3
+    why: "\"Deep\" refers to the many layers of the network."
 quiz:
   - q: "You have 3,000 past tickets as table rows and want to predict lateness. What is a sensible first try?"
     options:

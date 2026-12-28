@@ -109,6 +109,15 @@ revision:
   - A valid schema does not make the content true.
   - "Take known facts from your database, not from the model."
   - "Retry once, then use an honest fallback."
+basics:
+  - q: "What is checked in output validation?"
+    options: ["The model's answer", "The user's password", "The monitor", "The keyboard"]
+    answer: 0
+    why: "Answers can be wrong or have the wrong format, so the program checks them."
+  - q: "A model should return a number from 1 to 5 and returns 9. What should the program do?"
+    options: ["Refuse the answer and try again or report it", "Change the scale to 9", "Use 9 anyway", "Switch the computer off"]
+    answer: 0
+    why: "A wrong value must not go on to the next step."
 quiz:
   - q: "The answer is valid JSON and says TCK-102 is APPROVED. The database says UNDER_REVIEW. Which check finds this?"
     options:

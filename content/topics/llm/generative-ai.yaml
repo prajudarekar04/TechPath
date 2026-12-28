@@ -102,6 +102,15 @@ revision:
   - The same prompt can produce different outputs.
   - Good wording is not proof of correct content.
   - Treat generated output as a draft until it is checked.
+basics:
+  - q: "What is special about generative AI?"
+    options: ["It creates new content", "It only sorts data", "It only plays chess", "It needs no computer"]
+    answer: 0
+    why: "It can produce text, images, sound or code."
+  - q: "Which task is typical for generative AI?"
+    options: ["Storing a file", "Writing a draft of an email", "Measuring a temperature", "Switching a computer off"]
+    answer: 1
+    why: "It creates a new text from your instruction."
 quiz:
   - q: "Which SmartDesk feature really needs a generative model?"
     options:

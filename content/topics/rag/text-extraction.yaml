@@ -108,6 +108,15 @@ revision:
   - "Scans need OCR, and OCR makes mistakes."
   - "Keep the page number and heading during extraction."
   - "Always read a sample of the extracted text yourself."
+basics:
+  - q: "What is text extraction?"
+    options: ["Printing a file", "Getting the plain text out of a file", "Writing a new book", "Deleting text from a file"]
+    answer: 1
+    why: "The file can be a PDF, a Word document or a web page."
+  - q: "What do you need to get text from a scanned page?"
+    options: ["A faster printer", "OCR (optical character recognition)", "A spell checker", "A database index"]
+    answer: 1
+    why: "A scan is only a picture. OCR recognizes the letters in it."
 quiz:
   - q: "A PDF looks perfect on screen, but extraction returns an empty string for every page. What is the most likely reason?"
     options:

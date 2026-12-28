@@ -18,7 +18,7 @@ practical knowledge, all in one place.
 | **Learn** | 121 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 7 suggested learning paths. Where something changes, a before-and-after view shows it |
 | **Quick Reference** | 126 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons |
 | **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
-| **Practice** | Quizzes, matching, ordering, scenarios, a database comparison and flip cards |
+| **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 3 case studies |
 
 Search (Ctrl K) covers all five areas and also suggests related pages.

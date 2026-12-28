@@ -120,6 +120,15 @@ revision:
   - Put connection, command and reader into `Using`.
   - An empty field is `DBNull`, not `Nothing`.
   - "`Microsoft.Data.SqlClient` is the package for new code."
+basics:
+  - q: "What is ADO.NET used for?"
+    options: ["Drawing 3D graphics", "Checking spelling", "Playing sound", "Working with databases"]
+    answer: 3
+    why: "It opens connections, sends SQL and reads the results."
+  - q: "What must you do with a database connection after using it?"
+    options: ["Leave it open forever", "Close it", "Print it", "Rename it"]
+    answer: 1
+    why: "A `Using` block closes it automatically."
 quiz:
   - q: "After some hours, a program reports a timeout while getting a connection from the pool. What is the most likely reason?"
     options:

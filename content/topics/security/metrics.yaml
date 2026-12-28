@@ -98,6 +98,15 @@ revision:
   - "Tags must have few possible values: no user ids, no ticket numbers."
   - "Prefer percentiles such as p95 to averages."
   - "Metrics show that something is wrong, not why."
+basics:
+  - q: "What is a metric?"
+    options: ["A long text message", "A secret key", "A number that is measured regularly", "A type of database"]
+    answer: 2
+    why: "For example, the number of requests per minute."
+  - q: "Which one is a metric?"
+    options: ["The source code", "The company's address", "Average response time", "A user's comment"]
+    answer: 2
+    why: "It is a number that can be compared over time."
 quiz:
   - q: "A colleague adds the tag `ticketNumber` to a request timer. What is the main problem?"
     options:

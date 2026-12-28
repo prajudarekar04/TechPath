@@ -106,6 +106,15 @@ revision:
   - Record every tool decision, above all the refused ones.
   - "One trace id connects all events of a question."
   - Full texts belong in a protected store with a short lifetime.
+basics:
+  - q: "What is useful to log for a model call?"
+    options: ["Time, model name and number of tokens", "Nothing at all", "The color of the page", "The user's password"]
+    answer: 0
+    why: "These facts help with errors and costs."
+  - q: "What should not be written into a log?"
+    options: ["Passwords and personal data", "An error code", "The name of the function", "The time"]
+    answer: 0
+    why: "Many people can often read logs, and they are kept for a long time."
 quiz:
   - q: "A wrong answer from last week must be explained. Which recorded information helps most, without storing confidential text?"
     options:

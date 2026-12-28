@@ -108,6 +108,15 @@ revision:
   - "Use `403` for a plain refusal, `404` when existence itself is confidential."
   - Put the check in the service layer so an AI tool cannot go around it.
   - The model can suggest a call; the backend decides.
+basics:
+  - q: "Which question does authorisation answer?"
+    options: ["What are you allowed to do?", "Where do you live?", "Who are you?", "Which browser do you use?"]
+    answer: 0
+    why: "First you log in (authentication). Then your rights are checked."
+  - q: "A student can see only their own grades. What is this an example of?"
+    options: ["Compression", "Translation", "Caching", "Authorisation"]
+    answer: 3
+    why: "The system knows the student and limits what they can see."
 quiz:
   - q: "Any logged-in user can read any ticket by editing the number in the URL. Which check is missing?"
     options:

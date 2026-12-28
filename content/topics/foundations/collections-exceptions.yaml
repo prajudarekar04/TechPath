@@ -110,6 +110,15 @@ revision:
   - Throw early, with the identifier in the message.
   - Catch only where you can recover, add context or translate.
   - When you wrap an exception, always pass the original as the cause.
+basics:
+  - q: "Which Java collection does not allow duplicates?"
+    options: ["`Set`", "`LinkedList`", "`List`", "`ArrayList`"]
+    answer: 0
+    why: "A `Set` contains each value at most once. Lists can contain the same value several times."
+  - q: "What is the `catch` block for?"
+    options: ["Repeating a loop", "Declaring a class", "Sorting a list", "Handling an exception"]
+    answer: 3
+    why: "If code in `try` throws a matching exception, the `catch` block runs."
 quiz:
   - q: "Code loops over 20,000 part numbers and calls `processedList.contains(number)` each time. What is the best small fix?"
     options:

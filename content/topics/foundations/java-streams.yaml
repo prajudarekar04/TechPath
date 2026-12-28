@@ -123,6 +123,15 @@ revision:
   - A stream does not change its source and cannot be reused.
   - A record is an immutable data carrier with generated methods.
   - Filter large data sets in SQL, not in Java.
+basics:
+  - q: "What does `filter` do in a stream?"
+    options: ["Keeps only the items that match a condition", "Counts the items", "Changes each item", "Sorts all items"]
+    answer: 0
+    why: "`filter` receives a condition and passes on only the matching items."
+  - q: "What is `x -> x * 2` in Java?"
+    options: ["A comment", "A package", "A class", "A lambda expression"]
+    answer: 3
+    why: "A lambda is a short function without a name."
 quiz:
   - q: "`requests.stream().filter(r -> { log.info(\"checking\"); return true; });` prints nothing. Why?"
     options:

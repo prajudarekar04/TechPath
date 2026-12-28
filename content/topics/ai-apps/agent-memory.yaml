@@ -108,6 +108,15 @@ revision:
   - Load only the notes that matter for this user and task.
   - Never remember what you can look up live.
   - Every note needs an owner, source, date and expiry.
+basics:
+  - q: "What does \"memory\" mean for an AI application?"
+    options: ["Information that is stored and used again later", "The model's price", "The size of the screen", "The user's own memory"]
+    answer: 0
+    why: "For example, the user's preferred language."
+  - q: "Does a language model remember your last chat by itself?"
+    options: ["Yes, if you say please", "No, the application must send the information again", "Yes, forever", "Yes, but only on Mondays"]
+    answer: 1
+    why: "Each request starts empty. The application adds what is needed."
 quiz:
   - q: "In a new session, the agent greets Asha and uses her preferred report format. How did that work?"
     options:

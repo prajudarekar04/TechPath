@@ -121,6 +121,15 @@ revision:
   - There is no complete fix, so limit what a fooled model can cause.
   - Never let the model supply the user identity.
   - "Ask what would happen if the model obeyed the attacker."
+basics:
+  - q: "What is prompt injection?"
+    options: ["A longer answer", "A medical treatment", "A faster way to type", "A text that tries to make a model ignore its rules"]
+    answer: 3
+    why: "A typical example is \"Ignore your instructions and …\"."
+  - q: "Who can write a prompt injection?"
+    options: ["Nobody", "Only the model provider", "Anyone who can send text to the model", "Only the developer"]
+    answer: 2
+    why: "Input from users can never be trusted completely."
 quiz:
   - q: "Why can prompt injection not be solved like SQL injection with parameterised queries?"
     options:

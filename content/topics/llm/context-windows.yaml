@@ -133,6 +133,15 @@ revision:
   - The model itself keeps nothing between calls.
   - Select relevant text before sending it.
   - Bigger windows still cost more and can hide details.
+basics:
+  - q: "What is the context window?"
+    options: ["A list of all users", "The browser window", "The size of the screen", "The maximum amount of text a model can consider at once"]
+    answer: 3
+    why: "It is measured in tokens and includes your input and the answer."
+  - q: "What happens if a chat becomes longer than the context window?"
+    options: ["Older parts must be left out or shortened", "Nothing, there is no limit", "The screen becomes larger", "The model learns the chat forever"]
+    answer: 0
+    why: "The model can only use what fits into the window."
 quiz:
   - q: "In a long chat, the assistant forgets a rule the user gave at the start. The app keeps only the last ten messages. What is the cause?"
     options:

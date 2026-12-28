@@ -108,6 +108,15 @@ revision:
   - Halve the search area with each check.
   - Test one idea at a time.
   - End with a regression test.
+basics:
+  - q: "What is debugging?"
+    options: ["Drawing a diagram", "Finding and removing errors in a program", "Writing the first version of a program", "Installing an operating system"]
+    answer: 1
+    why: "A \"bug\" is an error. Debugging means finding its cause and correcting it."
+  - q: "What does a breakpoint do?"
+    options: ["It ends the program forever", "It pauses the program at a chosen line", "It deletes a line", "It makes the program faster"]
+    answer: 1
+    why: "While the program is paused, you can look at the values of variables."
 quiz:
   - q: "A log shows `ServletException`, then `Caused by: DataAccessResourceFailureException`, then `Caused by: ConnectException: Connection refused`. Where do you look first?"
     options:

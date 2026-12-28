@@ -106,6 +106,15 @@ revision:
   - "Long prompts delay the start; long answers extend the end."
   - More steps mean a higher chance that one of them is slow.
   - "Alert on a missed user goal, not on one slow request."
+basics:
+  - q: "Requests take 1, 1, 1 and 9 seconds. What is the average?"
+    options: ["1 second", "3 seconds", "9 seconds", "12 seconds"]
+    answer: 1
+    why: "12 divided by 4 is 3. Notice that no request really took 3 seconds."
+  - q: "Why should you not look only at the average waiting time?"
+    options: ["It hides very slow requests", "It cannot be calculated", "It is a secret number", "It is always zero"]
+    answer: 0
+    why: "A few users may wait much longer than the average says."
 quiz:
   - q: "p50 is 4 s and p95 is 25 s. What does this mean?"
     options:

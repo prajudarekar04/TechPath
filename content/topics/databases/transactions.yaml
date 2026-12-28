@@ -121,6 +121,15 @@ revision:
   - Keep transactions short, because they hold locks and a connection.
   - "Spring rolls back on unchecked exceptions by default."
   - "A version column detects lost updates."
+basics:
+  - q: "What does a transaction guarantee?"
+    options: ["Every query is fast", "Only one user can log in", "All of its steps happen, or none", "Data is never deleted"]
+    answer: 2
+    why: "If one step fails, the database takes back the others."
+  - q: "Which command makes the changes of a transaction permanent?"
+    options: ["`COMMIT`", "`ROLLBACK`", "`BEGIN`", "`SELECT`"]
+    answer: 0
+    why: "`ROLLBACK` does the opposite and undoes the changes."
 quiz:
   - q: "Why should an LLM call not happen inside a `@Transactional` method?"
     options:

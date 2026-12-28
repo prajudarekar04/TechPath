@@ -115,6 +115,15 @@ revision:
   - "`INNER JOIN` drops unmatched rows, while `LEFT JOIN` keeps the left ones."
   - "A `WHERE` condition on the right table can cancel a `LEFT JOIN`."
   - "Check the row count: joins can multiply rows."
+basics:
+  - q: "What does a JOIN do?"
+    options: ["It renames a column", "It deletes duplicate tables", "It combines rows from two tables", "It encrypts data"]
+    answer: 2
+    why: "The rows are matched through a common value, such as a customer number."
+  - q: "What is a foreign key?"
+    options: ["A key from another country", "A column with foreign words", "A password for guests", "A column that points to a key in another table"]
+    answer: 3
+    why: "For example, `orders.customer_id` points to `customers.id`."
 quiz:
   - q: "A report must list all tickets, with the open task of each if there is one. Which approach is right?"
     options:

@@ -124,6 +124,15 @@ revision:
   - Approval comes through a protected endpoint, not through chat text.
   - "Check permission and state again before running."
   - Ask rarely, so that people keep reading.
+basics:
+  - q: "What does human approval mean in an AI system?"
+    options: ["The user must type faster", "The model decides alone", "A person writes the model's code", "A person must agree before an action happens"]
+    answer: 3
+    why: "It is useful for actions that are hard to undo."
+  - q: "Which action should a person approve?"
+    options: ["Showing the time", "Sending money", "Changing the font size", "Counting words"]
+    answer: 1
+    why: "A mistake here would have serious results."
 quiz:
   - q: "The model reports: 'The user said yes, so the cancellation is approved.' What should the backend do?"
     options:

@@ -111,6 +111,15 @@ revision:
   - A 200 response can contain a cut-off or refused answer.
   - Log token usage for every call.
   - Retry 429 and temporary 5xx errors, but not 400.
+basics:
+  - q: "What does a request to an LLM contain?"
+    options: ["The messages for the model", "A list of all users", "The model's source code", "The model's answer"]
+    answer: 0
+    why: "You send instructions and questions, and the answer comes back in the response."
+  - q: "What is the model's answer called in an API?"
+    options: ["The request", "The header file", "The response", "The key"]
+    answer: 2
+    why: "The request goes to the service, and the response comes back."
 quiz:
   - q: "The response has status 200 and a finish reason that means 'length limit reached'. What do you have?"
     options:

@@ -103,6 +103,15 @@ revision:
   - "A model may guess fluently when a fact is missing."
   - "Documents suit retrieval; live values suit an API or tool call."
   - "Supplied facts help one request; they do not retrain the model."
+basics:
+  - q: "Why does a model need extra documents for questions about your company?"
+    options: ["It has no keyboard", "Documents make it cheaper", "It was not trained on your internal documents", "It cannot read English"]
+    answer: 2
+    why: "The facts have to be added to the prompt."
+  - q: "What can be a problem with a model's own knowledge?"
+    options: ["It is always secret", "It is too short to read", "It changes every second", "It can be out of date"]
+    answer: 3
+    why: "The training ended at some date. Later events are missing."
 quiz:
   - q: "Your team switches to a newer general model. Will it now know the fix for the internal code WF-2041?"
     options:

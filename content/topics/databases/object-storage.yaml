@@ -108,6 +108,15 @@ revision:
   - The database keeps the facts, and object storage keeps the bytes.
   - Presigned URLs give short, limited access.
   - "Upload first, save the row second, clean up orphans later."
+basics:
+  - q: "What do you store in object storage?"
+    options: ["Running programs", "Single table cells", "Whole files, such as images and PDFs", "Mouse clicks"]
+    answer: 2
+    why: "Each file is stored as one object with a key."
+  - q: "How is a file found in object storage?"
+    options: ["By its row number", "By its key, a unique name", "By its author's birthday", "By a JOIN"]
+    answer: 1
+    why: "The key looks like a path, for example `invoices/2026/101.pdf`."
 quiz:
   - q: "Where should the file name, owner and related ticket of a video be stored?"
     options:

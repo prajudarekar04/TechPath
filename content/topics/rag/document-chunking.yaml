@@ -121,6 +121,15 @@ revision:
   - "Split by structure first and by size second."
   - "Put the document title and heading path in every chunk."
   - "New chunking rules require re-indexing."
+basics:
+  - q: "What is a chunk?"
+    options: ["A small piece of a document", "A broken file", "A whole library", "A type of model"]
+    answer: 0
+    why: "Long documents are cut into pieces that can be found one by one."
+  - q: "Why are documents cut into chunks?"
+    options: ["To hide their content", "To save paper", "To make them longer", "So that the search finds the right passage, not a whole book"]
+    answer: 3
+    why: "A small passage is also cheaper to send to a model."
 quiz:
   - q: "A retrieved chunk says \"Then repeat step 2 for the second approver.\" What is wrong with it?"
     options:

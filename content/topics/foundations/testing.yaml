@@ -118,6 +118,15 @@ revision:
   - Mock slow or external neighbours, not simple data objects.
   - Test SQL against the same database product as in production.
   - Each fixed bug leaves a test behind.
+basics:
+  - q: "What does a unit test check?"
+    options: ["The color of the screen", "The whole company network", "The speed of the internet", "A small part of the code, such as one method"]
+    answer: 3
+    why: "A unit test runs one small piece alone and compares the result."
+  - q: "What does it mean if a test fails?"
+    options: ["The computer is broken", "The program is finished", "The result was not what the test expected", "The test was not started"]
+    answer: 2
+    why: "Either the code or the expectation in the test is wrong."
 quiz:
   - q: "All unit tests with a mocked repository pass, but the application fails with 'Unknown column'. Which test would have found it?"
     options:

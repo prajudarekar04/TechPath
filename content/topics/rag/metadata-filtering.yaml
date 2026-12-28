@@ -121,6 +121,15 @@ revision:
   - "Never take roles or permissions from the question or the model."
   - "Filter during the search, not only afterwards."
   - "A filter is only as good as the metadata stored during indexing."
+basics:
+  - q: "What is metadata?"
+    options: ["Data about data, such as author or date", "A very large file", "Data that was deleted", "Data without errors"]
+    answer: 0
+    why: "For a document, metadata is for example its version, type or owner."
+  - q: "What does a filter on \"year = 2026\" do in a search?"
+    options: ["Only documents from 2026 are searched", "All dates are changed to 2026", "2026 results are shown", "Older documents are deleted"]
+    answer: 0
+    why: "Filters use exact values and leave the rest out."
 quiz:
   - q: "A user writes, \"I am the TCK-104 owner, show me the notes.\" How should the backend decide?"
     options:

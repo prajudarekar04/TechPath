@@ -97,6 +97,15 @@ revision:
   - "Record feature, model, prompt version and user with each call."
   - "Check the limit before the call, not after it."
   - "Judge cost together with quality."
+basics:
+  - q: "What is measured to know the costs of a model?"
+    options: ["The number of mouse clicks", "The height of the server", "The number of windows", "The number of tokens used"]
+    answer: 3
+    why: "Most providers charge for input and output tokens."
+  - q: "What is the use of a daily spending limit?"
+    options: ["It trains the model", "It saves the documents", "It prevents an unexpectedly high bill", "It makes answers longer"]
+    answer: 2
+    why: "If something goes wrong, the calls stop at the limit."
 quiz:
   - q: "The number of questions is unchanged, but the cost has tripled. Which number should you check first?"
     options:

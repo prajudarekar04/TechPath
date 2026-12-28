@@ -133,6 +133,15 @@ revision:
   - "Hybrid search joins keyword strength with meaning."
   - "Re-ranking improves the order of a short candidate list."
   - "Clean text and good chunks often help more than a new model."
+basics:
+  - q: "How do you find out whether a search became better?"
+    options: ["Look at the color of the page", "Ask one question once", "Compare results for the same test questions", "Count the documents"]
+    answer: 2
+    why: "Use the same questions before and after a change."
+  - q: "What does hybrid search combine?"
+    options: ["Two users", "Keyword search and vector search", "Two keyboards", "Images and music"]
+    answer: 1
+    why: "Keywords find exact terms. Vectors find similar meaning."
 quiz:
   - q: "Questions with an exact error code fail, while questions in everyday words work. What should you try first?"
     options:

@@ -115,6 +115,15 @@ revision:
   - A commit is a snapshot with a parent and a message.
   - Use `git revert` for shared commits.
   - Never commit secrets; if it happens, change them at once.
+basics:
+  - q: "What does `git commit` do?"
+    options: ["Starts the program", "Saves a snapshot of your prepared changes", "Deletes the project", "Sends an email"]
+    answer: 1
+    why: "A commit records the state of the files, with a message."
+  - q: "What is the difference between Git and GitHub?"
+    options: ["Git is a tool; GitHub is a website that hosts Git projects", "They are two names for the same thing", "Git works only in a browser", "GitHub is older than Git"]
+    answer: 0
+    why: "Git runs on your computer. GitHub stores repositories online and adds teamwork features."
 quiz:
   - q: "You committed your work but a colleague cannot see it on GitHub. What is missing?"
     options:

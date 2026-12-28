@@ -99,6 +99,15 @@ revision:
   - Instruction tuning turns a text predictor into an assistant.
   - Training ends at a knowledge cutoff.
   - The prompt is where you supply private and current facts.
+basics:
+  - q: "What does LLM stand for?"
+    options: ["Linear logic method", "Local language memory", "Large language model", "Long learning machine"]
+    answer: 2
+    why: "It is a large neural network that works with language."
+  - q: "What was an LLM mainly trained on?"
+    options: ["Very large amounts of text", "Weather data", "Only numbers", "Sounds of animals"]
+    answer: 0
+    why: "From text it learned which words usually follow each other."
 quiz:
   - q: "Your company renamed a lifecycle state last week. Why does the LLM not know?"
     options:

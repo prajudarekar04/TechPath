@@ -104,6 +104,15 @@ revision:
   - A valid shape does not mean a correct value.
   - Your backend validates, authorises and then executes, or refuses.
   - "\"Function calling\" and \"tool calling\" are often used as synonyms."
+basics:
+  - q: "What does a model return in function calling?"
+    options: ["A function name and values for it", "A phone number", "A finished program", "A picture of a function"]
+    answer: 0
+    why: "For example: `getTicket` with the number TCK-101."
+  - q: "Which question is a good reason to call a function?"
+    options: ["\"Say hello.\"", "\"What is the state of ticket TCK-101?\"", "\"Write a short poem.\"", "\"What does the word cat mean?\""]
+    answer: 1
+    why: "The state is current data that the model cannot know by itself."
 quiz:
   - q: "The response contains `getTicket` with `{\"number\": \"TCK-102\"}`. What has happened to the database so far?"
     options:

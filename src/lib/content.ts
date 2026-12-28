@@ -27,7 +27,7 @@ export interface Lesson {
   database?: Record<'problem' | 'data' | 'why' | 'vsSql' | 'when' | 'unnecessary' | 'aiRole', string>
   related: { topic: string; why: string }[]
   pros: string[]; cons: string[]; useWhen: string; avoidWhen: string
-  revision: string[]; quiz: Question[]
+  revision: string[]; basics: Question[]; quiz: Question[]
   task: { title: string; goal: string; steps: string[]; hint: string; done: string }
   card: { meaning: string; purpose: string; example: string }
 }
@@ -43,6 +43,14 @@ export const subjectById = (id?: string | null) => (id ? subjectMap.get(id) : un
 export const unlocks = (id: string) => topics.filter((t) => t.pre.includes(id))
 
 export const TIER: Record<Tier, string> = { essential: 'Essential', optional: 'Optional', advanced: 'Advanced' }
+/** The two kinds of quiz questions of every lesson. */
+export const LEVELS = [
+  { id: 'basics', label: 'Basics', text: 'Short questions about terms and simple facts. For students and beginners.', of: (l: Lesson) => l.basics },
+  { id: 'real', label: 'Real-world', text: 'Read a situation from a project and decide. For those who know the basics.', of: (l: Lesson) => l.quiz },
+] as const
+export type Level = (typeof LEVELS)[number]
+/** The name under which a quiz result is kept for this session. */
+export const resultId = (id: string, level: Level) => `${id}:${level.id}`
 export const topicHref = (id: string) => `/topics/${id}`
 
 /** Lessons are split into one file per subject and loaded only when needed. */

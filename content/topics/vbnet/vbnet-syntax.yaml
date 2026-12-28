@@ -120,6 +120,15 @@ revision:
   - Prefer `AndAlso` and `OrElse` to `And` and `Or` in conditions.
   - "`Nothing` in a number variable means 0, not missing. Use `Integer?` for missing."
   - Use `TryParse` for text from users and files.
+basics:
+  - q: "Which keyword declares a variable in VB.NET?"
+    options: ["`Dim`", "`Var`", "`Let me`", "`Loop`"]
+    answer: 0
+    why: "For example, `Dim count As Integer = 3`."
+  - q: "How does a comment start in VB.NET?"
+    options: ["With `//`", "With `<!--`", "With `**`", "With an apostrophe `'`"]
+    answer: 3
+    why: "Everything after the apostrophe is ignored until the end of the line."
 quiz:
   - q: "What is the value of `7 \\ 2` in VB.NET?"
     options: ["3.5", "3", "1", "4"]

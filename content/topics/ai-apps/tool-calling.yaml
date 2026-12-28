@@ -109,6 +109,15 @@ revision:
   - Link each result to its call id and resend the exchange.
   - Report tool errors honestly, in short and safe text.
   - Provider-run tools execute on the provider's servers, outside your checks.
+basics:
+  - q: "What happens after your program has run a tool?"
+    options: ["Nothing else can be asked", "The model is deleted", "The user must restart the computer", "The result goes back to the model"]
+    answer: 3
+    why: "The model uses the result to write its answer."
+  - q: "What is the correct order?"
+    options: ["Answer, question, tool result, tool request", "Tool result, question, answer, tool request", "Tool request, answer, question, tool result", "Question, tool request, tool result, answer"]
+    answer: 3
+    why: "The model first sees the question, then asks for data, then answers."
 quiz:
   - q: "Your code runs the tool but sends only `9 days` to the model, without the earlier messages. What is wrong?"
     options:

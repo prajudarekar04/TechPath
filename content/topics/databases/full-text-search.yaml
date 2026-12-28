@@ -102,6 +102,15 @@ revision:
   - Query and documents need the same text analysis.
   - Rare words count more in the ranking.
   - It matches words, not meanings.
+basics:
+  - q: "What does full-text search look for?"
+    options: ["Words inside documents", "Only numbers", "Pictures of the same size", "Only file names"]
+    answer: 0
+    why: "It finds documents that contain the words you typed."
+  - q: "What does \"ranking\" mean in search results?"
+    options: ["The best matches come first", "Results are sorted by file size", "Only one result is shown", "The oldest result comes first"]
+    answer: 0
+    why: "Each result gets a score, and the highest score is on top."
 quiz:
   - q: "In a set of 1,000 guides, which word in the query `workflow task WF-2041` probably contributes most to the ranking?"
     options:

@@ -117,6 +117,15 @@ revision:
   - Never rebase commits that others already use.
   - Small, frequent integration keeps conflicts small.
   - Always build and test the combined result.
+basics:
+  - q: "What is a branch in Git?"
+    options: ["A user account", "A type of file", "A separate line of work", "A copy of your computer"]
+    answer: 2
+    why: "You can change things on a branch without touching the main line."
+  - q: "What does `git merge` do?"
+    options: ["Creates a new repository", "Combines the changes of two branches", "Deletes a branch", "Shows the history"]
+    answer: 1
+    why: "Merging brings the commits of another branch into the current one."
 quiz:
   - q: "You rebased your branch, and `git push` is rejected. Nobody else uses the branch. Why does this happen?"
     options:

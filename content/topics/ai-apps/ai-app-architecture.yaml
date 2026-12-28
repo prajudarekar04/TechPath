@@ -114,6 +114,15 @@ revision:
   - Tools call existing services, so access rules are not duplicated.
   - "Choose the simplest path: code, one call, RAG, then agent."
   - Validate output and record calls.
+basics:
+  - q: "Where should the secret API key of a model be kept?"
+    options: ["In a public repository", "On the server", "In the web page", "In the user's chat"]
+    answer: 1
+    why: "Everything in the web page can be read by visitors."
+  - q: "Which part of an application does the user see?"
+    options: ["The backup", "The server log", "The frontend", "The database"]
+    answer: 2
+    why: "The frontend is the visible part. The backend works behind it."
 quiz:
   - q: "A tool runs its own SQL on `ticket` instead of using `TicketService`. What is the main risk?"
     options:

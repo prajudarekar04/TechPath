@@ -109,6 +109,15 @@ revision:
   - Credentials and base URLs never pass through the model.
   - Return a few clear fields instead of the raw response.
   - Convert HTTP errors into short, honest messages.
+basics:
+  - q: "What does API stand for?"
+    options: ["Application programming interface", "Automatic program installer", "Artificial personal internet", "Advanced page index"]
+    answer: 0
+    why: "It is the way in which one program uses another."
+  - q: "Why would you connect an API to a chatbot?"
+    options: ["So that it needs no model", "So that it can use current data", "So that it forgets faster", "So that it speaks louder"]
+    answer: 1
+    why: "For example, it can then look up today's orders."
 quiz:
   - q: "A tool returns the full 80-field ticket JSON. Answers are slow and sometimes mix up fields. What is the best fix?"
     options:

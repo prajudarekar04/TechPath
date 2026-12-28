@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ALL_SUBJECT_IDS, subjects, topicById, topicHref, topics, useLessons, type Lesson, type Topic } from '../lib/content'
+import { ALL_SUBJECT_IDS, LEVELS, subjects, topicById, topicHref, topics, useLessons, type Lesson, type Topic } from '../lib/content'
 import { useSession } from '../lib/session'
 import NotFound from '../components/NotFound'
 import Quiz, { shuffle } from '../components/Quiz'
@@ -54,7 +54,7 @@ function Flip({ data }: { data: Lessons }) {
 function Mistakes({ data }: { data: Lessons }) {
   const s = useSession()
   const [run, setRun] = useState(false)
-  const items = Object.values(s.mistakes).flatMap((m) => { const question = data.get(m.topic)?.quiz.find((q) => q.q === m.q); return question ? [{ topic: m.topic, question }] : [] })
+  const items = Object.values(s.mistakes).flatMap((m) => { const question = LEVELS.flatMap((x) => { const l = data.get(m.topic); return l ? x.of(l) : [] }).find((q) => q.q === m.q); return question ? [{ topic: m.topic, question }] : [] })
   if (run) return <div className="card p-6"><Quiz items={items} showTopic onExit={() => setRun(false)} /></div>
   if (!items.length) return <Empty>No open mistakes. Questions you answer wrongly in a quiz are collected here until you get them right.</Empty>
   return <><button type="button" className="btn btn-primary mb-4" onClick={() => setRun(true)}>Practise {items.length} {items.length === 1 ? 'question' : 'questions'}</button><ul className="card divide-y divide-line px-5">{items.map((m) => <li key={m.topic + m.question.q} className="py-3"><p className="font-semibold"><Rich>{m.question.q}</Rich></p><p className="text-sm">From <Link className="link" to={topicHref(m.topic)}>{topicById(m.topic)!.title}</Link></p></li>)}</ul></>

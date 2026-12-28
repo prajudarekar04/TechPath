@@ -106,6 +106,15 @@ revision:
   - "Combine code checks, human review and, with care, a judge model."
   - Judge models can prefer long answers, certain positions and their own style.
   - "Change one thing at a time and read the cases that got worse."
+basics:
+  - q: "What is an evaluation of an AI system?"
+    options: ["Buying a new model", "Measuring how good its answers are", "Making it faster", "Changing its name"]
+    answer: 1
+    why: "You use test questions and compare the answers with what you expect."
+  - q: "Why should you use the same test questions each time?"
+    options: ["So that nobody can read them", "So that results can be compared", "So that it costs nothing", "So that the model learns them"]
+    answer: 1
+    why: "Different questions would give different results, even without a change."
 quiz:
   - q: "A judge model compares answers A and B and nearly always prefers the first one shown. What should you do?"
     options:

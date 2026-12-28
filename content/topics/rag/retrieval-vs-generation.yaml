@@ -96,6 +96,15 @@ revision:
   - "Generation can add claims that no passage supports."
   - "First check: did the model receive the right passage?"
   - "Log the retrieved chunk ids so you can answer that question later."
+basics:
+  - q: "What does \"retrieval\" mean?"
+    options: ["Translating text", "Writing new text", "Finding existing text", "Deleting text"]
+    answer: 2
+    why: "Retrieval searches. Generation writes."
+  - q: "Which part of a RAG system writes the answer?"
+    options: ["The language model", "The search index", "The document folder", "The keyboard"]
+    answer: 0
+    why: "The search only delivers passages. The model turns them into an answer."
 quiz:
   - q: "The logs show that the correct TG-07 section was sent to the model, but the answer describes a different fix. Which part failed?"
     options:

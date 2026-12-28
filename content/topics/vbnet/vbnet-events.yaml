@@ -107,6 +107,15 @@ revision:
   - "`WithEvents` and `Handles` connect at design time."
   - "`AddHandler` and `RemoveHandler` connect while the program runs."
   - Disconnect handlers from objects that live longer than the listener.
+basics:
+  - q: "Which of these is a typical event?"
+    options: ["A data type", "A comment", "A variable name", "A click on a button"]
+    answer: 3
+    why: "An event says that something happened."
+  - q: "What is an event handler?"
+    options: ["A calendar", "The code that runs when an event happens", "A list of all errors", "The person who organizes events"]
+    answer: 1
+    why: "For example, `SaveButton_Click` handles the click."
 quiz:
   - q: "You create 20 buttons in a loop. How do you connect them to one click procedure?"
     options:

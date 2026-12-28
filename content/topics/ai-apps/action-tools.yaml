@@ -101,6 +101,15 @@ revision:
   - Show the approver the exact stored arguments.
   - Make execution idempotent so retries are harmless.
   - Record request, decision and result.
+basics:
+  - q: "What does an action tool do?"
+    options: ["It draws the screen", "It counts words", "It changes something, such as creating a ticket", "It only reads data"]
+    answer: 2
+    why: "Sending, saving and deleting are actions."
+  - q: "Why do action tools need more care?"
+    options: ["Their effects can be hard to undo", "They work only once", "They are always slow", "They need a larger screen"]
+    answer: 0
+    why: "A sent email or a deleted record cannot simply be taken back."
 quiz:
   - q: "The model writes: \"The user confirmed, so I executed the reassignment.\" How should the system treat this?"
     options:

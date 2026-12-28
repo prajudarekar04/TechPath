@@ -107,6 +107,15 @@ revision:
   - "Rule of thumb: about four characters per token in plain English."
   - Codes, logs and some languages need more tokens.
   - Input and output tokens are both counted, and output usually costs more.
+basics:
+  - q: "What is a token?"
+    options: ["A type of image", "A small piece of text", "A complete book", "A user's password"]
+    answer: 1
+    why: "A token can be a word, a part of a word or a punctuation mark."
+  - q: "Why are tokens important for costs?"
+    options: ["Tokens are always free", "Tokens are bought in shops", "Each token needs a new computer", "Many model providers charge per token"]
+    answer: 3
+    why: "Longer inputs and answers have more tokens and cost more."
 quiz:
   - q: "Two texts have 400 characters each: plain English and a stack trace. What do you expect?"
     options:

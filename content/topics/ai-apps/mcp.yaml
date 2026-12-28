@@ -109,6 +109,15 @@ revision:
   - "Transports: stdio for local processes, Streamable HTTP for remote servers."
   - The model uses normal tool calling and does not speak MCP.
   - MCP does not replace permission checks or human approval.
+basics:
+  - q: "What does MCP stand for?"
+    options: ["Multi Channel Printer", "Model Context Protocol", "Memory Control Panel", "Main Computer Program"]
+    answer: 1
+    why: "It is a common way to connect AI applications with tools and data."
+  - q: "What is the advantage of a common protocol?"
+    options: ["Only one company can use it", "It makes text shorter", "One tool can be used by many applications", "Every application needs its own tool"]
+    answer: 2
+    why: "It is like a standard plug that fits many devices."
 quiz:
   - q: "SmartDesk connects to a ticket server and a document server. How many MCP clients does the host contain?"
     options:

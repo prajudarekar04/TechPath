@@ -97,6 +97,15 @@ revision:
   - The language is stable. New .NET features are used, not defined, in VB.NET.
   - Desktop, console, library and test projects have VB.NET templates; web projects do not.
   - VB.NET and C# projects can work together in one solution.
+basics:
+  - q: "What is VB.NET?"
+    options: ["A programming language for the .NET platform", "An operating system", "A web browser", "A database"]
+    answer: 0
+    why: "It is a sister language of C#."
+  - q: "Which file type contains VB.NET source code?"
+    options: ["`.vb`", "`.html`", "`.mp3`", "`.java`"]
+    answer: 0
+    why: "C# files end with `.cs`, and Java files with `.java`."
 quiz:
   - q: "A VB.NET desktop application must share its price calculation with a new web API. What is a sensible plan?"
     options:

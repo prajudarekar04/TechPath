@@ -124,6 +124,15 @@ revision:
   - Pass the exception as the last argument.
   - Log an exception once, where it is handled.
   - Never log secrets or personal data.
+basics:
+  - q: "What is a log?"
+    options: ["A type of database key", "A test result", "A written record of what a program did", "A login form"]
+    answer: 2
+    why: "Programs write messages with a time, so that people can later see what happened."
+  - q: "Which log level fits a serious failure?"
+    options: ["`DEBUG`", "`INFO`", "`ERROR`", "`TRACE`"]
+    answer: 2
+    why: "`ERROR` marks failures. `INFO` and `DEBUG` describe normal work and details."
 quiz:
   - q: "Which call writes the ticket number **and** the full stack trace of exception `e`?"
     options:

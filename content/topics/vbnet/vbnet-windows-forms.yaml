@@ -100,6 +100,15 @@ revision:
   - Give controls clear names before you write code.
   - All handlers run on one UI thread.
   - "`DataSource` binds a list to a grid."
+basics:
+  - q: "What do you build with Windows Forms?"
+    options: ["Mobile games for iPhone", "Desktop programs with windows and buttons", "Network cables", "Printed forms"]
+    answer: 1
+    why: "It is a library for Windows programs."
+  - q: "Which control lets the user type text?"
+    options: ["`Button`", "`TextBox`", "`PictureBox`", "`Label`"]
+    answer: 1
+    why: "A `Label` only shows text."
 quiz:
   - q: "`SaveButton_Click` contains 200 lines with checks, SQL and messages. What is the best first step?"
     options:

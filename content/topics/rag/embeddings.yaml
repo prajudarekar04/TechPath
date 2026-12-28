@@ -106,6 +106,15 @@ revision:
   - "Documents and questions must use the same embedding model."
   - "Store the original text; a vector does not replace it."
   - "Changing the model requires re-embedding all chunks."
+basics:
+  - q: "What do two similar texts have in common after embedding?"
+    options: ["They have the same author", "They become the same text", "Their numbers are close to each other", "They have the same length"]
+    answer: 2
+    why: "Similar meaning leads to similar numbers."
+  - q: "What does an embedding model return for a text?"
+    options: ["A picture", "A summary", "A list of numbers", "A translated text"]
+    answer: 2
+    why: "Computers can compare these numbers quickly."
 quiz:
   - q: "Chunks were embedded with model A. Later, questions are embedded with model B, which has the same number of dimensions. What happens?"
     options:

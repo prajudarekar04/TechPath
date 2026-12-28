@@ -131,6 +131,15 @@ revision:
   - Spring matches dependencies by type first.
   - Beans are singletons by default, so keep request data out of their fields.
   - DI works in plain Java too; Spring only automates it.
+basics:
+  - q: "What is a dependency of a class?"
+    options: ["The number of its methods", "Another object that it needs to do its work", "A comment in its code", "Its file name"]
+    answer: 1
+    why: "For example, a service that saves tickets needs a repository."
+  - q: "In dependency injection, where does a class get the objects it needs?"
+    options: ["From a comment", "It always creates them itself", "From outside, for example through its constructor", "From the user's keyboard"]
+    answer: 2
+    why: "The class only says what it needs. A framework or the calling code passes it in."
 quiz:
   - q: "A service stores the logged-in user in a private field at the start of each request. What can go wrong?"
     options:

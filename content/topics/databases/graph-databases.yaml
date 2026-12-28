@@ -115,6 +115,15 @@ revision:
   - The cost depends on the part of the graph you visit.
   - "Recursive SQL can handle many dependency questions."
   - Limit depth, and beware of nodes with a huge number of links.
+basics:
+  - q: "What are the two basic parts of a graph?"
+    options: ["Keys and passwords", "Rows and columns", "Nodes and relationships", "Files and folders"]
+    answer: 2
+    why: "Nodes are things, and relationships connect them."
+  - q: "Which question fits a graph database?"
+    options: ["What is 7 times 8?", "What time is it?", "Who are the friends of my friends?", "How large is this file?"]
+    answer: 2
+    why: "Graph databases are good at following connections over several steps."
 quiz:
   - q: "A screen shows the direct dependencies of one package from a MySQL link table. Should the team add a graph database for it?"
     options:

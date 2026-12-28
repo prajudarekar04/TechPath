@@ -111,6 +111,15 @@ revision:
   - Constraints protect data from every program, not only yours.
   - SQL says what you want, and the optimizer decides how to get it.
   - Most applications can start with one relational database and stay there for years.
+basics:
+  - q: "How does a relational database store data?"
+    options: ["In pictures", "In tables with rows and columns", "In emails", "In one long text"]
+    answer: 1
+    why: "Each row is one record, and each column is one property."
+  - q: "What is a primary key?"
+    options: ["The largest value", "A column that identifies each row uniquely", "The password of the database", "The first table"]
+    answer: 1
+    why: "No two rows can have the same primary key."
 quiz:
   - q: "Your Java code already checks that an owner exists. Why add a foreign key as well?"
     options:

@@ -108,6 +108,15 @@ revision:
   - "TTL removes keys automatically."
   - Single commands are atomic, but slow commands block everyone.
   - Redis normally supports the main database and does not replace it.
+basics:
+  - q: "Where does Redis mainly keep its data?"
+    options: ["On paper", "In memory (RAM)", "In the browser", "On a DVD"]
+    answer: 1
+    why: "Memory is much faster than a disk, so answers come very quickly."
+  - q: "How do you find a value in Redis?"
+    options: ["By its key", "By a page number", "By its color", "With a JOIN"]
+    answer: 0
+    why: "Redis stores pairs of a key and a value, like a dictionary."
 quiz:
   - q: "Redis restarts and loses all its cached summaries. What should a well-designed application do?"
     options:

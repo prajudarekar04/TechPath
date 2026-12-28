@@ -107,6 +107,15 @@ revision:
   - Embed what is read together, reference what is shared.
   - The schema still exists, but mostly in your code.
   - A JSON column in a relational database is often enough.
+basics:
+  - q: "What does one document contain?"
+    options: ["A list of users with passwords", "A complete record with its fields", "A scanned page", "Only one number"]
+    answer: 1
+    why: "For example, an order together with all its items."
+  - q: "What is typical for document databases?"
+    options: ["Documents can have different fields", "All records must have the same columns", "They need no computer", "They store only text files"]
+    answer: 0
+    why: "The structure is flexible, so two documents need not be the same."
 quiz:
   - q: "A product is listed in 500 gift bundles, and its price changes weekly. How should a bundle document refer to it?"
     options:

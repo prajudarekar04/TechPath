@@ -140,6 +140,15 @@ revision:
   - Web Forms and WCF servers have no direct way to modern .NET.
   - Changing the platform and changing the language are two decisions.
   - After every step, there is a working program.
+basics:
+  - q: "What does modernization mean here?"
+    options: ["Buying a new monitor", "Deleting the program", "Changing the program's icon", "Moving an old program to a current platform"]
+    answer: 3
+    why: "The program keeps its purpose, but uses current technology."
+  - q: "What should you have before you change an old program?"
+    options: ["A second logo", "Nothing", "A backup and a way to test it", "A new keyboard"]
+    answer: 2
+    why: "Then you can go back, and you can see whether the results are still right."
 quiz:
   - q: "In which order do you move a solution with a form project, a data library and a rules library?"
     options:

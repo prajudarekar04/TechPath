@@ -103,6 +103,15 @@ revision:
   - "One tool should answer one clear business question."
   - The user's identity comes from the session, not from the model.
   - Offer few tools with clear descriptions.
+basics:
+  - q: "What is a tool for a language model?"
+    options: ["A new language", "A hammer", "A longer prompt", "A function in your program that the model may ask for"]
+    answer: 3
+    why: "For example, a function that looks up the state of a ticket."
+  - q: "Who actually runs the tool?"
+    options: ["The internet provider", "The user's keyboard", "Your program", "The model itself"]
+    answer: 2
+    why: "The model only asks for it. Your code decides and runs it."
 quiz:
   - q: "A model keeps calling `getTicket` when users ask about workflow steps. What should you try first?"
     options:

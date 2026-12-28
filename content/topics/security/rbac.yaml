@@ -121,6 +121,15 @@ revision:
   - "`hasRole('REVIEWER')` checks for the authority `ROLE_REVIEWER`."
   - A role check does not replace a check on the individual record.
   - Review role assignments regularly and remove old ones.
+basics:
+  - q: "What does RBAC stand for?"
+    options: ["Remote backup and copy", "Random bit access counter", "Role-based access control", "Rapid browser access code"]
+    answer: 2
+    why: "Rights belong to roles, and people get roles."
+  - q: "What is a typical role in a system?"
+    options: ["Administrator", "Password", "Tuesday", "Keyboard"]
+    answer: 0
+    why: "Other examples are teacher, student or reviewer."
 quiz:
   - q: "ravi and neha both have the ENGINEER role. How do you stop ravi from reading neha's confidential TCK-104?"
     options:

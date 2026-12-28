@@ -97,6 +97,15 @@ revision:
   - "Counting and listing need a database query."
   - "Live values need an API or tool, not an index."
   - "A faithful answer from a wrong document is still wrong."
+basics:
+  - q: "What happens if the needed information is in no document?"
+    options: ["RAG always knows it anyway", "The search becomes faster", "The document is written automatically", "RAG cannot find it"]
+    answer: 3
+    why: "RAG can only find what exists. A good system then says that it does not know."
+  - q: "Can a RAG system still give a wrong answer?"
+    options: ["Yes, so important answers should be checked", "Only at night", "Only in English", "No, never"]
+    answer: 0
+    why: "It can find the wrong passage, or the model can misread a right one."
 quiz:
   - q: "The assistant says \"There are 4 open tickets.\" The database has 212. Why is this typical for RAG?"
     options:

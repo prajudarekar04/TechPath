@@ -99,6 +99,15 @@ revision:
   - Re-planning changes the remaining steps, not the finished ones.
   - Store the step status outside the model.
   - Limit the number of steps and re-plans.
+basics:
+  - q: "What does a plan contain?"
+    options: ["The final result", "The user's password", "The steps to reach a goal", "The error messages"]
+    answer: 2
+    why: "First think about the steps, then do them."
+  - q: "Why is it useful to see a plan before it is carried out?"
+    options: ["The plan replaces the work", "The task disappears", "Mistakes can be found early", "The computer gets faster"]
+    answer: 2
+    why: "Changing a plan is cheaper than undoing an action."
 quiz:
   - q: "A user approved a plan that contains \"reassign the task\". Later the agent reaches that step. What should the backend do?"
     options:

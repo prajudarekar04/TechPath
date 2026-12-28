@@ -112,6 +112,15 @@ revision:
   - A constructor should leave no invalid object behind.
   - Composition couples classes less than inheritance.
   - Add an interface for a real boundary or a second implementation.
+basics:
+  - q: "What is an object?"
+    options: ["A file with source code", "An instance of a class", "A database table", "A type of loop"]
+    answer: 1
+    why: "A class is the plan. An object is one concrete thing built from it."
+  - q: "Which keyword makes one Java class inherit from another?"
+    options: ["`static`", "`return`", "`import`", "`extends`"]
+    answer: 3
+    why: "`class Dog extends Animal` means that `Dog` inherits from `Animal`."
 quiz:
   - q: "A class has private fields, and a public getter and setter for each one. What is missing?"
     options:

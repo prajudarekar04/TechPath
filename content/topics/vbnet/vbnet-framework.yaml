@@ -92,6 +92,15 @@ revision:
   - .NET Standard 2.0 libraries work on both platforms.
   - Make the build repeatable before you change anything.
   - Older does not mean broken. Decide with facts.
+basics:
+  - q: "On which operating system does .NET Framework run?"
+    options: ["Windows", "Only Android", "Only macOS", "Every system"]
+    answer: 0
+    why: "Modern .NET also runs on Linux and macOS."
+  - q: "Which file describes a VB.NET project?"
+    options: ["The `.vbproj` file", "The `.exe` file", "The `.txt` file", "The `.png` file"]
+    answer: 0
+    why: "It contains the target platform, the packages and settings."
 quiz:
   - q: "A project file contains `<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>`. What do you know?"
     options:

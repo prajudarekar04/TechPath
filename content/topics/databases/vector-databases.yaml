@@ -115,6 +115,15 @@ revision:
   - HNSW and similar indexes trade a little accuracy for speed.
   - Documents and queries need the same embedding model.
   - "PostgreSQL with pgvector is often enough."
+basics:
+  - q: "What does a vector database store?"
+    options: ["Source code versions", "Phone numbers", "Lists of numbers that represent meaning", "Only vector graphics"]
+    answer: 2
+    why: "These lists are called vectors or embeddings."
+  - q: "What is a vector database good at?"
+    options: ["Sending emails", "Compressing videos", "Adding up invoices", "Finding similar items"]
+    answer: 3
+    why: "It searches for vectors that are close to the vector of your question."
 quiz:
   - q: "A user asks for the state of TCK-102. Which lookup should the backend use?"
     options:

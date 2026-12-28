@@ -114,6 +114,15 @@ revision:
   - "Protect data and actions with hard checks in code."
   - "Limit steps, time and cost for the whole request."
   - "Plan an honest fallback for each check that can fail."
+basics:
+  - q: "What are guardrails for an AI application?"
+    options: ["Faster processors", "A list of prices", "Colors for the user interface", "Checks that keep it within safe limits"]
+    answer: 3
+    why: "Like the rails on a road, they prevent the worst."
+  - q: "Which one is a guardrail?"
+    options: ["Adding a second logo", "Blocking an answer that contains a card number", "Using a larger font", "Writing longer answers"]
+    answer: 1
+    why: "It checks the output before the user sees it."
 quiz:
   - q: "Which of these is a hard guardrail?"
     options:

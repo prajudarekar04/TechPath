@@ -107,6 +107,15 @@ revision:
   - It handles routing, limits, state, approvals and tracing.
   - Pause by saving state, not by blocking a thread.
   - Write the simple loop first, then judge frameworks.
+basics:
+  - q: "What does orchestration mean in software?"
+    options: ["Playing music while coding", "Deleting old programs", "Coordinating several parts so that they work together", "Drawing icons"]
+    answer: 2
+    why: "Like a conductor, one part decides who works when."
+  - q: "Which job belongs to the orchestration code?"
+    options: ["Designing the logo", "Building the keyboard", "Training the model", "Deciding when to stop"]
+    answer: 3
+    why: "It runs the steps, applies limits and records what happened."
 quiz:
   - q: "A step needs approval, and the approver is on leave until tomorrow. What should the orchestrator do?"
     options:

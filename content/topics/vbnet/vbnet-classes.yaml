@@ -128,6 +128,15 @@ revision:
   - "`Private Set` allows reading but protects changes."
   - "`Shared` means one for the class, not one for each object."
   - "`Is` compares references; `=` compares values."
+basics:
+  - q: "What is the constructor called in VB.NET?"
+    options: ["`Begin Class`", "`Function Create`", "`Sub New`", "`Sub Start`"]
+    answer: 2
+    why: "It runs when an object is created with `New`."
+  - q: "What is a property?"
+    options: ["A value of an object, such as its title", "A type of loop", "A folder", "An error message"]
+    answer: 0
+    why: "For example, `ticket.Title` reads the title."
 quiz:
   - q: "Every form in an application checks by itself whether a ticket may be closed. Where should the check be?"
     options:

@@ -102,6 +102,15 @@ revision:
   - "A JWT is readable by anyone who holds it, but cannot be changed unnoticed."
   - "Missing or invalid identity gives `401`."
   - The backend takes the user from the security context, never from a request body or a model.
+basics:
+  - q: "Which question does authentication answer?"
+    options: ["What time is it?", "What may you delete?", "Who are you?", "How much does it cost?"]
+    answer: 2
+    why: "It checks the identity, for example with a password."
+  - q: "What is two-factor authentication?"
+    options: ["Typing the password twice", "Having two user names", "Using two browsers", "Proving who you are in two different ways"]
+    answer: 3
+    why: "For example, a password and a code on your phone."
 quiz:
   - q: "The assistant's model asks for a tool call with the argument `\"user\": \"neha\"`, but ravi is logged in. Which user should the backend use?"
     options:

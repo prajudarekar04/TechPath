@@ -108,6 +108,15 @@ revision:
   - "Check properties such as fields, sources and length, not exact wording."
   - "For security tests, assume the model was fooled and test the backend."
   - "Tests give pass or fail; evaluation gives a quality score."
+basics:
+  - q: "Why is an exact text comparison often wrong for AI answers?"
+    options: ["The same meaning can be written in different words", "Computers cannot compare texts", "Answers are always equal", "AI answers have no text"]
+    answer: 0
+    why: "Check the important facts or the format instead."
+  - q: "What could a simple test for an AI answer check?"
+    options: ["That it uses blue letters", "That it was typed quickly", "That it contains the ticket number", "That it was written happily"]
+    answer: 2
+    why: "A clear fact can be checked automatically."
 quiz:
   - q: "Which assertion is best for a real answer to 'Why is TCK-102 stuck?'"
     options:

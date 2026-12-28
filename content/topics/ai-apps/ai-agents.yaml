@@ -101,6 +101,15 @@ revision:
   - The backend still executes every tool and checks every permission.
   - RAG gives documents, tools give live data, the agent decides what to ask for.
   - Start with no agent. If you need one, start with a single one.
+basics:
+  - q: "What is an AI agent?"
+    options: ["A type of virus", "A program in which a model chooses the next step until a goal is reached", "A person who sells software", "A fixed list of commands"]
+    answer: 1
+    why: "The model can use tools and decides what to do after each result."
+  - q: "Why does an agent need a limit on its steps?"
+    options: ["So that it becomes smarter", "So that it cannot run forever", "So that it needs no tools", "So that it can type faster"]
+    answer: 1
+    why: "Without a limit, it could repeat steps and cause costs."
 quiz:
   - q: "Every night a job reads all delayed tickets, sends each record to an LLM for a summary and emails the list. What is this?"
     options:

@@ -105,6 +105,15 @@ revision:
   - "Use a content hash to skip files that did not change."
   - "Store metadata now, because filters and citations need it later."
   - "Remove chunks of replaced and withdrawn documents."
+basics:
+  - q: "Why must documents be prepared before a search system can use them?"
+    options: ["They must be translated into Java", "They must be printed first", "They must all have the same author", "Their text must be read, cleaned and stored"]
+    answer: 3
+    why: "Search needs clean text, not closed files."
+  - q: "Which step belongs to document processing?"
+    options: ["Answering the user's question", "Choosing a screen color", "Paying the invoice", "Reading the text out of a PDF"]
+    answer: 3
+    why: "Reading, cleaning and cutting happen before anyone asks a question."
 quiz:
   - q: "After an update, the assistant sometimes quotes a step that was removed from TG-07. What is the most likely cause?"
     options:

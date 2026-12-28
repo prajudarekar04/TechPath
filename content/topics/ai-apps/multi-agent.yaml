@@ -102,6 +102,15 @@ revision:
   - Independent parts suit parallel agents; dependent steps do not.
   - A sub-agent knows only what its briefing contains.
   - Every tool call still uses the original user's permissions.
+basics:
+  - q: "What is a multi-agent system?"
+    options: ["A very long prompt", "Several agents that share one job", "A computer with many screens", "One agent with many users"]
+    answer: 1
+    why: "For example, one agent collects facts and another one writes."
+  - q: "What is a disadvantage of several agents?"
+    options: ["They work only offline", "They can never use tools", "More cost and more things that can go wrong", "They always need the same prompt"]
+    answer: 2
+    why: "Start with one agent, and add more only if it is needed."
 quiz:
   - q: "One agent with 35 tools often picks the wrong one. What should you try before you build a multi-agent system?"
     options:

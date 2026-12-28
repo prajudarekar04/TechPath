@@ -105,6 +105,15 @@ revision:
   - "The backend adds the access filter to every search."
   - "The index is a copy that can be rebuilt from the documents."
   - "An extension to your existing database may be enough."
+basics:
+  - q: "What is the job of the vector database in RAG?"
+    options: ["Checking passwords", "Storing chunks and finding the closest ones", "Training the model", "Writing the final answer"]
+    answer: 1
+    why: "It connects the prepared documents with the user's question."
+  - q: "When are document vectors usually saved?"
+    options: ["Never", "Before users ask questions", "Only once a year", "After the answer is written"]
+    answer: 1
+    why: "Documents are prepared in advance, so that the search is fast later."
 quiz:
   - q: "In a RAG system, which component should send the search to the vector database?"
     options:

@@ -120,6 +120,15 @@ revision:
   - "`fetch` does not throw on 404 or 500; check `response.ok`."
   - Very large numbers must travel as strings.
   - Well-formed JSON is not automatically valid input.
+basics:
+  - q: "Which of these is valid JSON?"
+    options: ["`{\"name\": \"Asha\"}`", "`name: Asha;`", "`{name = Asha}`", "`<name>Asha</name>`"]
+    answer: 0
+    why: "JSON objects use curly brackets, and names stand in double quotes."
+  - q: "What do square brackets `[ ]` mean in JSON?"
+    options: ["A comment", "A list of values", "An error", "A date"]
+    answer: 1
+    why: "For example, `[1, 2, 3]` is a list, also called an array."
 quiz:
   - q: "The API returns 500, but the page shows 'Saved successfully'. The code is `await fetch(...); showSuccess()` inside a try/catch. Why?"
     options:

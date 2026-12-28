@@ -105,6 +105,15 @@ revision:
   - Trusted context and an honest exit lower the risk.
   - Verify sources in code and show them to the user.
   - Temperature 0 and RAG do not guarantee truth.
+basics:
+  - q: "What is a hallucination of an LLM?"
+    options: ["A picture in the answer", "A very slow answer", "An answer that sounds right but is false", "An answer in another language"]
+    answer: 2
+    why: "The model writes fluent text, even if the content is not true."
+  - q: "What should you do with important facts from a model?"
+    options: ["Check them with a reliable source", "Print them", "Always trust them", "Ask for a longer text"]
+    answer: 0
+    why: "Good wording is not proof that something is correct."
 quiz:
   - q: "Which sign tells you reliably that an answer is a hallucination?"
     options:

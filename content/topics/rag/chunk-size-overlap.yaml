@@ -126,6 +126,15 @@ revision:
   - "A few hundred tokens is a starting point, not a law."
   - "Step size equals chunk size minus overlap."
   - "Choose with test questions and an equal token budget."
+basics:
+  - q: "What does overlap mean for chunks?"
+    options: ["Chunks are deleted twice", "Two documents have the same name", "Chunks are printed on both sides", "The end of one chunk is repeated at the start of the next"]
+    answer: 3
+    why: "This way, a sentence at the border is not torn apart."
+  - q: "What can happen if chunks are very small?"
+    options: ["The model learns faster", "The search stops working at once", "Important context is missing", "The document becomes larger than before"]
+    answer: 2
+    why: "A single sentence may be hard to understand without its neighbors."
 quiz:
   - q: "Search finds the correct section, but answers often miss the last steps of a procedure. What should you try first?"
     options:

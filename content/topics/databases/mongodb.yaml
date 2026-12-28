@@ -111,6 +111,15 @@ revision:
   - Missing indexes cause full collection scans, as in SQL.
   - One document is limited to 16 MB, so avoid endless lists.
   - Add schema validation when data quality matters.
+basics:
+  - q: "What kind of database is MongoDB?"
+    options: ["A graph database", "A spreadsheet", "A relational database", "A document database"]
+    answer: 3
+    why: "It stores documents that look like JSON."
+  - q: "What is a group of documents called in MongoDB?"
+    options: ["A sheet", "A row", "A folder key", "A collection"]
+    answer: 3
+    why: "A collection is roughly what a table is in a relational database."
 quiz:
   - q: "A developer adds every log line of a product to a list inside its document. What will go wrong first?"
     options:

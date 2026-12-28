@@ -109,6 +109,15 @@ revision:
   - The browser talks to your backend, never directly to the model provider.
   - Trim or summarise old messages to control cost and context size.
   - A plain chatbot cannot see live data. RAG and tools add that.
+basics:
+  - q: "What is a chatbot?"
+    options: ["A program that you can talk to in text or speech", "A type of cable", "A mail folder", "A robot that cleans"]
+    answer: 0
+    why: "It answers messages in a conversation."
+  - q: "Why does a chatbot need the earlier messages?"
+    options: ["To make the screen brighter", "To understand what \"it\" or \"that\" refers to", "To count letters", "To change the user's name"]
+    answer: 1
+    why: "The model sees only what is sent with the request, so the application sends the history again."
 quiz:
   - q: "A user asks about TCK-102, then types \"Who owns it?\". The bot answers \"Who owns what?\". What is the most likely bug?"
     options:

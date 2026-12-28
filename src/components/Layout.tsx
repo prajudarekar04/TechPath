@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useOutletContext } from 'react-router-dom'
 import { Menu, Search as SearchIcon, X } from 'lucide-react'
 import ThemeMenu from './ThemeMenu'
-import { AREAS, locate } from '../lib/nav'
+import { AREAS, isDetail, locate } from '../lib/nav'
 
 // The search index covers all content, so it is loaded when search is first used.
 const loadSearch = () => import('./Search')
@@ -54,7 +54,7 @@ export default function Layout() {
           </div>
         </div>
       </header>
-      {area && (
+      {area && !isDetail(pathname) && (
         <nav aria-label={`${area.label} pages`} className="border-b border-line bg-surface">
           <ul className={`${wide} flex gap-x-5 overflow-x-auto`}>
             {area.links.map(([to, label]) => <li key={to} className="shrink-0"><Link to={to} aria-current={link === to ? (pathname === to ? 'page' : 'true') : undefined} className={`flex min-h-11 items-center border-b-2 text-[0.95rem] ${link === to ? 'border-brand font-bold' : 'border-transparent text-muted hover:text-ink'}`}>{label}</Link></li>)}

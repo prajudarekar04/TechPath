@@ -115,6 +115,15 @@ revision:
   - Parsing proves syntax, not completeness or truth.
   - Compare the values with facts your backend already knows.
   - Limit retries and always have a clear fallback.
+basics:
+  - q: "What must a program do first with JSON text?"
+    options: ["Parse it, that is, convert it into objects", "Translate it into French", "Delete all quotes", "Print it on paper"]
+    answer: 0
+    why: "Parsing turns the text into data that the program can use."
+  - q: "What happens if a closing bracket is missing in JSON?"
+    options: ["The value becomes larger", "Nothing", "Parsing fails with an error", "It is added automatically by every program"]
+    answer: 2
+    why: "JSON has strict rules. One missing character makes it invalid."
 quiz:
   - q: "`readValue` finishes without an exception. What do you know for certain?"
     options:
