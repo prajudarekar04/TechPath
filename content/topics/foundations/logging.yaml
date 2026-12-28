@@ -36,6 +36,18 @@ how:
       text: "If a title contains a line break, it can create a line that looks like a real entry. This is called **log injection**. JSON output solves it, because line breaks are escaped."
     - title: MDC and other threads
       text: "The MDC belongs to one thread. Work you start with `@Async` or an executor does not carry the values over by default. Copy them deliberately, or use a tracing library."
+change:
+  title: A log line that helps
+  before:
+    code: |
+      Error!
+      something went wrong with ticket
+  action: add time, level, request id, error code and the affected record
+  after:
+    code: |
+      2026-03-02T09:14:07Z WARN [req-7f3a21bc] WF-2041
+      Task assignee is disabled: ticket=TCK-102 step="Technical Review"
+  why: "The first version proves only that something happened. The second one answers when, how serious, for which request and for which ticket, so you can search for `TCK-102` and find the cause."
 diagram:
   caption: How one log statement becomes a line that support can find.
   nodes:

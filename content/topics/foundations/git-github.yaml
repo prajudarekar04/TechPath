@@ -34,6 +34,18 @@ how:
       text: "For a commit that is already shared, use `git revert`: it adds a new commit with the opposite change. `git reset --hard` moves your branch and discards uncommitted edits. If a commit seems lost, `git reflog` usually still finds it."
     - title: A pushed secret is a leaked secret
       text: "Deleting a password in the next commit does not remove it from history. Change the password first, then clean up. Keep secrets in environment variables and add files such as `.env` to `.gitignore`."
+change:
+  title: What a commit adds to the history
+  before:
+    commits: [[C1, 0], [C2, 0, C1]]
+    refs: { main: C2 }
+    head: main
+  action: "`git commit -m \"Add login test\"`"
+  after:
+    commits: [[C1, 0], [C2, 0, C1], [C3, 0, C2]]
+    refs: { main: C3 }
+    head: main
+  why: "A commit never changes the older ones. Git stores a new snapshot that remembers its parent, and moves the name `main` to it. The dot marks the branch you are on."
 diagram:
   caption: The four places a change passes through. Only the last one is visible to your team.
   nodes:

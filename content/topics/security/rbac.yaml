@@ -33,6 +33,16 @@ how:
       text: "Roles like REVIEWER_PUMPS_PUNE_NIGHTSHIFT show that data rules have been squeezed into role names. Keep roles for jobs, and keep plant or product line as an attribute that you compare."
     - title: Two details that surprise Spring users
       text: "`@PreAuthorize` works only when method security is enabled with `@EnableMethodSecurity`. It also works through a proxy, so a call from one method to another in the same class skips the check."
+change:
+  title: Giving rights through a role
+  before:
+    boxes: [[a, asha, 0, 0], [r, ravi, 1, 0], [p, approve, 0, 1], [c, comment, 1, 1]]
+    links: [[a, p], [a, c], [r, c]]
+  action: put roles between people and rights
+  after:
+    boxes: [[a, asha, 0, 0], [r, ravi, 1, 0], [rr, REVIEWER role, 0, 1], [ur, USER role, 1, 1], [p, approve, 0, 2], [c, comment, 1, 2]]
+    links: [[a, rr], [r, ur], [rr, p], [rr, c], [ur, c]]
+  why: "With two people, direct rights are fine. With two hundred, nobody knows who may do what. Now a new reviewer needs one role, and taking the role away removes all its rights at once."
 diagram:
   caption: Users get roles, roles hold permissions, and a data rule still protects the single record.
   nodes:

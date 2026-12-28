@@ -30,6 +30,16 @@ how:
       text: "A new prompt changes behaviour as much as new code. Keep prompts in Git, give them versions, run the evaluation and deploy them by the same path. Where the provider allows it, choose a fixed model version instead of 'latest'."
     - title: Alive or ready?
       text: "**Liveness** asks: must the process be restarted? **Readiness** asks: may it receive users? Do not put the model provider into the liveness check. If the provider fails, restarting your server does not help."
+change:
+  title: Updating without stopping the service
+  before:
+    boxes: [[lb, Load balancer, 0.5, 0], [a, "Copy A: 1.7", 0, 1], [b, "Copy B: 1.7", 1, 1]]
+    links: [[lb, a], [lb, b]]
+  action: replace one copy, check its health, then the other
+  after:
+    boxes: [[lb, Load balancer, 0.5, 0], [a, "Copy A: 1.8", 0, 1], [b, "Copy B: 1.8", 1, 1]]
+    links: [[lb, a], [lb, b]]
+  why: "While copy A restarts, copy B answers the users. Only when A reports that it is healthy does B follow. For a short time both versions run, so they must work with the same database structure."
 diagram:
   caption: One package travels through every stage. Only the configuration changes.
   nodes:

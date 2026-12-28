@@ -15,6 +15,8 @@
   --color-brand: light-dark(#2b3252, #5360a8);
   --color-brand-hover: light-dark(#3d4670, #5e6bb5);
   --color-accent: light-dark(#2b3252, #b4bffa);
+  --color-changed: light-dark(#855000, #f3cf8c);
+  --color-changed-soft: light-dark(#fdf1dc, #40301a);
   --color-code: light-dark(#f3f4f9, #161a2c);
   --color-code-inline: light-dark(#eef0f6, #2c334e);
   --color-link: light-dark(#3f51b0, #a9b6ff);
@@ -108,3 +110,34 @@
 .ref-table tbody tr { border-top: 1px solid var(--color-line); }
 .ref-table tbody th { font-weight: 600; }
 .ref-table .code-inline { overflow-wrap: normal; }
+
+/* Before and after: next to each other when there is room, otherwise below each other */
+.ba-wrap { container-type: inline-size; }
+.ba { display: grid; gap: 0.75rem; }
+.ba > section { min-width: 0; }
+.ba-arrow svg:first-child { display: none; }
+@container (width >= 600px) {
+  .ba { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .ba-arrow { align-self: center; }
+  .ba-arrow svg:first-child { display: block; }
+  .ba-arrow svg:last-child { display: none; }
+}
+.ba-svg { display: block; width: 100%; max-width: 420px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }
+.ba-tag { margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.ba-new { background: var(--color-good-soft); color: var(--color-good); }
+.ba-removed { background: var(--color-bad-soft); color: var(--color-bad); }
+.ba-changed { background: var(--color-changed-soft); color: var(--color-changed); }
+.ba-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.ba-table caption { padding: 0.45rem 0.55rem; text-align: left; font-weight: 700; }
+.ba-table th, .ba-table td { padding: 0.35rem 0.55rem; text-align: left; vertical-align: top; border-top: 1px solid var(--color-line); }
+.ba-table th { color: var(--color-muted); font-weight: 600; }
+.ba-row-new { background: var(--color-good-soft); }
+.ba-row-removed { background: var(--color-bad-soft); }
+.ba-row-changed { background: var(--color-changed-soft); }
+.ba-code { padding: 0.6rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ba-code code > span { display: grid; grid-template-columns: 1.6rem 1fr; padding-right: 0.75rem; }
+.ba-sign { text-align: center; font-weight: 700; user-select: none; }
+.ba-line-new { background: var(--color-good-soft); }
+.ba-line-new > .ba-sign { color: var(--color-good); }
+.ba-line-removed { background: var(--color-bad-soft); }
+.ba-line-removed > .ba-sign { color: var(--color-bad); }

@@ -17,3 +17,4 @@
 | MIT license | Short, well known, and allows reuse. One license for code and content is easier for contributors than two. |
 | Light, Dark and System theme | System is the default. One list of colour names with two values each, so no page needs special dark rules. |
 | The theme choice is the only thing in `localStorage` | It is a display setting, not user activity. It is removed when System is chosen. |
+| Before-and-after views as data, not images | They stay readable in both themes and on phones, can be checked, and the marks cannot be wrong because they are calculated. |

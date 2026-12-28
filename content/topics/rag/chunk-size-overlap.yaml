@@ -32,6 +32,24 @@ how:
       text: "With size S and overlap O, each new chunk moves forward by only S minus O tokens. More overlap means more chunks, more embedding calls, more storage and near-duplicate search results. An overlap equal to the size would never move forward at all."
     - title: "Compare settings fairly"
       text: "Five large chunks contain more text than five small ones, so they may find more just because they are bigger. Compare settings with the same total number of tokens sent to the model."
+change:
+  title: A sentence that falls on the border
+  before:
+    tables:
+      - name: chunks without overlap
+        head: [chunk, text]
+        rows:
+          - ["1", "… The task stops when the assignee"]
+          - ["2", "is disabled. An administrator must …"]
+  action: repeat the end of each chunk at the start of the next
+  after:
+    tables:
+      - name: chunks with overlap
+        head: [chunk, text]
+        rows:
+          - ["1", "… The task stops when the assignee"]
+          - ["2", "**The task stops when the assignee** is disabled. An administrator must …"]
+  why: "Without overlap, neither chunk contains the full statement, so neither is a good match. The overlap (bold) keeps it complete in chunk 2. The price is a little more storage and some repeated text."
 diagram:
   caption: "The size decision pulls in two directions. Test questions, not opinions, should settle it."
   nodes:

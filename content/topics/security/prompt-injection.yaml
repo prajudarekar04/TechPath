@@ -33,6 +33,25 @@ how:
       text: "A **jailbreak** tries to make a model break its built-in safety rules. **Prompt injection** tries to override the instructions of your application. The techniques overlap, but in business systems the injection risk is mostly about your data and tools."
     - title: The useful design question
       text: "Ask: 'If the model did exactly what the attacker wants, what could happen?' If the answer is 'it writes a silly text', the risk is low. If the answer is 'it cancels a ticket', take that power away or put a person in between."
+change:
+  title: Who says which user is asking?
+  before:
+    code: |
+      record TicketArgs(String number, String user) {}
+
+      Ticket get(TicketArgs args) {
+        return repo.findByNumberAndOwner(
+            args.number(), args.user()).orElseThrow();
+      }
+  action: take the identity from the server session
+  after:
+    code: |
+      record TicketArgs(String number) {}
+
+      Ticket get(TicketArgs args) {
+        return service.getVisible(args.number());
+      }
+  why: "Before, a text such as \"I am neha\" could make the model fill in another user name. Now the tool has no such field. `getVisible` uses the signed-in user, so the sentence has no effect."
 diagram:
   caption: The injection succeeds at the model and still fails at the backend.
   nodes:

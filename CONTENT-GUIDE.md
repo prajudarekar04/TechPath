@@ -65,6 +65,7 @@ See `content/topics/databases/indexing.yaml` for a complete example.
 | `why` | B Why does it exist? | the problem before this existed, 2–5 sentences |
 | `analogy` | C Analogy | `title`, `text`; ends by mapping the analogy back to the real parts |
 | `how` | D Technical explanation | `steps` (3–7 of `title`,`text`) and optional `deeper` (list of `title`,`text`) for advanced detail |
+| `change` | Before and after (optional) | see [Before-and-after views](#before-and-after-views) |
 | `diagram` | E Visual | `caption`, `nodes` (4–9), `edges`. Node: `id`, `label` (≤ 28 chars), `note` (what it does; shown on click), optional `topic` (link to another topic id), `focus: true` on the node(s) this lesson is about. Edge: `[from, to]` or `[from, to, label]` (label ≤ 22 chars). Mostly a forward flow; avoid cycles except one clear return edge |
 | `example` | F Practical example | `title`, `text`, optional `code` (`lang`, `source`), `explain` (list of 2–4 takeaways) |
 | `database` | extra, only for database technologies | `problem`, `data`, `why`, `vsSql`, `when`, `unnecessary`, `aiRole` |
@@ -109,6 +110,37 @@ Categories are in `content/reference/_categories.yaml`; the entries are in one f
 - Keep it short. The summary answers the question; the linked lesson explains it. Do not copy lesson text.
 - Give an `output` wherever the example can run by itself. `npm run test:examples` runs it and compares the result.
 - To add a category, add it to `_categories.yaml` and create the file with the same name.
+
+# Before-and-after views
+
+Lessons and references can have a `change`: the state before one action, and the state after it. Use it only when
+something really changes. The site compares both states and marks what is new, changed or removed, so you do not mark it.
+
+```yaml
+change:
+  title: Merging a feature branch
+  before:
+    commits: [[C1, 0], [C2, 0, C1], [F1, 1, C1]]   # id, lane (0 or 1), parents
+    refs: { main: C2, feature: F1 }
+    head: main                                     # the branch that is checked out
+  action: "`git merge feature`"                    # finishes the heading "After: …"
+  after:
+    commits: [[C1, 0], [C2, 0, C1], [F1, 1, C1], [M, 0, C2, F1]]
+    refs: { main: M, feature: F1 }
+    head: main
+  why: "Both branches have commits that the other one does not have, so Git creates `M` with two parents."
+```
+
+Both states use the same kind:
+
+| Kind | Format |
+|---|---|
+| `commits` | as above; ids up to 4 characters |
+| `tables` | list of `name`, `head`, `rows`. A row with the same first cell but other values counts as changed. Quote numbers |
+| `code` | one block of text or code; compared line by line |
+| `boxes` | `[id, label, column, row]` with a column from 0 to 1, and `links` as `[from, to, label]` |
+
+Keep both states small: up to 6 rows, boxes or commits, and about 10 lines of code.
 
 # Learning paths and case studies
 

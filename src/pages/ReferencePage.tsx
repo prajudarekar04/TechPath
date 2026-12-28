@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import NotFound from '../components/NotFound'
+import BeforeAfter from '../components/BeforeAfter'
 import { Code, Rich, TopicLink, usePageTitle } from '../components/ui'
 import { subjectById, topicById } from '../lib/content'
 import { categoryById, referenceById, references } from '../lib/reference'
@@ -29,6 +30,7 @@ export default function ReferencePage() {
           )}
           {r.syntax && <Block title="Syntax"><Code {...r.syntax} /></Block>}
           {r.example && <Block title={r.example.title ? `Example: ${r.example.title}` : 'Example'}><Code lang={r.example.lang} source={r.example.source} />{r.example.output && <><h3 className="text-sm font-bold">Output</h3><pre className="code-block mt-1" tabIndex={0}><code>{r.example.output.trimEnd()}</code></pre></>}</Block>}
+          {r.change && <Block title={`Before and after: ${r.change.title}`}><BeforeAfter change={r.change} /></Block>}
           {r.tip && <p className="prose-tp rounded-xl bg-[var(--soft)] px-5 py-4"><strong>Good to know: </strong><Rich>{r.tip}</Rich></p>}
           <Block title="Common uses"><ul className="list-disc space-y-1 pl-5">{r.uses.map((u) => <li key={u}><Rich>{u}</Rich></li>)}</ul></Block>
         </div>

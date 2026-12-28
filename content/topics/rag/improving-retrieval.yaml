@@ -36,6 +36,28 @@ how:
       text: "**MRR** (Mean Reciprocal Rank) rewards a correct result near the top: 1 for first place, 1/2 for second, 1/3 for third, averaged over all questions. Use it when you send only a few passages to the model."
     - title: "Changing the question"
       text: "You can let a model write two or three versions of the question and search with each. This helps with vague questions but adds delay and possible errors. Try it after hybrid search and re-ranking."
+change:
+  title: Two rankings become one
+  before:
+    tables:
+      - name: two separate lists
+        head: [place, keyword search, vector search]
+        rows:
+          - ["1", Workflow overview, "4.2 Disabled assignee"]
+          - ["2", Error code list, Change an assignee]
+          - ["3", "4.2 Disabled assignee", Login problems]
+  action: add `1 / (60 + place)` for each list
+  after:
+    tables:
+      - name: combined list
+        head: [place, passage, score]
+        rows:
+          - ["1", "4.2 Disabled assignee", "0.0323"]
+          - ["2", Workflow overview, "0.0164"]
+          - ["3", Error code list, "0.0161"]
+          - ["3", Change an assignee, "0.0161"]
+          - ["5", Login problems, "0.0159"]
+  why: "Section 4.2 is in both lists, so it gets two scores: 1/63 + 1/61. The others get only one. A passage that both methods find is a safer choice than one that a single method likes."
 diagram:
   caption: "Two searches cover each other's weak points. The test set decides whether the extra steps are worth it."
   nodes:

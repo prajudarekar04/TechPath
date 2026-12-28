@@ -36,6 +36,23 @@ how:
       text: "Providers support different parts of JSON Schema. Some ignore or reject rules such as minimum length or number ranges, and some require every field to be listed as required. Keep the schema small and flat, and check business rules in Java."
     - title: Order can matter
       text: "The model writes fields one after another. If `reason` comes before `category`, the category can build on the reason. If it comes after, the text only defends a choice already made. Some APIs keep the schema's order, others do not promise it."
+change:
+  title: The same answer as text and as data
+  before:
+    code: |
+      It looks like the assignee's account might be
+      disabled. You could check the account status
+      or ask an administrator.
+  action: ask for JSON that follows a schema
+  after:
+    code: |
+      {
+        "errorCode": "WF-2041",
+        "causeFound": true,
+        "likelyCause": "The assignee's account is disabled.",
+        "nextChecks": ["Check the account status"]
+      }
+  why: "A person can read the first answer, but a program would have to guess where the cause starts. The second answer has fixed fields. Your code still has to check the values, because the right shape does not mean the right content."
 diagram:
   caption: This lesson covers the design side, up to the shaped answer. Parsing and handling failures come next.
   nodes:

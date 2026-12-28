@@ -35,6 +35,18 @@ how:
       text: "A merge commit keeps each step and shows where the branch joined. **Squash** turns the branch into one commit, which is good for noisy work. Rebase keeps separate commits in a straight line. Agree on one as a team."
     - title: No conflict does not mean correct
       text: "One person renames a method, and another adds a new call to the old name in a different file. Git merges without complaint and the code does not compile. Only a build with tests on the merged result finds this."
+change:
+  title: Merging a feature branch
+  before:
+    commits: [[C1, 0], [C2, 0, C1], [F1, 1, C1]]
+    refs: { main: C2, feature: F1 }
+    head: main
+  action: "`git merge feature`"
+  after:
+    commits: [[C1, 0], [C2, 0, C1], [F1, 1, C1], [M, 0, C2, F1]]
+    refs: { main: M, feature: F1 }
+    head: main
+  why: "Both branches have commits that the other one does not have. Git creates the merge commit `M` with two parents, and `main` moves to it. `feature` stays where it was, and no existing commit changes."
 diagram:
   caption: Two histories from the same starting point. One path merges; the other rebases first.
   nodes:

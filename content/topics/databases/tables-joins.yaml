@@ -32,6 +32,23 @@ how:
       text: "A request with 3 tasks and 4 products gives 12 rows when you join both tables at once, and any `SUM` or `COUNT` is then wrong. Summarise each side first, or run two queries."
     - title: The N+1 problem in JPA
       text: "Loading 50 requests and then calling `getTasks()` on each can send 51 queries. A `JOIN FETCH`, an entity graph or a purpose-built query solves it. Switch on SQL logging to notice it."
+change:
+  title: Two tables become one answer
+  before:
+    tables:
+      - name: ticket
+        head: [number, owner]
+        rows: [[TCK-101, asha], [TCK-102, ravi], [TCK-103, meera]]
+      - name: app_user
+        head: [username, active]
+        rows: [[asha, "true"], [ravi, "true"], [meera, "true"]]
+  action: "`JOIN app_user u ON u.username = ticket.owner`"
+  after:
+    tables:
+      - name: query result
+        head: [number, owner, active]
+        rows: [[TCK-101, asha, "true"], [TCK-102, ravi, "true"], [TCK-103, meera, "true"]]
+  why: "For each ticket, the database finds the user row whose `username` equals `owner` and puts both side by side. The result exists only for this query. The two tables do not change."
 diagram:
   caption: How the tables link, and how joins turn them into one answer about a stuck ticket.
   nodes:

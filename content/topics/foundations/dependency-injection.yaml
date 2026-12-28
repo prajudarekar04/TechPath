@@ -34,6 +34,28 @@ how:
       text: "If A needs B and B needs A, Spring Boot refuses to start by default. Move the shared part into a third class instead of switching the check off."
     - title: Inversion of Control
       text: "DI is one form of **Inversion of Control (IoC)**: the framework calls and builds your code, not the other way round. That is why the Spring container is also called the IoC container."
+change:
+  title: Who creates the notifier?
+  before:
+    code: |
+      public class TicketService {
+          private final ReviewNotifier notifier;
+
+          public TicketService() {
+              this.notifier = new MailNotifier("smtp.example.com");
+          }
+      }
+  action: pass it in through the constructor
+  after:
+    code: |
+      public class TicketService {
+          private final ReviewNotifier notifier;
+
+          public TicketService(ReviewNotifier notifier) {
+              this.notifier = notifier;
+          }
+      }
+  why: "Before, every test of the service needed a mail server. Now the service only knows the interface. Spring passes the real notifier, and a test passes a simple fake."
 diagram:
   caption: The container builds the objects and hands them over. The service never sees the word new.
   nodes:

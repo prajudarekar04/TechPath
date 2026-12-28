@@ -99,6 +99,16 @@
       - [Blue-green, "Prepare a second environment, then switch", "Fast way back, double cost"]
       - [Canary, "Send a few percent of users to the new version first", "Needs good monitoring"]
       - [Feature flag, "Deploy the code switched off, turn it on later", "Old flags must be removed"]
+  change:
+    title: Blue-green deployment
+    before:
+      boxes: [[lb, Load balancer, 0.5, 0], [b, "Blue: 1.7", 0, 1], [g, "Green: 1.8", 1, 1]]
+      links: [[lb, b, users]]
+    action: switch the traffic
+    after:
+      boxes: [[lb, Load balancer, 0.5, 0], [b, "Blue: 1.7", 0, 1], [g, "Green: 1.8", 1, 1]]
+      links: [[lb, g, users]]
+    why: "The new version was tested on green while users stayed on blue. Going back is just as quick, because blue is still running."
   uses: [Releases of important services]
   tip: Database changes must work with the old and the new version at the same time, or you cannot go back.
   related: [ci-cd, kubernetes, monitoring-ref]

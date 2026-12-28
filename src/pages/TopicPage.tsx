@@ -5,13 +5,14 @@ import { subjectById, subjects, topicById, topicHref, unlocks, useLessons, type 
 import { referencesForTopic } from '../lib/reference'
 import { useSession } from '../lib/session'
 import { YouAreHere } from '../components/BigPicture'
+import BeforeAfter from '../components/BeforeAfter'
 import Collapse from '../components/Collapse'
 import NotFound from '../components/NotFound'
 import Quiz from '../components/Quiz'
 import { Code, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
 const FlowDiagram = lazy(() => import('../components/FlowDiagram'))
-const SECTIONS = ['intro', 'why', 'analogy', 'how', 'diagram', 'example', 'related', 'proscons', 'revision', 'quiz', 'task', 'next']
+const SECTIONS = ['intro', 'why', 'analogy', 'how', 'change', 'diagram', 'example', 'related', 'proscons', 'revision', 'quiz', 'task', 'next']
 
 export default function TopicPage() {
   const t = topicById(useParams().id)
@@ -28,7 +29,8 @@ function Topic_({ t }: { t: Topic }) {
   const [open, setOpen] = useState<Set<string>>(new Set(wanted ? [wanted] : ['intro', 'why']))
   const toggle = (id: string, v: boolean) => setOpen((o) => { const n = new Set(o); if (v) n.add(id); else n.delete(id); return n })
   useEffect(() => { if (lesson && wanted) document.getElementById(`sec-${wanted}`)?.scrollIntoView() }, [lesson, wanted])
-  const allOpen = open.size === SECTIONS.length
+  const sections = SECTIONS.filter((x) => x !== 'change' || lesson?.change)
+  const allOpen = sections.every((x) => open.has(x))
   const prev = subject.topics[t.index - 1], next = subject.topics[t.index + 1]
   const nextSubjectTopic = next ?? subjects[subjects.indexOf(subject) + 1]?.topics[0]
   const refs = referencesForTopic(t.id)
@@ -42,7 +44,7 @@ function Topic_({ t }: { t: Topic }) {
         <div className="min-w-0">
           {!lesson ? <Loading error={error || !!data} /> : (
             <>
-              <div className="mb-2 flex justify-end"><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : SECTIONS))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></div>
+              <div className="mb-2 flex justify-end"><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : sections))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></div>
               <div className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={nextSubjectTopic} /></div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                 {prev ? <Link className="btn" to={topicHref(prev.id)}><ArrowLeft size={16} aria-hidden />{prev.title}</Link> : <span />}
@@ -83,6 +85,7 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
         {l.database && <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-line pt-5 md:grid-cols-2">{DB.map(([k, q]) => <div key={k}><dt className="font-bold">{q}</dt><dd className="text-[0.95rem]"><Rich>{l.database![k]}</Rich></dd></div>)}</dl>}
         {l.how.deeper && <><button type="button" className="btn mt-5" aria-expanded={deep} onClick={() => setDeep(!deep)}>{deep ? 'Hide technical details' : 'Show technical details'}</button>{deep && <div className="mt-4 space-y-4 rounded-2xl bg-code p-5">{l.how.deeper.map((x) => <div key={x.title}><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div>)}</div>}</>}
       </>)}
+      {l.change && Sec('change', 'Before and after', l.change.title, <><h3 className="mb-3 font-bold">{l.change.title}</h3><BeforeAfter change={l.change} /></>)}
       {Sec('diagram', 'See it in a system', 'Interactive diagram', <>
         {seen.has('diagram') && <Suspense fallback={<Loading />}><FlowDiagram diagram={l.diagram} self={t.id} /></Suspense>}
       </>)}

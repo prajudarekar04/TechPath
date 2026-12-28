@@ -32,6 +32,26 @@ how:
       text: "Two people open TCK-103, both edit, and the second save overwrites the first. A `@Version` column in JPA prevents this: the update succeeds only if the version is still the one you read. Otherwise you get an exception and can ask the user to reload."
     - title: Spring traps
       text: "By default, checked exceptions do **not** cause a rollback; use `rollbackFor` if you need it. Calling a `@Transactional` method from another method of the same class bypasses Spring's proxy, so no transaction starts."
+change:
+  title: An error in the middle of a transaction
+  before:
+    tables:
+      - name: "Inside the transaction, step 2 fails"
+        head: [change, value]
+        rows:
+          - [ticket state, APPROVED]
+          - [review task, still open]
+          - [history rows, "3"]
+  action: "`ROLLBACK`"
+  after:
+    tables:
+      - name: "Inside the transaction, step 2 fails"
+        head: [change, value]
+        rows:
+          - [ticket state, UNDER_REVIEW]
+          - [review task, still open]
+          - [history rows, "3"]
+  why: "The first step had already changed the state. Without a transaction, the ticket would stay approved with an open review task. The rollback restores the state from before the transaction, so the data fits together."
 diagram:
   caption: Approving a ticket. One failure anywhere sends all three changes back.
   nodes:

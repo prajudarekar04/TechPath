@@ -32,6 +32,24 @@ how:
       text: "`TCK-104` has a perfect format. ravi may still not see it. Validation comes first, and authorisation comes after it."
     - title: What about the chat message itself?
       text: "You can limit its length and reject empty text. You cannot validate free text into being harmless. For that you need limits on what the model can cause."
+change:
+  title: What reaches the service
+  before:
+    tables:
+      - name: arguments that arrive
+        head: [number, limit]
+        rows:
+          - [TCK-102, "10"]
+          - ["TCK-102' OR '1'='1", "10"]
+          - [TCK-103, "100000"]
+  action: check every value against its rule
+  after:
+    tables:
+      - name: arguments that arrive
+        head: [number, limit]
+        rows:
+          - [TCK-102, "10"]
+  why: "The second number does not match the pattern `TCK-[0-9]{1,6}`, and the third limit is above 50. Both are refused with a clear error before any query runs. It does not matter whether a person or a model sent them."
 diagram:
   caption: Two sources, one gate. Values from a model get no special trust.
   nodes:

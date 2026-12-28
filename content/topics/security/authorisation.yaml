@@ -3,8 +3,8 @@ intro: >-
   Authorisation decides what a known user is allowed to see or do. It runs after authentication. The check happens in the
   backend, for each request and for each record. In an AI application it is the wall that still stands when the model has been fooled.
 why: >-
-  A login only tells us that the user is ravi. It does not tell us whether ravi may open TCK-104, a confidential Change
-  Request owned by neha. If the backend checks only "is someone logged in?", any employee can change the number in the URL and read
+  A login only tells us that the user is ravi. It does not tell us whether ravi may open TCK-104, a confidential
+  ticket owned by neha. If the backend checks only "is someone logged in?", any employee can change the number in the URL and read
   any record. This mistake is one of the most common in web APIs. An AI assistant makes it easier to hit, because
   users can now ask for anything in plain words.
 analogy:

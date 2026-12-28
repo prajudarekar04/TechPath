@@ -34,6 +34,24 @@ how:
       text: "Often not. Preferences fit into a normal table, loaded by user id. Similarity search helps when you have many free-text notes and want those with a meaning close to the current task."
     - title: Memory can be poisoned
       text: "If hostile text from a document is saved as a memory, it influences every later task. Do not let the model write long-term memory without rules. Record the source, limit the allowed types and never store instructions taken from tool results."
+change:
+  title: What stays after a task
+  before:
+    tables:
+      - name: notes suggested by the agent
+        head: [note, kind]
+        rows:
+          - [Asha wants the cause first, preference]
+          - [TCK-102 is UNDER_REVIEW, changes soon]
+          - [The reviewer's account is disabled, personal]
+  action: the backend applies its rules
+  after:
+    tables:
+      - name: notes suggested by the agent
+        head: [note, kind]
+        rows:
+          - [Asha wants the cause first, preference]
+  why: "A state that changes would soon be wrong, so it is read live when needed. A personal and temporary fact must not be kept. Only the stable preference is useful the next time."
 diagram:
   caption: Memory is a read before the model call and a careful write after it.
   nodes:

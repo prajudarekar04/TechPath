@@ -30,6 +30,31 @@ how:
       text: "Sometimes you copy data on purpose, for example a stored task count for a very busy list page. Do it after measuring, write down which copy is the source of truth, and decide how the other one stays correct."
     - title: A snapshot is not duplication
       text: "The history row stores the approver's role **at that time**. The user's role today is a different fact. Keeping both is correct, because the old value must not change."
+change:
+  title: One sheet becomes three tables
+  before:
+    tables:
+      - name: ticket_sheet
+        head: [number, title, owner, email]
+        rows:
+          - [TCK-103, Tax rounding, meera, meera@example.com]
+          - [TCK-105, Invoice font, meera, meera@example.com]
+          - [TCK-102, Checkout page, ravi, ravi@example.com]
+  action: move each fact to its own table
+  after:
+    tables:
+      - name: app_user
+        head: [username, email]
+        rows:
+          - [meera, meera@example.com]
+          - [ravi, ravi@example.com]
+      - name: ticket
+        head: [number, title, owner]
+        rows:
+          - [TCK-103, Tax rounding, meera]
+          - [TCK-105, Invoice font, meera]
+          - [TCK-102, Checkout page, ravi]
+  why: "Meera's email was stored twice, so a change could miss one copy. Now it is stored once, and each ticket only points to its owner. A join brings both together again."
 diagram:
   caption: One wide sheet becomes four focused tables. Click a table to see which fact moved there.
   nodes:

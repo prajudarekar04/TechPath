@@ -30,6 +30,8 @@ const refFiles = fs.readdirSync(path.join(root, 'content/reference')).filter((f)
 const categories = parse(fs.readFileSync(path.join(root, 'content/reference/_categories.yaml'), 'utf8'))
 const refs = refFiles.flatMap((f) => parse(fs.readFileSync(path.join(root, 'content/reference', f), 'utf8')))
 const cases = parse(fs.readFileSync(path.join(root, 'content/case-studies.yaml'), 'utf8'))
+const lessonOf = (t) => parse(fs.readFileSync(path.join(root, `content/topics/${t.subject}/${t.id}.yaml`), 'utf8'))
+const lessons = subjects.flatMap((s) => s.topics.map((t) => lessonOf({ ...t, subject: s.id })))
 const browser = await pw.chromium.launch()
 const problems = []; let checks = 0
 const ok = (c, m) => { checks++; if (!c) { problems.push(m); console.log('  ✗', m) } }
@@ -62,6 +64,8 @@ const contrast = async (p, where) => {
         if (!text || el.closest('[aria-hidden="true"],:disabled,script,noscript,.sr-only') || !el.checkVisibility({ visibilityProperty: true })) continue
         let bg, faded = false
         for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (+s.opacity < 1) faded = true; const b = rgb(s.backgroundColor); if (!bg && (b.length === 3 || b[3] === 1)) bg = b }
+        const shape = el.closest('.ba-svg') && el.parentElement.querySelector('rect, circle')
+        if (shape) bg = rgb(getComputedStyle(shape).fill)
         if (faded || !bg) continue
         const st = getComputedStyle(el), svg = el.closest('svg'), size = parseFloat(st.fontSize), big = size >= 24 || (size >= 18.66 && +st.fontWeight >= 700)
         const a = lum(rgb(svg ? st.fill : st.color)), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
@@ -158,6 +162,21 @@ const jobs = [
     await pick('System'); ok(await look() === `${system},${system}` && (await p.evaluate(() => localStorage.length)) === 0, 'System does not restore the default')
     await p.getByRole('button', { name: 'Theme' }).focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); await p.keyboard.press('ArrowDown'); ok(await p.getByRole('radio', { name: 'Light' }).isChecked(), 'keyboard cannot change the theme')
   }, { colorScheme: system }]),
+  ...[['desktop', 1280], ['phone', 360]].map(([size, width]) => [`before and after, ${size}`, async (p) => {
+    for (const l of [...lessons, ...refs].filter((x) => x.change)) {
+      await p.go(l.quiz ? `/topics/${l.id}?open=change` : `/reference/${l.id}`)
+      const views = p.locator('.ba > section'); await views.nth(1).waitFor()
+      const [a, b] = [await views.nth(0).boundingBox(), await views.nth(1).boundingBox()]
+      ok(size === 'phone' ? b.y >= a.y + a.height : Math.abs(a.y - b.y) < 2 && b.x > a.x + a.width, `${l.id}: before and after are placed wrongly on ${size}`)
+      ok((await overflow(p)) <= 0, `${l.id}: before and after scrolls sideways on ${size}`)
+      ok(await p.locator('.ba').evaluate((e) => [...e.querySelectorAll('svg.ba-svg')].every((s) => { const box = s.viewBox.baseVal; return s.getAttribute('aria-label') && [...s.querySelectorAll('rect,circle,text')].every((x) => { const r = x.getBBox(); return r.x >= 0 && r.y >= 0 && r.x + r.width <= box.width + 1 && r.y + r.height <= box.height + 1 }) })), `${l.id}: a drawing is cut off or has no description`)
+      const kind = ['tables', 'code', 'commits', 'boxes'].find((k) => l.change.after[k])
+      if (kind === 'tables') ok(await p.locator('.ba tbody tr').count() === [...l.change.before.tables, ...l.change.after.tables].reduce((n, t) => n + t.rows.length, 0), `${l.id}: rows missing`)
+      if (size === 'desktop') await contrast(p, l.id)
+    }
+    await p.go('/topics/branching-merging?open=change'); ok(/commit M after C2 and F1 \(new\)/.test(await p.locator('.ba-svg').nth(1).getAttribute('aria-label')), 'merge commit is not described')
+    await p.go('/reference/sql-write'); ok(await p.locator('.ba-row-changed').count() === 2 && await p.locator('.ba-row-new, .ba-row-removed').count() === 0, 'changed row is not recognised')
+  }, { viewport: { width, height: 800 } }]),
   ...[1280, 1024, 375, 320].map((width) => [`GitHub links at ${width}px`, async (p) => {
     await p.go('/reference')
     const repo = 'https://github.com/prajudarekar04/TechPath', star = p.locator('footer').getByRole('link', { name: 'Star on GitHub' }), icon = p.locator('header').getByRole('link', { name: 'TechPath on GitHub' })

@@ -32,6 +32,26 @@ how:
       text: "If people have to click 'OK' fifty times a day, they stop reading. Ask rarely, only for actions that matter, and show the difference between before and after."
     - title: Long waiting times
       text: "An approval may take two days. Do not keep a thread or an HTTP request open. Save the state in the database and continue when the decision arrives, as a workflow engine does."
+change:
+  title: What changes when a person approves
+  before:
+    tables:
+      - name: pending_action
+        head: [action, status, decided by]
+        rows: [[cancel TCK-103, PENDING, "–"]]
+      - name: ticket
+        head: [number, state]
+        rows: [[TCK-103, OPEN]]
+  action: a reviewer selects **Approve**
+  after:
+    tables:
+      - name: pending_action
+        head: [action, status, decided by]
+        rows: [[cancel TCK-103, EXECUTED, asha]]
+      - name: ticket
+        head: [number, state]
+        rows: [[TCK-103, CANCELLED]]
+  why: "The model only created the proposal. The ticket stays open until a person decides, and the backend makes both changes in one transaction. The record shows later who approved it."
 diagram:
   caption: The model proposes and a person decides. The backend runs only what was stored and approved.
   nodes:

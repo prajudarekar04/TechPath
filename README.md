@@ -15,7 +15,7 @@ practical knowledge, all in one place.
 
 | Area | Content |
 |---|---|
-| **Learn** | 107 lessons in 6 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment) and 6 suggested learning paths |
+| **Learn** | 107 lessons in 6 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment) and 6 suggested learning paths. Where something changes, a before-and-after view shows it |
 | **Quick Reference** | 115 short entries in 13 categories, such as Java, Python, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons |
 | **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
 | **Practice** | Quizzes, matching, ordering, scenarios, a database comparison and flip cards |

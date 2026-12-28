@@ -32,6 +32,16 @@ how:
       text: "TCK-104 is confidential. If its summary is cached under the key `TCK-104` and returned before the access check, everyone can read it. Check permission **before** reading the cache, on every request."
     - title: Update order
       text: "Commit the database first, then delete the cache entry. If you delete first, another request can put the old value back before your commit."
+change:
+  title: The same request for the second time
+  before:
+    boxes: [[app, Backend, 0, 0], [cache, "Cache: empty", 1, 0], [db, Database, 0, 1]]
+    links: [[app, cache, miss], [app, db, "slow query"]]
+  action: the first answer is stored, then the same request comes again
+  after:
+    boxes: [[app, Backend, 0, 0], [cache, "Cache: TCK-102", 1, 0], [db, Database, 0, 1]]
+    links: [[app, cache, hit]]
+  why: "After the first miss, the backend stores the answer. The second request finds it in the cache, so the database has no work. The copy must expire or be deleted when the ticket changes, otherwise users see old data."
 diagram:
   caption: Read path and write path of a cache. The access check happens before the copy is returned.
   nodes:

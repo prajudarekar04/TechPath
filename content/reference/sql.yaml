@@ -72,6 +72,20 @@
       HAVING COUNT(*) > 1;
     output: |
       PAID | 2 | 100.00
+  change:
+    title: Many rows become one row for each group
+    before:
+      tables:
+        - name: orders
+          head: [customer, amount]
+          rows: [[Asha, "20"], [Ravi, "15"], [Asha, "30"]]
+    action: "`SELECT customer, SUM(amount) … GROUP BY customer`"
+    after:
+      tables:
+        - name: result
+          head: [customer, sum]
+          rows: [[Asha, "50"], [Ravi, "15"]]
+    why: "Rows with the same customer are put together, then `SUM` runs once for each group. The single orders are no longer visible in the result."
   uses: [Reports, Dashboards, Finding duplicates]
   tip: "`WHERE` filters rows before grouping and `HAVING` filters groups after it."
   related: [sql-select, sql-joins, sql-window]
@@ -122,6 +136,20 @@
     output: |
       1 | SHIPPED
       1 | PAID
+  change:
+    title: Only the matching row changes
+    before:
+      tables:
+        - name: products
+          head: [id, name, price]
+          rows: [["15", Basic T-shirt, "12"], ["40", Laptop 14, "899"]]
+    action: "`UPDATE products SET price = 10 WHERE id = 15`"
+    after:
+      tables:
+        - name: products
+          head: [id, name, price]
+          rows: [["15", Basic T-shirt, "10"], ["40", Laptop 14, "899"]]
+    why: "The `WHERE` condition chooses the rows. Without it, every product would cost 10."
   uses: [Saving forms, Data corrections]
   tip: Run a `SELECT` with the same `WHERE` first, so you see exactly which rows will change.
   related: [sql-transactions-ref, sql-select, sql-injection]

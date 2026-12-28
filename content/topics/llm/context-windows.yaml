@@ -37,6 +37,26 @@ how:
       text: "If a guide collection is bigger than any window, or changes often, you still need to find the right passages. Even when it all fits, retrieval can be cheaper and makes it easier to show sources."
     - title: Context is not memory
       text: "When a chat product 'remembers' you, some software stored a note and added it to the window. The weights did not change because of your chat."
+change:
+  title: What the model receives from a long log
+  before:
+    tables:
+      - name: request
+        head: [part, content]
+        rows:
+          - [instructions, short]
+          - [log, "20,000 lines"]
+          - [question, short]
+  action: select only the lines around the error code
+  after:
+    tables:
+      - name: request
+        head: [part, content]
+        rows:
+          - [instructions, short]
+          - [log, "about 40 lines around WF-2041"]
+          - [question, short]
+  why: "The full log may not fit, costs more, and hides the important lines among thousands of others. A few lines of ordinary code choose the useful part before the model is called."
 diagram:
   caption: Several sources compete for one limited space. The backend is the gatekeeper.
   nodes:

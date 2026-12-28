@@ -36,6 +36,25 @@ how:
       text: "`parallelStream()` uses a pool shared by the whole JVM by default. In a web server, one slow parallel stream can delay others. Use it only for heavy calculation, and only after measuring."
     - title: Versions matter
       text: "`stream.toList()` needs Java 16 and returns an unmodifiable list. Records are final from Java 16, and pattern matching for `switch` from Java 21. Check the version your server supports, since enterprise platforms often run older ones."
+change:
+  title: From a loop to a stream
+  before:
+    code: |
+      List<String> open = new ArrayList<>();
+      for (Ticket t : tickets) {
+          if (t.getState() == TicketState.OPEN) {
+              open.add(t.getNumber());
+          }
+      }
+      return open;
+  action: describe the result instead of the steps
+  after:
+    code: |
+      return tickets.stream()
+              .filter(t -> t.getState() == TicketState.OPEN)
+              .map(Ticket::getNumber)
+              .toList();
+  why: "Both versions return the same numbers. The stream names each step (`filter`, `map`), and there is no list to fill by hand. One difference: the list from `toList()` cannot be changed."
 diagram:
   caption: Data flows along the arrows, but the terminal operation is what starts the flow.
   nodes:

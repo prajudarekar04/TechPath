@@ -32,6 +32,16 @@ how:
       text: "A soft check can block a harmless question (false positive) or let a bad one pass (false negative). Measure both on real examples. A strict filter that annoys engineers all day will be switched off."
     - title: Fail closed or open?
       text: "Decide what happens when a check itself fails. For a permission check or an action, stop. For a tone check on an internal tool, you may let the answer pass and log it."
+change:
+  title: The same assistant with checks around the model
+  before:
+    boxes: [[u, User, 0.5, 0], [m, Model, 0.5, 1], [d, Tools and data, 0.5, 2]]
+    links: [[u, m, any text], [m, d, any call]]
+  action: put the backend's checks between the parts
+  after:
+    boxes: [[u, User, 0, 0], [i, Input check, 1, 0], [m, Model, 1, 1], [t, Tool permission check, 1, 2], [d, Tools and data, 0, 2], [o, Output check, 0, 1]]
+    links: [[u, i], [i, m], [m, t], [t, d], [m, o], [o, u]]
+  why: "A prompt can ask the model to behave, but it cannot guarantee it. The checks are ordinary code: they limit what goes in, which tools may run for this user, and what is shown."
 diagram:
   caption: The model is in the middle. Checks on every side decide what reaches it and what leaves it.
   nodes:

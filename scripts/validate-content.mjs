@@ -47,6 +47,31 @@ function checkDiagram(where, d, E) {
   for (const id of ids) if (!used.has(id)) E(`diagram node ${id} is not connected`)
 }
 
+/** The optional before-and-after view of a lesson or reference. */
+function checkChange(c, E) {
+  for (const k of ['title', 'action', 'why']) if (!isStr(c[k])) E(`change.${k} must be text`)
+  const kinds = ['tables', 'code', 'commits', 'boxes'], kind = kinds.find((k) => c.before?.[k])
+  if (!kind || !c.after?.[kind]) return E('change needs before and after with the same kind: tables, code, commits or boxes')
+  if (JSON.stringify(c.before) === JSON.stringify(c.after)) E('change: before and after are equal')
+  for (const [side, s] of [['before', c.before], ['after', c.after]]) {
+    const F = (m) => E(`change.${side}: ${m}`)
+    if (kinds.filter((k) => s[k]).length !== 1) F('use only one kind')
+    s.tables?.forEach((t) => { if (!isStr(t.name) || !t.rows?.every((r) => r.length === t.head?.length && r.every((x) => typeof x === 'string'))) F(`table ${t.name}: every row needs one text for each column (quote numbers)`) })
+    if (s.commits) {
+      const ids = new Set()
+      for (const [id, lane, ...parents] of s.commits) { if (!isStr(id) || id.length > 4 || ![0, 1].includes(lane)) F(`commit ${id} needs a short id and lane 0 or 1`); parents.forEach((p) => ids.has(p) || F(`parent ${p} must come before ${id}`)); ids.add(id) }
+      for (const [n, id] of Object.entries(s.refs ?? {})) if (!ids.has(id)) F(`${n} points to unknown commit ${id}`)
+      if (s.head && !s.refs?.[s.head]) F(`unknown head ${s.head}`)
+    }
+    if (s.boxes) {
+      const ids = new Set(s.boxes.map((b) => b[0])), places = new Set(s.boxes.map((b) => `${b[2]},${b[3]}`))
+      if (ids.size !== s.boxes.length || places.size !== s.boxes.length) F('two boxes share an id or a place')
+      s.boxes.forEach((b) => { if (!isStr(b[1]) || b[1].length > 30 || b[1].split(' ').some((w) => w.length > 15) || !(b[2] >= 0 && b[2] <= 1) || !Number.isInteger(b[3])) F(`box ${b[0]} needs a label up to 30 characters, a column from 0 to 1 and a row`) })
+      s.links?.forEach((l) => { if (!ids.has(l[0]) || !ids.has(l[1]) || l[2]?.length > 24) F(`bad link ${JSON.stringify(l)}`) })
+    }
+  }
+}
+
 function checkLesson(file, id, t) {
   const E = (m) => errors.push(`${id}: ${m}`)
   const l = read(file)
@@ -66,6 +91,7 @@ function checkLesson(file, id, t) {
   if (l.diagram?.nodes?.length < 4 || l.diagram?.nodes?.length > 9) E('diagram needs 4-9 nodes')
   if (!l.diagram?.nodes?.some((n) => n.focus)) E('diagram needs a focus node')
   checkDiagram(id, l.diagram, E)
+  if (l.change) { checkChange(l.change, E); changes++ }
   str(l.example, ['title', 'text'], 'example.')
   if (l.example?.code) str(l.example.code, ['lang', 'source'], 'example.code.')
   strs(l.example?.explain, 2, 4, 'example.explain')
@@ -98,7 +124,7 @@ function checkReferences() {
       all.set(r.id, r)
     }
   }
-  const known = ['id', 'title', 'summary', 'keywords', 'syntax', 'table', 'example', 'uses', 'tip', 'related', 'lessons']
+  const known = ['id', 'title', 'summary', 'keywords', 'syntax', 'table', 'example', 'change', 'uses', 'tip', 'related', 'lessons']
   for (const [id, r] of all) {
     const E = (m) => errors.push(`reference ${id}: ${m}`)
     for (const k of Object.keys(r)) if (!known.includes(k)) E(`unknown field ${k}`)
@@ -109,6 +135,7 @@ function checkReferences() {
     for (const k of ['syntax', 'example']) if (r[k] && (!isStr(r[k].lang) || !isStr(r[k].source))) E(`${k} needs lang and source`)
     if (r.table && !r.table.rows?.every((x) => x.length === r.table.head.length && x.every((c) => typeof c === 'string'))) E('every table row needs one text for each column (quote numbers)')
     for (const k of ['keywords', 'uses']) if (!r[k]?.length || !r[k].every(isStr)) E(`${k} needs a list of texts`)
+    if (r.change) { checkChange(r.change, E); changes++ }
     if (!r.lessons?.length) E('link at least one lesson')
     r.lessons?.forEach((t) => { if (!topics.has(t)) E(`unknown lesson ${t}`) })
     if (!r.related?.length) E('link at least one related reference')
@@ -118,7 +145,7 @@ function checkReferences() {
   return all
 }
 
-let count = 0, refCount = 0
+let changes = 0, count = 0, refCount = 0
 for (const [id, t] of topics) {
   if (only && t.subject !== only) continue
   const file = `topics/${t.subject}/${id}.yaml`
@@ -156,4 +183,4 @@ if (!only) {
 }
 
 if (errors.length) { console.error(`✗ ${errors.length} content problem(s)\n` + errors.map((e) => '  - ' + e).join('\n')); process.exit(1) }
-console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references`}`)
+console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references, ${changes} before-and-after views`}`)

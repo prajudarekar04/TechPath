@@ -34,6 +34,21 @@ how:
       text: "Asking a model to work through a problem before the final answer can help with multi-step tasks. **Reasoning models** already do this internally, so the extra instruction may bring nothing. The written steps are also not reliable proof of how the model reached the answer."
     - title: When the prompt is not the problem
       text: "If facts are missing, add context or retrieval. If the format breaks, use structured output. If a rule must always hold, use code. If a calculation is wrong, calculate in Java. Longer prompts do not solve these problems."
+change:
+  title: From a wish to an instruction
+  before:
+    code: |
+      Explain this application error: {error}
+  action: say who reads it, what to use and what the answer looks like
+  after:
+    code: |
+      Explain this application error: {error}
+
+      The reader owns the ticket and has no administrator rights.
+      Use only the guide extract. If it does not cover the error,
+      write: Not covered in the guide.
+      Write exactly three lines: Meaning, Cause, Next step.
+  why: "Each new line answers a failure of the first version: texts that were too long, invented menu paths, and a different structure each time. The model did not get smarter; the task became clear."
 diagram:
   caption: Prompt work is a test loop. The return arrow is the important part.
   nodes:
@@ -64,8 +79,8 @@ example:
       Explain this application error: {error}
 
       VERSION 2
-      Explain the error below to an engineer who owns the Change
-      Request and has no administrator rights.
+      Explain the error below to an engineer who owns the ticket
+      and has no administrator rights.
 
       Use only the guide extract. If it does not cover the error,
       write: Not covered in the guide.

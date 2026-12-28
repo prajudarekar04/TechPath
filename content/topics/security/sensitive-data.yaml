@@ -32,6 +32,19 @@ how:
       text: "An embedding is a list of numbers, but research has shown that parts of the original text can sometimes be recovered from it. Usually the chunk text is stored next to it as well. Protect a vector database like the documents themselves."
     - title: Masking is not perfect
       text: "Patterns find emails and phone numbers well. They miss names, or a description that fits only one person. Masking reduces risk. It is not proof of anonymity."
+change:
+  title: What leaves your system
+  before:
+    code: |
+      State: UNDER_REVIEW
+      Owner: Ravi Kumar, ravi@example.com
+      Log: WF-2041 for ravi@example.com
+  action: send only what is needed and mask the rest
+  after:
+    code: |
+      State: UNDER_REVIEW
+      Log: WF-2041 for [EMAIL]
+  why: "The question \"Why is it stuck?\" needs the state and the error, not a name or an address. What is not sent cannot appear in an answer, in a log or at a provider."
 diagram:
   caption: One confidential record can end up in many places. Filters belong before the copies are made.
   nodes:

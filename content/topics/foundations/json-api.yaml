@@ -34,6 +34,23 @@ how:
       text: "Spring Boot's default Jackson setup ignores fields your record does not know. This lets old servers accept newer clients, but a misspelled field name also passes silently."
     - title: The browser may block the answer
       text: "If the page comes from another origin than the API, the browser requires permission in **CORS** (Cross-Origin Resource Sharing) headers. CORS protects browser users. It does not protect your API from other programs."
+change:
+  title: An object becomes JSON
+  before:
+    code: |
+      new TicketView(
+          "TCK-102",
+          "Update checkout page layout",
+          TicketState.UNDER_REVIEW);
+  action: the framework writes the response body
+  after:
+    code: |
+      {
+        "number": "TCK-102",
+        "title": "Update checkout page layout",
+        "state": "UNDER_REVIEW"
+      }
+  why: "A browser cannot use a Java object in the server's memory. JSON is plain text with names and values, so a program in any language can read it. Types such as `TicketState` become simple text."
 diagram:
   caption: The full round trip of creating a ticket, from the form to the table and back to the page.
   nodes:

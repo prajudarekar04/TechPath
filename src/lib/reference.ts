@@ -1,3 +1,4 @@
+import type { Change } from './content'
 import catRaw from '../../content/reference/_categories.yaml'
 
 export interface Snippet { lang: string; source: string }
@@ -6,6 +7,7 @@ export interface Reference {
   syntax?: Snippet
   table?: { head: string[]; rows: string[][] }
   example?: Snippet & { title?: string; output?: string }
+  change?: Change
   uses: string[]; tip?: string; related: string[]; lessons: string[]
 }
 export interface Category { id: string; title: string; subject: string; text: string }

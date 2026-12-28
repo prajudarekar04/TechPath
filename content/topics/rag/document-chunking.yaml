@@ -32,6 +32,24 @@ how:
       text: "**Fixed-size** chunking cuts every N tokens. It is simple but ignores meaning. **Structure-based** chunking uses headings and suits manuals. **Semantic** chunking looks for places where the topic changes, by comparing embeddings of neighbouring sentences. It costs more and is not always better, so test it."
     - title: "Search small, answer with more"
       text: "You can search small chunks for precision, then send the larger parent section to the model for context. This is often called **parent-child** or small-to-big retrieval."
+change:
+  title: One section becomes searchable chunks
+  before:
+    tables:
+      - name: TG-07 as one text
+        head: [text]
+        rows:
+          - ["4 Assignees … 4.1 Change an assignee … 4.2 Disabled assignee … 5 Notifications …"]
+  action: split at the headings and keep the heading path
+  after:
+    tables:
+      - name: chunks
+        head: [heading path, text]
+        rows:
+          - [TG-07 > 4.1 Change an assignee, "Open the ticket and …"]
+          - [TG-07 > 4.2 Disabled assignee, "WF-2041 means that …"]
+          - [TG-07 > 5 Notifications, "Messages are sent when …"]
+  why: "A search result should be the one section that answers the question, not the whole guide. The heading path travels with each chunk, so the text still makes sense alone and can be cited."
 diagram:
   caption: "TG-07 is split by its headings. A long section is split again, and every chunk keeps its heading path."
   nodes:

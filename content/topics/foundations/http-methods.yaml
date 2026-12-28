@@ -36,6 +36,26 @@ how:
       text: "The client sends a unique `Idempotency-Key` header. The server stores the key with the result and returns that same result if the key arrives again. This is a widely used convention, not something HTTP does for you."
     - title: Codes that come from in front of your code
       text: "502 and 504 are usually produced by a proxy or gateway that got a bad answer, or none in time, from your backend. If your application log has no entry for the call, look there."
+change:
+  title: The effect of `PATCH` on a resource
+  before:
+    code: |
+      {
+        "number": "TCK-103",
+        "title": "Correct tax rounding on invoices",
+        "priority": "MEDIUM",
+        "owner": "meera"
+      }
+  action: "`PATCH /api/tickets/TCK-103` with `{\"priority\": \"HIGH\"}`"
+  after:
+    code: |
+      {
+        "number": "TCK-103",
+        "title": "Correct tax rounding on invoices",
+        "priority": "HIGH",
+        "owner": "meera"
+      }
+  why: "`PATCH` changes only the fields that are sent. `PUT` would replace the whole resource, so fields missing from the request could be lost."
 diagram:
   caption: One request to approve a ticket and the different answers it can get.
   nodes:

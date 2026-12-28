@@ -32,6 +32,24 @@ how:
       text: "A model may read \"in the current pump manual\" and suggest `product = pump`. Accept only known field names and values, and only for optional filters. Access always comes from the backend."
     - title: "Access rights change"
       text: "Copied access groups can be outdated. Update them when rights change, not only when text changes. For sensitive content, also check the source system before you use the retrieved chunk."
+change:
+  title: The same search with and without a filter
+  before:
+    tables:
+      - name: search result for ravi
+        head: [chunk, status, access group]
+        rows:
+          - [Payroll access steps, APPROVED, hr-only]
+          - [Disabled assignee, APPROVED, support]
+          - [Disabled assignee (2021), OUTDATED, support]
+  action: "`WHERE access_group = ANY(:groups) AND status = 'APPROVED'`"
+  after:
+    tables:
+      - name: search result for ravi
+        head: [chunk, status, access group]
+        rows:
+          - [Disabled assignee, APPROVED, support]
+  why: "Similarity knows only the meaning of a text. It does not know who may read it or whether it is still valid. The filter runs in the database query, so the removed chunks never reach the prompt."
 diagram:
   caption: "The access filter is built from the server-side user. The question and the model cannot change it."
   nodes:

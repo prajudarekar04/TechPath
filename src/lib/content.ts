@@ -10,9 +10,18 @@ export interface TitledText { title: string; text: string }
 export interface DiagramNode { id: string; label: string; note: string; topic?: string; focus?: boolean }
 export interface Diagram { caption: string; nodes: DiagramNode[]; edges: [string, string, string?][] }
 export interface Question { q: string; options: string[]; answer: number; why: string }
+/** One state of a before-and-after view. Exactly one of tables, code, commits or boxes is used. */
+export interface ChangeState {
+  tables?: { name: string; head: string[]; rows: string[][] }[]
+  code?: string
+  commits?: [id: string, lane: number, ...parents: string[]][]; refs?: Record<string, string>; head?: string
+  boxes?: [id: string, label: string, column: number, row: number][]; links?: [from: string, to: string, label?: string][]
+}
+export interface Change { title: string; before: ChangeState; action: string; after: ChangeState; why: string }
 export interface Lesson {
   id: string; intro: string; why: string; analogy: TitledText
   how: { steps: TitledText[]; deeper?: TitledText[] }
+  change?: Change
   diagram: Diagram
   example: TitledText & { code?: { lang: string; source: string }; explain: string[] }
   database?: Record<'problem' | 'data' | 'why' | 'vsSql' | 'when' | 'unnecessary' | 'aiRole', string>

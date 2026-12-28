@@ -77,6 +77,16 @@
           node = node.next
     output: |
       3 2 1
+  change:
+    title: Insert B between A and C
+    before:
+      boxes: [[a, A, 0, 0], [c, C, 1, 0]]
+      links: [[a, c, next]]
+    action: change two links
+    after:
+      boxes: [[a, A, 0, 0], [b, B, 0.5, 1], [c, C, 1, 0]]
+      links: [[a, b, next], [b, c, next]]
+    why: "No other element moves. First point B to C, then A to B; in the other order, the link to C would be lost."
   uses: [Caches that drop the oldest entry, Teaching pointers]
   tip: In practice an array list is usually faster, because its items are next to each other in memory.
   related: [dsa-array, dsa-stack-queue, c-struct]
@@ -224,6 +234,16 @@
       print(merge_sort([38, 5, 27, 5, 12]))
     output: |
       [5, 5, 12, 27, 38]
+  change:
+    title: One pass of bubble sort
+    before:
+      code: |
+        5  2  9  1
+    action: compare neighbours and swap them if they are in the wrong order
+    after:
+      code: |
+        2  5  1  9
+    why: "5 and 2 are swapped, 5 and 9 stay, 9 and 1 are swapped. After one pass the largest value is at the end. This is easy to follow but slow for long lists, so real programs use the built-in sort."
   uses: [Reports, Preparing data for binary search, Interviews]
   tip: "Stable means that equal items keep their order. That matters when you sort by date and then by customer."
   related: [big-o, binary-search, recursion]

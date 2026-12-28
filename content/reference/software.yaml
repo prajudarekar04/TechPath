@@ -66,6 +66,24 @@
       console.log(shippingCost({ items: ["mouse"], total: 20, express: true }));
     output: |
       12
+  change:
+    title: Make a condition readable
+    before:
+      code: |
+        if (u.a && u.r == 3 && !t.c) {
+            approve(t);
+        }
+    action: use names that say what is meant
+    after:
+      code: |
+        boolean mayApprove = user.isActive()
+            && user.hasRole(REVIEWER)
+            && !ticket.isClosed();
+
+        if (mayApprove) {
+            approve(ticket);
+        }
+    why: "The behaviour is the same. The next reader no longer has to find out what `a`, `3` and `c` mean."
   uses: [Daily coding, Code reviews]
   tip: A comment should explain why. If it explains what the code does, try a better name first.
   related: [solid, testing-pyramid, pull-request]
