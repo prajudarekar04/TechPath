@@ -1,0 +1,158 @@
+id: output-validation
+intro: >-
+  Output validation checks what a model has produced before you show it, store it or act on it. The answer may look perfect
+  and still have a missing field, an invented Change Request number or a source that does not exist. Your code treats the output
+  as a proposal. It becomes a result only after the checks.
+why: >-
+  Normal code returns what you programmed. A model returns text that is likely, and usually it is good. "Usually" is a problem when the next
+  step is a database update or a decision. Without checks, a wrong value moves quietly into your system, and people trust it because
+  it is written so well.
+analogy:
+  title: The second signature on a drawing
+  text: >-
+    A designer finishes a drawing, but production does not start. A checker compares dimensions, material and the parts list with the requirements. Small errors go back with a
+    comment. The designer is the model, the drawing is its answer, the checker is your validation code, and production is showing, saving
+    or acting. The checker does not redraw everything. He checks what would be expensive if wrong.
+how:
+  steps:
+    - title: Check the structure
+      text: "Parse the JSON into a Java record. Structured output features of model providers make the right shape very likely, but an answer can still be cut off or refused. So always handle a parsing error."
+    - title: Check the values
+      text: "Is the state one of the six real states? Is the number of days not negative? Are texts within their length limit?"
+    - title: Compare facts with your own data
+      text: "Does CR-102 exist? Is the state the same as in the database? Did you really give the cited document to the model? Code can answer this exactly."
+    - title: Make the text safe to display
+      text: "Show answers as text, or clean the HTML with a sanitiser. Model output in raw HTML can cause cross-site scripting (XSS)."
+    - title: Decide what to do on failure
+      text: "Try again once with the error message, use a simpler answer from your data, or send the case to a person. Do not repair silently, and do not repeat forever."
+  deeper:
+    - title: Correct shape, wrong content
+      text: "A schema can guarantee that `state` is a string from a list. It cannot guarantee that it is the **true** state. Checks of structure and checks of facts are two different jobs."
+    - title: Do not ask for what you already know
+      text: "If the state is in your database, take it from there and let the model write only the explanation. A field that the model does not produce cannot be wrong because of the model."
+    - title: Checking with a second model
+      text: "A second model can judge whether an answer is supported by the sources. This can find problems that code cannot see, but it costs time and money and makes mistakes too. Use it in addition to code checks."
+diagram:
+  caption: A model answer becomes a result only after three simple questions.
+  nodes:
+    - { id: llm, label: Model answer, note: "JSON text that is probably right.", topic: structured-output }
+    - { id: shape, label: "Right structure?", note: "Can it be parsed, and are all fields there?", topic: json-responses, focus: true }
+    - { id: vals, label: "Allowed values?", note: "Enums, ranges and lengths.", focus: true }
+    - { id: facts, label: "Matches our data?", note: "Numbers exist, sources were provided, states agree with the database.", focus: true }
+    - { id: use, label: "Show, store or act", note: "Text is escaped. Actions still need permission and maybe approval.", topic: human-approval }
+    - { id: retry, label: Retry once, note: "Sends the error back to the model with a request to correct it." }
+    - { id: fb, label: Fallback, note: "A plain answer from our own data, or a person." }
+  edges:
+    - [llm, shape]
+    - [shape, vals, "yes"]
+    - [vals, facts, "yes"]
+    - [facts, use, "yes"]
+    - [shape, retry, "no"]
+    - [vals, retry, "no"]
+    - [facts, fb, "no"]
+    - [retry, fb, "fails again"]
+example:
+  title: Checking a diagnosis of CR-102
+  text: >-
+    The assistant returns a cause, a list of sources and a suggested next step for CR-102. We accept it only if the sources were part of this
+    request and the next step is on our list.
+  code:
+    lang: java
+    source: |
+      enum NextStep { REASSIGN_TASK, CONTACT_ADMIN, WAIT, NONE }
+
+      record Diagnosis(String cause, List<String> sources, NextStep next) {}
+
+      Optional<Diagnosis> check(String json, Set<String> providedSources) {
+        Diagnosis d;
+        try {
+          d = objectMapper.readValue(json, Diagnosis.class);
+        } catch (JsonProcessingException e) {
+          log.warn("diagnosis_rejected reason=parse");
+          return Optional.empty();
+        }
+        if (d == null || d.next() == null || d.cause() == null
+            || d.cause().isBlank() || d.cause().length() > 600) {
+          log.warn("diagnosis_rejected reason=values");
+          return Optional.empty();
+        }
+        if (d.sources() == null || d.sources().isEmpty()
+            || !providedSources.containsAll(d.sources())) {
+          log.warn("diagnosis_rejected reason=sources");
+          return Optional.empty();
+        }
+        return Optional.of(d);
+      }
+  explain:
+    - "If the model cites 'TG-09' but only TG-07 was provided, the answer is rejected. No second model is needed for this."
+    - "This proves that the source exists, not that it supports the statement. That deeper question belongs to evaluation."
+    - "`next` is only a suggestion to display. `REASSIGN_TASK` does not run anything."
+related:
+  - { topic: json-responses, why: "Explains how to get answers that code can parse." }
+  - { topic: hallucinations, why: "The reason why well-written text still needs a check." }
+  - { topic: sources-citations, why: "Cited sources are easy to compare with what you provided." }
+  - { topic: input-validation, why: "The same method on the other side: before data enters your logic." }
+  - { topic: ai-evaluation, why: "Measures over many examples how often answers are really right." }
+pros:
+  - Wrong structure and invented references are caught before they matter.
+  - Checks in code are fast, cheap and give the same result each time.
+  - Rejection counts show when a prompt or model has become worse.
+cons:
+  - Code cannot prove that a free-text explanation is true.
+  - Retries add delay and cost.
+  - Streaming shows text before the full answer can be checked.
+useWhen: "Always when the output goes into code, a database or an action, and for any answer with facts you can look up."
+avoidWhen: For a draft that a person will read and edit anyway, length limits and safe display are normally enough.
+revision:
+  - "Model output is a proposal until your code has checked it."
+  - "Check the structure, then values, then facts."
+  - A valid schema does not make the content true.
+  - "Take known facts from your database, not from the model."
+  - "Retry once, then use an honest fallback."
+quiz:
+  - q: "The answer is valid JSON and says CR-102 is APPROVED. The database says UNDER_REVIEW. Which check finds this?"
+    options:
+      - "Parsing the JSON into a record"
+      - "Checking that the state is in the enum"
+      - "Comparing the state with our record"
+      - "Checking the length of the text"
+    answer: 2
+    why: "Structure and value are both allowed. Only a comparison with the real data shows that the statement is false."
+  - q: "How can you best prevent a wrong state in the answer?"
+    options:
+      - "Fill the state from the database yourself"
+      - "Ask the model to be very careful with states"
+      - "Request the answer three times in a row"
+      - "Set the output limit to a higher value"
+    answer: 0
+    why: "Do not let the model produce a value you already have."
+  - q: "Your chat page inserts the model's answer as raw HTML. What is the main risk?"
+    options:
+      - "The answer uses more tokens"
+      - "Script code in the answer may run"
+      - "The browser translates the answer"
+      - "Search engines will index the chat"
+    answer: 1
+    why: "Hostile text from a user or document can pass through the model into the page. Show it as text or sanitise it."
+  - q: "An answer fails validation twice. What is the most sensible next step?"
+    options:
+      - "Retry until the answer passes"
+      - "Show the answer without a comment"
+      - "Remove the check that failed"
+      - "Give an honest fallback message"
+    answer: 3
+    why: "Endless retries cost time and money, and an unchecked answer misleads. A clear fallback keeps trust."
+task:
+  title: Build a small answer checker
+  goal: Reject structurally wrong and factually impossible answers without another model call.
+  steps:
+    - "Create the `Diagnosis` record and the `check` method."
+    - "Write by hand five JSON answers: correct, cut off, unknown next step, empty cause and an unknown source."
+    - "Add a test for each and check the reason that is logged."
+    - "Add one retry that sends the reason to the model, followed by a fallback text."
+  hint: "You need no real model for the tests. The JSON texts are the model output."
+  done: "Only the correct answer passes, and the other four are logged with the right reason."
+card:
+  meaning: Checking a model's answer before showing it, storing it or acting on it.
+  purpose: Stops broken, invented or unsafe output from entering your system.
+  example: "An answer that cites TG-09 is rejected, because only TG-07 was given to the model."

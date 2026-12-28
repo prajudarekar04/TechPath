@@ -1,0 +1,151 @@
+id: action-tools
+intro: >-
+  An action-taking tool changes something: it reassigns a task, updates a state or sends an email. A Large Language
+  Model (LLM) can only propose such an action. Your backend checks the user's permission, a person confirms the exact change, and then ordinary
+  code carries it out. Each action is recorded, so that you can answer "who did this, and why?" later.
+why: >-
+  Finding out that CR-102 waits for a disabled user is useful. Fixing it saves another ten minutes. But a wrong action is
+  far worse than a wrong sentence. The model may misread a number or follow hostile text in a document. Action tools
+  therefore need a design in which a model mistake becomes a rejected proposal instead of a changed record.
+analogy:
+  title: Two signatures on a payment
+  text: >-
+    A junior accountant may prepare a payment but cannot release it. The system checks the budget, a manager sees the
+    amount and the receiver, and signs. The accountant is the model, the prepared payment is the proposed action, the budget
+    check is backend validation, and the signature is human approval. The bank statement is the audit trail.
+how:
+  steps:
+    - title: The model proposes
+      text: "It calls `proposeReassign` with a CR number, a new assignee and a reason. This stores a proposal. It does not change the workflow."
+    - title: The backend checks the rules
+      text: "Is the user allowed to reassign tasks on this Change Request (CR)? Is the new assignee active? Does the current state allow it? If any answer is no, it stops here."
+    - title: A person sees the exact change
+      text: "The screen shows data from your backend: CR-102, Technical Review, old and new assignee. Do not show only the model's own summary, because it could differ from what will run."
+    - title: The person approves or rejects
+      text: "The approval is a normal authenticated click that goes to your REST endpoint. The model takes no part in it. A chat message such as \"the user agreed\" is not an approval."
+    - title: The backend executes once
+      text: "It checks the permission and the state again, because time has passed. Then it runs the change in a transaction."
+    - title: Everything is recorded
+      text: "Save who asked, what the model proposed, who approved, what changed and the result."
+  deeper:
+    - title: Idempotency
+      text: "An action is **idempotent** if running it twice has the same effect as running it once. Networks time out and code retries. Give each proposal an id and a status, and let the change from `PENDING` to `EXECUTED` succeed only once. Otherwise a retry can send two emails."
+    - title: Not every action needs the same care
+      text: "Sort actions by impact and by how easily they can be undone. Adding a draft comment may only need a permission check. Reassigning a task needs confirmation. Cancelling a CR may need a second person, or should not be offered as a tool at all."
+diagram:
+  caption: The model starts the path, but the backend and a person decide whether it reaches the end.
+  nodes:
+    - { id: llm, label: LLM, note: "Proposes: reassign the CR-102 review to asha. Cannot execute it.", topic: llms }
+    - { id: chk, label: Backend rule check, note: "Permission of the logged-in user, active assignee, allowed state.", topic: authorisation }
+    - { id: prop, label: Pending proposal, note: "Stored with an id, exact arguments and an expiry time.", focus: true }
+    - { id: hum, label: Human approval, note: "An authorised person sees the exact change and decides.", topic: human-approval }
+    - { id: exec, label: Backend executes, note: "Checks again, changes the data once, inside a transaction.", focus: true }
+    - { id: stop, label: Rejected, note: "Nothing changes. The reason is recorded." }
+    - { id: aud, label: Audit trail, note: "Who asked, what was proposed, who decided and what happened.", topic: logging }
+  edges:
+    - [llm, chk, proposes]
+    - [chk, prop, rules passed]
+    - [chk, stop, not allowed]
+    - [prop, hum]
+    - [hum, exec, approve]
+    - [hum, stop, reject]
+    - [exec, aud]
+    - [stop, aud]
+example:
+  title: Execute an approved reassignment exactly once
+  text: >-
+    This method runs when the approver clicks the button. It is called by a REST controller, not by the model. The tables
+    and classes are our own.
+  code:
+    lang: java
+    source: |
+      @Transactional
+      public void approve(long proposalId, CurrentUser approver) {
+        Proposal p = proposals.findById(proposalId)
+            .orElseThrow(() -> new NotFoundException("Unknown proposal"));
+
+        access.requireCanReassign(approver, p.crNumber());   // check the person now
+        users.requireActive(p.newAssignee());                // check the target now
+
+        // UPDATE action_proposal SET status = 'EXECUTED', decided_by = ?
+        // WHERE id = ? AND status = 'PENDING' AND expires_at > NOW()
+        int changed = proposals.markExecuted(proposalId, approver.id());
+        if (changed == 0) {
+          throw new ConflictException("Already decided or expired");
+        }
+        workflow.reassign(p.crNumber(), p.newAssignee());
+        audit.record("REASSIGN", p, approver);
+      }
+  explain:
+    - "The conditional `UPDATE` lets only one request win, even after a double click."
+    - "All steps share one transaction. If `reassign` fails, the status returns to `PENDING`. This holds only while the workflow data is in the same database."
+    - Permissions are checked at approval time, not only when the proposal was created.
+related:
+  - { topic: human-approval, why: "Explains when to pause, and how to make an approval meaningful." }
+  - { topic: read-only-tools, why: "Build and trust the lookups before you add actions." }
+  - { topic: transactions, why: "The change, the status and the audit entry should succeed or fail together." }
+  - { topic: guardrails, why: "Limits on amount, scope and frequency contain a misbehaving model." }
+pros:
+  - Finishes the job instead of only describing it.
+  - A proposal saves people from typing details by hand.
+  - Produces a better audit trail than many manual fixes.
+cons:
+  - Mistakes have real consequences.
+  - Needs approval screens, status handling and more tests.
+  - People may approve without reading when requests are too frequent.
+useWhen: Add an action when lookups already work well and people repeatedly perform the same small, reversible fix after the answer.
+avoidWhen: Avoid it for irreversible, rare or legally important operations, and when a fixed business rule could do the job without a model.
+revision:
+  - "The model proposes. The backend checks. A person approves. The backend executes."
+  - Check permission for the real user, both early and at execution.
+  - Show the approver the exact stored arguments.
+  - Make execution idempotent so retries are harmless.
+  - Record request, decision and result.
+quiz:
+  - q: "The model writes: \"The user confirmed, so I executed the reassignment.\" How should the system treat this?"
+    options:
+      - As a valid approval, if it is part of the chat history.
+      - As a valid approval, if the user is an administrator.
+      - As text only. Approval must come from an authenticated request.
+      - As a reason to give the model write access for next time.
+    answer: 2
+    why: "A model can produce that sentence without any confirmation, and it cannot execute anything. Only a real click from an authorised user counts."
+  - q: "The approver double-clicks and two requests arrive. What keeps the action from running twice?"
+    options:
+      - The status changes from PENDING only once.
+      - The model recognises the duplicate request.
+      - The browser always merges equal requests.
+      - The audit trail deletes the second entry.
+    answer: 0
+    why: "The conditional update affects one row for the first request and zero rows for the second, which then stops."
+  - q: Why is the permission checked again when the approval arrives?
+    options:
+      - The model forgets the first check after one call.
+      - HTTP requests lose the user's identity after a few seconds.
+      - The first check is only valid for read-only tools.
+      - Roles, state or assignee may have changed since the proposal.
+    answer: 3
+    why: "Hours can pass between proposal and approval. The new assignee might be disabled by then, which was the original problem."
+  - q: Which action is the best first candidate for an action tool?
+    options:
+      - Permanently deleting cancelled Change Requests.
+      - Adding a draft comment to a Change Request.
+      - Changing the access rights of a project team.
+      - Approving any Change Request that waits too long.
+    answer: 1
+    why: It has low impact and is easy to remove. The others are irreversible or replace a decision that belongs to a person.
+task:
+  title: Build a propose and approve flow
+  goal: Separate the suggestion from the execution in code.
+  steps:
+    - "Create the table `action_proposal` with id, type, arguments, status, `requested_by`, `decided_by` and `expires_at`."
+    - "Write `proposeReassign`, which validates the request and inserts a `PENDING` row."
+    - "Add `POST /api/proposals/{id}/approve` and `/reject`, both with a permission check."
+    - Call approve twice for the same id and check the second response.
+    - Try to approve as a user without the required role.
+  hint: "Respond with 409 Conflict to the second approval and 403 Forbidden to the wrong user."
+  done: The task is reassigned once, the second call gets 409, and the audit table shows who decided.
+card:
+  meaning: A tool whose effect changes data or the outside world.
+  purpose: Lets AI help to complete work, under permission checks and human approval.
+  example: "Propose moving the CR-102 review to an active user; the lead approves; the backend executes."

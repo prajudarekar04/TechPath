@@ -1,0 +1,153 @@
+id: multi-step-tasks
+intro: >-
+  A multi-step task needs several calls to a Large Language Model (LLM) and to tools before it is finished. The hard part is rarely the first step.
+  It is keeping the task on track when a service is slow, a result is empty or the server restarts. This lesson covers four
+  controls: state, limits, retries and a clear finish. All four live in your code, not in the model.
+why: >-
+  A single request either works or fails. With eight steps there are many ways to be half finished. Without saved state, a
+  restart loses everything. Without limits, a confused model can continue and spend money. Without a defined finish, the
+  agent may stop too early and sound confident. These are ordinary engineering problems, and Java developers already know
+  how to solve most of them.
+analogy:
+  title: A maintenance job card
+  text: >-
+    A technician works through a job card. Each completed step is signed, so the next shift can continue. Parts can be
+    ordered twice at most before the supervisor is called. The job is closed only when every box is ticked. The card is the
+    saved state, the reorder rule is the retry limit, the supervisor is the human fallback, and the boxes are the finish criteria.
+how:
+  steps:
+    - title: Create a task record
+      text: "When the user asks for the CR-102 investigation, store a row with an id, the goal, the user and the status `RUNNING`. Return the id at once and work in the background."
+    - title: Save after every step
+      text: "Store the tool, arguments, result and time. After a restart you can load the steps and continue, instead of paying for them again."
+    - title: Set limits in code
+      text: "Limit the number of steps, the total time and the tokens or cost. When a limit is reached, stop with a partial report."
+    - title: Retry only what makes sense
+      text: "A timeout or HTTP 503 may work a moment later, so wait and try again. A 403 or a validation error will not improve by repeating. Actions may be retried only if they are idempotent, meaning a second run has no extra effect."
+    - title: Check the finish
+      text: "Define what the result must contain, such as cause, evidence and source. Code checks this. \"I am done\" from the model is not enough."
+    - title: End in a clear status
+      text: "Use `DONE`, `PARTIAL`, `WAITING_FOR_APPROVAL` or `FAILED`. Never leave a task running forever."
+  deeper:
+    - title: The growing message list
+      text: "Each step adds text to the conversation, and the whole list is sent again for each call. Total input therefore grows much faster than the number of steps. Return small tool results, and replace old raw results with short notes when they are no longer needed. Keep the originals in your database."
+    - title: Detect lack of progress
+      text: "A step limit is a last resort. An earlier signal is the same tool with the same arguments requested twice. Return a message such as \"You already have this result\" the first time, and stop the run if it happens again."
+diagram:
+  caption: Every step passes through saved state and limits, so the task can always end or continue cleanly.
+  nodes:
+    - { id: start, label: Task created, note: "A row with id, goal, user and status RUNNING." }
+    - { id: lim, label: Limits left?, note: "Steps, time and cost, all checked in code.", focus: true, topic: api-cost-latency }
+    - { id: step, label: "LLM chooses, backend runs", note: "One round trip: the model requests, the backend checks and executes.", topic: tool-calling }
+    - { id: state, label: Saved state, note: "Tool, arguments, result and time are stored after each step.", focus: true, topic: transactions }
+    - { id: fin, label: Finish check, note: "Code verifies that cause, evidence and source are present.", focus: true }
+    - { id: done, label: Complete report, note: "Status DONE." }
+    - { id: part, label: Partial report, note: "Status PARTIAL. Says clearly what could not be checked." }
+  edges:
+    - [start, lim]
+    - [lim, step, yes]
+    - [lim, part, no]
+    - [step, state]
+    - [state, fin]
+    - [fin, lim, not finished]
+    - [fin, done, finished]
+example:
+  title: "When the log service is down"
+  text: >-
+    The investigation of CR-102 needs logs, but the log service answers with HTTP 503. The code below retries reads with a
+    growing pause and gives up after three attempts. The run then continues without the logs.
+  code:
+    lang: java
+    source: |
+      public StepResult runWithRetry(ToolCall call, CurrentUser user)
+          throws InterruptedException {
+        boolean mayRetry = registry.isReadOnly(call.name());
+        int maxAttempts = mayRetry ? 3 : 1;
+
+        for (int attempt = 1; ; attempt++) {
+          try {
+            return StepResult.ok(registry.run(call, user));
+          } catch (TemporaryException e) {               // timeout, 503
+            if (attempt == maxAttempts) {
+              return StepResult.failed(call.name() + " is unavailable");
+            }
+            Thread.sleep(500L * (1L << attempt));        // 1 s, then 2 s
+          } catch (AccessDeniedException e) {            // retry cannot help
+            return StepResult.failed("Not allowed for this user");
+          }
+        }
+      }
+  explain:
+    - "Actions get one attempt, because a timeout does not tell you whether the change was made."
+    - "The failure is returned as a result, so the report can say \"Logs could not be checked\"."
+    - "Status, workflow and guide are still useful. The task ends as `PARTIAL`, not `FAILED`."
+related:
+  - { topic: ai-agents, why: "Agents are the most common source of long, uncertain tasks." }
+  - { topic: planning-execution, why: "A plan gives you the list of steps whose state you save." }
+  - { topic: agent-memory, why: "Decides what stays in the prompt and what stays only in the database." }
+  - { topic: agent-orchestration, why: "The component that runs this loop for many tasks." }
+  - { topic: tracing, why: "Shows how long each step took and where a run went wrong." }
+pros:
+  - Tasks survive restarts and slow systems.
+  - Cost and duration have an upper bound.
+  - Users see progress and an honest final status.
+cons:
+  - More tables, states and tests than one request.
+  - Background work needs progress display and a cancel option.
+  - Resuming is difficult when outside data changed in the meantime.
+useWhen: Use these controls when a task has more than a few steps, runs longer than a web request, or includes a wait for approval.
+avoidWhen: A task with one or two quick lookups needs only a timeout and a simple error message.
+revision:
+  - Save state after every step, outside the model.
+  - "Limit steps, time and cost in code."
+  - Retry temporary failures of reads. Do not blindly retry actions.
+  - Define a finish that code can check.
+  - A partial, honest result is better than a confident guess.
+quiz:
+  - q: "`reassignTask` times out. Why is an automatic retry dangerous here?"
+    options:
+      - Timeouts always mean that the user has no permission.
+      - The model cannot repeat a request with equal arguments.
+      - A retry would remove the first attempt from the log.
+      - The first attempt may have worked, so it could run twice.
+    answer: 3
+    why: "A timeout only says that no answer arrived. Without idempotency, a second attempt may repeat the change and its notifications."
+  - q: "The model says \"Investigation complete\" but gives no evidence. What should happen?"
+    options:
+      - Accept it, because only the model knows when it is done.
+      - Let the finish check reject it and continue or stop.
+      - Increase the step limit and start the task again.
+      - Ask a second model to add plausible evidence.
+    answer: 1
+    why: "The finish is defined by your requirements and checked by code. Adding invented evidence would make it worse."
+  - q: Which failure is worth retrying after a short pause?
+    options:
+      - HTTP 503 from the log search.
+      - HTTP 403 from the CR service.
+      - A CR number that fails validation.
+      - A tool name that does not exist.
+    answer: 0
+    why: "503 means that the service is temporarily unavailable. The other three give the same result however often you try."
+  - q: Why does an agent with 20 steps often cost far more than twice one with 10 steps?
+    options:
+      - Providers charge a higher price after ten calls.
+      - Tools become slower with each use.
+      - Each call resends all earlier messages and results.
+      - Later steps always need a larger model.
+    answer: 2
+    why: "The input grows with every step, and you pay for the full input in each call. Caching offered by some providers reduces this, but does not remove it."
+task:
+  title: Make a task survive a restart
+  goal: Prove that the state lives in your database.
+  steps:
+    - "Create the tables `ai_task` and `ai_task_step`."
+    - Run a fake investigation with four steps and a two-second pause in each. Save after every step.
+    - Stop the application during step three and start it again.
+    - Load the unfinished task and continue from the first missing step.
+    - Add a step limit of three and check that the task ends as PARTIAL.
+  hint: "On startup, look for tasks with status `RUNNING` whose last update is older than a minute."
+  done: Steps one and two are not run again after the restart, and the limit produces a partial report.
+card:
+  meaning: A task that needs several model and tool calls, managed with state, limits, retries and a finish check.
+  purpose: Lets longer AI work end reliably, even when parts of it fail.
+  example: "Logs unavailable for CR-102: finish with a PARTIAL report that says so."

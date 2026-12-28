@@ -1,0 +1,159 @@
+id: mcp
+intro: >-
+  The Model Context Protocol (MCP) is an open standard for connecting AI applications to tools and data. You write an MCP
+  server once, and every AI application that supports MCP can connect to it. It was introduced by Anthropic in late 2024 and
+  is now supported by many vendors. MCP standardises the connection. It does not make a model smarter and does not decide
+  who may do what.
+why: >-
+  Suppose that three AI applications need Change Requests, logs and documents. Without a standard, each application needs its
+  own adapter for each system: three times three. With MCP, each system offers one server and each application has one client
+  implementation: three plus three. The more applications and systems you have, the more this helps. With one application, the
+  benefit is small.
+analogy:
+  title: A standard plug
+  text: >-
+    A USB port lets you connect a keyboard, a camera or a disk without a special cable for each computer. The computer is the
+    AI application, each device is an MCP server, and the USB specification is the protocol. The plug only guarantees that
+    they can talk. Whether you **should** trust an unknown device is a separate question.
+how:
+  steps:
+    - title: The host starts
+      text: "The **host** is the AI application the user works with, such as a chat application, a development environment or your own Spring Boot backend. It controls the model calls and the user interface."
+    - title: The host creates clients
+      text: "An MCP **client** is a component inside the host. It keeps the connection to one server. Three servers mean three clients."
+    - title: The client asks what is offered
+      text: "The **server** is a program that offers capabilities. The client requests the list, for example with `tools/list`. Messages use JSON-RPC 2.0, a simple format for remote calls in JSON."
+    - title: The host shows tools to the model
+      text: "The host passes the tool definitions to the model as normal tool calling. The model does not speak MCP and does not know about the server."
+    - title: A tool request travels to the server
+      text: "The model requests a tool. The host checks it, and the client sends `tools/call`. The server runs its own code and returns the result, which goes back to the model."
+  deeper:
+    - title: "Tools, resources and prompts"
+      text: "**Tools** are functions that the model may request, such as `searchLogs`. **Resources** are data identified by a URI (Uniform Resource Identifier), such as a guide; the application decides when to load them. **Prompts** are prepared templates that a user can select, such as \"Investigate a delayed CR\". Not every host supports all three; tools have the widest support."
+    - title: "Two standard transports"
+      text: "**stdio**: the host starts the server as a local process and exchanges messages over standard input and output. This suits developer machines. **Streamable HTTP**: the server runs remotely, receives HTTP POST requests and can stream messages back with Server-Sent Events. This suits shared company servers. It replaced an older HTTP+SSE transport that you may still see in tutorials."
+    - title: MCP does not replace authorisation
+      text: "For HTTP, the specification describes how a client obtains a token, based on OAuth. That proves who is calling. It does not know that Ravi may not read CR-104. Your server must check each request, and sensitive actions still need approval. Treat third-party servers with care: their tool descriptions and results reach your model and can contain hostile instructions."
+diagram:
+  caption: The host contains the clients. Each client talks to exactly one server.
+  nodes:
+    - { id: llm, label: LLM, note: "Sees normal tool definitions. Does not know that MCP exists.", topic: tool-calling }
+    - { id: host, label: "Host: IntelliPLM", note: "The AI application. Calls the model, asks for approval and applies policy.", focus: true }
+    - { id: c1, label: MCP client A, note: "Lives inside the host. Connected to the CR server only.", focus: true }
+    - { id: c2, label: MCP client B, note: "Lives inside the host. Connected to the document server only.", focus: true }
+    - { id: s1, label: "MCP server: CR", note: "Offers getChangeRequest and getWorkflowStatus. Checks access itself.", focus: true, topic: authorisation }
+    - { id: s2, label: "MCP server: documents", note: "Offers guides as resources and a search tool.", focus: true }
+    - { id: api, label: CR REST API, note: "The existing API, which the server wraps.", topic: rest-api }
+    - { id: docs, label: Document store, note: "TG-07 and other approved guides.", topic: object-storage }
+  edges:
+    - [llm, host, tool request]
+    - [host, c1]
+    - [host, c2]
+    - [c1, s1, Streamable HTTP]
+    - [c2, s2, stdio]
+    - [s1, api, HTTPS]
+    - [s2, docs]
+example:
+  title: The message behind a tool call
+  text: >-
+    The model has requested `getWorkflowStatus` for CR-102, and the host has allowed it. The client sends the first object
+    to our server, and the server answers with the second. In real code, an MCP library creates these messages.
+  code:
+    lang: json
+    source: |
+      [
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "method": "tools/call",
+          "params": {
+            "name": "getWorkflowStatus",
+            "arguments": { "crNumber": "CR-102" }
+          }
+        },
+        {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": {
+            "content": [
+              { "type": "text",
+                "text": "{\"step\": \"Technical Review\", \"waitingDays\": 9}" }
+            ],
+            "isError": false
+          }
+        }
+      ]
+  explain:
+    - "The two `id` values match, so the client knows which answer belongs to which request."
+    - "`isError` reports a failed tool, so the model can react to it."
+    - "Nothing here says that the user may see CR-102. With HTTP, the token travels in the request header, and the server must check it."
+    - Details change between versions of the specification. Check which version your library supports.
+related:
+  - { topic: tool-calling, why: "MCP delivers the tools; the request and result cycle with the model stays the same." }
+  - { topic: connecting-apis, why: "An MCP server is often a thin wrapper around a REST API." }
+  - { topic: authorisation, why: "Access rules must be enforced in the server or the API behind it." }
+  - { topic: indirect-prompt-injection, why: "Descriptions and results from foreign servers are untrusted text." }
+pros:
+  - One server can be used by many AI applications.
+  - Tools can be found at run time instead of being hard-coded.
+  - Different teams can own and release their servers separately.
+cons:
+  - Another process and protocol to run, secure and update.
+  - Many connected servers add many tool definitions, which costs tokens and confuses the choice.
+  - Third-party servers are a security risk.
+useWhen: Use MCP when several AI applications need the same tools, or when you want your tools to work in existing MCP hosts.
+avoidWhen: If one Spring Boot application uses its own services, call the Java methods directly. MCP would only add a network step.
+revision:
+  - "Host = AI application. Client = one connection inside it. Server = offers capabilities."
+  - "Servers offer tools, resources and prompts."
+  - "Transports: stdio for local processes, Streamable HTTP for remote servers."
+  - The model uses normal tool calling and does not speak MCP.
+  - MCP does not replace permission checks or human approval.
+quiz:
+  - q: "IntelliPLM connects to a CR server and a document server. How many MCP clients does the host contain?"
+    options:
+      - One, shared by both servers.
+      - Two, one for each server.
+      - None, because clients run inside the servers.
+      - One for each logged-in user, regardless of servers.
+    answer: 1
+    why: A client keeps the connection to exactly one server, so two servers need two clients.
+  - q: "A remote MCP server receives a valid token from Ravi and a request for confidential CR-104. What must happen?"
+    options:
+      - The server returns the CR, because the token is valid.
+      - The model decides, because it knows the conversation.
+      - The protocol blocks the request without extra code.
+      - The server checks whether Ravi may read CR-104.
+    answer: 3
+    why: "A valid token shows who is calling. Whether this person may see this record is your business rule, and MCP does not know it."
+  - q: "You build a prepared template that users can pick, called \"Investigate a delayed CR\". Which MCP feature fits best?"
+    options:
+      - A prompt
+      - A tool
+      - A resource
+      - A transport
+    answer: 0
+    why: "Prompts are templates chosen by the user. Tools are requested by the model, and resources are data that the application loads."
+  - q: "A single Spring Boot application needs the workflow status from its own service class. Should it use MCP?"
+    options:
+      - Yes, because models can only use tools through MCP.
+      - Yes, because MCP makes tool choice more accurate.
+      - No, a direct method call behind a tool is simpler.
+      - No, because MCP cannot return JSON data.
+    answer: 2
+    why: "Tool calling works without MCP. The standard pays off when several applications share the same tools."
+task:
+  title: Expose one lookup through MCP
+  goal: See hosts, clients and servers as real programs.
+  steps:
+    - Choose an official MCP library for a language you know, for example the Java SDK.
+    - "Create a server with one tool, `getWorkflowStatus`, that returns fixed mock data."
+    - Start it with stdio and connect the MCP Inspector, a test tool from the MCP project.
+    - List the tools, call yours for CR-102 and read the messages.
+    - Add a check that refuses CR-104 and look at the error result.
+  hint: "With stdio, never print log text to standard output. It would mix with the protocol messages. Use standard error instead."
+  done: The Inspector lists your tool, CR-102 returns data and CR-104 returns a clear refusal.
+card:
+  meaning: An open protocol that connects AI applications to tools and data through a common interface.
+  purpose: Lets one integration work with many AI applications.
+  example: "A CR server offers `getWorkflowStatus` to a chat application and to a development environment."

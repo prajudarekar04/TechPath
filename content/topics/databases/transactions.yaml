@@ -1,0 +1,151 @@
+id: transactions
+intro: >-
+  A transaction groups several database changes into one unit. Either every change is saved, or none of them is. You
+  mark the start, make the changes, and finish with `COMMIT` or `ROLLBACK`. In Spring Boot you usually write
+  `@Transactional` on a service method and let the framework do this.
+why: >-
+  Approving a Change Request may update its state, close the review task and write a history row. If the server crashes
+  after the first step, the request says APPROVED while the task is still open, and nobody knows who approved it. Without
+  transactions, every program would need its own repair code for every possible half-finished state.
+analogy:
+  title: Signing for a house
+  text: >-
+    At a notary, the buyer pays, the seller hands over the keys and the register is updated. If one step fails, nobody
+    leaves with half a deal. The notary is the transaction manager, the three steps are your SQL statements, the final
+    stamp is the commit, and tearing up the papers is the rollback.
+how:
+  steps:
+    - title: Begin
+      text: "Spring takes a connection from the pool and starts a transaction before your method runs."
+    - title: Make the changes
+      text: "The statements run on that same connection. Other transactions do not normally see the uncommitted changes."
+    - title: Rows are locked
+      text: "A row you update stays locked until the transaction ends. A second writer on that row must wait."
+    - title: Commit or roll back
+      text: "If the method returns normally, Spring commits. If a `RuntimeException` leaves the method, Spring rolls everything back."
+    - title: Locks and connection are released
+      text: "Short transactions release them early. Long ones make other users wait."
+  deeper:
+    - title: Isolation levels
+      text: "`READ COMMITTED` sees only committed data, but a repeated read may change; it is PostgreSQL's default. `REPEATABLE READ` keeps your view of the data stable; it is the default in MySQL's InnoDB. `SERIALIZABLE` behaves as if transactions ran one after another, at the price of more waiting or retries."
+    - title: Lost updates and optimistic locking
+      text: "Two people open CR-103, both edit, and the second save overwrites the first. A `@Version` column in JPA prevents this: the update succeeds only if the version is still the one you read. Otherwise you get an exception and can ask the user to reload."
+    - title: Spring traps
+      text: "By default, checked exceptions do **not** cause a rollback; use `rollbackFor` if you need it. Calling a `@Transactional` method from another method of the same class bypasses Spring's proxy, so no transaction starts."
+diagram:
+  caption: Approving a Change Request. One failure anywhere sends all three changes back.
+  nodes:
+    - { id: svc, label: Service method, note: "Marked with @Transactional. Spring opens the transaction before it runs.", topic: layered-architecture }
+    - { id: tx, label: Open transaction, note: "All statements below share one connection and one fate.", focus: true }
+    - { id: s1, label: Update CR state, note: "UNDER_REVIEW becomes APPROVED." }
+    - { id: s2, label: Close review task, note: "Sets completed_at on the workflow task." }
+    - { id: s3, label: Insert history row, note: "Records who approved the request and when." }
+    - { id: ok, label: COMMIT, note: "All three changes become permanent and visible to others." }
+    - { id: rb, label: ROLLBACK, note: "The database returns to the state before the transaction began." }
+  edges:
+    - [svc, tx, begin]
+    - [tx, s1]
+    - [s1, s2]
+    - [s2, s3]
+    - [s3, ok, no error]
+    - [s3, rb, any error]
+example:
+  title: Approving a Change Request safely
+  text: >-
+    The service performs three changes. The notification is sent only after the commit, because an email cannot be rolled
+    back. The listener method belongs in a separate Spring component.
+  code:
+    lang: java
+    source: |
+      @Transactional
+      public void approve(String number, String approver) {
+          ChangeRequest cr = repository.findByNumber(number)
+              .orElseThrow(() -> new NotFoundException(number));
+          if (!"UNDER_REVIEW".equals(cr.getState())) {
+              throw new InvalidStateException(number, cr.getState());
+          }
+          cr.setState("APPROVED");
+          taskRepository.completeOpenTask(cr.getId());
+          historyRepository.save(
+              new HistoryEntry(cr.getId(), "APPROVED", approver));
+          events.publishEvent(new CrApproved(number));
+      }
+
+      // In another component: runs only if the commit succeeded
+      @TransactionalEventListener
+      public void notifyOwner(CrApproved event) {
+          mailService.sendApproved(event.number());
+      }
+  explain:
+    - "Both exceptions extend `RuntimeException`, so either one rolls the whole method back."
+    - "`@TransactionalEventListener` runs after a successful commit by default. No email goes out for a rolled-back approval."
+    - "The state is checked inside the transaction, close to the update."
+related:
+  - { topic: relational-databases, why: "Transactions are one of the main reasons to choose one." }
+  - { topic: spring-boot, why: "Spring provides `@Transactional` through a proxy around your service." }
+  - { topic: action-tools, why: "An AI action that changes data should use the same transactional service method." }
+  - { topic: collections-exceptions, why: "The type of exception decides whether Spring rolls back." }
+pros:
+  - No half-finished business operations.
+  - Safe behaviour after a crash.
+  - Parallel users are kept from seeing each other's unfinished work.
+cons:
+  - Locks can make other users wait and can cause deadlocks.
+  - A normal transaction covers one database, not emails or external APIs.
+  - Isolation levels are subtle and differ between products.
+useWhen: Use a transaction whenever two or more writes must stay consistent with each other.
+avoidWhen: Do not hold a transaction open during a user's thinking time, a file upload or a call to an external service such as an LLM.
+revision:
+  - "A transaction is all or nothing: `COMMIT` or `ROLLBACK`."
+  - "ACID stands for Atomicity, Consistency, Isolation, Durability."
+  - Keep transactions short, because they hold locks and a connection.
+  - "Spring rolls back on unchecked exceptions by default."
+  - "A version column detects lost updates."
+quiz:
+  - q: "Why should an LLM call not happen inside a `@Transactional` method?"
+    options:
+      - The database cannot store text made by a model.
+      - Spring blocks HTTP calls within transactions.
+      - Locks would be held for seconds.
+      - The model would see uncommitted data.
+    answer: 2
+    why: "Model calls are slow. Get the answer first, or commit first, then use a short transaction to save the result."
+  - q: "Two users load CR-103 at the same time and both save. How can you stop the second from silently overwriting the first?"
+    options:
+      - Check a version column in the update.
+      - Add a unique index on the title.
+      - Use a larger connection pool.
+      - Wrap each page view in a transaction.
+    answer: 0
+    why: "With `@Version` the second update matches zero rows, and JPA reports the conflict."
+  - q: "A `@Transactional` method throws a checked `IOException` after one update. What does Spring do by default?"
+    options:
+      - It rolls back the update.
+      - It retries the whole method.
+      - It leaves the connection open.
+      - It commits the update.
+    answer: 3
+    why: "By default only unchecked exceptions and errors trigger a rollback. Set `rollbackFor` if this case must roll back."
+  - q: "A method updates the database and then sends an email, all in one transaction. The commit fails. What about the email?"
+    options:
+      - It is deleted by the rollback.
+      - It was already sent and stays sent.
+      - It waits until the next commit.
+      - It is sent again with an error text.
+    answer: 1
+    why: "A database can only undo its own changes. Send external messages after the commit."
+task:
+  title: Break an approval on purpose
+  goal: See a rollback protect your data.
+  steps:
+    - "Write the `approve` method with its three database changes."
+    - "Throw a `RuntimeException` just before the history row is saved."
+    - "Call the method, then check the state and the task in the database."
+    - "Remove `@Transactional` and repeat. Compare the data."
+    - "Add a `@Version` column and trigger a conflict from two sessions."
+  hint: "Without the annotation, each repository `save` call runs in its own small transaction."
+  done: "You have seen a half-finished approval without the annotation, and clean data with it."
+card:
+  meaning: "A group of changes that succeeds or fails as one."
+  purpose: "Prevents half-finished business operations."
+  example: "Approve CR-102, close its task and write history together."

@@ -1,0 +1,157 @@
+id: layered-architecture
+intro: >-
+  Most Spring backends have three layers. The **controller** speaks HTTP, the **service** performs the business action, and the
+  **repository** talks to the database. A request goes down through the layers and the answer comes back up. Each layer knows
+  only the one below it, so you can guess where any piece of code should be.
+why: >-
+  When one method reads the request, builds SQL, checks rules and formats the reply, nothing can be reused. A nightly job that needs
+  the same rule has to copy it, and a test needs a web server and a database. Splitting the code by **reason to change** fixes that:
+  URLs, rules and tables change at different times and for different people.
+analogy:
+  title: A restaurant
+  text: >-
+    The waiter takes the order and brings the plate, but does not cook. The chef decides how the dish is made, but does not run to the
+    storeroom. The storekeeper finds ingredients and knows every shelf. The waiter is the controller, the chef is the service, and
+    the storekeeper is the repository. If the menu card gets a new layout, the chef does not need to learn anything.
+how:
+  steps:
+    - title: The controller translates HTTP
+      text: "It reads the path, query and body, calls one service method, and returns the result. If it contains an `if` about business states, that code is in the wrong place."
+    - title: The service runs the use case
+      text: "`submitForReview` is one business action: load, check, change, inform. The service also marks where a database transaction begins and ends, with `@Transactional`."
+    - title: The repository loads and saves
+      text: "With Spring Data JPA (Jakarta Persistence API) you declare an interface. Spring creates the implementation and derives the query from the method name `findByNumber`."
+    - title: The entity maps to the table
+      text: "`@Entity` and `@Table(name = \"change_request\")` connect `ChangeRequest` with the MySQL table. One object stands for one row."
+    - title: A response object crosses the border
+      text: "The service returns a **Data Transfer Object (DTO)** such as `ChangeRequestResponse`, not the entity. A new internal column is then not published by accident."
+  deeper:
+    - title: From domain class to entity
+      text: "JPA needs a no-argument constructor (it may be `protected`), and the fields it fills should not be `final`. Add `@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id` and put `@Enumerated(EnumType.STRING)` on the state, so the column holds 'OPEN' and not a position number. The rule methods stay as they are."
+    - title: Why there is no save call after a change
+      text: "Inside a transaction, JPA watches the entities it loaded. When the transaction commits, changed fields are written with an `UPDATE`. This is called **dirty checking**. Outside a transaction you need an explicit `save`."
+    - title: "@Transactional has a blind spot"
+      text: "Spring adds the transaction through a wrapper object around your bean. If a method calls another `@Transactional` method of the same class, it bypasses the wrapper, and the annotation on the second method has no effect."
+    - title: Slow calls inside a transaction
+      text: "A mail server or an AI model may need several seconds. If you call it inside the transaction, a database connection stays blocked all that time. Commit first and make the call afterwards."
+diagram:
+  caption: One GET request on its way through the layers. Calls go down to MySQL, and the DTO returns to the browser.
+  nodes:
+    - { id: ui, label: Browser, note: "Sends GET /api/change-requests/CR-102.", topic: json-api }
+    - { id: ctrl, label: Controller, note: "Reads 'CR-102' from the path and calls the service. Knows HTTP, not SQL.", focus: true }
+    - { id: svc, label: Service, note: "Runs the use case, decides what a missing request means, and builds the DTO.", focus: true }
+    - { id: dom, label: ChangeRequest entity, note: "Holds the data of one row and protects its state rules.", topic: oop }
+    - { id: repo, label: Repository, note: "Turns findByNumber into SQL. Knows the table, not HTTP.", focus: true }
+    - { id: db, label: MySQL, note: "Stores the change_request table.", topic: mysql }
+  edges:
+    - [ui, ctrl, HTTP request]
+    - [ctrl, svc, "findByNumber()"]
+    - [svc, repo, load]
+    - [repo, db, SQL]
+    - [repo, dom, builds from row]
+    - [svc, ui, DTO as JSON]
+example:
+  title: Reading one Change Request from MySQL
+  text: >-
+    We replace the in-memory register with a real table. The path `GET /api/change-requests/CR-102` now goes through all three layers. The
+    service is the class from the dependency injection lesson with one more method.
+  code:
+    lang: java
+    source: |
+      public record ChangeRequestResponse(String number, String title, ChangeRequestState state, String owner) {
+          static ChangeRequestResponse from(ChangeRequest r) {
+              return new ChangeRequestResponse(r.getNumber(), r.getTitle(), r.getState(), r.getOwner());
+          }
+      }
+
+      public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long> {
+          Optional<ChangeRequest> findByNumber(String number);
+      }
+
+      // Added to ChangeRequestService
+      @Transactional(readOnly = true)
+      public ChangeRequestResponse findByNumber(String number) {
+          return repository.findByNumber(number)
+                  .map(ChangeRequestResponse::from)
+                  .orElseThrow(() -> new ChangeRequestNotFoundException(number));
+      }
+
+      // Added to ChangeRequestController, which now receives the service in its constructor
+      @GetMapping("/api/change-requests/{number}")
+      public ChangeRequestResponse get(@PathVariable String number) {
+          return service.findByNumber(number);
+      }
+  explain:
+    - "The controller method is one line. That is normal and good."
+    - "The repository has no SQL. Spring Data creates `... WHERE number = ?` from the method name."
+    - "Any later AI tool that needs request data can call this same service method, with the same rules."
+related:
+  - { topic: dependency-injection, why: "Constructor injection is how the layers get to know each other." }
+  - { topic: rest-api, why: "The controller layer is where your REST design becomes code." }
+  - { topic: transactions, why: "The service method is the natural place to start and end a transaction." }
+  - { topic: tool-calling, why: "AI tools in our project call the service layer, never the database directly." }
+  - { topic: software-architecture, why: "Layering is the first of several ways to divide a system." }
+pros:
+  - Everybody knows where to look for a piece of code.
+  - Business actions can be reused by web pages, jobs and AI tools.
+  - Each layer can be tested on its own.
+cons:
+  - Simple reads pass through three classes that add little.
+  - Layers alone do not stop services from growing into huge classes.
+  - Mapping between entities and DTOs is repetitive.
+useWhen: Use it as the default for business applications with a database and rules that will grow.
+avoidWhen: For a prototype or an endpoint that only returns a constant, a controller alone is fine. Add a service when the first real rule appears.
+revision:
+  - Controller speaks HTTP, service runs the use case, repository talks to the database.
+  - Calls go downwards only.
+  - Transactions belong on service methods.
+  - Return DTOs, not entities.
+  - Keep slow external calls out of database transactions.
+quiz:
+  - q: "A nightly job must close old requests using the same rule as the web page. Where must the rule be, so that both can use it?"
+    options:
+      - In the controller, which the job calls over HTTP
+      - Behind the service layer
+      - In the SQL of the repository
+      - In a shared JavaScript file
+    answer: 1
+    why: The service, together with its domain objects, does not depend on HTTP. A job can call it directly, exactly as the controller does.
+  - q: What is the main risk of returning the JPA entity directly from a controller?
+    options:
+      - The response becomes XML instead of JSON.
+      - The database row stays locked until the browser closes.
+      - New internal fields get published by accident.
+      - The entity can no longer be used in a transaction.
+    answer: 2
+    why: The table structure becomes your public contract. A DTO makes publishing a field a deliberate step.
+  - q: "Inside `ChangeRequestService`, method `importAll()` has no transaction and calls `this.importOne()`, which is marked `@Transactional`. What happens?"
+    options:
+      - The annotation on `importOne` has no effect.
+      - Each call of `importOne` runs in its own transaction.
+      - All calls together form one transaction.
+      - The application fails to start with an error.
+    answer: 0
+    why: "Spring's transaction wrapper is only involved when the call comes from outside the bean. Move `importOne` to another bean, or put the annotation on the outer method."
+  - q: "`submitForReview` calls `request.submitForReview()` inside a transaction but never calls `repository.save`. Is the change stored?"
+    options:
+      - No, changes are lost without an explicit save.
+      - Only if the controller returns the changed entity.
+      - Only if the table has an update trigger.
+      - Yes, when the transaction commits.
+    answer: 3
+    why: The entity was loaded in this transaction, so JPA notices the changed field and writes an UPDATE at commit.
+task:
+  title: Connect the API to MySQL
+  goal: See one request travel through all layers to a real table and back.
+  steps:
+    - "Create the `change_request` table and insert CR-101 to CR-103."
+    - "Add the JPA starter and the MySQL driver. Set `spring.datasource.url`, `spring.datasource.username` and `spring.datasource.password` (use `${DB_PASSWORD}`), and set `spring.jpa.hibernate.ddl-auto` to `validate`."
+    - "Turn `ChangeRequest` into an entity as described above, and add the repository, service and controller methods."
+    - "Set `logging.level.org.hibernate.SQL` to `debug`, call the endpoint for CR-102, and read the SQL."
+    - "Add the `priority` column to the entity but not to the response. Confirm that the JSON does not change."
+  hint: "With `validate`, the application stops at start-up if the entity and table do not match. The message names the column."
+  done: "The JSON for CR-102 comes from MySQL, and you can point to the log line with the SQL statement."
+card:
+  meaning: Dividing a backend into a web layer, a business layer and a data layer that call each other in one direction.
+  purpose: Gives each kind of code a fixed place and makes business actions reusable.
+  example: "Browser → `ChangeRequestController` → `ChangeRequestService` → `ChangeRequestRepository` → MySQL."

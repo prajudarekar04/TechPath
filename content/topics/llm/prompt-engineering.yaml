@@ -1,0 +1,155 @@
+id: prompt-engineering
+intro: >-
+  Prompt engineering is the work of writing, testing and improving the text you send to a Large Language Model
+  (LLM). It is less about magic phrases and more about clear requirements. You say what you want, give the
+  facts, show examples and define the output. Then you test it with real cases, as you would test code.
+why: >-
+  A model does not know what you left out. "Explain this error" can mean a sentence for a manager or a guide
+  for an administrator, and the model has to guess. Changing the prompt is much quicker and cheaper than
+  training a model. But without test cases, each fix for one answer can quietly damage another. The
+  "engineering" part is what prevents this.
+analogy:
+  title: A work instruction for the shop floor
+  text: >-
+    "Assemble the pump" works only for someone who already knows how. A good work instruction names the parts,
+    the order and the torque, shows a photo of a finished pump and says what to do if a part is missing. The
+    instruction is the prompt, the parts list is the context, the photo is an example, and the trial build with
+    a new worker is your test. You then fix the unclear step, not the whole document.
+how:
+  steps:
+    - title: Define good output first
+      text: "Write two or three ideal answers by hand. If you cannot describe a good answer, the model cannot know it either."
+    - title: Write a simple first prompt
+      text: "Include the task, the reader, the needed facts, the limits and the output format. Say what to do, not only what to avoid."
+    - title: Add examples if needed
+      text: "Showing one or more pairs of input and ideal output is called **few-shot prompting**. It is useful when a style or format is hard to describe. No examples is called **zero-shot**."
+    - title: Collect test cases
+      text: "Use 10 to 30 realistic inputs, including unclear, empty and unknown ones."
+    - title: Run, compare, change one thing
+      text: "Find a pattern in the failures, change one part of the prompt, and run all cases again."
+    - title: Save the version
+      text: "Store the prompt, the model name and the results together. A new model needs a new test run."
+  deeper:
+    - title: Asking for steps
+      text: "Asking a model to work through a problem before the final answer can help with multi-step tasks. **Reasoning models** already do this internally, so the extra instruction may bring nothing. The written steps are also not reliable proof of how the model reached the answer."
+    - title: When the prompt is not the problem
+      text: "If facts are missing, add context or retrieval. If the format breaks, use structured output. If a rule must always hold, use code. If a calculation is wrong, calculate in Java. Longer prompts do not solve these problems."
+diagram:
+  caption: Prompt work is a test loop. The return arrow is the important part.
+  nodes:
+    - { id: goal, label: Ideal answers, note: "Two or three hand-written examples of what good looks like." }
+    - { id: prm, label: Prompt version, note: "Task, reader, facts, limits, format and optional examples. Stored in Git.", focus: true }
+    - { id: cases, label: Test cases, note: "Realistic inputs, including unknown codes and unclear text.", topic: testing-ai-responses }
+    - { id: run, label: Run on the model, note: "Every case is sent with the same prompt version and the same settings.", topic: llm-apis }
+    - { id: cmp, label: Compare results, note: "Check facts, length and format. Look for patterns, not single cases.", topic: ai-evaluation }
+    - { id: fix, label: Change one thing, note: "One change per round shows you what helped.", focus: true }
+    - { id: rel, label: Release, note: "Use the version only if the full set is better, not just one answer." }
+  edges:
+    - [goal, prm]
+    - [prm, run]
+    - [cases, run]
+    - [run, cmp]
+    - [cmp, rel, "good enough"]
+    - [cmp, fix, "failures"]
+    - [fix, prm, "new version"]
+example:
+  title: From a weak prompt to a testable one
+  text: >-
+    Version 1 produced long texts, invented menu paths and gave different structures each time. Version 2
+    answers each of these failures with one specific part.
+  code:
+    lang: text
+    source: |
+      VERSION 1
+      Explain this Windchill error: {error}
+
+      VERSION 2
+      Explain the error below to an engineer who owns the Change
+      Request and has no administrator rights.
+
+      Use only the guide extract. If it does not cover the error,
+      write: Not covered in the guide.
+
+      Write exactly three lines: Meaning, Cause, Next step.
+
+      Example
+      Error: LG-1003: Password expired
+      Meaning: You cannot log in because your password is too old.
+      Cause: The password was not changed before its end date.
+      Next step: Set a new password on the login page.
+
+      <guide_extract>{extract}</guide_extract>
+      <error_message>{error}</error_message>
+  explain:
+    - "The reader and the missing rights stop advice such as 'open the server configuration'."
+    - "The example shows length and tone better than a paragraph of description would."
+    - "Three fixed lines are easy to check in a test. If code must read the values, use structured output instead."
+related:
+  - { topic: system-prompts, why: "Stable rules that you develop here usually belong in the system prompt." }
+  - { topic: structured-output, why: "It is the stronger solution when code needs a fixed format." }
+  - { topic: testing-ai-responses, why: "It turns your test cases into repeatable checks." }
+  - { topic: why-external-knowledge, why: "Wording cannot replace facts that the model does not have." }
+pros:
+  - Quick to start and needs no training data or special hardware.
+  - Often improves quality clearly in a few test rounds.
+  - Prompts are readable text that the whole team can review.
+cons:
+  - Results may change when the model changes.
+  - Long prompts cost more and can contain conflicting rules.
+  - It cannot guarantee facts, security or exact calculations.
+useWhen: Start here for every new LLM feature, before you consider fine-tuning or a more complex design.
+avoidWhen: "Stop polishing when the same failure stays after several changes. It probably needs better data, a different design or ordinary code."
+revision:
+  - Prompt engineering means clear requirements plus testing.
+  - State task, reader, facts, limits and format.
+  - Use examples when a style is hard to describe.
+  - Change one thing at a time and rerun all cases.
+  - Missing facts need context, not better wording.
+quiz:
+  - q: "You improve the prompt for one bad answer, and it now looks perfect. What should you do next?"
+    options:
+      - Release it, because the problem is solved
+      - Run all the other test cases again
+      - Add three more rules to be safe
+      - Switch to a larger model as well
+    answer: 1
+    why: "A change that repairs one case can harm others. Only the full set shows whether the new version is better."
+  - q: "The answers have a perfect structure but do not know your new approval rule. What helps?"
+    options:
+      - Writing 'be accurate' in capital letters
+      - Giving two more examples of the format
+      - Adding the rule to the prompt
+      - Asking the model to think longer
+    answer: 2
+    why: "The failure is a missing fact, not a missing instruction. The model needs the rule in its context."
+  - q: "When are few-shot examples most useful?"
+    options:
+      - When a style is hard to describe
+      - When the prompt must use as few tokens as possible
+      - When the model should learn the examples permanently
+      - When users must not see any system instructions
+    answer: 0
+    why: "Examples transfer format, tone and level of detail. They cost tokens and only work for the request that contains them."
+  - q: "Which instruction is easiest to test?"
+    options:
+      - "Be helpful and professional."
+      - "Do not write too much text."
+      - "Explain the error as well as you possibly can."
+      - "Write three lines: Meaning, Cause, Next step."
+    answer: 3
+    why: "A program can count lines and check labels. The other instructions depend on opinion."
+task:
+  title: Run a small prompt experiment
+  goal: Improve a prompt with evidence instead of a feeling.
+  steps:
+    - "Write ten test inputs: five known errors with guide extracts, two unknown codes, one empty text, one very long log and one unrelated question."
+    - "Define three yes/no checks, for example 'no invented steps', 'three lines' and 'honest when not covered'."
+    - Run version 1 on all inputs and count the passed checks.
+    - Change one part, run everything again, and record the new score.
+    - Repeat for two more rounds and keep the best version.
+  hint: "If a result changes between identical runs, run each case three times and count how often it passes."
+  done: "You have a table with four prompt versions and scores, and you can name the change that helped most."
+card:
+  meaning: Writing, testing and improving the instructions and context you give to a model.
+  purpose: Gets more useful and more consistent answers without training a model.
+  example: "Changing 'Explain this error' into a task with a reader, a source and three fixed lines."

@@ -1,0 +1,152 @@
+id: postgresql
+intro: >-
+  PostgreSQL, often called Postgres, is an open-source relational database. It does everything you expect from SQL and
+  adds rich data types, full-text search and extensions. One extension, **pgvector**, lets it search by meaning for AI
+  features. This is why one PostgreSQL server can often replace three or four separate systems.
+why: >-
+  Classic relational databases handled numbers, dates and short text well, but little else. PostgreSQL grew out of a
+  university project that wanted a database you could **extend** with new data types and index methods. That design decision
+  now pays off: when JSON and later vectors became important, they could be added without starting a new database.
+analogy:
+  title: A workshop with standard tool mounts
+  text: >-
+    One workshop has fixed machines. Another has a strong bench with standard mounts, so you can fit a drill, a saw or a
+    tool invented next year. PostgreSQL is the bench, tables and SQL are the solid base, and extensions such as pgvector
+    are the tools you mount only when needed.
+how:
+  steps:
+    - title: It works as a normal relational database
+      text: "Tables, keys, joins, constraints and transactions behave as you know them. You can use PostgreSQL and never touch its special features."
+    - title: JSONB stores flexible data
+      text: "A `JSONB` column holds JSON (JavaScript Object Notation) in a parsed binary form. You can query fields inside it and index them."
+    - title: Built-in full-text search
+      text: "`to_tsvector` turns text into searchable words, and a GIN (Generalized Inverted Index) index makes the search fast."
+    - title: Extensions add new abilities
+      text: "`CREATE EXTENSION vector` adds a vector column type and distance operators. Another well-known extension, PostGIS, adds map data."
+    - title: One query can combine them
+      text: "You can filter by project, check permissions through a join and sort by similarity in a single SQL statement."
+  deeper:
+    - title: MVCC and VACUUM
+      text: "PostgreSQL uses **MVCC** (Multi-Version Concurrency Control). An update writes a new row version, so readers do not block writers. Old versions are cleaned up later by a background process called autovacuum. Never switch it off to save effort."
+    - title: Connections are heavier
+      text: "Each connection is a separate server process. Many application instances with large pools can exhaust the server. A pooler such as PgBouncer shares a small number of real connections."
+diagram:
+  caption: One PostgreSQL server covering four needs that are often solved with four products.
+  nodes:
+    - { id: app, label: Spring Boot backend, note: "Uses one connection pool and one SQL dialect.", topic: spring-boot }
+    - { id: pg, label: PostgreSQL, note: "One server, one backup and one permission model for all the data below.", focus: true }
+    - { id: rel, label: Normal tables, note: "Change Requests and users, with keys and transactions.", topic: relational-databases }
+    - { id: json, label: JSONB column, note: "Flexible product attributes that differ by part type.", topic: document-databases }
+    - { id: fts, label: Full-text index, note: "Finds documents by the words they contain.", topic: full-text-search }
+    - { id: vec, label: pgvector column, note: "Finds text with a similar meaning. Needs the vector extension.", topic: vector-databases }
+  edges:
+    - [app, pg, SQL]
+    - [pg, rel, exact records]
+    - [pg, json, flexible fields]
+    - [pg, fts, word search]
+    - [pg, vec, meaning search]
+example:
+  title: Flexible attributes and similar text in one database
+  text: >-
+    Parts have different attributes: a bracket has a material, a motor has a voltage. We also want to find guide sections
+    whose meaning is close to a question. Both fit in PostgreSQL. The vectors here have three numbers only to stay
+    readable; real ones have hundreds or thousands.
+  code:
+    lang: sql
+    source: |
+      CREATE EXTENSION IF NOT EXISTS vector;
+
+      CREATE TABLE part (
+        number     TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        attributes JSONB NOT NULL DEFAULT '{}'
+      );
+      CREATE INDEX idx_part_attr ON part USING GIN (attributes);
+
+      -- Parts made of aluminium
+      SELECT number, name FROM part
+      WHERE attributes @> '{"material": "aluminium"}';
+
+      CREATE TABLE guide_section (
+        id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        doc       TEXT NOT NULL,
+        body      TEXT NOT NULL,
+        embedding vector(3)
+      );
+
+      -- Three sections closest in meaning (cosine distance)
+      SELECT doc, body FROM guide_section
+      ORDER BY embedding <=> '[0.12, 0.80, 0.31]' LIMIT 3;
+  explain:
+    - "`@>` means contains. The GIN index supports it, so the search does not read every part."
+    - "`<=>` is the cosine distance operator from pgvector. A smaller distance means a closer meaning."
+    - "Fields used by every row, such as `number`, stay normal columns. JSONB is only for what really varies."
+database:
+  problem: "One application needs relational records plus some flexible data, text search or similarity search, without operating several databases."
+  data: "Structured rows, JSON documents, searchable text, and vectors through the pgvector extension."
+  why: "Extensions and rich index types let one server cover several jobs, with transactions and joins across all of them."
+  vsSql: "It is a SQL database. Compared with MySQL it has a richer type system, more index types and a larger extension ecosystem. For a simple record-keeping app the difference is small."
+  when: "A strong default for a new project, above all when you expect JSON attributes or an AI search feature."
+  unnecessary: "If an existing MySQL system works and needs none of the extra features, migrating is effort without benefit."
+  aiRole: "With pgvector it can store the document chunks, their vectors and the access rules together. Many AI assistants with a moderate number of documents need no separate vector database."
+related:
+  - { topic: mysql, why: "The other common open-source choice, simpler but less extensible." }
+  - { topic: vector-databases, why: "pgvector gives PostgreSQL the same basic ability." }
+  - { topic: document-databases, why: "JSONB covers many cases where people reach for a document database." }
+  - { topic: full-text-search, why: "PostgreSQL has it built in, which is enough for many applications." }
+pros:
+  - Covers records, JSON, text search and vectors in one system.
+  - All of that data shares transactions, joins, backups and permissions.
+  - Strong standards support and an active open-source community.
+cons:
+  - More features and settings to learn than a simple setup needs.
+  - Many connections use noticeable memory, so pooling matters.
+  - A specialised engine can still win at very large search or vector volumes.
+useWhen: Choose it for new applications, or when you want to postpone adding a second database until you truly need one.
+avoidWhen: Do not migrate a healthy system only because PostgreSQL has more features. Do not use it as a log archive for huge daily volumes.
+revision:
+  - PostgreSQL is a full relational database first.
+  - JSONB stores flexible fields that can be queried and indexed.
+  - Full-text search is built in.
+  - The pgvector extension adds similarity search.
+  - One PostgreSQL server is often enough for a first AI application.
+quiz:
+  - q: "A team with 30,000 document chunks already runs PostgreSQL and wants similarity search. What is a sensible first step?"
+    options:
+      - Move all business tables to a document database.
+      - Buy a dedicated vector database cluster first.
+      - Enable pgvector and measure how it performs.
+      - Store the vectors as comma-separated text.
+    answer: 2
+    why: "This is a small amount for pgvector. Using the database you already run avoids synchronising and operating a second one."
+  - q: "Every part has a `number`, but only motors have `voltage`. How should this be modelled?"
+    options:
+      - "`number` as a column and `voltage` in JSONB"
+      - Both fields in one JSONB column
+      - A new table for every single attribute
+      - Both as columns in every existing table
+    answer: 0
+    why: "Common, always-present fields deserve real columns with constraints. JSONB suits the part that varies."
+  - q: "Why does PostgreSQL need VACUUM?"
+    options:
+      - To encrypt rows that contain personal data
+      - To copy the tables to a replica server
+      - To reload extensions after a restart
+      - To clean up row versions left by updates
+    answer: 3
+    why: "MVCC keeps old row versions for running readers. Autovacuum later makes that space reusable."
+task:
+  title: Replace a second database with a column
+  goal: See what JSONB can do before you reach for another product.
+  steps:
+    - "Start PostgreSQL locally and create the `part` table from the example."
+    - "Insert a bracket with a material, a motor with a voltage and power, and a cable with a length."
+    - "Find all parts with a given material, using `@>`."
+    - "Add the GIN index, insert many generated rows and compare `EXPLAIN ANALYZE` before and after."
+    - "Write down one attribute that should become a normal column, and why."
+  hint: "Generate rows with `INSERT INTO part SELECT ... FROM generate_series(1, 100000) AS i`."
+  done: "The plan uses the index, and you can explain when JSONB is better than a column and when it is worse."
+card:
+  meaning: "An extensible open-source relational database."
+  purpose: "Covers relational, JSON, text and vector needs in one server."
+  example: "Part attributes in `JSONB` and guide vectors in pgvector."

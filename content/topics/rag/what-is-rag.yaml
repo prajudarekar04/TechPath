@@ -1,0 +1,159 @@
+id: what-is-rag
+intro: >-
+  RAG stands for Retrieval-Augmented Generation. The application first **retrieves** text that is relevant to the
+  question, then gives that text to a Large Language Model (LLM), which **generates** an answer from it. The model
+  itself is not changed. RAG is a pattern you build around a model, not a product you must buy.
+why: >-
+  A general model does not know your troubleshooting guides, and all of them together may be too long or too expensive
+  to send with every question. Retraining a model whenever TG-07 changes would be slow and costly. RAG solves this by
+  keeping knowledge in a searchable library and sending only the few passages that matter for this question.
+analogy:
+  title: An open-book exam
+  text: >-
+    In a closed-book exam you answer from memory and may remember wrongly. In an open-book exam you look up the right
+    page first and then write the answer in your own words. The student is the LLM, the book is your document
+    collection, looking up the page is retrieval, and writing the answer is generation. Open the wrong page, and
+    even a good student writes a wrong answer.
+how:
+  steps:
+    - title: "Prepare the library (offline)"
+      text: "Extract text from approved documents and cut it into small passages called **chunks**. An embedding model turns each chunk into an **embedding**, a list of numbers that represents its meaning."
+    - title: "Store it"
+      text: "Save every vector together with its text and details such as document, section and version. A vector database is a common choice."
+    - title: "Embed the question (online)"
+      text: "When a user asks something, convert the question with **the same embedding model** that was used for the documents. Otherwise the numbers are not comparable."
+    - title: "Retrieve"
+      text: "Find the chunks closest in meaning, limited to those this user is allowed to read. The backend enforces that limit."
+    - title: "Augment the prompt"
+      text: "Build one prompt with instructions, the retrieved passages and the question."
+    - title: "Generate and show sources"
+      text: "The LLM writes the answer. The application shows it with links to the passages that were used."
+  deeper:
+    - title: "Retrieval does not have to use vectors"
+      text: "RAG only requires that relevant text is looked up first. Keyword search or a plain SQL query also counts. For exact codes such as `WF-2041`, keyword search is often better. Many systems combine both."
+    - title: "RAG compared with fine-tuning"
+      text: "Fine-tuning adjusts a model's parameters with extra examples. It suits a fixed style or task. RAG suits facts, because you can update, delete, permission and cite a document. The two can be combined."
+diagram:
+  caption: "The complete RAG flow. The steps from the documents to the vector database run when documents change. The steps from the user question run every time."
+  nodes:
+    - { id: docs, label: "Approved documents", note: "Offline side: TG-07, TG-03 and the CR Process Handbook.", topic: document-processing }
+    - { id: prep, label: "Extract and chunk", note: "Offline side: readable text is cut into small passages.", topic: document-chunking }
+    - { id: emb, label: "Embed the chunks", note: "Offline side: each chunk becomes a vector.", topic: embeddings }
+    - { id: vdb, label: "Vector database", note: "The meeting point. Indexing writes to it and questions read from it.", topic: rag-vector-databases }
+    - { id: q, label: "User question", note: "Online side: embedded with the same embedding model as the chunks." }
+    - { id: ret, label: "Retrieval", note: "Finds the closest chunks the user may read.", topic: retrieval-pipeline, focus: true }
+    - { id: aug, label: "Prompt with passages", note: "The augmentation step: instructions, passages and question together.", topic: prompt-engineering, focus: true }
+    - { id: llm, label: "LLM", note: "The generation step: writes an answer from the passages.", topic: llms, focus: true }
+    - { id: ans, label: "Answer with sources", note: "Shown with document names and sections so it can be checked.", topic: sources-citations }
+  edges:
+    - [docs, prep, "offline"]
+    - [prep, emb]
+    - [emb, vdb, "store"]
+    - [q, ret, "online"]
+    - [vdb, ret, "closest chunks"]
+    - [ret, aug]
+    - [aug, llm]
+    - [llm, ans]
+example:
+  title: "The online side in one Java method"
+  text: >-
+    This service answers "How do I resolve this Windchill workflow error?". `EmbeddingClient`, `ChunkRepository` and
+    `LlmClient` are our own interfaces. The chunks were stored earlier by a separate indexing job.
+  code:
+    lang: java
+    source: |
+      public RagAnswer answer(String question, CurrentUser user) {
+          // Retrieve: same embedding model as the indexing job
+          float[] queryVector = embeddings.embed(question);
+          List<Chunk> chunks = chunkRepository
+              .findNearest(queryVector, user.allowedGroups(), 5);
+
+          if (chunks.isEmpty()) {
+              return RagAnswer.notFound();
+          }
+
+          // Augment: put the passages next to the question
+          String context = chunks.stream()
+              .map(c -> "[" + c.id() + "] " + c.section() + "\n" + c.text())
+              .collect(Collectors.joining("\n\n"));
+
+          // Generate
+          String system = "Answer only from the passages. Cite their ids. "
+              + "If they do not contain the answer, say so.";
+          String text = llm.complete(system,
+              "Passages:\n" + context + "\n\nQuestion: " + question);
+          return new RagAnswer(text, chunks);
+      }
+  explain:
+    - "The three words in the name map to three blocks of code: retrieve, augment, generate."
+    - "`user.allowedGroups()` comes from the server-side login, never from the question or the model."
+    - "If nothing is found, the method stops. Without passages, the model would only guess."
+related:
+  - { topic: why-external-knowledge, why: "It explains the problem that RAG was designed to solve." }
+  - { topic: rag-architecture, why: "It shows the same flow in detail, with every offline and online component." }
+  - { topic: embeddings, why: "Embeddings make it possible to search by meaning." }
+  - { topic: llm-apis, why: "The generation step is an ordinary model API call with a carefully built prompt." }
+pros:
+  - "Answers can use private and up-to-date documents."
+  - "Knowledge is updated by re-indexing a document, not by training a model."
+  - "Answers can show their sources."
+cons:
+  - "It adds an indexing process and a search component to operate."
+  - "If retrieval misses the right passage, the answer suffers."
+  - "Hallucinations become less likely but remain possible."
+useWhen: "Use RAG when many documents hold the answers, each question needs only a small part of them, and readers want to check the source."
+avoidWhen: "Skip it when a few short documents fit in the prompt, when the answer is a value in a database, or when a normal search page is all people need."
+revision:
+  - "RAG means retrieve first, then generate from what was found."
+  - "Indexing runs offline; answering runs online for each question."
+  - "Documents and questions must use the same embedding model."
+  - "RAG adds knowledge to the prompt, not to the model."
+  - "Answer quality depends first on retrieving the right passages."
+quiz:
+  - q: "TG-07 gets a new section today. What must happen before the RAG assistant can use it?"
+    options:
+      - "The LLM must be retrained with the new section."
+      - "The section must be indexed in the search library."
+      - "Users must mention the section number in questions."
+      - "The system prompt must list the new section title."
+    answer: 1
+    why: "Knowledge lives in the library. Indexing the new text is enough; the model does not change."
+  - q: "Which change does RAG make to the LLM itself?"
+    options:
+      - "It adds the document vectors to the model's parameters."
+      - "It moves the knowledge cutoff to the current date."
+      - "None; it only changes what is in the prompt."
+      - "It reduces the vocabulary to words in the documents."
+    answer: 2
+    why: "RAG works outside the model. Retrieved text is added to each request, and the parameters stay as they are."
+  - q: "The assistant gives a wrong fix. The logs show that no passage from TG-07 was retrieved. What should you examine first?"
+    options:
+      - "The search step"
+      - "The answer's tone settings"
+      - "The size of the LLM"
+      - "The chat page layout"
+    answer: 0
+    why: "The model never saw the correct text. A bigger model or different wording cannot supply a passage that retrieval missed."
+  - q: "You have two short, rarely changing documents. What is a sensible first design?"
+    options:
+      - "Fine-tune a model on the two documents."
+      - "Set up a cluster of vector databases."
+      - "Build one agent for each document."
+      - "Send both documents in the prompt."
+    answer: 3
+    why: "RAG earns its cost when there is too much text to send. Two short documents can simply be included."
+task:
+  title: "Do RAG by hand"
+  goal: "Feel the three steps before you automate any of them."
+  steps:
+    - "Write five short fictional troubleshooting passages, each with an id such as `TG07-4.2`."
+    - "Write a question that only one passage answers, using different words from the passage."
+    - "Retrieve: choose the best two passages yourself."
+    - "Augment and generate: send instructions, the two passages and the question to an LLM."
+    - "Repeat with the correct passage left out, and see whether the model admits that it does not know."
+  hint: "Use the instruction \"If the passages do not contain the answer, say so\" and test whether it is followed."
+  done: "You have one correct answer that cites a passage id, and you can describe what happened when retrieval failed."
+card:
+  meaning: "A pattern that looks up relevant text first and then lets an LLM answer from it."
+  purpose: "Lets a general model answer from your own current documents, with sources."
+  example: "Find TG-07 section 4.2, then ask the model to explain how to resolve WF-2041."

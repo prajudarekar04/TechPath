@@ -1,0 +1,143 @@
+id: similarity-search
+intro: >-
+  Similarity search takes the vector of a question and finds the stored vectors closest to it. The result is a ranked
+  list of chunks, usually called the **top-k**, where k is the number you ask for. It is the step where a
+  Retrieval-Augmented Generation (RAG) system actually finds something. It works on meaning, so the words do not have to
+  match.
+why: >-
+  Comparing two vectors is easy. Comparing a question with a million vectors for every user is a lot of repeated work. A
+  normal database index does not help, because it sorts exact values and there is no simple sort order for
+  "closest in 1,000 dimensions". Special search methods were created to find near neighbours without checking everything.
+analogy:
+  title: Finding the nearest petrol station
+  text: >-
+    You do not measure the distance to every station in the country. You go to your region on the map, look at the nearby
+    ones and pick the closest three. Now and then you miss one just behind the region's border. Your position is the
+    question vector, stations are chunks, regions are the index, and "closest three" is top-k with k equal to 3.
+how:
+  steps:
+    - title: "Embed the question"
+      text: "The backend uses the same embedding model that created the chunk vectors."
+    - title: "Compare with stored vectors"
+      text: "**Exact search** calculates the distance to every candidate. It is always complete, and is fast enough for small collections."
+    - title: "Use an approximate index when it grows"
+      text: "**Approximate nearest neighbour (ANN)** search visits only a promising part of the data. It is much faster and may miss some true neighbours."
+    - title: "Take the top k"
+      text: "Return the k closest chunks, for example 5. A higher k makes it more likely that the right passage is included, but it also adds irrelevant text."
+    - title: "Drop weak matches"
+      text: "Search always returns the nearest chunks, even if nothing fits. A minimum score, chosen from tests, can remove clearly unrelated results."
+  deeper:
+    - title: "HNSW and IVF"
+      text: "**HNSW** (Hierarchical Navigable Small World) links each vector to nearby ones and walks along these links towards the question. It gives good results but needs memory and time to build. **IVF** (Inverted File) divides vectors into groups and searches only the closest groups. Both have a setting to search more widely: better results, slower answers."
+    - title: "Two kinds of missing results"
+      text: "If exact search finds the chunk and ANN does not, adjust the index. If exact search does not find it either, the index is innocent. Look at the embedding, the chunk or the wording of the question."
+diagram:
+  caption: "Both routes return the closest chunks. The approximate route checks less and can miss a neighbour."
+  nodes:
+    - { id: q, label: "Question", note: "Why does my review task not move?" }
+    - { id: emb, label: "Embed the question", note: "The same embedding model as for the chunks.", topic: embeddings }
+    - { id: exact, label: "Exact search", note: "Compares with every vector. Complete, but slower as data grows.", focus: true }
+    - { id: ann, label: "Approximate search", note: "Uses an index such as HNSW to check only a promising part.", topic: vector-databases, focus: true }
+    - { id: top, label: "Top-k chunks", note: "The nearest chunks in order. There is always a nearest, even when nothing is relevant." }
+    - { id: cut, label: "Minimum score check", note: "Removes weak matches using a limit found by testing." }
+    - { id: next, label: "Next retrieval steps", note: "Passages may be re-ranked before they reach the model.", topic: retrieval-pipeline }
+  edges:
+    - [q, emb]
+    - [emb, exact, "small collection"]
+    - [emb, ann, "large collection"]
+    - [exact, top]
+    - [ann, top]
+    - [top, cut]
+    - [cut, next]
+example:
+  title: "Exact top-k search in memory"
+  text: >-
+    For a prototype with a few thousand chunks, a loop is enough and shows exactly what a vector database does. It reuses
+    the `cosine` method from the semantic similarity lesson.
+  code:
+    lang: java
+    source: |
+      record Hit(Chunk chunk, double score) {}
+
+      List<Hit> search(float[] question, List<Chunk> allowedChunks,
+                       int k, double minScore) {
+          return allowedChunks.stream()
+              .map(c -> new Hit(c, cosine(question, c.vector())))
+              .filter(hit -> hit.score() >= minScore)
+              .sorted(Comparator.comparingDouble(Hit::score).reversed())
+              .limit(k)
+              .toList();
+      }
+
+      List<Hit> hits = search(questionVector, allowedChunks, 3, 0.55);
+
+      // Example output (invented scores)
+      // 0.81  TG-07  4.2 Disabled assignee
+      // 0.69  TG-07  4.1 Finding a stuck task
+      // 0.58  TG-03  2.3 Reactivating an account
+  explain:
+    - "`allowedChunks` was already limited to what this user may read, before any score was calculated."
+    - "The limit 0.55 is an invented value. Each embedding model needs its own, found with test questions."
+    - "The method can return an empty list. That is a useful result: the assistant should say it found nothing."
+related:
+  - { topic: semantic-similarity, why: "It defines the score by which the results are ordered." }
+  - { topic: rag-vector-databases, why: "It is where this search normally runs." }
+  - { topic: metadata-filtering, why: "Filters decide which chunks may take part in the search." }
+  - { topic: indexing, why: "A B+ tree finds equal or sorted values; a vector index finds near ones." }
+  - { topic: improving-retrieval, why: "It adds keyword search and re-ranking when similarity alone is not enough." }
+pros:
+  - "Finds relevant passages despite different wording."
+  - "Stays fast for large collections with an approximate index."
+  - "Returns a ranked list that is easy to inspect."
+cons:
+  - "It always returns something, relevant or not."
+  - "Approximate search can miss a true neighbour."
+  - "Exact codes, numbers and negation are weak points."
+useWhen: "Use it when users describe a problem in their own words and the documents use different terms."
+avoidWhen: "Do not use it for exact ids, counting or complete lists. \"How many Change Requests are OPEN?\" is an SQL query."
+revision:
+  - "Similarity search returns the k nearest vectors to the question."
+  - "Exact search checks everything; approximate search checks a part."
+  - "The nearest result is not always a relevant result."
+  - "A larger k finds more, but adds noise and tokens."
+  - "Compare with exact search to know if the index is to blame."
+quiz:
+  - q: "A user asks about the canteen menu. The library has only workflow guides. What does a plain top-5 search return?"
+    options:
+      - "An empty list, because the topic is unknown to it"
+      - "Five workflow chunks, because they are nearest"
+      - "An error, because the words do not match"
+      - "A generated text about a typical canteen"
+    answer: 1
+    why: "Top-k always returns the k nearest items. A minimum score or a later check must decide whether they are relevant."
+  - q: "Exact search finds the right chunk at rank 1. The approximate index does not return it. What should you adjust?"
+    options:
+      - "The wording of the source document"
+      - "The instructions in the system prompt"
+      - "The index setting for search breadth"
+      - "The number of tokens in each chunk"
+    answer: 2
+    why: "The vector is good, since exact search found it. The index skipped it, so let it search more widely."
+  - q: "What is a likely effect of raising k from 5 to 40?"
+    options:
+      - "Each distance calculation becomes more accurate."
+      - "Documents are embedded again with more detail."
+      - "The model ignores all chunks after the fifth one."
+      - "More noise and tokens reach the model."
+    answer: 3
+    why: "You are more likely to include the right passage, but also many weak ones that cost tokens and can distract the model."
+task:
+  title: "Compare exact and approximate search"
+  goal: "See what an approximate index gains and loses."
+  steps:
+    - "Store at least 20,000 vectors in a local database. Random vectors are fine for measuring speed."
+    - "Run ten searches without a vector index and save the ids of the top 10."
+    - "Add an HNSW index and run the same searches again."
+    - "Compare the time and count how many of the exact top 10 were found."
+    - "Increase the search breadth setting and measure once more."
+  hint: "In `pgvector` the setting is `hnsw.ef_search`. Random vectors are a hard case, so real text may give better results."
+  done: "You have a small table with time and the share of exact results found, for each setting."
+card:
+  meaning: "Finding the stored vectors closest to a question vector."
+  purpose: "Turns a question into a short ranked list of passages."
+  example: "Top 3 for \"my review task does not move\" starts with TG-07 section 4.2."

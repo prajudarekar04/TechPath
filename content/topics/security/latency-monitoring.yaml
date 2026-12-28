@@ -1,0 +1,143 @@
+id: latency-monitoring
+intro: >-
+  Latency is the time a user waits. Latency monitoring measures this time all the time and pays special attention to the slowest requests. For AI
+  features two numbers matter: the time until the first words appear, and the time until the answer is complete. They have different causes and different cures.
+why: >-
+  A normal REST call takes milliseconds. An answer from a model takes seconds, and the time varies a lot with answer length, provider load and number of tool calls. An average hides this. If one answer in twenty takes 40 seconds, users
+  remember that one, and they stop trusting the tool.
+analogy:
+  title: Waiting in a restaurant
+  text: >-
+    Guests judge two waiting times: when the first drink arrives, and when the meal is complete. An owner who only knows the average "25 minutes" does not see the table that waited 70. The first drink is the time to first token,
+    the complete meal is the total duration, and the table with 70 minutes is the tail that percentiles show. A quick first drink makes a long wait easier, but it does not cook the meal faster.
+how:
+  steps:
+    - title: Measure what the user feels
+      text: "Measure **time to first token (TTFT)** and total time. TTFT matters when you stream the answer. Tokens are the small text pieces a model produces one after another."
+    - title: Measure the steps
+      text: "Use separate timers for search, each model call and each tool. The sum shows where the time goes."
+    - title: Look at percentiles
+      text: "p50 is the typical request. p95 is the limit that only 5% exceed. p99 shows the extremes."
+    - title: Set a goal
+      text: "For example: 95% of chat answers begin within 2 seconds, measured over 28 days. Such a goal is called a **service level objective (SLO)**. Choose the number with your users."
+    - title: Alert on what users notice
+      text: "An alert should mean 'the goal is in danger'. One slow request is not a reason to wake somebody."
+  deeper:
+    - title: What makes a model call slow
+      text: "The full input has to be processed before the first token, so long prompts raise TTFT. Then tokens are produced one by one, so the **length of the answer** often decides the total time. A shorter answer is usually the easiest gain."
+    - title: Several steps multiply the risk
+      text: "If each of five steps is slow in 5% of cases, at least one is slow in about 23% of requests (1 - 0.95^5, if they are independent). For this reason agents feel slow more often than each single call suggests."
+    - title: Timeouts and retries
+      text: "Set a timeout for each external call. Retry only when it makes sense, with a growing pause and an upper limit for the total time. Retries without a limit make an overloaded provider even slower."
+diagram:
+  caption: The user waits for the sum. Measure the parts to know what to improve.
+  nodes:
+    - { id: q, label: Question sent, note: "Here the clock of the user starts." }
+    - { id: ret, label: "Search: 0.3 s", note: "Usually short. Depends on index and network.", topic: retrieval-pipeline }
+    - { id: ttft, label: "First token after 1.4 s", note: "Depends on prompt length and provider load.", focus: true }
+    - { id: gen, label: "Generation: 5 s", note: "Grows with the number of output tokens.", topic: tokens }
+    - { id: done, label: Answer complete, note: "Total time as the user feels it.", focus: true }
+    - { id: hist, label: Histogram, note: "Collects many measurements in time buckets.", topic: metrics }
+    - { id: slo, label: "p95 against the goal", note: "If the goal is in danger, an alert follows. A trace then shows the step.", topic: tracing }
+  edges:
+    - [q, ret]
+    - [ret, ttft, "prompt sent"]
+    - [ttft, gen, streaming]
+    - [gen, done]
+    - [ttft, hist, "TTFT"]
+    - [done, hist, "total time"]
+    - [hist, slo]
+example:
+  title: Measuring first token and total time
+  text: >-
+    The assistant streams its answers. Our `LlmClient` calls a function for each piece of text. We record the time of the first piece and the time at the end.
+  code:
+    lang: java
+    source: |
+      String streamAnswer(LlmRequest request, Consumer<String> toBrowser) {
+        Timer.Sample total = Timer.start(registry);
+        Timer.Sample first = Timer.start(registry);
+        AtomicBoolean started = new AtomicBoolean();
+        String outcome = "error";
+        try {
+          String text = llm.stream(request, piece -> {
+            if (started.compareAndSet(false, true)) {
+              first.stop(registry.timer("assistant.first.token"));
+            }
+            toBrowser.accept(piece);
+          });
+          outcome = "ok";
+          return text;
+        } finally {
+          total.stop(registry.timer("assistant.total", "outcome", outcome));
+        }
+      }
+
+      // Result for one day (example numbers)
+      //                p50     p95     p99
+      //  first token   1.1 s   2.3 s   6.0 s
+      //  total         4.8 s   14 s    38 s
+  explain:
+    - "The typical answer is fine. The p99 shows that 1 in 100 users waits 38 seconds or longer."
+    - "Errors are measured separately. Quick failures would otherwise make the numbers look better."
+    - "To get percentiles, switch on histograms for these timers in the configuration."
+related:
+  - { topic: metrics, why: "Timers and histograms are the technical basis." }
+  - { topic: tracing, why: "Explains why one request was slow." }
+  - { topic: api-cost-latency, why: "Shows what cost and waiting time of a model call depend on." }
+  - { topic: caching, why: "Repeated questions or data can be answered without a new wait." }
+pros:
+  - You see problems that an average hides.
+  - Separate steps show where work pays off.
+  - A clear goal ends endless discussions about 'fast enough'.
+cons:
+  - Percentiles need enough requests to mean something.
+  - Provider delays are visible, but often not in your control.
+  - Optimising only for speed can reduce answer quality.
+useWhen: Use it when people wait for an answer, above all with streaming, several model calls or an external provider.
+avoidWhen: "For a job that creates summaries at night, total run time and errors are enough. Nobody waits for the first token there."
+revision:
+  - "Measure the time to first token and the total time separately."
+  - "p95 means that 95% of requests are at least this fast."
+  - "Long prompts delay the start; long answers extend the end."
+  - More steps mean a higher chance that one of them is slow.
+  - "Alert on a missed user goal, not on one slow request."
+quiz:
+  - q: "p50 is 4 s and p95 is 25 s. What does this mean?"
+    options:
+      - "Most answers need somewhere between 20 and 25 seconds"
+      - "The typical answer is fine, but 5% take over 25 s"
+      - "Exactly 95 answers were slower than 25 seconds"
+      - "The average answer time must be 14.5 seconds"
+    answer: 1
+    why: "Half of the requests take 4 s or less. One in twenty takes longer than 25 s."
+  - q: "The first token arrives quickly, but complete answers take 30 seconds. What should you try first?"
+    options:
+      - "Ask for a shorter answer"
+      - "Add an index to the CR table"
+      - "Remove documents from the prompt"
+      - "Increase the login time limit"
+    answer: 0
+    why: "The time after the first token depends mainly on the number of output tokens."
+  - q: "What does streaming the answer change?"
+    options:
+      - "The model needs fewer tokens"
+      - "The total time becomes half as long"
+      - "The answer is fully checked before it is displayed"
+      - "The user sees the first words earlier"
+    answer: 3
+    why: "Total time stays about the same, but the wait feels shorter. A check of the full answer before display becomes harder."
+task:
+  title: Make the slow tail visible
+  goal: Compare average, p50 and p95 for an uneven response time.
+  steps:
+    - "Write a fake `LlmClient` that waits 1 to 3 seconds, but 15 seconds in 7% of calls."
+    - "Send 200 requests, for example 20 at a time, and store each duration in a list."
+    - "Sort the list and calculate average, p50, p95 and p99."
+    - "Add a timeout of 8 seconds with a friendly fallback and measure again."
+  hint: "For p95 of 200 sorted values, take the 190th value."
+  done: "You have two rows of numbers and can explain why p50 hardly changed while p95 fell clearly."
+card:
+  meaning: Continuous measurement of how long users wait, with focus on the slowest requests.
+  purpose: Finds bad waiting times that an average hides.
+  example: "First token p95 is 2.3 s, but total time p99 is 38 s."

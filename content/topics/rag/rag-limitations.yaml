@@ -1,0 +1,147 @@
+id: rag-limitations
+intro: >-
+  Retrieval-Augmented Generation (RAG) gives a model better information, but it does not make the model perfect. It works
+  well for questions whose answer is written in a few passages. It works poorly for counting, live data and questions about
+  a whole collection. Knowing these limits helps you choose the right tool and set honest expectations.
+why: >-
+  RAG is sometimes presented as the cure for hallucinations. Teams then use it for everything and are surprised when the
+  assistant miscounts Change Requests or quotes an old procedure. These are not small bugs. They follow from how RAG works:
+  it selects a few similar passages and lets a model write from them. Once you know that, you can predict most failures.
+analogy:
+  title: A reader with five pages on the desk
+  text: >-
+    Someone may read only five pages from a large archive and must then answer your question. Asked "What does section 4.2
+    say?", they do well. Asked "How many reports mention pumps?", they can only count the five in front of them. The archive
+    is your library, the five pages are the retrieved chunks, and the reader is the Large Language Model (LLM).
+how:
+  steps:
+    - title: "The right passage may not be found"
+      text: "Unusual wording, exact codes, bad extraction or a poor cut can hide it. The model cannot use what it never received."
+    - title: "The model can still go wrong"
+      text: "It may misread a passage, mix two of them, or add knowledge from its training. RAG **reduces** hallucinations but does not remove them."
+    - title: "Wrong documents give wrong answers"
+      text: "If TG-07 is outdated or two guides contradict each other, the answer can be faithful to the text and still be wrong."
+    - title: "It sees only a small sample"
+      text: "Totals, complete lists and trends need all the records. \"How many CRs are OPEN?\" needs SQL, not five passages."
+    - title: "It is not live"
+      text: "The library shows the last indexing run. The current state of CR-102 must be read from the system through an API or tool."
+    - title: "It brings its own risks"
+      text: "Without a backend access filter, it can expose confidential text. A document may also contain hidden instructions for the model."
+  deeper:
+    - title: "Questions that need several steps"
+      text: "\"Who can fix the task that blocks CR-102?\" needs the live workflow step, then the reason, then the guide. One search with the original question may find only a part of this. Tools or a controlled multi-step process suit it better."
+    - title: "Questions about a whole document"
+      text: "\"Summarise the CR Process Handbook\" is not a search problem, because every chunk matters. Send the full document if it fits, or summarise section by section and then combine the results."
+diagram:
+  caption: "Look at the question first, then choose the tool. Only one of these four routes is RAG."
+  nodes:
+    - { id: q, label: "Question", note: "Decide what kind of answer is needed before choosing a technology." }
+    - { id: rag, label: "RAG", note: "How do I resolve WF-2041? The answer is in a few passages.", topic: what-is-rag, focus: true }
+    - { id: sql, label: "SQL query", note: "How many Change Requests are OPEN? All rows must be counted.", topic: sql-revision }
+    - { id: tool, label: "Live API or tool", note: "Which step is CR-102 in now? The value changes during the day.", topic: tool-calling }
+    - { id: full, label: "Read whole document", note: "Summarise the CR Process Handbook. Every section matters.", topic: context-windows }
+    - { id: chk, label: "Answer to verify", note: "Every route can fail, so show where the answer came from.", topic: sources-citations }
+  edges:
+    - [q, rag, "in a few passages"]
+    - [q, sql, "count or list all"]
+    - [q, tool, "current value"]
+    - [q, full, "whole document"]
+    - [rag, chk]
+    - [sql, chk]
+    - [tool, chk]
+    - [full, chk]
+example:
+  title: "Six questions, four different routes"
+  text: >-
+    Ravi, whose CR-102 is stuck, asks the IntelliPLM assistant six things. Only two of them are good RAG questions. The list
+    shows the right source for each one.
+  code:
+    lang: text
+    source: |
+      Question                                   Best source
+      -----------------------------------------  -------------------------
+      How do I resolve WF-2041?                  RAG: TG-07, section 4.2
+      What does "Technical Review" mean?         RAG: CR Process Handbook
+      Which step is CR-102 in right now?         Tool: getWorkflowStatus
+      How many CRs are OPEN this month?          SQL: COUNT with a filter
+      Summarise the complete handbook            Full document in sections
+      Why is CR-102 delayed, and what now?       Tool first, then RAG
+
+      What goes wrong if everything uses RAG:
+      - The status comes from an old document, or is guessed.
+      - The total is based on the five passages that were found.
+      - The summary covers a few sections and sounds complete.
+  explain:
+    - "The dangerous failures look normal. A wrong total is written as confidently as a right one."
+    - "The last question needs live status and a document. RAG is then one tool among several."
+    - "The backend offers these routes. A model may suggest one, but your code runs the query and checks access."
+related:
+  - { topic: hallucinations, why: "RAG lowers their number, but a model can still add unsupported claims." }
+  - { topic: improving-retrieval, why: "It treats the failures that really are retrieval problems." }
+  - { topic: tool-calling, why: "It gives the assistant live values that documents cannot provide." }
+  - { topic: indirect-prompt-injection, why: "Retrieved documents can carry hostile instructions into the prompt." }
+  - { topic: graph-databases, why: "Questions about many linked objects may fit a graph better than passages." }
+pros:
+  - "Knowing the limits prevents a wrong choice of technology."
+  - "Failures become predictable and can be tested."
+  - "Users get honest messages instead of confident guesses."
+cons:
+  - "Real assistants need several routes, not only one search."
+  - "Choosing the route is itself a step that can be wrong."
+  - "Some limits, such as contradicting documents, need people to fix them."
+useWhen: "Review this list before you choose RAG, when you write test questions, and when you explain the assistant to users."
+avoidWhen: "Do not use RAG for exact counts, live status, calculations or complete lists. Do not use it as the only control for decisions with serious consequences."
+revision:
+  - "RAG reduces hallucinations but does not eliminate them."
+  - "If retrieval misses the passage, the answer cannot be based on it."
+  - "Counting and listing need a database query."
+  - "Live values need an API or tool, not an index."
+  - "A faithful answer from a wrong document is still wrong."
+quiz:
+  - q: "The assistant says \"There are 4 open Change Requests.\" The database has 212. Why is this typical for RAG?"
+    options:
+      - "It counted only what appeared in the passages."
+      - "The embedding model rounds all large numbers down."
+      - "The vector database can store only a few rows."
+      - "The access filter always hides most open CRs."
+    answer: 0
+    why: "The model sees a few chunks and never the whole table. Counting is a job for SQL."
+  - q: "An answer matches TG-07 exactly, but the described step no longer works. What needs fixing?"
+    options:
+      - "The number of retrieved passages"
+      - "The model's temperature setting"
+      - "The content of the document"
+      - "The similarity measure used"
+    answer: 2
+    why: "Retrieval and generation both did their job. The source itself is outdated."
+  - q: "Which statement about RAG and hallucinations is correct?"
+    options:
+      - "Correct passages make false statements impossible."
+      - "Unsupported claims are less likely, not impossible."
+      - "They only occur when the library is very small."
+      - "Citations prevent them, because models always obey labels."
+    answer: 1
+    why: "Good passages help a lot. The model still generates text and can misread, mix or add information."
+  - q: "What is the best approach for \"Why is CR-102 delayed, and what should I do?\""
+    options:
+      - "Index the workflow status of all CRs each night."
+      - "Search the guides for the text \"CR-102\"."
+      - "Raise the number of passages to one hundred."
+      - "Read the live status, then search the guides."
+    answer: 3
+    why: "The reason is live data and the solution is in a document. Each part needs its own source."
+task:
+  title: "Write a \"wrong tool\" test set"
+  goal: "Find out how your assistant behaves outside its strengths."
+  steps:
+    - "Write twelve questions: four suited to RAG, two that count, two about live status, two about whole documents and two that no document answers."
+    - "Write the correct source or behaviour next to each question."
+    - "Run them against a simple RAG prototype, or simulate it with hand-picked passages."
+    - "Mark every answer that is wrong but sounds confident."
+    - "Decide for each failure whether to add a route or show an honest message."
+  hint: "The two questions without any answer are the most useful. They show whether the assistant can say \"I do not know\"."
+  done: "Each of the twelve questions has an expected route, an actual result and a decision."
+card:
+  meaning: "The questions and failures that retrieval plus an LLM cannot handle well."
+  purpose: "Helps you choose SQL, tools or full documents when they fit better."
+  example: "\"How many CRs are OPEN?\" needs SQL, not five passages."

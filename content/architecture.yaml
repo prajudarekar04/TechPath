@@ -1,0 +1,100 @@
+# view: simple = shown in both views, detailed = only in the detailed view
+# (x, y) are canvas positions; `simple` holds the position in the simple view.
+layers:
+  - { id: user, label: User }
+  - { id: frontend, label: Frontend }
+  - { id: backend, label: Backend }
+  - { id: ai, label: AI application layer }
+  - { id: data, label: Data and integration layer }
+  - { id: guard, label: Security and observability }
+nodes:
+  - { id: user, label: User, layer: user, view: simple, topic: user-prompts, x: 470, y: 0, simple: [300, 0], does: "Asks a question or starts a task, and judges whether the answer is good enough.", not: "Never talks to the database or the model directly." }
+  - { id: frontend, label: Frontend, layer: frontend, view: simple, topic: json-api, x: 470, y: 110, simple: [300, 110], does: "Shows the screen, collects input, sends JSON to the backend and displays the response with its sources.", not: "Holds no API keys and makes no security decisions. Anyone can change code that runs in a browser." }
+  - { id: backend, label: Backend (Spring Boot), layer: backend, view: simple, topic: layered-architecture, x: 470, y: 220, simple: [300, 220], does: "Checks who you are and what you may see, runs business rules, and is the only part allowed to call the model, tools and databases.", not: "Does not hand its responsibility to the model. Every rule that matters is enforced here." }
+  - { id: ai, label: AI application layer, layer: ai, view: simple, topic: ai-app-architecture, x: 470, y: 340, simple: [60, 340], does: "Ordinary Java code that builds prompts, calls the model, runs tools and checks results.", not: "It is not the model itself. It is the code around the model." }
+  - { id: prompts, label: System prompts, layer: ai, view: detailed, topic: system-prompts, x: 40, y: 450, does: "Gives the model its role, rules and output format.", not: "Not a security control. Text can be argued with; code cannot." }
+  - { id: llm, label: LLM API, layer: ai, view: detailed, topic: llm-apis, x: 255, y: 450, does: "Reads the prompt and predicts a useful answer, or asks for a tool.", not: "Does not run code, query databases or know your permissions." }
+  - { id: rag, label: RAG, layer: ai, view: detailed, topic: rag-architecture, x: 470, y: 450, does: "Finds relevant passages in approved documents and adds them to the prompt.", not: "Does not train or change the model." }
+  - { id: tools, label: Tool calling, layer: ai, view: detailed, topic: tool-calling, x: 685, y: 450, does: "Lets the model request a backend function. Your code checks the request, then runs it.", not: "The model does not execute the tool." }
+  - { id: agents, label: AI agents, layer: ai, view: detailed, topic: ai-agents, x: 900, y: 450, does: "Repeats 'think, use a tool, look at the result' until the task is done or a limit is reached.", not: "Not needed for simple questions. More freedom means more cost and more risk." }
+  - { id: knowledge, label: Knowledge and tools, layer: ai, view: simple-only, topic: what-is-rag, x: 0, y: 0, simple: [60, 450], does: "Brings in facts the model does not have: document passages (RAG) and live data (tools).", not: "Does not decide what the user may see. The backend filters first." }
+  - { id: data, label: Databases, layer: data, view: simple-only, topic: relational-databases, x: 0, y: 0, simple: [300, 560], does: "Keep the lasting facts: records, documents, vectors, logs.", not: "You do not need every type. Most applications start with one relational database." }
+  - { id: sql, label: MySQL / PostgreSQL, layer: data, view: detailed, topic: relational-databases, x: 0, y: 610, does: "Stores Change Requests, users and permissions. This is the system of record.", not: "Not the best place for large files." }
+  - { id: mongo, label: MongoDB, layer: data, view: detailed, topic: mongodb, optional: true, x: 165, y: 610, does: "Stores product metadata whose fields differ from item to item.", not: "Optional. A JSON column in a relational database is often enough." }
+  - { id: redis, label: Redis, layer: data, view: detailed, topic: redis, optional: true, x: 330, y: 610, does: "Keeps short-lived copies of data that is read very often.", not: "Optional. Add it when you have measured a real slow spot." }
+  - { id: vector, label: Vector database, layer: data, view: detailed, topic: vector-databases, x: 495, y: 610, does: "Finds document chunks with a similar meaning to the question.", not: "Not a replacement for SQL. It can be an extension inside PostgreSQL." }
+  - { id: elastic, label: Elasticsearch, layer: data, view: detailed, topic: elasticsearch, optional: true, x: 660, y: 610, does: "Searches large volumes of logs and text by keyword.", not: "Optional. Small systems can search log files or use database text search." }
+  - { id: object, label: Object storage, layer: data, view: detailed, topic: object-storage, x: 825, y: 610, does: "Holds the original PDFs and CAD files.", not: "Does not understand what is inside the files." }
+  - { id: windchill, label: Windchill APIs (mock), layer: data, view: detailed, topic: connecting-apis, x: 990, y: 610, does: "Gives live Change Request and workflow status through a read-only, Windchill-style service.", not: "In TechPath this is always mock data, never a real company system." }
+  - { id: response, label: Response to user, layer: user, view: simple, topic: sources-citations, x: 470, y: 740, simple: [300, 670], does: "A checked answer with sources, sent back through the backend and frontend.", not: "Not raw model text. It is validated first." }
+  - { id: security, label: Security, layer: guard, view: simple, topic: api-security, x: 1190, y: 220, simple: [640, 220], does: "Login, permissions, input and output checks, and human approval. It applies to every layer.", not: "Not something you add at the end." }
+  - { id: observability, label: Observability, layer: guard, view: simple, topic: observability, x: 1190, y: 450, simple: [640, 400], does: "Logs, metrics and traces from every layer, so you can see what happened, how long it took and what it cost.", not: "Must not record secrets or confidential text." }
+edges:
+  - { from: user, to: frontend, label: types a question, view: both }
+  - { from: frontend, to: backend, label: JSON over HTTPS, view: both }
+  - { from: backend, to: ai, label: checked request, view: both }
+  - { from: ai, to: knowledge, label: needs facts, view: simple }
+  - { from: knowledge, to: data, label: looks up, view: simple }
+  - { from: backend, to: data, label: reads and writes, view: simple }
+  - { from: data, to: response, label: facts for the answer, view: simple }
+  - { from: ai, to: prompts, label: builds, view: detailed }
+  - { from: ai, to: llm, label: calls, view: detailed }
+  - { from: ai, to: rag, label: asks for passages, view: detailed }
+  - { from: ai, to: tools, label: offers, view: detailed }
+  - { from: ai, to: agents, label: runs the loop, view: detailed }
+  - { from: backend, to: sql, label: reads and writes, view: detailed }
+  - { from: backend, to: redis, label: caches, view: detailed }
+  - { from: backend, to: mongo, label: flexible metadata, view: detailed }
+  - { from: rag, to: vector, label: similarity search, view: detailed }
+  - { from: rag, to: object, label: original files, view: detailed }
+  - { from: tools, to: sql, label: CR lookup, view: detailed }
+  - { from: tools, to: elastic, label: log search, view: detailed }
+  - { from: tools, to: windchill, label: workflow status, view: detailed }
+  - { from: agents, to: tools, label: chooses tools, view: detailed }
+  - { from: llm, to: response, label: draft answer, view: detailed }
+  - { from: security, to: backend, label: enforced here, view: both, guard: true }
+  - { from: security, to: ai, label: guardrails, view: both, guard: true }
+  - { from: observability, to: backend, label: "logs, traces", view: both, guard: true }
+  - { from: observability, to: ai, label: "tokens, latency", view: both, guard: true }
+scenarios:
+  - id: explain-error
+    title: Explain a Windchill error
+    question: "What does WF-2041 mean and how do I fix it?"
+    view: detailed
+    steps:
+      - { node: user, text: "The engineer pastes the error code WF-2041 and asks what it means." }
+      - { node: frontend, text: "The page sends the question to the backend as JSON." }
+      - { node: security, text: "The login is checked, and the text is checked for length and format." }
+      - { node: backend, text: "The backend finds which document groups this user may read." }
+      - { node: rag, text: "RAG searches the troubleshooting guides, limited to those document groups." }
+      - { node: vector, text: "The vector database returns the closest passages. TG-07 section 4.2 is on top." }
+      - { node: llm, text: "The model reads the question and the passages, and writes an explanation." }
+      - { node: observability, text: "Time, token use and the chosen sources are recorded." }
+      - { node: response, text: "The engineer sees the answer with a link to TG-07 section 4.2." }
+  - id: investigate-delay
+    title: Investigate why CR-102 is delayed
+    question: "Investigate why CR-102 is delayed."
+    view: detailed
+    steps:
+      - { node: user, text: "The engineer asks for an investigation, not just a fact." }
+      - { node: backend, text: "The backend confirms this user may see CR-102 and starts a task with a step limit." }
+      - { node: agents, text: "The agent asks the model which step to take first." }
+      - { node: tools, text: "The model requests getChangeRequest. Backend code checks the request and runs it." }
+      - { node: sql, text: "The record shows state UNDER_REVIEW and no change for 9 days." }
+      - { node: windchill, text: "The workflow tool shows that 'Technical Review' is still waiting for one person." }
+      - { node: elastic, text: "The log search finds 'WF-2041: Task assignee is disabled'." }
+      - { node: rag, text: "RAG finds the guide section about disabled assignees." }
+      - { node: llm, text: "The model combines the evidence into a short report with a likely cause." }
+      - { node: security, text: "Reassigning the task would change data, so it is only suggested. A person must approve it." }
+      - { node: response, text: "The engineer receives the report, the evidence and the suggested next step." }
+  - id: simple-list
+    title: List my open Change Requests
+    question: "Show my open Change Requests."
+    view: detailed
+    steps:
+      - { node: user, text: "The engineer opens the 'My Change Requests' page." }
+      - { node: frontend, text: "The page calls GET /api/change-requests?state=OPEN." }
+      - { node: security, text: "The backend takes the user from the login session, not from the URL." }
+      - { node: backend, text: "A service method asks the repository for this user's open records." }
+      - { node: sql, text: "One SQL query returns the rows." }
+      - { node: response, text: "Done. No AI was needed, so none was used. This is good design." }

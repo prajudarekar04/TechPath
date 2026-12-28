@@ -1,0 +1,153 @@
+id: json-api
+intro: >-
+  JSON (JavaScript Object Notation) is a text format for structured data. It is how the browser and our Java backend exchange
+  Change Requests, and how our backend will later talk to an AI model. The format takes five minutes to learn. The work is in what happens
+  at the border: dates, missing fields, big numbers and failed calls.
+why: >-
+  A JavaScript object and a Java object look completely different in memory, so you cannot send either one over a network. Both sides need a
+  neutral text form. XML did this job before and still does in many enterprise systems, but it is longer and
+  does not map directly to objects and lists. JSON does, and people can read it too.
+analogy:
+  title: A customs form
+  text: >-
+    Goods from one country are listed on a standard form: name, quantity, value. The receiving country reads the form and
+    stores the goods in its own way. Neither side visits the other's warehouse. The form is the JSON text, filling it in is
+    **serialisation**, reading it is **deserialisation**, and the customs check is your input validation.
+how:
+  steps:
+    - title: Only a few types exist
+      text: "JSON has objects, arrays, strings, numbers, `true`, `false` and `null`. It has no date type, no comments and no enum. Those are agreements between both sides."
+    - title: The browser turns an object into text
+      text: "`JSON.stringify(...)` creates the body. The header `Content-Type: application/json` tells the server how to read it. Without it, Spring usually answers 415 Unsupported Media Type."
+    - title: Jackson reads the text into a record
+      text: "Jackson is the JSON library that Spring Boot uses by default. It matches field names to record components and converts text such as `OPEN` to the enum."
+    - title: The backend answers in the same way
+      text: "Jackson writes the returned record as JSON. An `Instant` becomes ISO 8601 text such as `2026-03-02T09:15:00Z`. The `Z` means UTC (Coordinated Universal Time)."
+    - title: The browser checks before it parses
+      text: "`fetch` treats 404 and 500 as a normal answer and does not throw. Your code must check `response.ok` first. It rejects only when no usable response arrives, for example when the network is down."
+  deeper:
+    - title: Missing is not the same as null
+      text: "`{}` and `{\"owner\": null}` both give `null` in a Java record. For a partial update the difference matters: 'leave the owner' or 'remove the owner'. Either forbid `null`, or read the body as a `JsonNode` and check which fields are present."
+    - title: Large numbers lose digits in the browser
+      text: "JavaScript numbers are exact only up to 2^53 - 1, about 9 quadrillion. A larger Java `long` id is silently rounded. Send such ids as strings, or use the business number `CR-102`."
+    - title: Unknown fields
+      text: "Spring Boot's default Jackson setup ignores fields your record does not know. This lets old servers accept newer clients, but a misspelled field name also passes silently."
+    - title: The browser may block the answer
+      text: "If the page comes from another origin than the API, the browser requires permission in **CORS** (Cross-Origin Resource Sharing) headers. CORS protects browser users. It does not protect your API from other programs."
+diagram:
+  caption: The full round trip of creating a Change Request, from the form to the table and back to the page.
+  nodes:
+    - { id: form, label: Form in the browser, note: "The user types a title and presses Create." }
+    - { id: fetch, label: "fetch() with JSON body", note: "Turns the values into text and sends them as POST.", focus: true }
+    - { id: jin, label: Jackson reads JSON, note: "Creates a CreateChangeRequest record. Broken JSON stops here with a 400.", focus: true }
+    - { id: svc, label: Controller and service, note: "Validates the input, assigns the number and saves.", topic: layered-architecture }
+    - { id: db, label: MySQL, note: "INSERT INTO change_request …", topic: mysql }
+    - { id: jout, label: Jackson writes JSON, note: "Converts ChangeRequestResponse to text, with status 201.", focus: true }
+    - { id: page, label: Updated page, note: "Checks response.ok, parses the body and shows the new number." }
+  edges:
+    - [form, fetch, submit]
+    - [fetch, jin, POST]
+    - [jin, svc, Java record]
+    - [svc, db, SQL]
+    - [svc, jout, response record]
+    - [jout, page, 201 + JSON]
+example:
+  title: The browser side of our API
+  text: >-
+    This function runs in the web page and calls the `POST` endpoint from the REST lesson. The error body is the `ProblemDetail`
+    created in the previous lesson, so the user sees a helpful sentence and not just "error".
+  code:
+    lang: javascript
+    source: |
+      async function createChangeRequest(title, owner) {
+        const response = await fetch('/api/change-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ title, owner }),
+        })
+
+        if (!response.ok) {
+          // A proxy may answer with HTML, so do not assume JSON here
+          const problem = await response.json().catch(() => null)
+          throw new Error(problem?.detail ?? `Request failed (${response.status})`)
+        }
+        return response.json()
+      }
+
+      const created = await createChangeRequest('Correct BOM quantity for fan assembly', 'meera')
+      // { number: 'CR-103', title: 'Correct BOM quantity for fan assembly', state: 'OPEN', owner: 'meera' }
+      document.querySelector('#message').textContent = `${created.number} was created`
+  explain:
+    - "The names `title` and `owner` must match the record `CreateChangeRequest`. No compiler checks this across the border."
+    - "Checking `response.ok` is your job. Forgetting it is the most common `fetch` mistake."
+    - "`textContent` shows the value as plain text. With `innerHTML`, a title containing HTML could run as a script."
+related:
+  - { topic: rest-api, why: "REST decides the addresses; JSON is what travels in the bodies." }
+  - { topic: http-methods, why: "The status code tells the client which kind of body to expect." }
+  - { topic: structured-output, why: "Asking a model for JSON follows the same idea, but the result needs stricter checks." }
+  - { topic: llm-requests-responses, why: "A call to an AI model is a POST with a JSON body, sent by your backend." }
+  - { topic: input-validation, why: "Valid JSON can still contain values your system must reject." }
+pros:
+  - Supported in practically every language.
+  - Easy to read in logs and browser tools.
+  - Maps naturally to objects and lists.
+cons:
+  - No built-in schema, dates or comments.
+  - Larger and slower to parse than binary formats.
+  - Mistakes in field names show up only at run time.
+useWhen: Use it for web APIs, configuration exchanged between programs, and calls to AI services.
+avoidWhen: Do not embed large files in it; send them separately or upload them to object storage. For large tables of data, CSV or Parquet is more suitable.
+revision:
+  - Serialise means object to text; deserialise means text to object.
+  - JSON has no date type, so agree on ISO 8601 text in UTC.
+  - "`fetch` does not throw on 404 or 500; check `response.ok`."
+  - Very large numbers must travel as strings.
+  - Well-formed JSON is not automatically valid input.
+quiz:
+  - q: "The API returns 500, but the page shows 'Saved successfully'. The code is `await fetch(...); showSuccess()` inside a try/catch. Why?"
+    options:
+      - The catch block runs only for JSON errors.
+      - The browser repeated the call and it then worked.
+      - An `await` inside a try block is ignored.
+      - A response arrived, so nothing was thrown.
+    answer: 3
+    why: "`fetch` rejects only when no response could be obtained. A 500 is a response, so the code must check `response.ok`."
+  - q: "The JSON says `\"id\": 9007199254740993`, and the page shows 9007199254740992. What is the right fix?"
+    options:
+      - Send the id as a string.
+      - Change the MySQL column to `DECIMAL`.
+      - Round the id in Java before sending it.
+      - Set a different character encoding in the header.
+    answer: 0
+    why: The value is above 2^53 - 1, where JavaScript numbers are no longer exact. A string keeps every digit.
+  - q: "A client sends `{\"titel\": \"New bracket\", \"owner\": \"asha\"}` with a typing mistake. Spring Boot uses default settings, and `title` is `@NotBlank`. What happens?"
+    options:
+      - Jackson corrects the name, because it is similar.
+      - Reading fails because `titel` is an unknown field.
+      - The title is null, so validation answers 400.
+      - A request with the title 'titel' is created.
+    answer: 2
+    why: "The unknown field is ignored, which leaves `title` empty. Only the `@NotBlank` rule catches the problem."
+  - q: "Your page at `http://localhost:5173` cannot read answers from `http://localhost:8080`, but `curl` can. What does this tell you?"
+    options:
+      - The server is down for browsers but not for scripts.
+      - The browser is enforcing CORS rules.
+      - The JSON is valid for curl but not for JavaScript.
+      - The API is protected against unknown programs.
+    answer: 1
+    why: "Different ports mean different origins, and only browsers enforce CORS. It is no replacement for authentication."
+task:
+  title: Build a tiny page for your API
+  goal: Follow one Change Request from a form to the database and back.
+  steps:
+    - "Put an `index.html` with a title field, an owner field and a message area in `src/main/resources/static`."
+    - "Add the function above and call it when the form is submitted."
+    - "In the browser's Network tab, find the request. Look at its method, headers, body and status."
+    - "Submit a blank title and show the `detail` text to the user."
+    - "Add an `Instant createdAt` to `ChangeRequestResponse` and display it in the user's local time."
+  hint: "Use `new Date(text).toLocaleString()` for the date. Files in the `static` folder have the same origin as the API, so you need no CORS setup. For failed validation Spring's default `detail` is a general sentence; override `handleMethodArgumentNotValid` in `ApiExceptionHandler` to name the field."
+  done: "A new row appears in MySQL, its number appears on the page, and a blank title shows a readable message."
+card:
+  meaning: A simple text format for objects and lists that every programming language can read and write.
+  purpose: Lets programs with different internals exchange data.
+  example: "`{\"number\": \"CR-102\", \"state\": \"UNDER_REVIEW\", \"owner\": \"ravi\"}`"

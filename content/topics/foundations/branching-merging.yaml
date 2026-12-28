@@ -1,0 +1,155 @@
+id: branching-merging
+intro: >-
+  A branch is a separate line of work in the same repository. You can build a new feature on it while `main` stays usable. When
+  the work is ready, you bring it back with a merge or a rebase. Both give the same code in the end, but they leave a different
+  history behind.
+why: >-
+  If everyone commits straight to one line, half-finished work reaches everybody. An urgent fix then has to wait, or goes out together with
+  unfinished code. Older tools made branches slow and merging painful, so teams avoided them. In Git a branch costs almost
+  nothing, so each small task can have one.
+analogy:
+  title: Marking up a copy of a drawing
+  text: >-
+    You take a copy of a released drawing and mark your change. Meanwhile, someone else releases another change to the original. To **merge**, you lay
+    both sheets together and release a combined drawing, keeping both sheets on file. To **rebase**, you take a fresh copy of the
+    newest release and draw your marks again on it. The drawing is `main`, your marked copy is the branch. If you both changed the same dimension,
+    someone must decide, and that is a **conflict**.
+how:
+  steps:
+    - title: Branch from an up-to-date main
+      text: "`git switch -c feature/submit-review` creates a pointer to the current commit and moves you to it. Your new commits move only this pointer."
+    - title: Commit small steps and push
+      text: "Push the branch early. Your work is backed up, and you can open a draft pull request to get early comments."
+    - title: Take in changes from main often
+      text: "While you work, others change `main`. Joining their work every day gives small conflicts. Waiting three weeks gives large ones."
+    - title: Resolve conflicts by meaning
+      text: "Git marks places where both sides changed the same lines. Do not simply pick one side: understand both intentions, write the correct result, remove the markers, and run the tests."
+    - title: Bring the branch back
+      text: "After review, the pull request is merged and the branch is deleted. If `main` has not moved, Git can simply move the pointer forward. That is a **fast-forward**."
+  deeper:
+    - title: What rebase really does
+      text: "Rebase does not move commits. It creates **new copies** of them, with new hashes, on top of another commit. The result is a straight history. The old commits still exist for a while, but no branch points to them."
+    - title: The golden rule
+      text: "Do not rebase commits that other people have based work on. They would hold the old copies, and you the new ones. Rebasing your own branch is fine, and `git push --force-with-lease` then refuses to overwrite commits you have not seen."
+    - title: Merge commit, squash or rebase on GitHub
+      text: "A merge commit keeps each step and shows where the branch joined. **Squash** turns the branch into one commit, which is good for noisy work. Rebase keeps separate commits in a straight line. Agree on one as a team."
+    - title: No conflict does not mean correct
+      text: "One person renames a method, and another adds a new call to the old name in a different file. Git merges without complaint and the code does not compile. Only a build with tests on the merged result finds this."
+diagram:
+  caption: Two histories from the same starting point. One path merges; the other rebases first.
+  nodes:
+    - { id: base, label: Common start on main, note: "The commit from which the feature branch was created." }
+    - { id: m2, label: New commit on main, note: "A colleague's change that arrived while you were working." }
+    - { id: feat, label: Your feature commits, note: "Two commits on feature/submit-review." }
+    - { id: conf, label: Conflicts, if any, note: "Both sides changed the same lines. A person decides, then tests run.", topic: testing }
+    - { id: merge, label: Merge commit, note: "Has two parents. History shows the branch exactly as it happened.", focus: true }
+    - { id: reb, label: Rebased commits, note: "New copies of your commits, placed after the newest commit on main.", focus: true }
+    - { id: ff, label: Straight history, note: "Main can move forward to your last commit without a merge commit." }
+  edges:
+    - [base, m2, main continues]
+    - [base, feat, branch]
+    - [feat, conf, compare]
+    - [m2, conf, compare]
+    - [conf, merge, git merge]
+    - [conf, reb, git rebase]
+    - [reb, ff, fast-forward]
+example:
+  title: A feature branch from start to finish
+  text: >-
+    You add the "submit for review" endpoint. While you work, a colleague changes `ChangeRequestController` on `main`. You put
+    your commits on top of the new `main` and solve one conflict.
+  code:
+    lang: bash
+    source: |
+      git switch main
+      git pull
+      git switch -c feature/submit-review
+
+      git add src
+      git commit -m "Add endpoint to submit a request for review"
+      git push -u origin feature/submit-review
+
+      # main has moved: put your commits on top of it
+      git fetch origin
+      git rebase origin/main
+
+      # CONFLICT in ChangeRequestController.java
+      # Edit the file, remove <<<<<<< ======= >>>>>>> and check the result
+      git add src/main/java/com/example/intelliplm/ChangeRequestController.java
+      git rebase --continue
+
+      mvn verify                          # does the combined code still work?
+      git push --force-with-lease         # your own branch, rewritten on purpose
+  explain:
+    - "`git rebase --abort` brings you back to where you were before the rebase. There is no risk in trying."
+    - "During a rebase, 'ours' means `main` and 'theirs' means your own commits. This is the opposite of what most people expect."
+    - "With `git merge origin/main` in place of the rebase, no forced push would be needed. For a branch shared by several people, that is the better choice."
+related:
+  - { topic: git-github, why: "Commits, remotes and pull requests are the parts used here." }
+  - { topic: testing, why: "Automated tests find merges that are clean for Git but wrong in meaning." }
+  - { topic: debugging, why: "Small commits in a clear history make `git bisect` precise." }
+  - { topic: deployment-basics, why: "Many teams deploy automatically whenever `main` changes." }
+pros:
+  - Unfinished work never disturbs others.
+  - Each change can be reviewed and tested before it joins main.
+  - An urgent fix can start from a clean main at any time.
+cons:
+  - Long-lived branches lead to large, risky merges.
+  - Rebasing shared commits confuses the whole team.
+  - Conflicts need someone who understands both changes.
+useWhen: Use a short-lived branch for each task, ideally merged within a few days. Merge into shared branches; rebase your own.
+avoidWhen: Skip complicated models with many permanent branches unless you must support several released versions. A personal test project can live on main alone.
+revision:
+  - A branch is a cheap, movable pointer to a commit.
+  - Merge keeps history as it was; rebase writes new copies of commits.
+  - Never rebase commits that others already use.
+  - Small, frequent integration keeps conflicts small.
+  - Always build and test the combined result.
+quiz:
+  - q: "You rebased your branch, and `git push` is rejected. Nobody else uses the branch. Why does this happen?"
+    options:
+      - A rebase deletes the branch on the remote.
+      - The rebase must first be approved in a pull request.
+      - Your commits now have new hashes.
+      - Git does not allow pushes within a minute of a rebase.
+    answer: 2
+    why: "The remote still has the old copies. On your own branch, `git push --force-with-lease` replaces them on purpose."
+  - q: "Three people commit to `feature/reporting`. It needs the newest changes from `main`. What should you do?"
+    options:
+      - Merge main into the feature branch.
+      - Rebase the feature branch and force the push.
+      - Delete the branch and copy the files by hand.
+      - Reset the branch to main and commit again.
+    answer: 0
+    why: A merge adds to the history without replacing commits. A rebase would rewrite commits that the other two already have.
+  - q: "A merge finishes without conflicts, but the application no longer compiles. How is that possible?"
+    options:
+      - Git removed one of the two changes to avoid a conflict.
+      - The merge commit was not pushed yet.
+      - A fast-forward skips the newest commit.
+      - Git compares lines, not the meaning of code.
+    answer: 3
+    why: "A rename in one file and a new use of the old name in another do not overlap. That is why the merged result must be built and tested."
+  - q: "Your team wants one commit per finished task on `main`, although branches contain many 'wip' commits. Which option fits?"
+    options:
+      - Fast-forward merge
+      - Squash merge
+      - Merge commit
+      - Reverted merge
+    answer: 1
+    why: Squash combines the whole branch into one new commit. The other options bring the small commits into main as well.
+task:
+  title: Cause a conflict on purpose
+  goal: Lose the fear of conflicts by solving one twice, in two ways.
+  steps:
+    - "Create a branch and change the `NotFound` message in one class. Commit."
+    - "Go back to `main`, change the same line differently, and commit."
+    - "Merge the branch into `main`, resolve the conflict, and look at `git log --oneline --graph --all`."
+    - "Undo the merge with `git reset --hard HEAD~1` (nothing is pushed yet), then rebase the branch onto `main` instead."
+    - Compare the two graphs.
+  hint: "`HEAD~1` follows the first parent, which is `main` before the merge. `git status` always tells you the next command during a merge or rebase."
+  done: You have seen one graph with a fork and one straight line, both with the same final code.
+card:
+  meaning: Working on a separate line of commits and later combining it with the main line.
+  purpose: Lets people work in parallel while main stays usable.
+  example: "`feature/submit-review` is rebased onto `main`, tested, reviewed and merged."

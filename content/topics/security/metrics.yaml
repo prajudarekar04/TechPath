@@ -1,0 +1,147 @@
+id: metrics
+intro: >-
+  A metric is a number measured over time, such as requests per minute, share of errors or duration. Metrics are small, so you can keep
+  them for months and draw them as charts. They tell you quickly that something has changed. They do not tell you the reason for a single case.
+why: >-
+  Suppose you want to know if the assistant is slower than last week. Counting this from millions of log lines is slow and expensive. A metric adds the numbers up while the
+  application runs. This makes dashboards fast and allows alerts, so that you notice a problem before the first phone call.
+analogy:
+  title: The dashboard of a car
+  text: >-
+    The speedometer, fuel gauge and mileage counter show a few numbers all the time. You see at a glance if something is unusual. For the exact fault you go to the workshop and read
+    the details. The mileage counter is a counter, the fuel gauge is a gauge, the warning lamp is an alert, and the workshop report is the log or trace.
+how:
+  steps:
+    - title: Choose a type
+      text: "A **counter** only goes up, for example model errors. A **gauge** goes up and down, for example waiting approvals. A **timer** counts events and collects their duration."
+    - title: Measure in the code
+      text: "In Spring Boot you use Micrometer. It gives you one Java API for many monitoring systems, similar to what SLF4J does for logging."
+    - title: Add tags
+      text: "Tags such as `tool=getWorkflowStatus` and `outcome=error` split one metric into parts that you can compare."
+    - title: Collect the values
+      text: "With Prometheus, for example, the monitoring server reads `/actuator/prometheus` every few seconds and stores the values with their time."
+    - title: Draw and alert
+      text: "A chart shows the trend. An alert rule says, for example: more than 5% errors for 10 minutes."
+  deeper:
+    - title: The danger of too many tag values
+      text: "Each combination of tag values becomes its own time series. Ten tools with three outcomes give 30. If you add the user id or CR number, you get hundreds of thousands. This is called **high cardinality** and can overload the monitoring system. Such details belong in logs or traces."
+    - title: Why the average misleads
+      text: "Nine answers in 1 second and one in 31 seconds have an average of 4 seconds, which nobody experienced. Use **percentiles**. A p95 of 6 s means that 95% of requests took 6 seconds or less."
+    - title: Percentiles from several servers
+      text: "You cannot average the p95 of two servers. Let Micrometer publish **histogram** buckets (`publishPercentileHistogram`) and let the monitoring system calculate the percentile over all servers."
+diagram:
+  caption: Many events become a few numbers, and the numbers become a chart and an alert.
+  nodes:
+    - { id: ev, label: Tool and model calls, note: "Thousands of single events in the backend.", topic: tool-calling }
+    - { id: mm, label: "Micrometer in the app", note: "Adds events up in counters, gauges and timers.", focus: true }
+    - { id: ep, label: "/actuator/prometheus", note: "A protected endpoint that shows the current values as text." }
+    - { id: ts, label: Time-series database, note: "Reads the values regularly and stores them with a time.", topic: time-series-databases }
+    - { id: chart, label: Dashboard, note: "Rate, errors and duration at a glance." }
+    - { id: al, label: Alert rule, note: "Reports only when a person has to act." }
+    - { id: dev, label: On-call developer, note: "Continues with traces and logs to find the cause.", topic: observability }
+  edges:
+    - [ev, mm, "count and time"]
+    - [mm, ep]
+    - [ep, ts, "every few seconds"]
+    - [ts, chart]
+    - [ts, al]
+    - [al, dev, "limit exceeded"]
+example:
+  title: Measuring the tools of the assistant
+  text: >-
+    We want to know how often each tool is used, how long it takes, and how often it is refused. One timer with two tags answers all three questions.
+  code:
+    lang: java
+    source: |
+      ToolResult runMeasured(ToolCall call) {
+        Timer.Sample sample = Timer.start(registry);
+        String outcome = "error";
+        try {
+          ToolResult result = toolRunner.run(call);
+          outcome = result.denied() ? "denied" : "ok";
+          return result;
+        } finally {
+          sample.stop(Timer.builder("assistant.tool.duration")
+              // the model may invent names, so use only known ones
+              .tag("tool", toolRegistry.knows(call.name())
+                  ? call.name() : "unknown")
+              .tag("outcome", outcome)
+              .publishPercentileHistogram()
+              .register(registry));
+        }
+      }
+      // Prometheus query, 95th percentile per tool:
+      // histogram_quantile(0.95, sum by (le, tool) (
+      //   rate(assistant_tool_duration_seconds_bucket[5m])))
+  explain:
+    - "A timer also contains the count, so no extra counter is needed."
+    - "The user and the CR number are not tags. They would create a new series for each value."
+    - "A sudden rise of `outcome=denied` can be an attack, or simply a wrong permission after a release."
+related:
+  - { topic: observability, why: "Metrics are one of the three signals." }
+  - { topic: latency-monitoring, why: "Uses timers and percentiles for waiting times." }
+  - { topic: token-cost-monitoring, why: "Uses counters for tokens and money." }
+  - { topic: time-series-databases, why: "The place where metric values are stored." }
+pros:
+  - Small and cheap, even with millions of requests.
+  - Fast charts over long periods.
+  - A good basis for automatic alerts.
+cons:
+  - They lose the details of single requests.
+  - Tags with too many values cause cost and failures.
+  - Badly chosen numbers look good while users suffer.
+useWhen: Use them for each service in production. Begin with rate, errors and duration, and add one or two business numbers.
+avoidWhen: "For questions about a single request, use logs or traces. For exact business numbers, such as open Change Requests per month, ask the database."
+revision:
+  - "A counter goes up, a gauge goes both ways, and a timer measures count and duration."
+  - Micrometer is the common Java API for metrics in Spring Boot.
+  - "Tags must have few possible values: no user ids, no CR numbers."
+  - "Prefer percentiles such as p95 to averages."
+  - "Metrics show that something is wrong, not why."
+quiz:
+  - q: "A colleague adds the tag `crNumber` to a request timer. What is the main problem?"
+    options:
+      - "Tags can only contain numbers"
+      - "Each number creates its own time series"
+      - "The timer would measure less exactly"
+      - "Micrometer allows a single tag per metric"
+    answer: 1
+    why: "Thousands of Change Requests mean thousands of series. Put the number in the log or trace."
+  - q: "Which type fits 'pending actions that wait for approval at the moment'?"
+    options:
+      - "A counter"
+      - "A timer"
+      - "A log event"
+      - "A gauge"
+    answer: 3
+    why: "The value rises and falls, and you want to know the current level."
+  - q: "The average answer time is 3 s, but many users complain. What should you look at first?"
+    options:
+      - "The 95th percentile of the duration"
+      - "The average duration over a longer period"
+      - "The number of servers in use"
+      - "The total number of requests"
+    answer: 0
+    why: "Slow answers for a part of the users disappear in the average. Percentiles make them visible."
+  - q: "Server A has a p95 of 2 s and server B has a p95 of 10 s. What is the p95 for all requests?"
+    options:
+      - "6 s, the average of both values"
+      - "10 s, because the larger value always wins"
+      - "It cannot be calculated from these two"
+      - "12 s, the sum of both values"
+    answer: 2
+    why: "You need the distribution, for example histogram buckets, and the number of requests on each server."
+task:
+  title: Measure one tool properly
+  goal: Create a useful timer and see why the average misleads.
+  steps:
+    - "Add Actuator and `micrometer-registry-prometheus` to your project."
+    - "Measure `getWorkflowStatus` with a timer and the tag `outcome`."
+    - "Let the method wait 100 ms, but 5 seconds in every tenth call. Call it 100 times."
+    - "Read `/actuator/prometheus`, calculate the average from sum and count, and compare it with the buckets."
+  hint: "The endpoint must be listed in `management.endpoints.web.exposure.include`. The average is `_sum` divided by `_count`."
+  done: "You can explain why the average is about 0.6 s, although no single call took 0.6 s."
+card:
+  meaning: A number about a system, measured again and again over time.
+  purpose: Shows trends and triggers alerts at low cost.
+  example: "`assistant.tool.duration` with the tags `tool` and `outcome`."

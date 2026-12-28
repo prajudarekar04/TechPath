@@ -1,0 +1,147 @@
+id: token-cost-monitoring
+intro: >-
+  Hosted language models are often billed by tokens, the small pieces of text that go in and come out. Token and cost monitoring records how many tokens each
+  call uses, for which feature and by whom. With limits and alerts, you find out about a surprise today and not on the monthly bill.
+why: >-
+  With a normal server, cost depends on the machine. With a model API, cost depends on each question. A longer chat history, a new prompt or an agent in a loop can multiply it without any
+  error message. The provider's invoice often shows only one total. It does not tell you that one feature causes 80%.
+analogy:
+  title: Electricity meters in an office building
+  text: >-
+    One meter for the whole building tells you that the bill has doubled. A meter on each floor shows that the heater on the third floor runs all night. The building is your
+    application, the electricity is tokens, the floors are features or teams, and the fuse that cuts the power is the hard limit. The meter alone does not save anything. It shows where saving makes sense.
+how:
+  steps:
+    - title: Read the usage from the response
+      text: "Most model APIs return the number of input and output tokens with each answer. Use these numbers and not your own estimate."
+    - title: Add context
+      text: "Store feature, model, prompt version and user or team with them. Without this, you have only a total."
+    - title: Calculate the cost
+      text: "Keep prices in the configuration, with a date, because they change. Input and output tokens usually have different prices, and cached input may have another one."
+    - title: Set limits
+      text: "Use a maximum answer length per call, a maximum number of steps per request, and a daily budget per user. Check them **before** the call."
+    - title: Watch the trend
+      text: "Useful numbers are cost per day, cost per feature and **cost per successful answer**. Send an alert when a day is far above normal."
+  deeper:
+    - title: Why chats become more expensive
+      text: "The model remembers nothing between calls, so the history is sent again each time. If each turn adds 500 tokens, turn 20 sends about 10,000 input tokens. Shortening or summarising old turns has a large effect."
+    - title: Metric or table?
+      text: "Metrics fit totals by feature and model. For cost by user, use a database table or the log, because user ids as metric tags create too many time series."
+    - title: Cheap can be expensive
+      text: "A cheaper model that needs three attempts, or gives wrong answers, may cost more in the end. Always look at cost and evaluation results together."
+diagram:
+  caption: Check the budget before the call, record the real usage after it.
+  nodes:
+    - { id: req, label: Request with a user, note: "The user comes from the security context.", topic: authentication }
+    - { id: bud, label: "Budget left?", note: "Checked before the call. Otherwise the money is already spent.", focus: true }
+    - { id: llm, label: Model call, note: "With a maximum answer length. Returns the real token counts.", topic: llm-requests-responses }
+    - { id: usage, label: Usage table, note: "User, feature, model, prompt version, tokens and time.", focus: true }
+    - { id: met, label: Metrics, note: "Totals by feature and model for charts.", topic: metrics }
+    - { id: al, label: Alert, note: "The day is far above normal, or a budget is 80% used." }
+    - { id: stop, label: Polite refusal, note: "'Your daily limit is reached.' No model call is made." }
+  edges:
+    - [req, bud]
+    - [bud, llm, "yes"]
+    - [bud, stop, "no"]
+    - [llm, usage, "real token counts"]
+    - [llm, met]
+    - [met, al]
+example:
+  title: Finding the expensive feature
+  text: >-
+    IntelliPLM writes one row to `llm_usage` for each model call. When the daily cost doubles, one query shows the cause.
+  code:
+    lang: sql
+    source: |
+      -- prices are examples; keep real ones in a dated table
+      SELECT u.feature,
+             u.prompt_version,
+             COUNT(*)                         AS calls,
+             ROUND(AVG(u.input_tokens))       AS avg_in,
+             ROUND(AVG(u.output_tokens))      AS avg_out,
+             ROUND(SUM(u.input_tokens  / 1000000 * p.input_price
+                     + u.output_tokens / 1000000 * p.output_price), 2) AS cost
+      FROM llm_usage u
+      JOIN model_price p ON p.model = u.model
+      WHERE u.created_at >= CURRENT_DATE
+      GROUP BY u.feature, u.prompt_version
+      ORDER BY cost DESC;
+
+      -- feature      prompt  calls  avg_in  avg_out   cost
+      -- chat         v5        900   11800      310  34.65
+      -- chat         v4        850    3900      290  12.41
+      -- cr-summary   v2       2400    1200      150  12.24
+  explain:
+    - "The example prices are 3 per million input tokens and 10 per million output tokens, in any currency."
+    - "Version 5 sends three times as much input. Somebody raised the number of chunks from 5 to 15."
+    - "The next question goes to the evaluation: are the answers better? If not, go back to 5 chunks."
+related:
+  - { topic: tokens, why: "Explains the unit that is counted and paid." }
+  - { topic: api-cost-latency, why: "Shows what the cost of a single call depends on." }
+  - { topic: caching, why: "Avoids paying twice for the same work." }
+  - { topic: api-security, why: "Rate limits also protect the budget." }
+  - { topic: ai-evaluation, why: "Shows whether a cheaper version is still good enough." }
+pros:
+  - Surprises are found on the same day.
+  - You know which feature is worth its cost.
+  - Limits stop loops and misuse automatically.
+cons:
+  - Prices and token rules change and must be maintained.
+  - Usage per user is personal data and needs protection.
+  - Budgets that are too small interrupt useful work.
+useWhen: Use it as soon as a paid model is called by real users or by an agent that may take several steps.
+avoidWhen: For a personal experiment, the spending limit in the provider's account is enough. With your own model server, watch the machine load instead of token prices.
+revision:
+  - "Cost depends on input tokens, output tokens and the number of calls."
+  - Take the real counts from the response of the API.
+  - "Record feature, model, prompt version and user with each call."
+  - "Check the limit before the call, not after it."
+  - "Judge cost together with quality."
+quiz:
+  - q: "The number of questions is unchanged, but the cost has tripled. Which number should you check first?"
+    options:
+      - "The average input tokens per call"
+      - "The number of registered users in total"
+      - "The size of the MySQL database"
+      - "The temperature setting"
+    answer: 0
+    why: "With the same number of questions, each one has become more expensive, often because of more chunks or a longer history. Next, check the calls per question."
+  - q: "Why does a long chat become more expensive with each question?"
+    options:
+      - "The provider charges a fee per minute"
+      - "The model needs a new login each time"
+      - "The earlier messages are sent again"
+      - "Later answers use a larger model"
+    answer: 2
+    why: "The API is stateless. The history belongs to the input of each new call."
+  - q: "Where should the daily budget of a user be checked?"
+    options:
+      - "In the monthly report"
+      - "In the backend before the call"
+      - "In the system prompt"
+      - "In the browser after the answer"
+    answer: 1
+    why: "Only a check in the backend before the call prevents cost. A model cannot enforce a budget, and a browser can be bypassed."
+  - q: "A cheaper model reduces the price per call by half. Which number decides if this is a real saving?"
+    options:
+      - "Tokens per second"
+      - "Calls per user"
+      - "Price per million output tokens"
+      - "Cost per successful answer"
+    answer: 3
+    why: "If more answers fail or must be repeated, the cheaper call does not save money."
+task:
+  title: Build a small cost report
+  goal: Show the cost for each feature and stop a user who is over budget.
+  steps:
+    - "Create the tables `llm_usage` and `model_price` with invented prices."
+    - "Insert a row after each model call. A fake client with random token counts is fine."
+    - "Run the query and find the most expensive feature."
+    - "Before the call, sum today's tokens for the user and refuse above a limit."
+    - "Test the limit with a loop."
+  hint: "Several requests at the same time can pass the check together. For a strict limit, reserve an amount first, for example with a counter in Redis."
+  done: "The report shows each feature, and the call that starts above the limit creates no new row in `llm_usage`."
+card:
+  meaning: Recording and limiting what model calls cost, by feature and user.
+  purpose: Prevents surprise bills and shows where saving makes sense.
+  example: "Prompt v5 sends 11,800 instead of 3,900 input tokens, and the daily cost of chat nearly triples."

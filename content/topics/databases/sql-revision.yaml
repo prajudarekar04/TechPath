@@ -1,0 +1,145 @@
+id: sql-revision
+intro: >-
+  SQL (Structured Query Language) is how you ask a relational database for data and how you change it. You already know
+  the basics. This lesson refreshes the parts that cause most mistakes: the logical order of a query, NULL, grouping and
+  safe parameters. The same knowledge helps when you let an AI assistant draft a query and must judge if it is right.
+why: >-
+  Before SQL, finding data meant writing a program that walked through records one by one. Every new question needed new
+  code. SQL lets you write the question in a few lines and leaves the search method to the database. That is why it is
+  still used after about fifty years.
+analogy:
+  title: Ordering in a restaurant
+  text: >-
+    You say "vegetable soup, no onions, two bowls". You do not enter the kitchen or tell the cook which pan to use.
+    Your order is the query, the conditions are the `WHERE` clause, the cook is the query optimizer, and the served
+    bowls are the result set.
+how:
+  steps:
+    - title: "FROM and JOIN choose the source rows"
+      text: "Although `SELECT` is written first, the database logically starts with the tables."
+    - title: WHERE filters single rows
+      text: "It runs before grouping, so it cannot use `COUNT(*)`. Filter early: fewer rows means less work later."
+    - title: GROUP BY makes groups
+      text: "All rows with the same value collapse into one result row. Functions such as `COUNT`, `MAX` and `AVG` summarise each group."
+    - title: HAVING filters groups
+      text: "Use it for conditions on a summary, for example `HAVING COUNT(*) > 5`."
+    - title: SELECT builds the output columns
+      text: "Column aliases are created here. This is why standard SQL does not let you use a `SELECT` alias inside `WHERE`."
+    - title: ORDER BY and LIMIT come last
+      text: "Without `ORDER BY` the row order is **not guaranteed**, even if it looks stable today."
+  deeper:
+    - title: NULL is not a value
+      text: "`NULL` means unknown. `owner = NULL` is never true, so use `IS NULL`. `NOT IN (subquery)` returns no rows if the subquery contains a single `NULL`. `NOT EXISTS` avoids this trap."
+    - title: Window functions
+      text: "`GROUP BY` collapses rows. A window function keeps every row and adds a calculation beside it. `ROW_NUMBER() OVER (PARTITION BY owner ORDER BY updated_at DESC)` numbers each owner's requests from newest to oldest. MySQL supports this from version 8.0."
+    - title: Parameters stop SQL injection
+      text: "Never build SQL by joining strings with user input. With a prepared statement the SQL and the value travel separately, so input such as `' OR 1=1 --` is treated as plain text."
+diagram:
+  caption: The logical order of a query. It differs from the order in which you write it.
+  nodes:
+    - { id: from, label: FROM and JOIN, note: "Choose and combine the source tables.", topic: tables-joins }
+    - { id: where, label: WHERE, note: "Remove rows that do not match. An index can make this step very cheap.", topic: indexing, focus: true }
+    - { id: group, label: GROUP BY, note: "Collapse rows with equal values into groups." }
+    - { id: having, label: HAVING, note: "Remove groups using conditions on COUNT, AVG and similar." }
+    - { id: select, label: SELECT, note: "Calculate the output columns and aliases." }
+    - { id: order, label: ORDER BY and LIMIT, note: "Sort the result and keep only the first rows." }
+  edges:
+    - [from, where, all rows]
+    - [where, group, matching rows]
+    - [group, having, groups]
+    - [having, select, kept groups]
+    - [select, order]
+example:
+  title: Which owners have too much waiting work?
+  text: >-
+    A manager asks which people own more than three unfinished Change Requests, and how old the oldest one is. The first
+    query answers it. The second block shows how to pass user input safely from Spring.
+  code:
+    lang: sql
+    source: |
+      SELECT owner,
+             COUNT(*)        AS open_items,
+             MIN(created_at) AS oldest
+      FROM change_request
+      WHERE state IN ('OPEN', 'UNDER_REVIEW')
+      GROUP BY owner
+      HAVING COUNT(*) > 3
+      ORDER BY open_items DESC, oldest;
+
+      -- Safe parameter in a Spring Data repository (Java):
+      --   @Query(value = "SELECT * FROM change_request WHERE owner = :owner",
+      --          nativeQuery = true)
+      --   List<ChangeRequest> findByOwner(@Param("owner") String owner);
+  explain:
+    - "`WHERE` removes finished requests first. `HAVING` then removes owners with a small count."
+    - "Every selected column is either in `GROUP BY` or inside a summary function. If not, the result would be ambiguous."
+    - "`:owner` is a bound parameter. The user's text can never become part of the SQL command."
+related:
+  - { topic: tables-joins, why: "Real questions usually need rows from more than one table." }
+  - { topic: indexing, why: "Indexes decide how quickly your conditions and sorting can run." }
+  - { topic: tools-functions, why: "An AI assistant should call a fixed, parameterised query, not run SQL that it invented." }
+  - { topic: input-validation, why: "Bound parameters are one part of handling untrusted input safely." }
+pros:
+  - One language that carries over, with small changes, to most relational databases.
+  - Short queries can replace a lot of Java loops.
+  - The database does the work near the data, so less travels over the network.
+cons:
+  - Vendors differ in details such as date functions and paging.
+  - A query can run without errors and still answer the wrong question.
+  - Very long queries become hard to read and test.
+useWhen: Use SQL for filtering, joining, counting and sorting, before the data reaches your Java code.
+avoidWhen: Do not put complex business decisions into huge queries. Keep rules that need explaining and testing in the service layer.
+revision:
+  - "Logical order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT."
+  - "`WHERE` filters rows and `HAVING` filters groups."
+  - "Compare with `IS NULL`, never with `= NULL`."
+  - "Row order is only guaranteed by `ORDER BY`."
+  - Always bind user input as parameters.
+quiz:
+  - q: "You need owners with more than five open requests. Where does the condition on the count belong?"
+    options:
+      - In WHERE, because it runs first
+      - In SELECT, next to the alias
+      - In HAVING, after grouping
+      - In ORDER BY, with a LIMIT
+    answer: 2
+    why: "The count exists only after rows are grouped. `WHERE` works on single rows, before any group exists."
+  - q: "`SELECT * FROM change_request WHERE owner = NULL` returns nothing, although some owners are empty. Why?"
+    options:
+      - Comparing with NULL gives unknown, not true.
+      - Rows with NULL are hidden from SELECT *.
+      - NULL must be written in quotes.
+      - An index is needed to find NULL values.
+    answer: 0
+    why: "`NULL` means unknown, and an unknown comparison is not true. Use `owner IS NULL`."
+  - q: "Why is a bound parameter safer than joining strings?"
+    options:
+      - It encrypts the value on its way to the database.
+      - It removes quotes and dashes from the value.
+      - It checks that the user is allowed to see the row.
+      - It sends the value separately from the SQL text.
+    answer: 3
+    why: "The database parses the SQL first and treats the value only as data. Parameters do not replace permission checks."
+  - q: "A list page shows its rows in a different order after a database upgrade. The query has no ORDER BY. What happened?"
+    options:
+      - The upgrade changed the stored data.
+      - The order was never guaranteed.
+      - The primary key was lost in the upgrade.
+      - The page needs a larger LIMIT.
+    answer: 1
+    why: "Without `ORDER BY` the database may return rows in any order. A new plan or version can change it."
+task:
+  title: Write five useful questions
+  goal: Practise filters, groups and NULL on Change Request data.
+  steps:
+    - "List open Change Requests, newest first, limited to ten."
+    - "Count Change Requests per state."
+    - "Show owners with more than three unfinished requests."
+    - "Find requests that were never updated after creation."
+    - "Use `ROW_NUMBER()` to show only the newest request per owner."
+  hint: "For the last one, put the window function in a subquery and filter on row number 1 outside it."
+  done: "Each result matches a manual check on a small set of ten rows."
+card:
+  meaning: "The language for describing which relational data you want or want to change."
+  purpose: "Answers new questions without writing a new program."
+  example: "Count Change Requests per state with `GROUP BY state`."

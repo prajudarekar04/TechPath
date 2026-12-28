@@ -1,0 +1,152 @@
+id: rbac
+intro: >-
+  Role-based access control (RBAC) is a way to organise permissions. You give permissions to roles such as REVIEWER, and give roles
+  to people. When someone changes jobs, you change the role and not fifty single permissions. You know the
+  idea from PLM (Product Lifecycle Management) systems, where groups and roles decide who can do what in each context.
+why: >-
+  Without roles, each permission is given to each person directly. With 300 users and 40 permissions nobody can say who may approve
+  a Change Request, or why. People keep old rights after changing teams. Roles make the rules small
+  enough to read, review and correct.
+analogy:
+  title: Uniforms in a hospital
+  text: >-
+    A nurse may enter the ward and a pharmacist may open the medicine store. The hospital does not write a separate rule
+    for each employee. It writes rules for the job, and gives each person a job. The job is the role, opening
+    the medicine store is the permission, and assigning the job is giving a role to a user. But being a nurse does not
+    allow you to read the file of any patient you like. That needs a second rule about the patient.
+how:
+  steps:
+    - title: List the actions
+      text: "Write the things people do as permissions: `cr:read`, `cr:create`, `cr:approve`. Name business actions, not screens."
+    - title: Group them into roles
+      text: "ENGINEER gets read and create. REVIEWER gets read and approve. Give each role only what the job needs. This is the principle of **least privilege**."
+    - title: Assign roles to users
+      text: "Usually through groups in the company directory. Then the normal joiner, mover and leaver process also updates access."
+    - title: The login delivers the roles
+      text: "After authentication, Spring Security holds the user's roles as **authorities**. By convention a role has the prefix `ROLE_`, so `hasRole('REVIEWER')` looks for `ROLE_REVIEWER`."
+    - title: The backend checks before running
+      text: "`@PreAuthorize` on a service method stops the call when the authority is missing. It applies equally to a click in the UI and to an AI tool."
+  deeper:
+    - title: Roles are not enough for single records
+      text: "Both ravi and neha can be ENGINEER, so a role alone cannot protect CR-104. You combine RBAC with a rule on the data, for example owner or team. Rules based on such attributes are called **attribute-based access control (ABAC)**."
+    - title: Role explosion
+      text: "Roles like REVIEWER_PUMPS_PUNE_NIGHTSHIFT show that data rules have been squeezed into role names. Keep roles for jobs, and keep plant or product line as an attribute that you compare."
+    - title: Two details that surprise Spring users
+      text: "`@PreAuthorize` works only when method security is enabled with `@EnableMethodSecurity`. It also works through a proxy, so a call from one method to another in the same class skips the check."
+diagram:
+  caption: Users get roles, roles hold permissions, and a data rule still protects the single record.
+  nodes:
+    - { id: ravi, label: "ravi", note: "An engineer. Owner of CR-102." }
+    - { id: neha, label: "neha", note: "An engineer who also reviews. Owner of CR-104." }
+    - { id: eng, label: "Role ENGINEER", note: "May read and create Change Requests.", focus: true }
+    - { id: rev, label: "Role REVIEWER", note: "May read and approve Change Requests.", focus: true }
+    - { id: read, label: "cr:read, cr:create", note: "Permissions needed for daily engineering work." }
+    - { id: appr, label: "cr:approve", note: "A sensitive permission, given to few people." }
+    - { id: rule, label: Record rule, note: "Owner and confidentiality check. A role does not replace it.", topic: authorisation }
+    - { id: cr, label: Change Request, note: "Reached only when both the permission and the record rule agree.", topic: rest-api }
+  edges:
+    - [ravi, eng]
+    - [neha, eng]
+    - [neha, rev]
+    - [eng, read]
+    - [rev, read]
+    - [rev, appr]
+    - [read, rule]
+    - [appr, rule]
+    - [rule, cr, allowed]
+example:
+  title: Only reviewers may approve
+  text: >-
+    Approving is a sensitive action, so it needs the REVIEWER role. We add one data rule: nobody approves their own Change Request.
+    The REST endpoint and every other caller use this method.
+  code:
+    lang: java
+    source: |
+      @Configuration
+      @EnableMethodSecurity
+      class MethodSecurityConfig { }
+
+      @Service
+      public class ApprovalService {
+        private final ChangeRequestService changeRequests;
+
+        ApprovalService(ChangeRequestService changeRequests) {
+          this.changeRequests = changeRequests;
+        }
+
+        @PreAuthorize("hasRole('REVIEWER')")
+        @Transactional
+        public void approve(String number) {
+          ChangeRequest cr = changeRequests.getVisible(number);
+          String user = SecurityContextHolder.getContext()
+              .getAuthentication().getName();
+          if (cr.getOwner().equals(user)) {
+            throw new AccessDeniedException("Owner cannot approve");
+          }
+          cr.setState(State.APPROVED);
+        }
+      }
+  explain:
+    - "The role answers 'may this kind of user approve?'. The code answers 'may this user approve this one?'."
+    - "`getVisible` applies the confidentiality rule first, so nobody approves a record they may not see."
+    - "ravi has no REVIEWER role. Any call on his behalf is refused, whatever a model was told."
+related:
+  - { topic: authorisation, why: "RBAC is one way to organise authorisation rules." }
+  - { topic: authentication, why: "Roles usually arrive with the login, from the identity provider." }
+  - { topic: action-tools, why: "Tools that change data should need a specific permission, not just a login." }
+  - { topic: human-approval, why: "Roles decide who may act as the approver." }
+pros:
+  - Rules are few enough to read and audit.
+  - Onboarding and job changes become a simple role change.
+  - Widely supported by frameworks and company directories.
+cons:
+  - Cannot express rules about a single record without extra checks.
+  - The number of roles grows if every exception becomes a role.
+  - Old role assignments stay unless someone reviews them.
+useWhen: Use it when groups of people share the same rights, which is true in most business applications.
+avoidWhen: "If the rule depends on the data, such as 'only my own records', use an ownership check. For a tool with one type of user, a login may be enough."
+revision:
+  - Permissions go to roles, and roles go to people.
+  - Give each role only what the job needs.
+  - "`hasRole('REVIEWER')` checks for the authority `ROLE_REVIEWER`."
+  - A role check does not replace a check on the individual record.
+  - Review role assignments regularly and remove old ones.
+quiz:
+  - q: "ravi and neha both have the ENGINEER role. How do you stop ravi from reading neha's confidential CR-104?"
+    options:
+      - "Create a separate role for each Change Request"
+      - "Add an ownership rule next to the role check"
+      - "Remove the ENGINEER role from ravi"
+      - "Ask the assistant to check who the owner is"
+    answer: 1
+    why: "Both users have the same job, so roles cannot separate them. The rule depends on the record, so it must look at the record."
+  - q: "A method has `@PreAuthorize(\"hasRole('REVIEWER')\")`, but it runs for everyone when called from another method of the same class. Why?"
+    options:
+      - "The call does not pass through Spring's proxy"
+      - "The role name must be in lower case"
+      - "The annotation only works in REST controller classes"
+      - "The role is cached until the server restarts"
+    answer: 0
+    why: "Spring adds the check in a proxy around the bean. An internal `this.approve()` call never touches that proxy."
+  - q: "Which list of roles shows a design that will become hard to manage?"
+    options:
+      - "ENGINEER, REVIEWER, ADMIN"
+      - "READER, EDITOR, APPROVER"
+      - "ENGINEER_PUNE_PUMPS, ENGINEER_PUNE_FANS"
+      - "AUTHOR, REVIEWER, APPROVER, AUDITOR, ADMIN"
+    answer: 2
+    why: "Site and product line are data. Putting them into role names multiplies the roles. Store them as attributes and compare."
+task:
+  title: Design a small role model
+  goal: Turn a list of real actions into roles, and enforce one of them.
+  steps:
+    - "List eight actions around a Change Request, such as read, create, comment, approve and cancel."
+    - "Draw a table with actions as rows and at most four roles as columns. Tick only what each job needs."
+    - "Mark the actions where the role is not enough and note the extra rule."
+    - "Implement one action with `@PreAuthorize` and test it with `@WithMockUser(roles = \"REVIEWER\")` and `roles = \"ENGINEER\"`."
+  hint: "`roles = \"REVIEWER\"` adds the `ROLE_` prefix for you; `authorities = ...` does not."
+  done: "The engineer test expects 403 or `AccessDeniedException`, the reviewer test passes, and your table fits on one page."
+card:
+  meaning: Access control where permissions belong to roles, and people are given roles.
+  purpose: Keeps access rules small, readable and easy to change when people change jobs.
+  example: "Only users with the REVIEWER role may approve a Change Request."

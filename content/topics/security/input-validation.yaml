@@ -1,0 +1,156 @@
+id: input-validation
+intro: >-
+  Input validation checks data before your code uses it. Is the value present, of the right type, in the right format and within limits?
+  If not, the request is refused at once. In AI applications there is one new source of input: the arguments that a model suggests
+  for a tool call. They need the same checks as a form filled in by a stranger.
+why: >-
+  Code is written with assumptions, for example that a priority is LOW, MEDIUM or HIGH. If wrong data gets inside, the error appears much
+  later and in a different place. Attackers search for exactly these gaps. Models create them by accident: they may
+  send `CR102`, invent a state called `STUCK`, or ask for 10,000 rows.
+analogy:
+  title: Goods inspection at a factory
+  text: >-
+    Parts are checked at the gate: right part number, right amount, no damage. A wrong delivery goes back immediately. Nobody waits until the machine
+    stops. The gate is your controller or tool entry, the checklist is the set of validation rules, and sending the delivery back is the `400 Bad Request`.
+    A well-known supplier, like an AI model you chose yourself, still passes through the gate.
+how:
+  steps:
+    - title: Parse into a typed object
+      text: "Turn JSON into a Java record with real types. An unknown enum value or text in a number field already fails here."
+    - title: Check the shape
+      text: "Check required fields, length, range and pattern. In Spring Boot you use Jakarta Bean Validation annotations such as `@NotBlank`, `@Size` and `@Pattern`."
+    - title: Prefer a list of allowed values
+      text: "Say what is allowed (an **allowlist**), not what is forbidden. A list of bad values is never complete."
+    - title: Check the business rules
+      text: "Some rules need data: does CR-102 exist, and may a change go from `OPEN` to `RESOLVED`? These checks belong in the service."
+    - title: Answer clearly
+      text: "Return `400` with the field and reason. For a tool call, return a short error text to the model, so that it can correct the argument once."
+  deeper:
+    - title: Validation does not replace safe use
+      text: "A valid title may contain a quote or `<b>`. Use parameterised SQL and escape text when you display it. Validation reduces bad data. It does not make text safe for every place."
+    - title: Valid is not the same as allowed
+      text: "`CR-104` has a perfect format. ravi may still not see it. Validation comes first, and authorisation comes after it."
+    - title: What about the chat message itself?
+      text: "You can limit its length and reject empty text. You cannot validate free text into being harmless. For that you need limits on what the model can cause."
+diagram:
+  caption: Two sources, one gate. Values from a model get no special trust.
+  nodes:
+    - { id: form, label: Web form or client, note: "Data typed by a person or sent by a script." }
+    - { id: llm, label: "Model's tool arguments", note: "JSON written by the model. It can be wrong, invented or influenced by an attacker.", topic: function-calling }
+    - { id: parse, label: Parse into a record, note: "Types and enum values are checked by the JSON library.", topic: json-api }
+    - { id: val, label: Validation rules, note: "Required, length, range, pattern. The same rules for both sources.", focus: true }
+    - { id: bad, label: "400 or tool error", note: "Says which field is wrong. Contains no internal details." }
+    - { id: authz, label: Permission check, note: "A valid number is not automatically an allowed one.", topic: authorisation }
+    - { id: svc, label: Business service, note: "Checks rules that need data, such as allowed state changes.", topic: layered-architecture }
+  edges:
+    - [form, parse, JSON]
+    - [llm, parse, JSON]
+    - [parse, val]
+    - [val, bad, "rule broken"]
+    - [val, authz, valid]
+    - [authz, svc, allowed]
+example:
+  title: The same rules for the REST endpoint and the AI tool
+  text: >-
+    Searching for Change Requests is possible by REST and through the assistant. Both use one record with its rules. The controller uses
+    `@Valid`. The tool runs the validator itself, because no controller is involved.
+  code:
+    lang: java
+    source: |
+      enum CrState { OPEN, UNDER_REVIEW, APPROVED,
+                     IMPLEMENTATION, RESOLVED, CANCELLED }
+
+      record CrSearch(
+          @Pattern(regexp = "CR-[0-9]{1,6}") String number, // null = any
+          CrState state,
+          @Min(1) @Max(50) int limit) {}
+
+      // REST: Spring answers 400 when a rule is broken
+      @PostMapping("/api/change-requests/search")
+      List<CrView> search(@Valid @RequestBody CrSearch s) {
+        return service.search(s);
+      }
+
+      // AI tool: the arguments are JSON text written by the model
+      String searchTool(String argsJson) throws JsonProcessingException {
+        CrSearch s = objectMapper.readValue(argsJson, CrSearch.class);
+        Set<ConstraintViolation<CrSearch>> errors = validator.validate(s);
+        if (!errors.isEmpty()) {
+          return "Invalid arguments: " + errors.stream()
+              .map(e -> e.getPropertyPath() + " " + e.getMessage())
+              .collect(Collectors.joining("; "));
+        }
+        return objectMapper.writeValueAsString(service.search(s));
+      }
+  explain:
+    - "The invented state `STUCK` fails while parsing. The tool runner should catch that exception and return a short message."
+    - "`@Max(50)` protects the database and also keeps the tool result small in the context window."
+    - "The error text tells the model what to correct. Allow one or two attempts, not endless ones."
+related:
+  - { topic: api-security, why: "Validation is one of its layers." }
+  - { topic: output-validation, why: "The same thinking, applied to the final answer of the model." }
+  - { topic: function-calling, why: "The source of the arguments that must be checked." }
+  - { topic: collections-exceptions, why: "Failed validation needs clear and controlled error handling." }
+pros:
+  - Errors appear at the door, with a clear reason.
+  - Code behind the gate becomes simpler, because it can rely on the data.
+  - One rule class can protect both people's input and model input.
+cons:
+  - Rules must follow the business when it changes.
+  - Rules that are too strict refuse real data, such as names with accents.
+  - It cannot decide whether free text has a bad intention.
+useWhen: Use it at each entry point where data crosses into your system, including tool calls, files and messages from other services.
+avoidWhen: Do not repeat the same format check in every inner method. Check at the edge, and keep only the important business rules inside.
+revision:
+  - Check type, presence, length, format and range before using data.
+  - List what is allowed instead of what is forbidden.
+  - Arguments from a model are untrusted input.
+  - "`400` means badly formed. Valid data can still be forbidden."
+  - "Parameterised SQL and output escaping are still needed."
+quiz:
+  - q: "A model calls your tool with `{\"state\": \"STUCK\"}`. What is the best reaction?"
+    options:
+      - "Use the closest state, for example UNDER_REVIEW"
+      - "Reject it and name the allowed values in the error"
+      - "Ignore the filter and return all Change Requests"
+      - "Add STUCK to the enum so that the call will not fail again"
+    answer: 1
+    why: "Guessing hides mistakes. A clear error lets the model correct its call without your code inventing a meaning."
+  - q: "The number `CR-104` passes the pattern check. What does this tell you?"
+    options:
+      - "The value has the expected format"
+      - "The user is allowed to open the record"
+      - "The record exists in the database"
+      - "The value was typed by a person"
+    answer: 0
+    why: "Format validation says nothing about existence, permission or origin."
+  - q: "Why is an allowlist better than a list of forbidden values?"
+    options:
+      - "It needs less memory at runtime"
+      - "It works without parsing the JSON"
+      - "Forbidden lists are not possible in Java"
+      - "You cannot list every bad value"
+    answer: 3
+    why: "There are endless wrong values but only a few right ones. Listing the right ones is complete."
+  - q: "The title `O'Brien bracket` causes an SQL error. What is the correct repair?"
+    options:
+      - "Forbid quotes in all titles"
+      - "Delete quotes before saving"
+      - "Use a parameterised query"
+      - "Limit the title to ten characters"
+    answer: 2
+    why: "The value is valid. The mistake is mixing data into the SQL text, which also allows SQL injection."
+task:
+  title: Send bad data to one tool
+  goal: Make a tool that stays calm, whatever arguments arrive.
+  steps:
+    - "Create the `CrSearch` record with `spring-boot-starter-validation` and the tool method."
+    - "Write tests with six inputs: valid, wrong format, unknown state, limit 10000, a missing field and text that is not JSON."
+    - "Decide what a missing `limit` should mean. As an `int` it becomes 0 with Jackson's usual defaults."
+    - "Make sure each bad input returns a short, helpful message and no stack trace."
+  hint: "Bean Validation ignores `null` for `@Pattern`, `@Min` and `@Max`. Add `@NotNull` where a value is required."
+  done: "All six tests pass, and `service.search` is called only for the valid input."
+card:
+  meaning: Checking data for type, format and limits before using it.
+  purpose: Keeps wrong or hostile data, from people or models, out of your logic.
+  example: "A tool call with state `STUCK` or limit 10000 is refused with a clear reason."

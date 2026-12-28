@@ -1,0 +1,151 @@
+id: ai-agents
+intro: >-
+  An AI agent is a Large Language Model (LLM) working in a loop with tools and a goal. It chooses a step, your code runs the
+  tool, the model looks at the result and chooses again. It stops when the goal is reached or a limit is hit. The new part
+  is not intelligence but control flow: the model, not your code, decides which step comes next.
+why: >-
+  Some tasks cannot be written as a fixed sequence. If CR-102 is delayed, the next check depends on what the last check
+  showed. A disabled assignee leads to one document, a failed job to another. Writing an `if` for every combination quickly
+  becomes hard to maintain. An agent handles this variety, at the price of more cost, more time and less predictability.
+analogy:
+  title: A detective with a police station behind them
+  text: >-
+    A detective has a case and no fixed list of steps. One clue decides the next question. The detective cannot open bank
+    records alone; the station checks the authority and delivers them. The detective is the model, the case is the goal, each
+    clue is a tool result, and the station is your backend. The chief who says "report by Friday" is the step and time limit.
+how:
+  steps:
+    - title: Start with a goal and limits
+      text: "The backend sends the goal, the allowed tools and rules, for example \"Investigate why CR-102 is delayed. Use evidence only.\""
+    - title: The model chooses the next step
+      text: "It requests a tool, such as `getChangeRequest`. In many designs it also gives a short reason, which is useful in logs."
+    - title: The backend acts
+      text: "It checks arguments and permissions, runs the tool and records the call. The model waits; it has no access of its own."
+    - title: The model observes the result
+      text: "The result is added to the message list. Status `UNDER_REVIEW` leads to the workflow tool, `waiting 9 days` leads to the logs."
+    - title: Repeat until finished
+      text: "The loop ends when the model gives a final answer, or when the backend's limit on steps, time or cost is reached."
+  deeper:
+    - title: "The five terms side by side"
+      text: "**LLM**: text in, text out; knows nothing about CR-102. **Chatbot**: adds a conversation. **RAG** (Retrieval-Augmented Generation): your code searches documents and adds passages, so the model can explain error WF-2041. **Tool calling**: the model asks for live data, so it can say \"waiting 9 days\". **AI agent**: the model chains several such steps by itself to find the cause. Each adds one ability, not a better model."
+    - title: Agency is a scale
+      text: "There is no exact border, and vendors use the word \"agent\" loosely. A useful question is: who chooses the next step? If your code does, it is a workflow. If the model does, it is an agent. Real systems often mix both, for example a fixed workflow with one small agent step."
+    - title: Errors add up
+      text: "Assume that each step is right 95% of the time and that errors are independent. After ten steps the chance that all are right is about 60%. This is a simplified example, but it shows why short tasks, clear tools and checks between steps matter."
+diagram:
+  caption: The agent loop for CR-102. The one return edge is what makes it an agent.
+  nodes:
+    - { id: goal, label: Goal and limits, note: "Investigate why CR-102 is delayed. Example limit: 8 steps." }
+    - { id: llm, label: "LLM: choose next step", note: "Decides which tool fits the evidence so far, or that the goal is reached.", focus: true, topic: function-calling }
+    - { id: be, label: "Backend: check and run", note: "Validates, checks permission, executes and logs. The only part that touches systems.", topic: tool-calling }
+    - { id: live, label: Live data tools, note: "CR status, workflow step and log search.", topic: read-only-tools }
+    - { id: rag, label: Document search tool, note: "RAG as a tool: finds TG-07 section 4.2 for a disabled assignee.", topic: what-is-rag }
+    - { id: obs, label: Observation, note: "The result is added to the messages, so the next choice can use it.", focus: true }
+    - { id: rep, label: Report with evidence, note: "Cause, evidence, source and a proposed fix for a person to review." }
+  edges:
+    - [goal, llm]
+    - [llm, be, tool request]
+    - [be, live]
+    - [be, rag]
+    - [live, obs]
+    - [rag, obs]
+    - [obs, llm, look again]
+    - [llm, rep, goal reached]
+example:
+  title: "One run: why is CR-102 delayed?"
+  text: >-
+    This is a shortened trace of an agent run. Read it from top to bottom and notice who does each part. The LLM chooses
+    and interprets. The backend executes. RAG supplies the document. Nothing is changed in the system.
+  code:
+    lang: text
+    source: |
+      USER     Investigate why CR-102 is delayed
+      LLM      -> getChangeRequest("CR-102")
+      BACKEND  user may read CR-102: ok. Result: UNDER_REVIEW, owner ravi
+      LLM      -> getWorkflowStatus("CR-102")
+      BACKEND  Result: step "Technical Review", waiting 9 days
+      LLM      -> searchLogs("CR-102", days=10)
+      BACKEND  Result: "WF-2041: Task assignee is disabled"
+      LLM      -> searchDocuments("WF-2041 task assignee disabled")
+      RAG      Result: TG-07 section 4.2 "Disabled assignee"
+      LLM      final answer:
+               CR-102 waits in Technical Review because the assignee's
+               account is disabled (log WF-2041). TG-07 section 4.2 covers
+               this case. Suggested action: reassign the review task.
+               This needs approval by an authorised person.
+  explain:
+    - "The search text in step four came from the log in step three. That dependency is why an agent can help here."
+    - Every fact in the answer can be traced to a tool result.
+    - The agent suggests the reassignment. An action tool with human approval would be needed to do it.
+    - "If this order is always the same, write it as fixed code and call the model once at the end."
+related:
+  - { topic: tool-calling, why: "One round trip is the building block; an agent repeats it with its own choice of tool." }
+  - { topic: agent-workflows, why: "Fixed pipelines are the simpler alternative and often the better one." }
+  - { topic: ai-chatbots, why: "A chat screen is a common front end for an agent, but an agent can also run without chat." }
+  - { topic: what-is-rag, why: "Document search is often one of the agent's tools." }
+  - { topic: human-approval, why: "Sensitive steps in the loop must wait for a person." }
+pros:
+  - Handles tasks whose path is not known in advance.
+  - Can react to surprising results.
+  - New tools extend what it can do without rewriting a flow.
+cons:
+  - Slower and more expensive, because every step is a model call.
+  - Two runs of the same task can take different paths.
+  - Harder to test, debug and secure than fixed code.
+  - Early mistakes can mislead later steps.
+useWhen: Use one agent when the next step truly depends on earlier results, the tools are reliable, and a person can check the outcome.
+avoidWhen: Use no agent when you can draw the steps as a fixed flowchart. Plain code, or one model call with prepared data, is cheaper and easier to test.
+revision:
+  - "Agent = LLM + tools + goal + loop, with limits set by code."
+  - In an agent, the model chooses the next step.
+  - The backend still executes every tool and checks every permission.
+  - RAG gives documents, tools give live data, the agent decides what to ask for.
+  - Start with no agent. If you need one, start with a single one.
+quiz:
+  - q: "Every night a job reads all delayed CRs, sends each record to an LLM for a summary and emails the list. What is this?"
+    options:
+      - An agent, because it runs without a user.
+      - An agent, because it uses an LLM and sends email.
+      - A chatbot, because the output is written text.
+      - A fixed workflow with one LLM step.
+    answer: 3
+    why: The code decides every step. The model only writes a summary, so there is no model-chosen path.
+  - q: "In the CR-102 run, which part actually read the workflow table?"
+    options:
+      - The LLM, when it produced the tool request.
+      - The backend, after it checked the request.
+      - The RAG index, during the document search.
+      - The chat screen, before the question was sent.
+    answer: 1
+    why: The model produced a request as text. The backend validated it and ran the query with its own connection.
+  - q: "A user asks \"What does error WF-2041 mean?\". The answer is in one approved guide. What is the simplest suitable design?"
+    options:
+      - One RAG call that adds the matching guide section.
+      - An agent with eight tools and a planner.
+      - An action tool that reassigns the task.
+      - A plain LLM call without any extra data.
+    answer: 0
+    why: "One document lookup is enough. A plain model has never seen this private code, and an agent adds cost without benefit."
+  - q: "An agent repeats the same log search again and again. What must stop it reliably?"
+    options:
+      - A polite reminder in the system prompt.
+      - A larger context window for the results.
+      - A step limit in the backend.
+      - A second agent that watches the first one.
+    answer: 2
+    why: Only code outside the model can guarantee an end. Prompts reduce the problem but do not enforce anything.
+task:
+  title: Run a small agent on mock data
+  goal: See a model choose steps, and compare it with fixed code.
+  steps:
+    - "Create four read-only tools that return fixed data for CR-102: status, workflow, logs and documents."
+    - "Reuse the tool-calling loop with a limit of 8 steps and the goal \"Investigate why CR-102 is delayed\"."
+    - Print a trace of each request and result. Run it three times and compare the order of steps.
+    - Write the same investigation as fixed Java code with one LLM call at the end.
+    - Compare time, number of model calls and quality of the answer.
+  hint: "Change the log result to \"no errors found\" and see whether the agent changes its path or invents a cause."
+  done: You can say, with your own numbers, whether this task needs an agent.
+card:
+  meaning: An LLM that works in a loop, choosing tools step by step until it reaches a goal or a limit.
+  purpose: Handles tasks whose steps depend on what is found along the way.
+  example: "Status, workflow, logs, guide, then a report on why CR-102 is stuck."

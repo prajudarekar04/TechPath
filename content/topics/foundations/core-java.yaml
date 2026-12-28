@@ -1,0 +1,159 @@
+id: core-java
+intro: >-
+  Java code is compiled to bytecode, and the Java Virtual Machine (JVM) runs that bytecode on any operating system.
+  You already write Java daily, so this lesson skips the syntax. It focuses on the few rules that still cause real
+  bugs in working code: references, equality, boxing, `null` and shared mutable data. The rest of this subject builds on them.
+why: >-
+  Languages like C and C++ made the developer compile for each platform and free memory by hand. A forgotten free leaked
+  memory, and a wrong pointer could crash the whole server. Java moved both jobs into the JVM. That removes many crashes,
+  but it hides what happens with objects in memory, and that hidden part is where experienced developers still slip.
+analogy:
+  title: House addresses on slips of paper
+  text: >-
+    You give a painter a slip with your house address. He goes there and paints the wall blue, and you see a blue wall.
+    If he crosses out the address on his slip and writes another one, your slip does not change. The house is the object, the slip
+    is the reference, and a method call copies the slip. Comparing two slips asks "is it the same house?" (`==`).
+    Comparing what is inside asks "are the houses alike?" (`equals`).
+how:
+  steps:
+    - title: The compiler produces bytecode
+      text: "`javac` checks types and writes `.class` files. Bytecode built for Java 21 does not run on a Java 17 JVM; you get `UnsupportedClassVersionError`. Compile for the version your server runs."
+    - title: The JVM loads classes when first needed
+      text: "A class loader finds the class on the classpath. A missing or duplicate JAR therefore shows up at run time, as `NoClassDefFoundError` or `NoSuchMethodError`, not when you compile."
+    - title: Each thread has a stack, all threads share a heap
+      text: "Local variables live on the thread's stack. Objects live on the shared heap, and variables hold only references to them. Two threads that hold a reference to one object can change it at the same time."
+    - title: Method arguments are always copied
+      text: "Java is **pass by value**. For objects, the copied value is the reference. A method can change the object you passed, but it cannot make your variable point to another object."
+    - title: Hot code becomes machine code
+      text: "The JVM starts by interpreting bytecode, then the Just-In-Time (JIT) compiler turns frequently used methods into machine code. This is why a server is often slower in its first minutes."
+    - title: The garbage collector frees unreachable objects
+      text: "An object is removed only when nothing reachable refers to it. A `static` map that only grows still leaks memory, because every entry stays reachable."
+  deeper:
+    - title: Why comparing Integer with == sometimes works
+      text: "Boxing an `int` between -128 and 127 reuses cached `Integer` objects, so `==` returns true. Above 127 you normally get different objects and `==` returns false. Such code passes tests with small ids and fails in production. Use `equals`, or compare primitives."
+    - title: equals and hashCode belong together
+      text: "If two objects are equal, their hash codes must be equal too. Override only `equals` and a `HashSet` may keep two copies of CR-102. A `record` generates both methods for you."
+    - title: Immutable objects are the easy way out
+      text: "An object that never changes can be shared between threads and callers without copying or locking. `String`, `Instant` and most records work this way. The old `java.util.Date` does not: anyone holding it can change it."
+diagram:
+  caption: From source file to running program. Click the stack and the heap to see where references and objects live.
+  nodes:
+    - { id: src, label: "ChangeRequest.java", note: "The source code you write and commit to Git.", topic: git-github }
+    - { id: javac, label: javac compiler, note: "Checks types and syntax. Catches many errors before the program runs." }
+    - { id: cls, label: Bytecode (.class), note: "Platform-independent instructions, usually packed in a JAR file." }
+    - { id: jvm, label: Java Virtual Machine, note: "Loads classes, interprets bytecode and compiles hot methods with the JIT compiler.", focus: true }
+    - { id: stack, label: Stack (one per thread), note: "Holds local variables and references of the running methods. Removed automatically when a method returns.", focus: true }
+    - { id: heap, label: Heap (shared), note: "Holds all objects. Every thread can reach it, so mutable shared objects need care.", focus: true }
+    - { id: gc, label: Garbage collector, note: "Frees heap objects that no live reference can reach." }
+  edges:
+    - [src, javac]
+    - [javac, cls, compiles to]
+    - [cls, jvm, loaded by]
+    - [jvm, stack, runs methods]
+    - [stack, heap, references point to]
+    - [gc, heap, cleans]
+example:
+  title: Three bugs that pass a quick review
+  text: >-
+    These lines come from a first draft of our Change Request code. All of them compile. One gives the wrong answer only
+    for larger numbers, and two silently do nothing.
+  code:
+    lang: java
+    source: |
+      public class ReferencePitfalls {
+
+          static void rename(StringBuilder title) {
+              title.append(" (urgent)");           // changes the caller's object
+              title = new StringBuilder("ignored"); // changes only the local copy
+          }
+
+          public static void main(String[] args) {
+              StringBuilder title = new StringBuilder("Update pump housing drawing");
+              rename(title);
+              System.out.println(title); // Update pump housing drawing (urgent)
+
+              Integer a = 1000, b = 1000;
+              System.out.println(a == b);      // normally false: two objects
+              System.out.println(a.equals(b)); // true: same value
+
+              String state = " open ";
+              state.trim().toUpperCase();      // result thrown away
+              System.out.println("OPEN".equals(state)); // false
+
+              state = state.trim().toUpperCase();
+              System.out.println("OPEN".equals(state)); // true
+          }
+      }
+  explain:
+    - "`title` keeps the appended text because both variables pointed to one object. The reassignment stayed inside the method."
+    - "Use `equals` for values. Keep `==` for primitives, enums and `null` checks."
+    - "`String` is immutable, so every String method returns a new object that you must assign."
+related:
+  - { topic: oop, why: "Classes and references are the raw material; object-oriented design decides how to arrange them." }
+  - { topic: collections-exceptions, why: "`HashMap` and `HashSet` only work correctly when `equals` and `hashCode` are right." }
+  - { topic: debugging, why: "Knowing the stack is what lets you read a stack trace." }
+  - { topic: java-streams, why: "Lambdas and records are the modern way to write much of this code." }
+pros:
+  - One compiled program runs on any system with a suitable JVM.
+  - Strong typing finds many mistakes at compile time.
+  - Memory is freed automatically.
+  - New versions stay highly compatible with older code.
+cons:
+  - Start-up and memory use are higher than for native programs.
+  - "`null` references still cause run-time failures the compiler does not catch."
+  - Garbage collection hides memory leaks until the server is short of heap.
+useWhen: Java suits long-running business servers with many developers and long maintenance, such as PLM integrations and REST backends.
+avoidWhen: For a ten-line file script or a data experiment, Python is usually quicker to write. For very small, fast-starting tools, a native language may fit better.
+revision:
+  - The JVM runs bytecode; the class file version must not be newer than the JVM.
+  - Java copies arguments, and for objects it copies the reference.
+  - "Compare values with `equals`, not `==`."
+  - Local variables live on a thread's stack; objects live on the shared heap.
+  - Reachable objects are never collected, so growing static maps leak memory.
+quiz:
+  - q: "A method receives a `ChangeRequest` parameter, sets its title, and then assigns `new ChangeRequest()` to the parameter. What does the caller see?"
+    options:
+      - The new object, with all of its fields still empty
+      - The old object with its old title
+      - The original object with the new title
+      - A compile error on the assignment
+    answer: 2
+    why: The method got a copy of the reference. Changing the object is visible to everyone, but reassigning the copy is not.
+  - q: "`requestId == otherId` works in all your tests but fails for some production data. Both variables are `Long`. Why?"
+    options:
+      - Production uses a different byte order for long values.
+      - Only small boxed values share one cached object.
+      - The garbage collector moved one of the two objects.
+      - "`Long` values lose precision once they are stored in MySQL."
+    answer: 1
+    why: "Boxed values from -128 to 127 are shared, so `==` happens to work for small ids. For bigger ids it compares two different objects."
+  - q: "Code compiles, but the server throws `NoSuchMethodError` when it runs. What should you check first?"
+    options:
+      - Whether the server has a different version of that JAR
+      - Whether the method has a missing return statement
+      - Whether the server was started with a heap that is too small
+      - Whether the source file was saved as UTF-8 text
+    answer: 0
+    why: The compiler saw a class that had the method, and the JVM loaded one that did not. That almost always means mismatched JAR versions.
+  - q: A long-running server slowly runs out of heap. Which code is the most suspicious?
+    options:
+      - A loop that creates many short-lived strings
+      - A record with eight fields that is created for each request
+      - A recursive method that ends quickly
+      - A static map that caches by request id and never evicts
+    answer: 3
+    why: Short-lived objects become unreachable and are collected. Entries of a static map stay reachable for the life of the class.
+task:
+  title: Predict, then run
+  goal: Find out which reference rules you know by heart and which you only half remember.
+  steps:
+    - "Before running it, write down the expected output of the `ReferencePitfalls` example."
+    - "Run it, then change 1000 to 100 and explain the different result."
+    - "Create a class `RequestKey` with one field `number`. Override only `equals`, put two equal keys in a `HashSet`, and print the size several times."
+    - "Turn `RequestKey` into a `record` and compare the size."
+  hint: "If the set reports 2 entries, print `hashCode()` of both keys."
+  done: "You can explain in one sentence each why `==` changed its answer and why the record fixed the set."
+card:
+  meaning: The language and runtime rules every Java backend depends on, above all how references and objects behave.
+  purpose: Prevents the subtle bugs that compile cleanly and fail on real data.
+  example: "`Integer a = 1000, b = 1000;` gives `a == b` false but `a.equals(b)` true."

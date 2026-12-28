@@ -1,0 +1,151 @@
+id: elasticsearch
+intro: >-
+  Elasticsearch and OpenSearch are search engines that run as separate servers. OpenSearch began in 2021 as a fork of
+  Elasticsearch, so the basic ideas are the same. They store JSON documents, index the words and fields, and answer
+  searches over very large amounts of data. A typical use is searching application logs from many servers.
+why: >-
+  With one MethodServer you can open the log and use `grep`. With six servers, rotated files and a user who says "it failed
+  yesterday afternoon", this takes hours. Relational databases can store log lines, but free-text search, time filters and
+  counting across hundreds of millions of lines is not what they do best.
+analogy:
+  title: A newspaper archive with a team of indexers
+  text: >-
+    Every day new papers arrive. Several indexers each handle one part and note every word with its page. Ask a question,
+    and all of them check their part at once and combine the results. The papers are documents, each indexer's part is a
+    **shard**, the notes are the inverted index, and the archive as a whole is the cluster.
+how:
+  steps:
+    - title: A collector reads the logs
+      text: "A small agent such as Filebeat or Fluent Bit follows the log files and sends new lines."
+    - title: Lines become structured documents
+      text: "Each line is split into fields: `@timestamp`, `level`, `server`, `code` and `message`. Good fields make good searches."
+    - title: The mapping decides how fields are indexed
+      text: "A `text` field is split into words for searching. A `keyword` field is kept whole for exact filters, sorting and counting."
+    - title: The index is split into shards
+      text: "Shards live on different nodes, and **replicas** are extra copies that protect against failure and serve reads."
+    - title: A query runs on all shards
+      text: "Each shard finds its best matches, and one node merges them. **Aggregations** count and group in the same request."
+  deeper:
+    - title: Near real time, not immediate
+      text: "New documents become searchable after a **refresh**, by default about one second later. A test that writes and immediately searches may find nothing."
+    - title: Not the source of truth
+      text: "The engine has no foreign keys and no transactions over several documents. If you index Change Requests here, keep the originals in MySQL and be able to rebuild the index from them."
+    - title: Old logs must go
+      text: "Create time-based indices and delete them by rule, for example after 30 days. Dropping a whole index is cheap; deleting single documents is not. Storage is the most common surprise cost."
+diagram:
+  caption: From log files on several servers to one searchable place.
+  nodes:
+    - { id: s1, label: MethodServer logs, note: "Several servers write their own log files.", topic: logging }
+    - { id: s2, label: Spring Boot logs, note: "Written as JSON lines, which are easy to parse.", topic: logging }
+    - { id: col, label: Log collector, note: "Follows the files and sends new lines. It can remove sensitive values first." }
+    - { id: parse, label: Parse into fields, note: "Creates timestamp, level, server, code and message." }
+    - { id: es, label: Search cluster, note: "Elasticsearch or OpenSearch. Stores and indexes documents in shards.", focus: true }
+    - { id: ui, label: Search dashboard, note: "Kibana or OpenSearch Dashboards for people." }
+    - { id: tool, label: Log search endpoint, note: "Our backend's read-only API. An AI assistant may use it as a tool.", topic: read-only-tools }
+  edges:
+    - [s1, col]
+    - [s2, col]
+    - [col, parse]
+    - [parse, es, JSON documents]
+    - [es, ui, query]
+    - [es, tool, query]
+example:
+  title: Finding why CR-102 is stuck
+  text: >-
+    We search the last 24 hours for error lines about CR-102 and count them per server. The body goes to
+    `POST /app-logs-*/_search`. The `*` covers all daily indices.
+  code:
+    lang: json
+    source: |
+      {
+        "size": 20,
+        "query": {
+          "bool": {
+            "must": [
+              { "match": { "message": "assignee disabled" } }
+            ],
+            "filter": [
+              { "term":  { "level": "ERROR" } },
+              { "term":  { "crNumber": "CR-102" } },
+              { "range": { "@timestamp": { "gte": "now-24h" } } }
+            ]
+          }
+        },
+        "sort": [ { "@timestamp": "desc" } ],
+        "aggs": {
+          "per_server": { "terms": { "field": "server" } }
+        }
+      }
+  explain:
+    - "`match` analyses the words and affects the score. `filter` clauses are yes-or-no and can be cached."
+    - "`level`, `crNumber` and `server` should be `keyword` fields, because they are compared as whole values."
+    - "The result contains lines such as `WF-2041: Task assignee is disabled`, plus a count for each server."
+database:
+  problem: "Millions of text lines from many servers must be searched by words, fields and time within seconds."
+  data: "Application logs, audit events, product catalogues and other text-heavy JSON documents."
+  why: "It combines an inverted index, fast filtering and counting, and it spreads the work over several nodes."
+  vsSql: "SQL databases protect relationships and transactions. A search engine offers relevance ranking and large-scale text analysis, but it is a copy that lags slightly behind the original."
+  when: "Several servers produce more logs than you can search by hand, or search is a core feature of the product."
+  unnecessary: "For a few thousand documents, use the full-text search in MySQL or PostgreSQL. For one small server, log files and `grep` are fine. A managed logging service is another simple option."
+  aiRole: "An assistant can call a read-only log search tool to find evidence for an answer. The engines also offer vector search, so they can serve word and meaning search together."
+related:
+  - { topic: full-text-search, why: "The core technique inside the engine." }
+  - { topic: logging, why: "Structured log lines make the search useful." }
+  - { topic: vector-databases, why: "The other search style, by meaning. Many engines now support both." }
+  - { topic: observability, why: "Searchable logs are one of its main signals." }
+pros:
+  - Very fast search and counting over large text volumes.
+  - Flexible relevance tuning and language support.
+  - Grows by adding nodes.
+cons:
+  - Needs plenty of memory, disk and operating skill.
+  - It is a second copy that must be kept in sync.
+  - Not suitable as the main store for business transactions.
+useWhen: Use it for central log search across many servers, or when advanced search is central to your product.
+avoidWhen: Skip it when the built-in search of your database answers the need, or when nobody has time to operate a cluster.
+revision:
+  - It stores JSON documents and builds inverted indexes.
+  - "`text` fields are for word search, and `keyword` fields are for exact values."
+  - An index is split into shards, and replicas are copies.
+  - New documents become searchable after a short delay.
+  - Keep the source of truth elsewhere and delete old logs by rule.
+quiz:
+  - q: "A filter for the exact server name `ms-node-01` gives strange partial matches. What is the likely cause?"
+    options:
+      - The cluster has too many replicas.
+      - The server field is mapped as `text`.
+      - The query used `filter` and not `must`.
+      - The index was created only yesterday.
+    answer: 1
+    why: "A `text` field is split into pieces such as ms, node and 01. Use a `keyword` field for exact values."
+  - q: "An integration test saves a document and searches for it at once, but finds nothing. Why?"
+    options:
+      - New documents need a commit statement.
+      - Replicas must be deleted before searching.
+      - Searches read only yesterday's index.
+      - The index was not yet refreshed.
+    answer: 3
+    why: "Search is near real time. By default it takes about a second, or the test can trigger a refresh itself."
+  - q: "What is the best way to use Elasticsearch for Change Request search?"
+    options:
+      - Index a copy, and keep MySQL as the truth.
+      - Move all Change Requests there and drop MySQL.
+      - Write to both from the browser at the same time.
+      - Store the workflow locks in it for speed.
+    answer: 0
+    why: "The search index is a rebuildable copy. Transactions, constraints and approvals stay in the relational database."
+task:
+  title: Make logs searchable
+  goal: Turn raw log lines into a query that explains a problem.
+  steps:
+    - "Start a single-node OpenSearch or Elasticsearch locally."
+    - "Create an index with `keyword` fields for level, server and code, and a `text` field for the message."
+    - "Load 50 fictional log lines, including some with `WF-2041`."
+    - "Find all errors for CR-102 in one time range."
+    - "Add an aggregation that counts errors by code."
+  hint: "The `_bulk` endpoint loads many documents in one request. Every line of its body must end with a newline."
+  done: "One request returns the matching lines and a count that shows which error is most frequent."
+card:
+  meaning: "A distributed search engine for large amounts of text and logs."
+  purpose: "Finds and counts relevant entries within seconds."
+  example: "Search every server's logs for CR-102 errors at once."

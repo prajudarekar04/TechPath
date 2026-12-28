@@ -1,0 +1,143 @@
+id: generative-ai
+intro: >-
+  Generative AI is Artificial Intelligence (AI) that creates new content: text, images, code, audio or video.
+  Older AI features mostly labelled or scored something that already existed. A generative model produces an
+  output that did not exist before, based on patterns in its training data. For our project, it can write an
+  explanation of an error message for the person reading it.
+why: >-
+  A classifier can tell you that an error belongs to the "workflow" group. It cannot explain the error, draft
+  a reply or summarise a 40-page guide. Before generative models, such text needed templates, and templates
+  break as soon as the situation is slightly different. Generative AI exists to produce flexible content from
+  a plain-language request.
+analogy:
+  title: A sorter and a drafter
+  text: >-
+    In a design office, one person sorts incoming drawings into trays: approved, rework, reject. Another
+    person draws a new part from your description. The sorter chooses from fixed trays, the drafter fills an
+    empty sheet. The sorter is a classification model, the drafter is a generative model, and your description
+    is the prompt. A clean drawing can still have a wrong dimension, so someone must check it.
+how:
+  steps:
+    - title: Learn patterns from many examples
+      text: "The model is trained on a very large collection of content. It adjusts its internal numbers until it can predict or rebuild such content well."
+    - title: Receive a request
+      text: "The input is called a **prompt**. It can be a question, an instruction, some background text, or for some models an image."
+    - title: Build the output in small steps
+      text: "A language model usually writes one small piece of text after another. Many image models start from random noise and clean it up step by step, a method called **diffusion**."
+    - title: Vary the result
+      text: "Often a random choice is part of the process, so the same prompt can give different outputs."
+    - title: Check and use it
+      text: "Your application validates the output and decides what happens next. Generated text is a draft, not a verified fact."
+  deeper:
+    - title: Is the output copied from training data?
+      text: "Mostly the model produces new combinations from learned patterns, not a lookup in a stored library. But models can sometimes repeat parts of their training data closely. This is one reason why companies have rules about using generated text, code and images."
+    - title: Multimodal models
+      text: "Some models accept or produce more than one type of content, for example text plus screenshots. They are called **multimodal**. Which types are supported depends on the model, so check its documentation."
+diagram:
+  caption: The same error message goes to two kinds of model. One picks a label, the other writes something new.
+  nodes:
+    - { id: err, label: Error message, note: "WF-2041: Task assignee is disabled. The same input goes to both models.", topic: logging }
+    - { id: cls, label: Classification model, note: "Chooses one of the labels it was trained on. It cannot answer outside that list.", topic: ml-vs-dl }
+    - { id: lab, label: "Label: WORKFLOW", note: "Short, predictable and easy to test by comparing with the known right label." }
+    - { id: prm, label: Prompt, note: "Instruction plus the error text. It tells the model what to create and for whom.", topic: user-prompts }
+    - { id: gen, label: Generative model, note: "Creates new text piece by piece from learned patterns and the prompt.", focus: true }
+    - { id: txt, label: New explanation, note: "Flexible and readable, but it can contain mistakes stated with confidence.", topic: hallucinations }
+    - { id: chk, label: Backend checks, note: "Java validates the result before it is shown or stored.", topic: output-validation }
+  edges:
+    - [err, cls, "which group?"]
+    - [cls, lab]
+    - [err, prm, "explain it"]
+    - [prm, gen]
+    - [gen, txt]
+    - [txt, chk]
+    - [lab, chk]
+example:
+  title: Label or explanation?
+  text: >-
+    IntelliPLM uses both kinds of result. Routing a ticket needs one label from a fixed list. Helping the user
+    needs written text. Our `LlmClient` can serve both, but the label is checked against an enum.
+  code:
+    lang: java
+    source: |
+      enum Team { WORKFLOW, LOGIN, BOM, UNKNOWN }
+
+      Team route(String error) {
+          String answer = llm.complete(
+              "Answer with one word: WORKFLOW, LOGIN, BOM or UNKNOWN.",
+              error);
+          try {
+              return Team.valueOf(answer.trim().toUpperCase());
+          } catch (IllegalArgumentException e) {
+              return Team.UNKNOWN;          // the model may ignore the list
+          }
+      }
+
+      String explain(String error) {
+          return llm.complete(
+              "Explain this Windchill error to an engineer in three sentences.",
+              error);                       // free text: no enum can check it
+      }
+  explain:
+    - "`route` has a small set of valid answers, so code can reject anything else."
+    - "`explain` has no single right wording. You review it with examples, not with one `assertEquals`."
+    - "A generative model can act as a classifier. With many labelled tickets, a small classifier may be cheaper and faster."
+related:
+  - { topic: ml-vs-dl, why: "Generative models are built with deep learning." }
+  - { topic: llms, why: "LLMs are the generative models for text and code." }
+  - { topic: hallucinations, why: "Creating plausible content also means the model can create plausible mistakes." }
+  - { topic: ai-chatbots, why: "A chatbot is the best-known product built on generative AI." }
+pros:
+  - Produces flexible text without a template for every case.
+  - One model can summarise, translate, rewrite and explain.
+  - You describe the task in plain language, so a first version is quick.
+cons:
+  - Output can be fluent and wrong.
+  - Quality is harder to measure than right or wrong labels.
+  - Ownership, licence and privacy questions need clear company rules.
+useWhen: You need a draft, a summary or an explanation, and a person or a program can check the result.
+avoidWhen: Skip it when a fixed template or a database query gives the exact text, or when nobody can detect a wrong answer.
+revision:
+  - Generative AI creates content; classification picks from known labels.
+  - The input to a generative model is called a prompt.
+  - The same prompt can produce different outputs.
+  - Good wording is not proof of correct content.
+  - Treat generated output as a draft until it is checked.
+quiz:
+  - q: "Which IntelliPLM feature really needs a generative model?"
+    options:
+      - Sorting Change Requests by creation date
+      - Counting workflow errors per week
+      - Summarising a long review discussion
+      - Checking that a BOM quantity is positive
+    answer: 2
+    why: "A summary is new text that depends on the whole discussion. The others are a sort, a count and a simple condition."
+  - q: "The generated explanation reads very professionally. What does that tell you?"
+    options:
+      - The wording is fluent, nothing more.
+      - The model found the answer in a verified source.
+      - The model has seen this exact error in training.
+      - The random part of generation was switched off.
+    answer: 0
+    why: "Fluent style is what the model is good at. It appears in both right and wrong answers."
+  - q: "Why is `explain` harder to test automatically than `route`?"
+    options:
+      - The explanation is written by a slower model.
+      - The router's answer never contains mistakes.
+      - Free text cannot be read by Java programs.
+      - Many different texts can be correct.
+    answer: 3
+    why: "A route can be compared with one expected label. For free text you need checks for key facts, a scoring method or human review."
+task:
+  title: Compare a template with a generated answer
+  goal: See where a template is enough and where generated text adds value.
+  steps:
+    - "Write a fixed template: 'Error {code} occurred in step {step}. Contact {owner}.'"
+    - Fill it for three different fictional errors.
+    - Ask any chat model you are allowed to use to explain the same three errors for a new engineer.
+    - "Mark every claim in the generated answers as given, plausible or invented."
+  hint: "Use only the fictional errors from this project. Do not paste real company logs into a public tool."
+  done: "You have a short table showing which errors a template handles well, and at least one claim that needs checking."
+card:
+  meaning: AI that creates new content such as text, images or code instead of only labelling data.
+  purpose: Produces flexible drafts, summaries and explanations on request.
+  example: "Writing a three-sentence explanation of WF-2041."

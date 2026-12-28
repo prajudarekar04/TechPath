@@ -1,0 +1,145 @@
+id: retrieval-vs-generation
+intro: >-
+  Retrieval-Augmented Generation (RAG) contains two different jobs. **Retrieval** finds existing text. **Generation**
+  writes new text. They use different technology, fail in different ways and are tested differently. If you keep them
+  apart in your mind and in your code, a bad answer becomes much easier to fix.
+why: >-
+  When an assistant gives a wrong answer, teams often start by rewriting the prompt or trying a bigger model. But if the
+  right passage was never found, neither change helps. Separating the two jobs gives you a clear first question for every
+  bad answer: did the model receive the right text?
+analogy:
+  title: A librarian and a writer
+  text: >-
+    A librarian finds the right pages but does not write your report. A writer turns those pages into a clear report but
+    does not check the shelves for missing books. If the report is wrong, you ask who made the mistake. The librarian is
+    the retriever, the writer is the Large Language Model (LLM), and the pages passed between them are the chunks.
+how:
+  steps:
+    - title: "Retrieval selects"
+      text: "It searches stored chunks and returns the best matches. The text already exists, so it is returned word for word, with its source. It cannot invent a sentence, but it can return an irrelevant one."
+    - title: "The backend checks the hand-over"
+      text: "Your code sees the exact list of chunks before the model does. You can log it, filter it and stop if it is empty."
+    - title: "Generation composes"
+      text: "The LLM reads the question and passages, combines them and writes an answer in natural language. It can explain and summarise well. It can also add something that no passage says."
+    - title: "Each part gets its own test"
+      text: "For retrieval, ask whether the correct chunk is in the results. For generation, ask whether the answer is supported by the chunks it was given."
+    - title: "Each part gets its own fix"
+      text: "Retrieval improves with better chunks, search and filters. Generation improves with clearer instructions, fewer distracting passages or a more suitable model."
+  deeper:
+    - title: "The four outcomes"
+      text: "Right passages and a faithful answer is success. Right passages but an unsupported answer is a **generation** problem. Wrong passages and \"I could not find this\" is a **retrieval** problem handled safely. Wrong passages and a confident answer means both parts need work."
+    - title: "The LLM can help with retrieval too"
+      text: "Some systems let a model rewrite the question before the search, or re-order the results after it. It is still a retrieval step: judge it by whether the right chunks are found."
+diagram:
+  caption: "The list of passages is the hand-over point. Check it first when an answer is wrong."
+  nodes:
+    - { id: q, label: "Question", note: "How do I resolve WF-2041?" }
+    - { id: ret, label: "Retriever", note: "Finds existing text. Measured by whether the correct passage is in the list.", topic: retrieval-pipeline, focus: true }
+    - { id: lib, label: "Document chunks", note: "The approved text, stored with its source.", topic: rag-vector-databases }
+    - { id: pass, label: "Retrieved passages", note: "The hand-over point. Log these ids for every request.", topic: ai-logging }
+    - { id: gen, label: "Generator (LLM)", note: "Writes new text from the passages. Measured by whether every claim is supported.", topic: how-llms-respond, focus: true }
+    - { id: ans, label: "Answer", note: "Newly written text, so it needs checking against the passages.", topic: sources-citations }
+  edges:
+    - [q, ret]
+    - [lib, ret, "existing text"]
+    - [ret, pass, "selects"]
+    - [pass, gen]
+    - [gen, ans, "composes"]
+example:
+  title: "Two components, two tests"
+  text: >-
+    In IntelliPLM the retriever and the answer writer are separate Spring services. That lets us test retrieval alone.
+    The test below needs no LLM call, so it is cheap and gives a clear yes or no.
+  code:
+    lang: java
+    source: |
+      public interface Retriever {
+          List<Chunk> retrieve(String question, CurrentUser user);
+      }
+
+      public interface AnswerWriter {
+          String write(String question, List<Chunk> passages);
+      }
+
+      @Test
+      void findsDisabledAssigneeSection() {
+          List<Chunk> found = retriever.retrieve(
+              "My task is stuck because the reviewer left the company",
+              testUser);
+
+          assertTrue(found.stream()
+              .anyMatch(c -> c.section().startsWith("4.2")),
+              "TG-07 section 4.2 should be retrieved");
+      }
+  explain:
+    - "The question never says \"disabled\" or \"WF-2041\", so this checks retrieval by meaning."
+    - "If this test fails, do not touch the answer prompt. The problem is before the model."
+    - "With two interfaces you can replace one part, such as the vector search, without changing the other."
+related:
+  - { topic: what-is-rag, why: "It shows where these two jobs sit in the complete flow." }
+  - { topic: retrieval-pipeline, why: "It opens up the retrieval half step by step." }
+  - { topic: ai-evaluation, why: "It explains how to measure answers on a fixed set of questions." }
+  - { topic: hallucinations, why: "Unsupported statements are created on the generation side." }
+pros:
+  - "Bad answers can be traced to one half of the system."
+  - "Retrieval can be tested quickly without any model call."
+  - "Each part can be replaced or improved alone."
+cons:
+  - "Two parts mean two sets of tests and settings."
+  - "A good result still needs both parts to work together."
+  - "Judging whether a generated answer is faithful is harder than checking a list of ids."
+useWhen: "Apply this separation in every RAG system, both in the code structure and when you investigate a bad answer."
+avoidWhen: "You may not need generation at all. If users only want to find the right document, a search page that shows passages is simpler and cannot invent text."
+revision:
+  - "Retrieval finds existing text; generation writes new text."
+  - "Retrieval can miss or return the wrong passage."
+  - "Generation can add claims that no passage supports."
+  - "First check: did the model receive the right passage?"
+  - "Log the retrieved chunk ids so you can answer that question later."
+quiz:
+  - q: "The logs show that the correct TG-07 section was sent to the model, but the answer describes a different fix. Which part failed?"
+    options:
+      - "Chunking, because the section was too short"
+      - "The vector index, because it returned old rows"
+      - "Generation, because the text was available"
+      - "Extraction, because the PDF was not readable"
+    answer: 2
+    why: "Everything up to the hand-over worked. The model had the right text and did not stay faithful to it."
+  - q: "Which test tells you most directly whether retrieval works?"
+    options:
+      - "Is the expected chunk among the results?"
+      - "Do users say that the answers are friendly?"
+      - "Is the answer longer than one paragraph?"
+      - "Does the model return valid JSON each time?"
+    answer: 0
+    why: "Retrieval is judged by what it returns. The other checks look at the generated output."
+  - q: "What can generation do that retrieval alone cannot?"
+    options:
+      - "Return the original text without any changes"
+      - "Limit the results to documents a user may read"
+      - "Rank stored passages by their distance"
+      - "Combine two passages into one explanation"
+    answer: 3
+    why: "Retrieval returns stored text as it is. Combining and rewording is the generator's job."
+  - q: "Nothing relevant was found. What is the safest design?"
+    options:
+      - "Raise the temperature so that the model tries harder."
+      - "Tell the user that no approved document was found."
+      - "Send ten unrelated passages to fill the prompt."
+      - "Let the model answer from memory without a note."
+    answer: 1
+    why: "An honest \"not found\" is useful. An answer from memory looks the same as a sourced one but has no support."
+task:
+  title: "Diagnose five bad answers"
+  goal: "Practise deciding which half of a RAG system failed."
+  steps:
+    - "Invent five cases, each with a question, the retrieved passages and the final answer."
+    - "Make at least two retrieval failures and two generation failures."
+    - "For each case write the failing part and the first fix you would try."
+    - "Ask a colleague to diagnose the same cases, and compare."
+  hint: "Cover the answer first. Read only the passages and ask whether a person could answer from them."
+  done: "Every case has one failing part, a reason, and a fix that belongs to that part."
+card:
+  meaning: "Finding existing text and writing new text are separate jobs in RAG."
+  purpose: "Shows where to look when an answer is wrong."
+  example: "Correct section retrieved but wrong fix written: a generation failure."

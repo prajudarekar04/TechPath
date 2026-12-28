@@ -1,0 +1,148 @@
+id: llms
+intro: >-
+  A Large Language Model (LLM) is a very large neural network trained on huge amounts of text. Its basic skill
+  is predicting which piece of text comes next. From that one skill come explaining, summarising, translating
+  and writing code. An LLM is not a database and not a search engine. It holds learned patterns, not a list of
+  facts you can look up.
+why: >-
+  Earlier language software was built one task at a time: one model for translation, another for sentiment,
+  another for summaries. Each needed its own labelled data. Researchers found that one big model, trained to
+  predict text, could do many of these tasks when simply asked in words. For a developer, this means you can
+  often start with an instruction instead of a training project.
+analogy:
+  title: A very well-read new colleague
+  text: >-
+    Imagine a colleague who has read an enormous library but is not allowed to open a book now. They answer
+    from what they absorbed. General topics go well. Your company's rules, last week's news and exact page
+    numbers do not. The library is the training data, what they absorbed is the model's weights, and the note
+    you hand them with the question is the prompt. If the note contains the right page, the answer gets much
+    better.
+how:
+  steps:
+    - title: Pre-training on text
+      text: "The model reads large amounts of text and learns to predict the next small piece, called a **token**. Doing this well requires picking up grammar, facts, style and code patterns."
+    - title: Knowledge ends up in the weights
+      text: "The result is a file of numbers, called weights or parameters, often billions of them. There is no table where you could look up or correct one fact."
+    - title: Fine-tuning to follow instructions
+      text: "A model that only continues text is not very helpful. More training on example conversations and on feedback about good answers teaches it to follow requests and refuse some harmful ones."
+    - title: The model is released
+      text: "Training stops at some point, so the model has a **knowledge cutoff**. It does not know later events unless you supply them."
+    - title: Your application sends a prompt
+      text: "The model reads the prompt and writes a continuation, which is the answer. It uses both its weights and the text you gave it."
+  deeper:
+    - title: The transformer
+      text: "Most LLMs use an architecture called the **transformer**. Its key idea is **attention**: for each piece of text, the model weighs which earlier pieces matter. In 'the task is stuck because its assignee is disabled', attention helps connect 'its' to 'task'."
+    - title: Hosted and open-weight models
+      text: "Some models are reached only through a provider's Application Programming Interface (API). For others, the weights can be downloaded and run on your own servers, within the licence. Your own hosting gives you control over data, but you also carry the hardware and the operation."
+diagram:
+  caption: Follow the arrows from training to answer. Your application only takes part in the last steps.
+  nodes:
+    - { id: text, label: Training text, note: "Large collections of text and code. Your private Windchill guides are normally not in it." }
+    - { id: pre, label: Pre-training, note: "Predict the next token again and again, and adjust the weights after each error." }
+    - { id: ft, label: Instruction tuning, note: "Example conversations and feedback teach the model to answer requests helpfully." }
+    - { id: llm, label: LLM, note: "Fixed weights holding language patterns and general knowledge up to a cutoff date.", focus: true }
+    - { id: prm, label: Prompt from your app, note: "Instruction, error message and any context you add. This is the part you control.", topic: prompt-engineering }
+    - { id: ans, label: Generated answer, note: "A likely continuation of the prompt. Useful, but not guaranteed to be true.", topic: how-llms-respond }
+    - { id: app, label: Java backend, note: "Checks the answer and decides what to show or store.", topic: spring-boot }
+  edges:
+    - [text, pre]
+    - [pre, ft]
+    - [ft, llm]
+    - [prm, llm, "at request time"]
+    - [llm, ans]
+    - [ans, app]
+example:
+  title: The same question, with and without context
+  text: >-
+    A user asks what WF-2041 means. This is an invented code inside our fictional project, so no model can
+    know it from training. Watch what changes when our backend adds one line from the troubleshooting guide.
+  code:
+    lang: text
+    source: |
+      PROMPT A
+      What does error WF-2041 mean?
+
+      LIKELY ANSWER A  (guess or honest "I don't know")
+      WF-2041 usually indicates a workflow timeout. Restart ...
+
+      PROMPT B
+      Use only this extract from guide TG-07, section 4.2:
+      "WF-2041 means the user assigned to the task is disabled.
+       Reassign the task to an active user."
+      What does error WF-2041 mean?
+
+      LIKELY ANSWER B
+      The person assigned to the workflow task has a disabled
+      account. Reassign the task to an active user.
+  explain:
+    - "The model in A and B is identical. Only the prompt changed."
+    - "Answer A sounds reasonable and is wrong. A model often fills a gap with a likely guess."
+    - "Giving the model the right text at request time is the basic idea behind Retrieval-Augmented Generation (RAG)."
+related:
+  - { topic: generative-ai, why: "LLMs are the language branch of generative AI." }
+  - { topic: tokens, why: "Tokens are the units an LLM reads and predicts." }
+  - { topic: how-llms-respond, why: "It shows, step by step, how a prediction becomes an answer." }
+  - { topic: why-external-knowledge, why: "It explains how to handle facts the model never learned." }
+pros:
+  - One model covers many language tasks.
+  - You can start with instructions instead of training data.
+  - Handles varied wording, spelling mistakes and several languages.
+cons:
+  - Does not know your private or recent information by itself.
+  - Can state wrong facts fluently.
+  - Large models are expensive to run, so most teams depend on a provider.
+useWhen: The task is mainly about language, such as explaining, summarising, extracting or rewriting, and results can be checked.
+avoidWhen: "Skip it for exact lookups, calculations and permission checks. A SQL query or a Java method is safer and cheaper."
+revision:
+  - An LLM is trained to predict the next token of text.
+  - Knowledge sits in weights, not in a searchable table.
+  - Instruction tuning turns a text predictor into an assistant.
+  - Training ends at a knowledge cutoff.
+  - The prompt is where you supply private and current facts.
+quiz:
+  - q: "Your company renamed a lifecycle state last week. Why does the LLM not know?"
+    options:
+      - It only stores facts that appear in English text.
+      - Its database is refreshed once a month.
+      - It was trained before this private change.
+      - Its attention mechanism skips unknown words.
+    answer: 2
+    why: "Training ended earlier, and your internal change was never in the training text. You must supply it in the prompt."
+  - q: "What is the quickest correct way to make the model use your new workflow rule in an answer?"
+    options:
+      - Include the rule in the prompt you send
+      - Edit the matching row in the model's weights
+      - Ask the same question several times
+      - Choose a model with more parameters
+    answer: 0
+    why: "The model reads the prompt at request time. Single facts cannot simply be edited in the weights, and a bigger model still has not seen your rule."
+  - q: "What does instruction tuning add to a pre-trained model?"
+    options:
+      - A live connection to the internet
+      - The habit of answering requests
+      - A guarantee that every answer is true
+      - A list of sources for each learned fact
+    answer: 1
+    why: "Pre-training teaches prediction. Tuning on conversations and feedback shapes that skill into helpful answers. It does not guarantee truth."
+  - q: "Which comparison describes an LLM best?"
+    options:
+      - A search engine that ranks web pages
+      - A relational table with one row per fact
+      - A rules engine with if-then conditions
+      - A text predictor with learned patterns
+    answer: 3
+    why: "It predicts likely text from learned patterns. It can be connected to search or a database, but by itself it is neither."
+task:
+  title: Find the edge of a model's knowledge
+  goal: Tell the difference between knowledge from the weights and knowledge from the prompt.
+  steps:
+    - Ask a chat model a general question about Java exceptions and note the quality.
+    - "Ask it what the fictional error WF-2041 means in IntelliPLM, without any context."
+    - Ask again, this time with the TG-07 extract from the example.
+    - "Add the line 'If the extract does not contain the answer, say so' and ask about WF-9999."
+  hint: "Start a new conversation for each step. Otherwise the earlier text is still part of the prompt."
+  done: "You can point to one answer that came from training and one that came only from your prompt."
+card:
+  meaning: A very large neural network trained on text to predict what comes next.
+  purpose: Lets software understand and write natural language for many tasks.
+  example: "Explaining WF-2041 from a guide extract included in the prompt."

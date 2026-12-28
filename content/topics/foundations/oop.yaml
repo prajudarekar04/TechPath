@@ -1,0 +1,157 @@
+id: oop
+intro: >-
+  Object-Oriented Programming (OOP) groups data with the behaviour that belongs to it. You know the four words:
+  encapsulation, abstraction, inheritance and polymorphism. The harder part is using them well. Many Java codebases have
+  classes everywhere, yet the business rules sit in long service methods and any code can put an object into an invalid state.
+why: >-
+  In procedural code, data structures are open and any function may change them. When a rule such as "a cancelled request
+  cannot be approved" is needed, every function has to remember it. In a large system one of them forgets. OOP lets the
+  object guard its own rules, so there is **one place** to write them and one place to fix them.
+analogy:
+  title: A vending machine
+  text: >-
+    You press a button and pay. You cannot reach inside and take a can, and the machine will not release one before payment.
+    The buttons are the public methods, the locked case is encapsulation, and the payment check is the business rule. A class
+    with a public setter for everything is a vending machine with its door open: the rule exists, but nobody has to follow it.
+how:
+  steps:
+    - title: Give the object its rules
+      text: "Replace `setState(...)` with methods that say what happens in the business: `submitForReview()`, `approve()`. Each method checks whether the step is allowed before changing the state."
+    - title: Make it valid from birth
+      text: "The constructor asks for everything a valid object needs. If a Change Request must have a number and a title, there should be no way to create one without them."
+    - title: Depend on interfaces at the edges
+      text: "Where the implementation may vary, for example sending mail or posting to a chat, code against an interface such as `ReviewNotifier`. This is **abstraction**: the caller knows what, not how."
+    - title: Let polymorphism replace type checks
+      text: "If you repeat `if (type is EMAIL) … else if (type is CHAT) …` in several places, let each implementation do its own work behind the same method."
+    - title: Prefer composition over inheritance
+      text: "`extends` ties a class to every detail of its parent. Holding another object in a field (**composition**) gives reuse without that tie. Inherit only when the child truly is a kind of the parent and can stand in for it everywhere."
+  deeper:
+    - title: The anemic model
+      text: "A class with only fields, getters and setters, while services do all the thinking, is called an **anemic domain model**. It is acceptable for simple data entry. Once states and rules appear, the same check is soon copied into many services."
+    - title: Data carriers are not failed objects
+      text: "A request or response record has no behaviour on purpose. It only carries data across a boundary. Protect rules in domain objects such as `ChangeRequest`, and keep the carriers plain."
+    - title: Not every class needs an interface
+      text: "An interface with exactly one implementation, and no plan for a second, adds a file and no flexibility. Mocking libraries such as Mockito can mock ordinary classes. Add the interface when a second implementation or a real boundary appears."
+diagram:
+  caption: Callers can only go through the methods. The rules stand between them and the state.
+  nodes:
+    - { id: svc, label: ChangeRequestService, note: "Loads the object and asks it to do something. It does not decide whether the step is legal.", topic: layered-architecture }
+    - { id: api, label: "submitForReview(), approve()", note: "Public methods named after business actions. They are the only way in.", focus: true }
+    - { id: rule, label: Rule check, note: "For example: only a request UNDER_REVIEW can be approved.", focus: true }
+    - { id: state, label: Private state, note: "Fields such as state and owner. No setter means no shortcut." }
+    - { id: err, label: IllegalStateException, note: "Thrown when the step is not allowed. The object stays unchanged.", topic: collections-exceptions }
+    - { id: notif, label: ReviewNotifier (interface), note: "The service knows only this contract, not whether mail or chat is behind it.", topic: dependency-injection }
+    - { id: mail, label: EmailReviewNotifier, note: "One implementation. Another class could post to a chat tool with no change in the service." }
+  edges:
+    - [svc, api, calls]
+    - [api, rule]
+    - [rule, state, "allowed: change"]
+    - [rule, err, not allowed]
+    - [svc, notif, uses]
+    - [notif, mail, implemented by]
+example:
+  title: A Change Request that protects its own lifecycle
+  text: >-
+    This is the core class of our API. In PLM terms, it refuses an illegal lifecycle transition no matter which screen,
+    batch job or AI feature asks for it. In a later lesson it also becomes a database entity.
+  code:
+    lang: java
+    source: |
+      public class ChangeRequest {
+          private final String number;
+          private final String title;
+          private final String owner;
+          private ChangeRequestState state = ChangeRequestState.OPEN;
+
+          public ChangeRequest(String number, String title, String owner) {
+              this.number = Objects.requireNonNull(number, "number");
+              this.title = Objects.requireNonNull(title, "title");
+              this.owner = Objects.requireNonNull(owner, "owner");
+          }
+
+          public void submitForReview() { move(ChangeRequestState.OPEN, ChangeRequestState.UNDER_REVIEW); }
+
+          public void approve() { move(ChangeRequestState.UNDER_REVIEW, ChangeRequestState.APPROVED); }
+
+          private void move(ChangeRequestState expected, ChangeRequestState next) {
+              if (state != expected) {
+                  throw new IllegalStateException(number + " is " + state + ", expected " + expected);
+              }
+              state = next;
+          }
+
+          public ChangeRequestState getState() { return state; }
+          // getNumber(), getTitle(), getOwner() as usual
+      }
+  explain:
+    - "There is no `setState`, so CR-103 cannot jump from OPEN to APPROVED."
+    - "The error message names the request, its state and the expected state. That saves a debugging session later."
+    - "`ChangeRequestState` is an enum, so a typing mistake such as `APROVED` does not compile."
+related:
+  - { topic: core-java, why: "References and equality decide what sharing an object really means." }
+  - { topic: dependency-injection, why: "Interfaces become useful when a framework supplies the implementation from outside." }
+  - { topic: layered-architecture, why: "Services coordinate the work; domain objects keep the rules." }
+  - { topic: testing, why: "A class that guards its own rules can be tested without a database or web server." }
+pros:
+  - Business rules live in one place.
+  - Implementations can be swapped behind an interface.
+  - Code uses the same words as the business.
+cons:
+  - Deep inheritance trees are hard to follow and hard to change.
+  - Too many small abstractions hide simple logic.
+  - Objects and database tables do not match perfectly, so mapping takes effort.
+useWhen: Use rich objects when data has states and rules, such as change requests, approvals or orders.
+avoidWhen: For pure data transformation, reports or simple create-and-read tables, plain records and functions are clearer.
+revision:
+  - Encapsulation means protecting rules, not generating getters and setters.
+  - Name methods after business actions.
+  - A constructor should leave no invalid object behind.
+  - Composition couples classes less than inheritance.
+  - Add an interface for a real boundary or a second implementation.
+quiz:
+  - q: "A class has private fields, and a public getter and setter for each one. What is missing?"
+    options:
+      - A parent class that shares the fields
+      - Real protection of its rules
+      - An interface with the same methods
+      - Static access to the fields
+    answer: 1
+    why: Any caller can still set any value at any time. The fields are private in name only.
+  - q: "You need a list that logs every added item. Why is wrapping an `ArrayList` in your class often safer than extending `ArrayList`?"
+    options:
+      - Extending a library class is not allowed in Java.
+      - Wrapped objects always need less heap memory.
+      - Subclasses cannot override public methods of a list.
+      - You do not depend on the parent's internals.
+    answer: 3
+    why: "With inheritance you must know whether `addAll` calls `add` inside. That detail can lead to missed or double logging, and it may change."
+  - q: "Where should the rule 'only a request under review can be approved' live?"
+    options:
+      - In the approve method of `ChangeRequest`
+      - In the controller that receives the approval call
+      - In the web page, by disabling the Approve button
+      - In each service method that performs an approval
+    answer: 0
+    why: Every path to approval goes through that method. The page may also disable the button for comfort, but that is not protection.
+  - q: "A teammate creates an interface for every class, each with one implementation. What is the fairest comment?"
+    options:
+      - It is required, because Spring only injects interfaces.
+      - It makes method calls much slower at run time.
+      - It adds files without adding flexibility yet.
+      - It is wrong, because interfaces belong only in libraries.
+    answer: 2
+    why: An interface pays off at a real boundary or with several implementations. Spring can inject ordinary classes too.
+task:
+  title: Close the open door
+  goal: Turn a data-only class into one that protects its lifecycle.
+  steps:
+    - "Write the `ChangeRequestState` enum with OPEN, UNDER_REVIEW, APPROVED, IMPLEMENTATION, RESOLVED and CANCELLED."
+    - "Type in the `ChangeRequest` class and add `startImplementation()` and `resolve()`."
+    - "Add `cancel()`. Decide which states may be cancelled and write that rule down in the code."
+    - "In a `main` method, try to approve an OPEN request and read the message you get."
+  hint: "`cancel()` has more than one legal starting state, so the `move` helper does not fit as it is. An `EnumSet` of allowed states is one option."
+  done: No code outside the class can create an illegal state, and every refused step gives a message you would be happy to see in a log.
+card:
+  meaning: Organising code as objects that keep data together with the behaviour and rules that belong to it.
+  purpose: Gives each business rule one home and hides details that may change.
+  example: "`changeRequest.approve()` refuses to run unless the state is UNDER_REVIEW."

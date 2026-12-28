@@ -1,0 +1,157 @@
+id: agent-orchestration
+intro: >-
+  Orchestration is the ordinary code around a Large Language Model (LLM) that keeps an agent running and under control. It builds each
+  request, runs the loop, sends work to the right place, enforces limits and records what happened. The model suggests the
+  next step. The orchestrator decides whether that step takes place. It can be a small Java class; you do not always need a
+  framework.
+why: >-
+  A demo agent is about thirty lines. In production, new questions appear. What if the user cancels? What if two tools run
+  at once, a step waits a day for approval, or the provider answers "too many requests"? If this logic is spread over prompts
+  and controllers, nobody can say why a run stopped. An orchestrator puts it in one place.
+analogy:
+  title: Air traffic control
+  text: >-
+    A pilot asks to land. The tower knows all aircraft, gives clearance or tells the pilot to wait, and records every
+    message. The pilot is the model, the request to land is a tool request, the tower is the orchestrator, the runway rules
+    are your limits and permissions, and the tape is the trace. The tower does not fly the aircraft, and the pilot does not
+    give clearance.
+how:
+  steps:
+    - title: Accept and route the task
+      text: "Decide what kind of task it is. A simple lookup goes to plain code, a how-to question to RAG (Retrieval-Augmented Generation), and an open investigation to the agent."
+    - title: Prepare the run
+      text: "Load the user, the allowed tools, relevant notes and the limits. A task run for Ravi gets only what Ravi may use."
+    - title: Drive the loop
+      text: "Call the model, read its reply, run approved tool requests, add the results and call again."
+    - title: Apply policy at each step
+      text: "Before every tool: is it allowed, are limits left, does it need approval? If approval is needed, save the state and end the current execution. Do not block a thread for a day."
+    - title: Record events
+      text: "Write a trace entry for each model call and tool call, with duration, tokens and outcome."
+    - title: Finish or hand over
+      text: "Return the checked result, or pass the case to a person with everything collected so far."
+  deeper:
+    - title: Framework or own code?
+      text: "Libraries for Java and Python offer loops, memory, tracing and saved state. They save time for complex flows. They also hide the message list and change quickly. A good way to learn is to write the simple loop once. Then you can judge what a framework gives you."
+    - title: Workflow engines
+      text: "Long tasks with waits, timers and approvals are an old problem. A general workflow engine, or the workflow in your PLM system, may be a better home for the process, with the AI step as one activity inside it."
+diagram:
+  caption: The orchestrator sits in the middle. Policy checks are part of its code, and results always return to it.
+  nodes:
+    - { id: req, label: Task request, note: "Goal and logged-in user arrive from the REST controller." }
+    - { id: orc, label: Orchestrator, note: "Runs the loop, keeps the state and applies every rule. Normal Java code.", focus: true }
+    - { id: llm, label: LLM, note: "Receives a prepared request and suggests the next step.", topic: llms }
+    - { id: pol, label: Policy and limits, note: "Allowed tools, step count, time, cost and approval rules.", topic: guardrails }
+    - { id: tools, label: Tools and RAG, note: "CR status, workflow, logs and document search.", topic: tools-functions }
+    - { id: hum, label: Human approval, note: "The run is saved and continues when a person decides.", topic: human-approval }
+    - { id: tr, label: Trace, note: "One entry per step, with duration, tokens and result.", topic: tracing }
+    - { id: res, label: Checked result, note: "The final report, or a handover to a person." }
+  edges:
+    - [req, orc]
+    - [orc, llm, prepared request]
+    - [llm, pol, suggested step]
+    - [pol, tools, allowed]
+    - [pol, hum, sensitive]
+    - [hum, tools, approved]
+    - [tools, orc, result]
+    - [orc, tr, records steps]
+    - [orc, res, finished]
+example:
+  title: One place that decides about each step
+  text: >-
+    This part of the orchestrator handles a single tool request in the CR-102 run. All rules are visible in a few lines.
+    `Decision`, `RunState` and `Policy` are our own types, and `Policy` contains only Java rules.
+  code:
+    lang: java
+    source: |
+      Outcome handle(ToolCall call, RunState run) {
+        Decision decision = policy.check(call, run.user(), run.usage());
+
+        return switch (decision) {
+          case ALLOW -> {
+            long start = System.nanoTime();
+            String result = registry.run(call, run.user());
+            trace.step(run.id(), call.name(), System.nanoTime() - start);
+            yield Outcome.continueWith(result);
+          }
+          case NEEDS_APPROVAL -> {
+            long proposalId = proposals.create(call, run.user());
+            runs.save(run.waitingFor(proposalId));       // no thread is blocked
+            yield Outcome.pause("Waiting for approval " + proposalId);
+          }
+          case LIMIT_REACHED -> Outcome.stop("Step or cost limit reached");
+          case DENY -> Outcome.continueWith("{\"error\": \"Tool not allowed\"}");
+        };
+      }
+  explain:
+    - "`searchLogs` leads to `ALLOW`. `reassignTask` leads to `NEEDS_APPROVAL`. The model cannot influence this mapping."
+    - "`DENY` goes back to the model as a result, so it can explain the limit to the user."
+    - "Because `policy.check` is a plain method, you can test every rule without calling an LLM."
+related:
+  - { topic: agent-workflows, why: "Fixed pipelines need orchestration too, only with a known order." }
+  - { topic: multi-step-tasks, why: "Provides the state and retry rules that the orchestrator applies." }
+  - { topic: multi-agent, why: "With several agents, the orchestrator also decides who works on what." }
+  - { topic: observability, why: "The orchestrator is the best place to record what a run did." }
+pros:
+  - All limits and rules are in one testable place.
+  - Runs can pause, continue and be cancelled.
+  - The model provider can be replaced without touching the rules.
+cons:
+  - Real engineering work that adds no visible feature.
+  - A framework brings its own concepts and version changes.
+  - Easy to over-build before the need is proven.
+useWhen: Use a separate orchestrator when agents run for longer, need approvals, or serve several task types.
+avoidWhen: For one model call or a simple chat with two lookup tools, a service class with a short loop is enough.
+revision:
+  - Orchestration is normal code around the model.
+  - The model suggests; the orchestrator decides and the tools execute.
+  - It handles routing, limits, state, approvals and tracing.
+  - Pause by saving state, not by blocking a thread.
+  - Write the simple loop first, then judge frameworks.
+quiz:
+  - q: "A step needs approval, and the approver is on leave until tomorrow. What should the orchestrator do?"
+    options:
+      - Keep the thread waiting until the approver answers.
+      - Let the model approve the step after a timeout.
+      - Save the run and continue it when a decision arrives.
+      - Run the step now and ask for approval afterwards.
+    answer: 2
+    why: "Saved state survives restarts and uses no thread. Approving automatically, or afterwards, removes the protection."
+  - q: Which decision should be left to the model in a well-orchestrated agent?
+    options:
+      - Which allowed tool to try next.
+      - How many steps the run may take in total.
+      - Whether this user may read CR-104.
+      - Whether an action needs human approval.
+    answer: 0
+    why: "Choosing a useful next step is what the model is for. Limits, access and approval are policy and belong in code."
+  - q: "The team asks for a multi-step framework. The product is a chat with two lookup tools. What is good advice?"
+    options:
+      - Add the framework now, as every agent needs one.
+      - Move the tool rules into the system prompt instead.
+      - Wait for a model that needs no tools.
+      - Start with a short loop and add more when needed.
+    answer: 3
+    why: "A small loop covers this case and is easy to debug. A framework pays off when you need saved state, branching or many task types."
+  - q: Why is it helpful that the policy check is a separate Java method?
+    options:
+      - The model can call it to change its own limits.
+      - Its rules can be tested without a model call.
+      - It makes the model's answers deterministic.
+      - It removes the need for access checks in services.
+    answer: 1
+    why: "Plain code gives the same result every time, so unit tests are fast and reliable. The services should still check access themselves."
+task:
+  title: Write and test a policy class
+  goal: Move every rule out of the prompt and into code.
+  steps:
+    - "Create an enum with `ALLOW`, `NEEDS_APPROVAL`, `LIMIT_REACHED` and `DENY`."
+    - "Write `check(call, user, usage)` for four tools, one of them an action."
+    - Write unit tests for a normal lookup, an unknown tool, an action and an exceeded step limit.
+    - Connect the class to your existing tool-calling loop.
+    - Log every decision together with the run id.
+  hint: "Return `DENY` for every tool that is not explicitly listed. A safe default protects you when somebody adds a tool."
+  done: All four tests pass without an LLM, and the log explains why each step ran or stopped.
+card:
+  meaning: The code around a model that runs the loop, routes work, applies limits and records each step.
+  purpose: Makes agents controllable, testable and able to pause.
+  example: "`searchLogs` is allowed, `reassignTask` is saved as a proposal and waits for approval."

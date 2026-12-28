@@ -1,0 +1,161 @@
+id: rest-api
+intro: >-
+  An Application Programming Interface (API) lets one program use another. REST (Representational State Transfer) is a style for
+  building APIs on top of HTTP. You model your system as **resources** with addresses, such as `/api/change-requests/CR-102`, and use the
+  standard HTTP methods to read or change them. This lesson is about designing that contract, not only making it work.
+why: >-
+  Older integrations invented their own operation names and message formats, often with heavy XML envelopes. Each client had to
+  learn everything again. REST reuses what the web already has: addresses, methods, status codes, caching. A developer who knows
+  one good REST API can guess most of the next one, and almost every language can call it.
+analogy:
+  title: A library counter
+  text: >-
+    Each book has a shelf mark. You ask to see it, add a new one, or replace a page, and you always fill in the same few forms. The librarian does
+    not remember your last visit, so you show your card each time. The shelf mark is the URL, the forms are the HTTP
+    methods, and showing the card each time is **statelessness**.
+how:
+  steps:
+    - title: Name the things, not the actions
+      text: "Use plural nouns: `/api/change-requests`. Avoid `/getChangeRequest` or `/createCR`. The method (GET, POST) already carries the verb."
+    - title: Address one item under its collection
+      text: "`/api/change-requests/CR-102` is one request, and `/api/change-requests/CR-102/comments` holds its comments. Going deeper than that gets hard to use."
+    - title: Filter with query parameters
+      text: "`?state=OPEN&page=0&size=20` narrows a list. Give each list a maximum page size from the first day. Adding one later breaks clients that expect everything."
+    - title: Send a representation, not the row
+      text: "The client receives JSON that describes the resource. It does not have to look like the table, so you can restructure the table later."
+    - title: Keep every request complete
+      text: "Each call carries all it needs, including proof of who the caller is. Any server can answer it, so you can run several copies behind a load balancer."
+    - title: Change the contract with care
+      text: "Adding an optional field is safe for most clients. Renaming or removing one breaks them. For breaking changes, offer a new version such as `/api/v2/...` and give clients time to move."
+  deeper:
+    - title: Business actions that are not plain updates
+      text: "'Submit for review' is more than changing a field: it has rules and side effects. Two common designs are a sub-resource, `POST /api/change-requests/CR-103/review-submissions`, and a clearly named action, `POST .../CR-103/submit`. Both are fine. Pick one style and stay with it."
+    - title: Page numbers versus cursors
+      text: "`page=5000` makes the database walk past many rows, and items shift when new ones arrive. For very large or fast-changing lists, return a **cursor**, meaning 'continue after this item'."
+    - title: Describe it so machines can read it
+      text: "An OpenAPI document lists endpoints, parameters and schemas in a standard format. People get documentation, tools can generate clients, and an AI tool definition can be based on the same description."
+diagram:
+  caption: Different clients use the same contract. None of them knows about the tables behind it.
+  nodes:
+    - { id: web, label: Web dashboard, note: "Shows and filters Change Requests.", topic: json-api }
+    - { id: job, label: Another system, note: "For example, a PLM integration that creates requests at night." }
+    - { id: ai, label: AI assistant backend, note: "Reads request data through the same API or the same services.", topic: connecting-apis }
+    - { id: api, label: REST contract, note: "Resources, methods, status codes and JSON shapes. This is what you promise to clients.", focus: true }
+    - { id: ctrl, label: Controllers, note: "Java methods that implement the contract.", topic: layered-architecture }
+    - { id: svc, label: Services and repositories, note: "Rules and data access, free to change while the contract stays the same.", topic: layered-architecture }
+    - { id: db, label: MySQL, note: "The change_request table is an internal detail.", topic: mysql }
+  edges:
+    - [web, api, HTTP + JSON]
+    - [job, api, HTTP + JSON]
+    - [ai, api, HTTP + JSON]
+    - [api, ctrl, implemented by]
+    - [ctrl, svc]
+    - [svc, db, SQL]
+example:
+  title: Listing and creating Change Requests
+  text: >-
+    We complete the collection resource. The list accepts a filter and a limited page size. Creating returns the address of the new
+    item. The client does not choose the number; the backend assigns it.
+  code:
+    lang: java
+    source: |
+      public record CreateChangeRequest(@NotBlank @Size(max = 200) String title,
+                                        @NotBlank String owner) {}
+
+      @RestController
+      @RequestMapping("/api/change-requests")
+      public class ChangeRequestController {
+          private final ChangeRequestService service;
+
+          public ChangeRequestController(ChangeRequestService service) { this.service = service; }
+
+          @GetMapping
+          public List<ChangeRequestResponse> list(@RequestParam ChangeRequestState state,
+                                                  @RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "20") int size) {
+              return service.findByState(state, Math.max(page, 0), Math.clamp(size, 1, 100));
+          }
+
+          @PostMapping
+          public ResponseEntity<ChangeRequestResponse> create(@Valid @RequestBody CreateChangeRequest body) {
+              ChangeRequestResponse created = service.create(body);
+              URI location = URI.create("/api/change-requests/" + created.number());
+              return ResponseEntity.created(location).body(created); // 201 + Location header
+          }
+          // get(number) from the previous lesson becomes @GetMapping("/{number}")
+      }
+  explain:
+    - "`@Valid` checks the rules on the record before your method runs. A blank title gives a 400 response."
+    - "`Math.clamp` needs Java 21. On Java 17 write `Math.min(Math.max(size, 1), 100)`."
+    - "`?state=DONE` is rejected with 400, because `DONE` is not a value of the enum."
+related:
+  - { topic: http-methods, why: "The methods and status codes are the vocabulary of every REST API." }
+  - { topic: json-api, why: "JSON is the usual body format, with its own traps for dates and numbers." }
+  - { topic: api-security, why: "A public address needs authentication, permission checks and rate limits." }
+  - { topic: input-validation, why: "Everything that arrives in a request must be checked on the server." }
+  - { topic: connecting-apis, why: "A clean API is the easiest way to give an AI feature controlled access to your data." }
+pros:
+  - Works from any language and with standard web tools.
+  - Predictable for new developers.
+  - Stateless calls make it simple to add more servers.
+  - GET responses can be cached by standard HTTP infrastructure.
+cons:
+  - A screen may need several calls, or receive fields it does not use.
+  - REST is a style without a compiler, so teams must agree on conventions.
+  - Business actions do not always fit neatly into resources.
+useWhen: Choose REST for most web backends and integrations, especially when clients are varied or outside your team.
+avoidWhen: Inside one application, call a Java method instead. For steady live updates, WebSocket or Server-Sent Events fit better; for very chatty internal services, teams sometimes choose gRPC.
+revision:
+  - URLs name resources; HTTP methods say what to do.
+  - Use query parameters for filters and always limit list sizes.
+  - Each request is complete in itself.
+  - The JSON is a public contract, separate from the table.
+  - Adding fields is usually safe; renaming or removing them is not.
+quiz:
+  - q: Which design fits REST best for reading the comments of CR-102?
+    options:
+      - "`POST /api/getComments` with the number in the body"
+      - "`GET /api/comments/list/CR-102/all`"
+      - "`GET /api/readChangeRequestComments?cr=CR-102`"
+      - "`GET /api/change-requests/CR-102/comments`"
+    answer: 3
+    why: The address names a resource that belongs to CR-102, and GET already says that you want to read it.
+  - q: "You rename the field `owner` to `assignedTo` in the response. The new name is clearer. What is the consequence?"
+    options:
+      - Clients adapt, because JSON fields are found by position.
+      - Existing clients that read `owner` break.
+      - Only clients written in Java are affected.
+      - Nothing changes as long as the status code stays 200.
+    answer: 1
+    why: Field names are part of the contract. Offer both for a while, or publish a new version.
+  - q: "Why does statelessness help when you run three copies of the backend?"
+    options:
+      - Any copy can answer any request.
+      - The copies share one Java heap.
+      - Clients can skip authentication after the first call.
+      - The database no longer needs transactions.
+    answer: 0
+    why: No copy keeps private knowledge about a client between requests, so the load balancer is free to choose.
+  - q: "`GET /api/change-requests` returns every row. It works today with 300 rows. What should the design include from the start?"
+    options:
+      - A second endpoint for each state
+      - A longer timeout in all clients
+      - A default and maximum page size
+      - A switch from JSON to a binary format
+    answer: 2
+    why: A list grows with the data. Introducing paging later changes the behaviour existing clients rely on.
+task:
+  title: Finish the collection resource
+  goal: Have a list and a create endpoint that behave well with bad input too.
+  steps:
+    - "Add the validation starter `spring-boot-starter-validation`, then the controller above."
+    - "Add `List<ChangeRequest> findByState(ChangeRequestState state, Pageable pageable)` to the repository and call it from the service with `PageRequest.of(page, size)`."
+    - "Write `create` in the service. For practice, build the number from a counter table or a fixed list."
+    - "Call the API with a blank title, with `state=DONE`, and with `size=100000`. Note each result."
+    - "Write one line for each endpoint that a client developer would need to use it."
+  hint: "`SELECT MAX(number) + 1` looks easy, but two parallel requests can get the same number. Keep the unique index on `number`."
+  done: "A valid POST returns 201 with a `Location` header, following that address returns the new request, and the bad calls return 400 or a limited list."
+card:
+  meaning: A style of API in which resources have URLs and are read or changed with standard HTTP methods.
+  purpose: Gives different clients one predictable way to use a system.
+  example: "`GET /api/change-requests?state=OPEN&size=20`"

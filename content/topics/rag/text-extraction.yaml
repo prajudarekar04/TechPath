@@ -1,0 +1,150 @@
+id: text-extraction
+intro: >-
+  Text extraction means getting plain, readable text out of a file. A Word document, a web page and a Portable Document
+  Format (PDF) file all store text differently, and a scanned page stores no text at all, only a picture. Extraction is
+  the first technical step on the offline side of Retrieval-Augmented Generation (RAG). If it goes wrong, every later
+  step works on damaged text.
+why: >-
+  Search and language models work with text, not with files. A PDF was designed to look the same on every printer, so it
+  mainly stores where each character is drawn. It often does not say what is a heading, a column or a table. Extraction
+  tools rebuild a sensible reading order. Without a check, you may index mixed-up sentences and never know why answers
+  are poor.
+analogy:
+  title: Typing up a printed page for a colleague
+  text: >-
+    You must type a two-column page into an email. If you read straight across both columns, every line is nonsense. If
+    the page is a photo, you must recognise each letter first. The page is the PDF, your typing is the extraction, reading
+    in column order is layout handling, and recognising letters in the photo is optical character recognition.
+how:
+  steps:
+    - title: "Detect the real file type"
+      text: "Look at the content, not only at the file extension. A file called `guide.pdf` can be something else."
+    - title: "Choose a suitable reader"
+      text: "Word (`.docx`) and HTML files contain structure such as headings, so prefer them if you have a choice. A PDF with a text layer needs a PDF library."
+    - title: "Use OCR for scans"
+      text: "Optical Character Recognition (OCR) turns a picture of text into text. It makes mistakes, so codes such as `WF-2041` can become `WF-2O41`."
+    - title: "Keep position and structure"
+      text: "Record the page number and the heading for each part. You cannot recover them later, and citations need them."
+    - title: "Clean the text"
+      text: "Remove repeated headers and footers, join words split by a hyphen at a line end, and normalise spaces."
+    - title: "Check the result"
+      text: "Count the characters per page and read a sample. A page with almost no text is probably a scan or a drawing."
+  deeper:
+    - title: "Tables need special care"
+      text: "Flat text can turn a table into a row of loose words. Then `WF-2041` loses its connection to the fix in the next column. Convert each row into a full sentence, or keep the table as Markdown so that the headers stay with the values."
+    - title: "Models that read page images"
+      text: "Some vision-capable models can read a page image and return structured text. This can help with complex layouts. It costs more per page and can produce text that is not on the page, so check samples just as you would with OCR."
+diagram:
+  caption: "Each file type takes a different route, but all routes must end in clean text with page numbers."
+  nodes:
+    - { id: file, label: "Source file", note: "An approved document from the processing job.", topic: document-processing }
+    - { id: type, label: "Detect type", note: "Checks the content of the file and whether a PDF has a text layer." }
+    - { id: struct, label: "Read structured text", note: "Word and HTML files. Headings are usually available.", focus: true }
+    - { id: pdf, label: "Read PDF text layer", note: "Rebuilds the reading order from character positions.", focus: true }
+    - { id: ocr, label: "OCR", note: "Recognises letters in an image. Slower and with some errors.", focus: true }
+    - { id: clean, label: "Clean and check", note: "Removes headers and footers, and flags pages with very little text." }
+    - { id: out, label: "Text with page and heading", note: "Ready to be cut into chunks.", topic: document-chunking }
+  edges:
+    - [file, type]
+    - [type, struct, "Word or HTML"]
+    - [type, pdf, "PDF with text"]
+    - [type, ocr, "scan"]
+    - [struct, clean]
+    - [pdf, clean]
+    - [ocr, clean]
+    - [clean, out]
+example:
+  title: "Extract TG-07 page by page and flag scans"
+  text: >-
+    We use Apache PDFBox, an open-source Java library. Reading one page at a time keeps the page number for citations.
+    The code uses the PDFBox 3 API; version 2 opened a file with `PDDocument.load` instead.
+  code:
+    lang: java
+    source: |
+      record PageText(int page, String text) {}
+
+      List<PageText> extract(File file) throws IOException {
+          List<PageText> pages = new ArrayList<>();
+          try (PDDocument pdf = Loader.loadPDF(file)) {
+              PDFTextStripper stripper = new PDFTextStripper();
+              stripper.setSortByPosition(true);
+
+              for (int p = 1; p <= pdf.getNumberOfPages(); p++) {
+                  stripper.setStartPage(p);
+                  stripper.setEndPage(p);
+                  String text = stripper.getText(pdf).strip();
+
+                  if (text.length() < 40) {
+                      log.warn("Page {} of {} has almost no text. Scan?",
+                               p, file.getName());
+                  }
+                  pages.add(new PageText(p, text));
+              }
+          }
+          return pages;
+      }
+  explain:
+    - "The page number is saved with the text, so an answer can later point to the right page."
+    - "The limit of 40 characters is an example. Choose one after looking at your own documents."
+    - "`setSortByPosition(true)` helps with some layouts and can mix lines in multi-column pages. Compare both settings on a sample."
+related:
+  - { topic: document-processing, why: "Extraction is one step of this larger offline job." }
+  - { topic: document-chunking, why: "Good chunks need the headings and clean text produced here." }
+  - { topic: sources-citations, why: "Page numbers can only be cited if extraction kept them." }
+  - { topic: full-text-search, why: "Exact codes are found by keyword only if they were extracted correctly." }
+pros:
+  - "Makes knowledge locked in files searchable."
+  - "Mature open-source libraries exist for common formats."
+  - "Keeps headings and pages that later steps depend on."
+cons:
+  - "PDF columns and tables are often extracted in the wrong order."
+  - "OCR is slower and makes character mistakes."
+  - "Information in drawings and diagrams is mostly lost."
+useWhen: "Use it whenever knowledge lives in files. Prefer the original Word or HTML source over an exported PDF if you can get it."
+avoidWhen: "Skip file extraction if the same content is available through an API or database as clean text."
+revision:
+  - "Search and LLMs need text, so files must be converted first."
+  - "A PDF mainly stores character positions, not document structure."
+  - "Scans need OCR, and OCR makes mistakes."
+  - "Keep the page number and heading during extraction."
+  - "Always read a sample of the extracted text yourself."
+quiz:
+  - q: "A PDF looks perfect on screen, but extraction returns an empty string for every page. What is the most likely reason?"
+    options:
+      - "The pages are scanned images with no text layer."
+      - "The PDF has more pages than the library supports."
+      - "The embedding model has not been configured yet."
+      - "The document uses headings that are too large."
+    answer: 0
+    why: "The screen shows a picture of text. Without a text layer there is nothing to extract, so OCR is needed."
+  - q: "Why extract page by page instead of taking the whole file as one string?"
+    options:
+      - "It gives the embedding model shorter words."
+      - "It repairs the reading order in every table."
+      - "It keeps the page number for each passage."
+      - "It makes OCR unnecessary for scanned files."
+    answer: 2
+    why: "The page number is needed for citations and is lost once all pages are joined."
+  - q: "A table row links `WF-2041` to its fix. After extraction, all codes come first and all fixes come later. What is the risk?"
+    options:
+      - "The source file can no longer be opened by its author."
+      - "The code is no longer connected to its own fix."
+      - "The vector database rejects text with numbers."
+      - "The hash of the source file becomes invalid."
+    answer: 1
+    why: "The words are all there but the relationship is gone, so the model may pair a code with the wrong fix."
+task:
+  title: "Compare three extractions"
+  goal: "See how file format affects text quality."
+  steps:
+    - "Write a one-page fictional guide with two headings and a small table of error codes."
+    - "Save it as Word, as a normal PDF, and as a PDF made from an image of the page."
+    - "Extract the text from all three with Java libraries such as Apache POI and PDFBox."
+    - "Compare the heading order, table rows and character count."
+    - "Write one cleaning rule for a problem you found."
+  hint: "For the image PDF, expect no text at first. Tesseract is a free OCR tool you can try next."
+  done: "You can show which format kept the table connected and which page your check flagged as a scan."
+card:
+  meaning: "Turning a file into plain text while keeping its order, headings and page numbers."
+  purpose: "Gives search and the LLM clean text to work with."
+  example: "Reading page 12 of TG-07 and storing it as \"page 12, section 4.2\"."

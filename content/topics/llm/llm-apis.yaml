@@ -1,0 +1,149 @@
+id: llm-apis
+intro: >-
+  An LLM API lets your application use a Large Language Model (LLM) over HTTP. API stands for Application
+  Programming Interface. You send a POST request with text and settings, and you receive generated text as
+  JSON. For your Java backend it is one more external web service. The difference is in the behaviour: it is
+  slower, costs money per call, and can return a wrong answer with status 200.
+why: >-
+  Running a large model yourself needs expensive hardware and people who can operate it. Most applications only
+  need the result. An API gives you that result with a normal HTTP call, so a Spring Boot developer can add a
+  language feature without training or hosting anything. The price is dependency: your data leaves your
+  system, and the provider controls availability and limits.
+analogy:
+  title: An external translation office
+  text: >-
+    You send a document with instructions, wait, and get text back. The office does not remember you, so every
+    order must contain everything it needs. You pay by length. Your own staff checks the result before it goes
+    to a customer. The office is the model provider, your order form is the HTTP request, the customer number on
+    the form is the API key, and your staff is the backend.
+how:
+  steps:
+    - title: The browser calls your backend
+      text: "The user submits an error message to your own endpoint, for example `POST /api/error-explanations`. The browser never calls the model provider directly."
+    - title: The backend checks and prepares
+      text: "It checks the user's login and permissions, limits the input length, and builds the prompt."
+    - title: It sends an authenticated request
+      text: "The API key is read from an environment variable or a secret store and placed in a header. The body is JSON."
+    - title: The provider runs the model
+      text: "This often takes seconds. Some requests are rejected because of rate limits or overload."
+    - title: The backend handles the result
+      text: "It checks the HTTP status, reads the text, validates it, logs the token usage and returns its own response to the browser."
+  deeper:
+    - title: Stateless by default
+      text: "Most calls are independent. To continue a chat, you send the earlier messages again. Some providers also offer stored conversations that you continue with an ID. This is a provider feature, not memory inside the model."
+    - title: Streaming
+      text: "Many APIs can send the answer in small parts while it is being written, often with Server-Sent Events (SSE). The user sees text sooner. The total time stays about the same, and you can only validate the complete result at the end."
+    - title: Hide the provider behind an interface
+      text: "Request formats differ between providers. A small interface such as `LlmClient` keeps those details in one class. It also makes tests possible without real calls."
+diagram:
+  caption: The key and the rules stay in your backend. The provider only ever sees what you choose to send.
+  nodes:
+    - { id: ui, label: Browser, note: "Sends the error message to our own API. It never holds the LLM key." }
+    - { id: be, label: Spring Boot backend, note: "Checks permissions, builds the prompt and handles the result.", topic: spring-boot }
+    - { id: sec, label: Secret store, note: "Provides the API key at run time, for example through an environment variable.", topic: sensitive-data }
+    - { id: cli, label: LlmClient, note: "Our own interface. One implementation knows the provider's HTTP format.", focus: true }
+    - { id: api, label: LLM provider API, note: "Checks the key and rate limits, runs the model and counts tokens.", focus: true }
+    - { id: llm, label: Model, note: "Generates the answer token by token.", topic: how-llms-respond }
+    - { id: res, label: Checked result, note: "Validated by Java, then returned to the user as our own JSON.", topic: output-validation }
+  edges:
+    - [ui, be, "error message"]
+    - [be, cli, "prompt"]
+    - [sec, cli, "API key"]
+    - [cli, api, "HTTPS POST"]
+    - [api, llm]
+    - [llm, res, "generated text"]
+example:
+  title: One client class for a generic LLM API
+  text: >-
+    This method is the core of our `LlmClient` implementation. It uses Java's own HTTP client. The URL and the JSON format
+    are generic. Look up the real path, headers and body in your provider's documentation.
+  code:
+    lang: java
+    source: |
+      // Inside HttpLlmClient implements LlmClient
+      private final HttpClient http = HttpClient.newBuilder()
+          .connectTimeout(Duration.ofSeconds(5)).build();
+      private final String apiKey = System.getenv("LLM_API_KEY");
+
+      HttpResponse<String> call(String system, String user)
+              throws IOException, InterruptedException {
+
+          HttpRequest request = HttpRequest.newBuilder()
+              .uri(URI.create("https://llm.example.com/v1/generate"))
+              .timeout(Duration.ofSeconds(30))        // models are slow
+              .header("Authorization", "Bearer " + apiKey)
+              .header("Content-Type", "application/json")
+              .POST(BodyPublishers.ofString(toJson(system, user)))
+              .build();
+
+          var response = http.send(request, BodyHandlers.ofString());
+          if (response.statusCode() != 200) {
+              throw new LlmException("HTTP " + response.statusCode());
+          }
+          return response;
+      }
+  explain:
+    - "`toJson` builds the provider's request body. The public `complete` method calls `call`, turns its exceptions into `LlmException` and reads the text. Both are left out here."
+    - "Both timeouts are important. Without them, a slow provider can block your request threads."
+    - "The rest of the application only knows `complete(system, user)`, so changing the provider touches one class."
+related:
+  - { topic: rest-api, why: "Most LLM APIs are used with plain HTTP and JSON, like the REST services you know." }
+  - { topic: llm-requests-responses, why: "It looks inside the JSON that is sent and received." }
+  - { topic: api-security, why: "The API key gives access to a paid service and must be protected." }
+  - { topic: cloud-vs-onprem, why: "It compares a hosted API with running a model on your own servers." }
+pros:
+  - No model training and no special hardware.
+  - Fits any language that can send HTTP requests.
+  - Newer models can often be tried with a small configuration change.
+cons:
+  - Prompt data is sent to an outside provider, so company rules apply.
+  - Slower and less predictable than a database call.
+  - Rate limits, outages and retired models are outside your control.
+useWhen: You need a language feature quickly and your data policy allows sending the needed text to the chosen provider.
+avoidWhen: "Avoid a hosted API if the data may not leave your network. A model on your own servers, or a solution without AI, is then the better option."
+revision:
+  - An LLM API is called with HTTP and JSON like other services.
+  - Keep the API key in the backend, never in the browser or in Git.
+  - Calls are stateless unless the provider offers stored conversations.
+  - Set timeouts and handle errors and rate limits.
+  - Status 200 means the call worked, not that the answer is right.
+quiz:
+  - q: "A colleague wants to call the LLM provider directly from JavaScript in the browser. What is the main objection?"
+    options:
+      - Browsers cannot send JSON with a POST request.
+      - Every visitor could read the API key.
+      - The model needs a Java client to run correctly.
+      - Answers would always arrive without formatting.
+    answer: 1
+    why: "Anything in the browser is visible to the user. The backend must hold the key, check permissions and limit usage."
+  - q: "The second question in a chat is 'And how do I fix it?'. The model has no idea what 'it' means. What did the backend probably forget?"
+    options:
+      - To increase the connection timeout
+      - To send the API key a second time
+      - To send the earlier messages again
+      - To use a different HTTP method
+    answer: 2
+    why: "A stateless call contains only what you send. Without the history or a stored conversation, the reference is lost."
+  - q: "The provider answers with HTTP 429. What does a sensible client do?"
+    options:
+      - Treat the response body as the explanation
+      - Repeat the call at once until it works
+      - Create a new API key for every request
+      - Retry a few times with growing pauses
+    answer: 3
+    why: "429 means too many requests. Immediate retries make it worse. Growing pauses with a maximum number of tries are the usual pattern."
+task:
+  title: Build LlmClient with a fake first
+  goal: Separate your application logic from the provider.
+  steps:
+    - "Define the interface `LlmClient` with the method `complete(String system, String user)`."
+    - "Write a `FakeLlmClient` that returns a fixed explanation for WF-2041."
+    - "Create `POST /api/error-explanations` that uses the interface."
+    - "Add the HTTP version with timeouts and read the key from `LLM_API_KEY`."
+    - Choose the implementation with a Spring profile.
+  hint: "`@Profile(\"fake\")` on one class and `@Profile(\"!fake\")` on the other is enough."
+  done: "The endpoint works offline with the fake profile, and no key appears in your Git repository."
+card:
+  meaning: A web service that lets your application send text to a model and receive generated text.
+  purpose: Adds language features without hosting or training a model.
+  example: "The Spring Boot backend posts WF-2041 and gets an explanation as JSON."

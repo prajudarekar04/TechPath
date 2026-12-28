@@ -1,0 +1,149 @@
+id: document-databases
+intro: >-
+  A document database stores each record as one self-contained document, usually in a form close to JSON (JavaScript Object
+  Notation). A document can hold nested objects and lists, and two documents in the same collection may have different
+  fields. You read the whole thing in one step, without joins.
+why: >-
+  Some data has no single shape. A bracket has a material and a thickness; a motor has a voltage, a speed and a list of
+  certificates. In tables this leads to dozens of empty columns or to generic name-value rows that are painful to query.
+  Document databases remove the mismatch between nested objects in your code and flat rows in storage.
+analogy:
+  title: A project folder on your desk
+  text: >-
+    Everything about one project sits in one folder: the drawing list, notes and approvals. You take the folder and have it
+    all. A folder is a document, the cabinet drawer is a collection, and the papers are nested fields. The catch: when a
+    supplier moves, you must correct the address in every folder that mentions it.
+how:
+  steps:
+    - title: You store a complete object
+      text: "The application saves a nested structure as one document with a unique id. No table design is needed first."
+    - title: Fields can differ
+      text: "New attributes appear simply by writing them. The rules move from the database into your application, unless you add validation."
+    - title: Queries can reach inside
+      text: "You can filter on nested fields such as `attributes.material`, and index them."
+    - title: Related data is embedded or referenced
+      text: "**Embed** what belongs to the document and is read with it. **Reference** what is shared, large or grows without limit."
+    - title: You design from the reads
+      text: "Relational design starts from facts. Document design starts from the questions the application asks most often."
+  deeper:
+    - title: Schema-less does not mean no schema
+      text: "Your Java code still expects certain fields. The schema now lives in the code, and old documents may follow older versions of it. Many teams store a `schemaVersion` field and upgrade documents when they are read."
+    - title: Atomic changes
+      text: "Changing one document is atomic, so embedding related data avoids many multi-record transactions. If you regularly need to change five documents together, the data is probably relational."
+diagram:
+  caption: The same part, stored as one document or spread over tables.
+  nodes:
+    - { id: app, label: Java object, note: "A Part with nested attributes and a list of certificates.", topic: json-api }
+    - { id: doc, label: Document database, note: "Saves the object as one document and returns it in one read.", focus: true }
+    - { id: one, label: One nested document, note: "Attributes and certificates are embedded in the part." }
+    - { id: rel, label: Relational database, note: "Splits the object into rows with keys.", topic: relational-databases }
+    - { id: t1, label: part, note: "One row with the common fields." }
+    - { id: t2, label: part_attribute, note: "One row per attribute name and value." }
+    - { id: t3, label: part_certificate, note: "One row per certificate." }
+  edges:
+    - [app, doc, save whole]
+    - [doc, one]
+    - [app, rel, "split and map"]
+    - [rel, t1]
+    - [rel, t2]
+    - [rel, t3]
+example:
+  title: Two parts with different attributes
+  text: >-
+    Both documents live in a collection named `product_metadata`. They share a few fields and differ in the rest. The
+    supplier is only referenced, because many parts use the same supplier and its address may change.
+  code:
+    lang: json
+    source: |
+      [
+        {
+          "partNumber": "BRK-015",
+          "name": "Mounting bracket",
+          "schemaVersion": 2,
+          "supplierId": "SUP-7",
+          "attributes": { "material": "aluminium", "thicknessMm": 4 }
+        },
+        {
+          "partNumber": "MTR-040",
+          "name": "Fan motor",
+          "schemaVersion": 2,
+          "supplierId": "SUP-3",
+          "attributes": { "voltage": 24, "maxRpm": 2800 },
+          "certificates": [
+            { "type": "safety", "validUntil": "2027-05-31" }
+          ]
+        }
+      ]
+  explain:
+    - "Neither part carries empty fields for attributes it does not have."
+    - "Certificates belong to one part and stay few, so they are embedded."
+    - "Units are part of the field names (`thicknessMm`). Flexible data needs clear naming even more than tables do."
+database:
+  problem: "Records are nested, or their fields vary so much that a fixed table layout becomes awkward."
+  data: "Product metadata, catalogue items, form submissions, configuration and content pages."
+  why: "One read returns the full object, and new attributes need no schema migration."
+  vsSql: "SQL databases enforce structure and join freely. Document databases accept varied structure and prefer embedding over joins. PostgreSQL and MySQL also support JSON columns, so a mix inside one SQL database is possible."
+  when: "Most reads fetch one whole object, and the attributes differ between records or change often."
+  unnecessary: "If only a few fields vary, a JSON column in your existing relational database is simpler. If everything is related to everything, stay with tables."
+  aiRole: "It can store parsed documents, model outputs in JSON and conversation records, whose shape changes as the application evolves."
+related:
+  - { topic: mongodb, why: "The most widely used document database, covered in its own lesson." }
+  - { topic: postgresql, why: "JSONB columns give you documents inside a relational database." }
+  - { topic: normalisation, why: "Embedding means accepting some duplication that normalisation avoids." }
+  - { topic: json-api, why: "Documents look very similar to the JSON your APIs already send." }
+pros:
+  - Storage matches the nested objects in your code.
+  - Records with different attributes live side by side.
+  - One read returns everything that belongs together.
+cons:
+  - Duplicated data must be updated in many places.
+  - Joins and reports across collections are weaker than in SQL.
+  - Data quality depends on discipline in the application.
+useWhen: Consider it when records are naturally nested, are read as a whole, and have attributes that vary by type.
+avoidWhen: Avoid it for strongly related data with many cross-record rules, such as workflow and approvals. Do not choose it only to skip designing the data.
+revision:
+  - "A document is one nested, JSON-like record."
+  - Documents in the same collection can have different fields.
+  - Embed what is read together, reference what is shared.
+  - The schema still exists, but mostly in your code.
+  - A JSON column in a relational database is often enough.
+quiz:
+  - q: "A part is used by 500 assemblies, and its price changes weekly. How should an assembly document refer to it?"
+    options:
+      - Embed the full part, price included, in each assembly.
+      - Store the part number and look up the price.
+      - Copy the price into the assembly name.
+      - Keep all 500 assemblies inside the part document.
+    answer: 1
+    why: "Shared data that changes often should be referenced. Embedding would need 500 updates every week."
+  - q: "What does 'flexible schema' mean for the application developer?"
+    options:
+      - The database guesses missing field types.
+      - Old documents are upgraded automatically.
+      - The code must cope with missing fields.
+      - Every query has to read the whole collection.
+    answer: 2
+    why: "The database accepts variation, so your code must cope with missing or older fields."
+  - q: "Change Requests are fully structured, but each part type has five extra attributes. The team already uses MySQL. What is the simplest option?"
+    options:
+      - Use a JSON column for the extras.
+      - Move all data to a document database.
+      - Create one database per part type.
+      - Add every possible attribute as a column.
+    answer: 0
+    why: "The variation is small. A JSON column keeps one database, one backup and working joins."
+task:
+  title: Model product metadata twice
+  goal: Feel the trade-off between tables and documents.
+  steps:
+    - "Choose three part types with different attributes, for example bracket, motor and cable."
+    - "Write one JSON document for each."
+    - "Design relational tables that hold the same data."
+    - "For both designs, describe how you would answer: all aluminium parts, one complete part, and all parts of supplier SUP-7."
+    - "Decide which design you would choose, and write two reasons."
+  hint: "Look at which design makes the most frequent question easiest, not at which one looks shorter."
+  done: "You can name one question that is easier with documents and one that is easier with tables."
+card:
+  meaning: "A database that stores whole nested records as JSON-like documents."
+  purpose: "Handles records whose fields vary or nest deeply."
+  example: "A bracket with a material and a motor with a voltage, side by side."

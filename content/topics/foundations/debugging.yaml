@@ -1,0 +1,158 @@
+id: debugging
+intro: >-
+  Debugging is finding out why a program does not do what you expect. The tools help, but the method matters more: get the failure to
+  repeat, form one idea about the cause, and test that idea. People who debug fast do not guess better. They rule out large parts of the
+  system with each step.
+why: >-
+  The natural reaction to a bug is to change something and try again. Sometimes the symptom disappears, but nobody knows why, and it returns
+  later. In a system with a browser, a backend, a database and an AI service, there are too many places for guessing. A
+  method turns "it does not work" into a small number of checks.
+analogy:
+  title: A lamp that stays dark
+  text: >-
+    You do not rewire the house. You try the bulb in another lamp. If it lights up there, the bulb is fine and the fault is in the lamp or the
+    socket. Each test removes half of the possible causes. The dark lamp is the symptom, swapping the bulb is an
+    experiment, and the defective part is the **root cause**. Buying a new lamp only hides a broken socket.
+how:
+  steps:
+    - title: Write down expected and actual
+      text: "'The list is broken' is not a bug report. 'GET /api/change-requests?state=OPEN returns 500 since Tuesday; I expected CR-103' is one."
+    - title: Reproduce it
+      text: "Find the smallest input that always fails. If it fails only sometimes, note what differs: user, data, time, server. Without a repeatable failure you cannot prove a fix."
+    - title: Read the evidence completely
+      text: "In a Java stack trace, go to the **last** `Caused by`, which is usually the original error. Below it, find the first line from your own package. That is where to start reading code."
+    - title: Cut the problem in half
+      text: "Check a point in the middle, for example what the service returns. If it is correct there, the fault lies after it. Then repeat with the remaining half."
+    - title: Test one idea at a time
+      text: "State it so it can be wrong: 'CR-103 has no `updated_at` value'. One SQL query confirms or rejects it. If you change three things at once, you learn nothing."
+    - title: Fix the cause and lock it in
+      text: "Write a test that fails because of the bug, then fix the code until it passes. Ask whether the same mistake exists elsewhere."
+  deeper:
+    - title: Breakpoints that save time
+      text: "A **conditional breakpoint** stops only when, for example, `number.equals(\"CR-103\")`. An **exception breakpoint** stops where the exception is thrown, with all variables still visible. Many IDEs can also print a value at a line without stopping."
+    - title: Debugging a remote JVM
+      text: "A JVM started with `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005` accepts a debugger. Use it on test systems only. A breakpoint freezes real users' requests, and an open debug port lets others run code on the server."
+    - title: When it worked last month
+      text: "`git bisect` searches the history by halves. You mark one good and one bad commit, and Git picks the next one to test. About 10 steps are enough for 1,000 commits."
+    - title: When nothing happens at all
+      text: "If the server hangs, take a **thread dump** with `jcmd <pid> Thread.print`, two or three times. Threads that wait at the same line each time show what they are waiting for."
+diagram:
+  caption: The debugging loop. A wrong idea is not a failure, because it makes the search area smaller.
+  nodes:
+    - { id: sym, label: Symptom, note: "What the user sees: the open list returns an error." }
+    - { id: rep, label: Reproduce, note: "The smallest request that always fails.", focus: true }
+    - { id: ev, label: Collect evidence, note: "Stack trace, log lines, request data, database row.", topic: logging }
+    - { id: hyp, label: One testable idea, note: "A specific statement that a single check can prove wrong.", focus: true }
+    - { id: exp, label: Run one check, note: "A breakpoint, a query or a changed input. If the idea was wrong, form the next one.", focus: true }
+    - { id: fix, label: Fix the root cause, note: "Not only the line that crashed, but the reason why the bad value existed." }
+    - { id: test, label: Regression test, note: "Fails before the fix and passes after it. Stays in the project.", topic: testing }
+  edges:
+    - [sym, rep]
+    - [rep, ev]
+    - [ev, hyp]
+    - [hyp, exp]
+    - [exp, hyp, idea was wrong]
+    - [exp, fix, idea confirmed]
+    - [fix, test]
+example:
+  title: One bad row breaks the whole list
+  text: >-
+    A new "waiting too long" marker compares `updatedAt` with a date. The list now fails with a 500 for everyone, but only since a manual
+    data import. The stack trace below is shortened.
+  code:
+    lang: java
+    source: |
+      // java.lang.NullPointerException: Cannot invoke "java.time.Instant.isBefore(java.time.Instant)"
+      //   because the return value of "com.example.intelliplm.ChangeRequest.getUpdatedAt()" is null
+      //     at com.example.intelliplm.OverduePolicy.isOverdue(OverduePolicy.java:12)
+      //     at com.example.intelliplm.ChangeRequestService.toListItem(ChangeRequestService.java:58)
+      //     at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java)
+
+      // Idea:  imported rows have no updated_at.
+      // Check: SELECT number, updated_at FROM change_request WHERE updated_at IS NULL;  -> CR-103
+
+      public class OverduePolicy {
+          private static final Duration LIMIT = Duration.ofDays(7);
+
+          public boolean isOverdue(ChangeRequest request, Instant now) {
+              return request.getUpdatedAt().isBefore(now.minus(LIMIT)); // line 12
+          }
+      }
+
+      // Hiding the symptom: if (request.getUpdatedAt() == null) return false;
+      // Fixing the cause:   repair the imported rows, then stop new ones:
+      //   UPDATE change_request SET updated_at = created_at WHERE updated_at IS NULL;
+      //   ALTER TABLE change_request MODIFY updated_at DATETIME(6) NOT NULL;
+  explain:
+    - "Modern Java names the exact expression that was `null`. Read the whole message before opening the debugger."
+    - "A `null` check alone would make the error disappear, and CR-103 would never be marked as overdue."
+    - "Passing `now` as a parameter lets a test use a fixed time."
+related:
+  - { topic: logging, why: "On a production server the log is often the only evidence you have." }
+  - { topic: testing, why: "A regression test proves the fix and keeps the bug from coming back." }
+  - { topic: core-java, why: "Stack, references and `null` explain most of what a stack trace tells you." }
+  - { topic: git-github, why: "History shows what changed since the last time it worked." }
+  - { topic: tracing, why: "When a request passes through several services, tracing shows which one failed." }
+pros:
+  - Solves the cause and not only the visible effect.
+  - Works the same for Java, SQL, workflows and AI features.
+  - Each solved case teaches you how the system really behaves.
+cons:
+  - Bugs caused by timing between threads are hard to reproduce, and a breakpoint can make them vanish.
+  - Production systems limit what you may inspect.
+useWhen: Use the full method whenever the cause is not obvious within a few minutes, or when a bug has come back.
+avoidWhen: If production is down, restore service first, for example by going back to the last version. Save logs and a thread dump, then look for the cause calmly.
+revision:
+  - Reproduce first; without that you cannot prove a fix.
+  - Read the last "Caused by" and the first line from your own package.
+  - Halve the search area with each check.
+  - Test one idea at a time.
+  - End with a regression test.
+quiz:
+  - q: "A log shows `ServletException`, then `Caused by: DataAccessResourceFailureException`, then `Caused by: ConnectException: Connection refused`. Where do you look first?"
+    options:
+      - At the servlet configuration of the application
+      - At whether the database is reachable
+      - At the SQL text in the repository class
+      - At the JSON conversion of the response
+    answer: 1
+    why: The last cause is the original one. Nothing accepted the connection, so the exceptions above it are only consequences.
+  - q: "After changing a timeout, a library version and a query, the bug is gone. What is the problem with this result?"
+    options:
+      - Library versions must never change during debugging.
+      - The bug can only be fixed in one of the three layers.
+      - You do not know which change helped, or why.
+      - Three changes always slow the application down.
+    answer: 2
+    why: The bug may have disappeared by accident, and two of the changes are now unexplained risks. Undo them and test one by one.
+  - q: "An error happens only for CR-103 inside a loop over 4,000 requests. Which tool gets you there fastest?"
+    options:
+      - A breakpoint with a condition on the number
+      - A normal breakpoint, pressing Continue until it appears
+      - A thread dump taken during the loop
+      - A second loop that prints all the requests
+    answer: 0
+    why: The debugger then stops exactly at the item you care about, with all variables visible.
+  - q: "A teammate wants to attach a debugger to the production server and set a breakpoint in the service. What is the best objection?"
+    options:
+      - Remote debugging works only with IntelliJ IDEA.
+      - Breakpoints permanently change the deployed bytecode.
+      - Java does not allow debugging of web applications.
+      - Real user requests would hang at the breakpoint.
+    answer: 3
+    why: Threads that reach the breakpoint stop until someone continues them. Use logs and a test system with similar data.
+task:
+  title: Hunt a bug without guessing
+  goal: Practise the method on a failure you planted yourself.
+  steps:
+    - "Add `updatedAt` and `OverduePolicy` to your project, and show an `overdue` flag in the list."
+    - "Set `updated_at` of one row to NULL directly in MySQL, and call the list."
+    - "Before touching the code, write down symptom, evidence and one testable idea."
+    - "Confirm the idea with one SQL query and with an exception breakpoint in your IDE."
+    - "Write a failing test for the behaviour you decide on, then fix the data, the table or the code."
+  hint: "Decide what the business wants for a missing date. 'Not allowed' is a valid answer, and then the database should enforce it."
+  done: You can name the root cause in one sentence, and a test or a NOT NULL rule prevents it from returning.
+card:
+  meaning: A repeatable way to find the real cause of a failure by testing one idea after another.
+  purpose: Replaces lucky guesses with evidence.
+  example: "The list fails → trace names `getUpdatedAt()` → SQL finds CR-103 with NULL → import and column are fixed."

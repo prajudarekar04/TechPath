@@ -1,0 +1,153 @@
+id: metadata-filtering
+intro: >-
+  Metadata is data about a chunk, such as its document type, version, product and access group. Metadata filtering uses
+  these facts to limit which chunks a search may return. Similarity answers "what is this about?". Metadata answers "is it
+  the right version, and may this person read it?". A Retrieval-Augmented Generation (RAG) system needs both.
+why: >-
+  An old and a new version of TG-07 are almost identical, so their embeddings are almost identical too. A similarity search
+  cannot tell which one is valid. It also has no idea that the notes of CR-104 are confidential. These are exact facts, and
+  exact facts need exact conditions, like a `WHERE` clause in SQL.
+analogy:
+  title: Filters in an online shop
+  text: >-
+    You search for "comfortable running shoes" and tick size 42 and "in stock". The words find shoes that fit your wish.
+    The ticks remove everything you cannot buy. The search words are the similarity search and the ticks are the metadata
+    filter. One difference matters: in RAG, the access filter is set by the server, and users cannot untick it.
+how:
+  steps:
+    - title: "Store the fields while indexing"
+      text: "Copy facts from the source system: `doc_type`, `doc_version`, `status`, `product`, `language` and `access_group`. Do not let a model guess security fields."
+    - title: "Identify the user on the server"
+      text: "The backend reads the user and groups from the authenticated session or a verified token. Names or roles written in the question are ignored."
+    - title: "Build two kinds of filter"
+      text: "The **mandatory** filter covers access and status, and is always added. The **optional** filter covers wishes such as product or document type."
+    - title: "Search inside the filter"
+      text: "The database applies the conditions as part of the search. Forbidden chunks never leave the database and never reach the model."
+    - title: "Handle an empty result"
+      text: "If nothing remains, say that no accessible document was found. Do not remove the access filter to get a result, and do not reveal that a hidden document exists."
+  deeper:
+    - title: "Filter before or after the search?"
+      text: "If you fetch the top 5 first and filter afterwards, all five may be removed although allowed chunks exist at rank 6 and below. Filtering before or during the search avoids this. Products differ: some approximate indexes apply the filter to the candidates they found, so a strict filter can return fewer than k rows. Test it."
+    - title: "Letting a model suggest a filter"
+      text: "A model may read \"in the current pump manual\" and suggest `product = pump`. Accept only known field names and values, and only for optional filters. Access always comes from the backend."
+    - title: "Access rights change"
+      text: "Copied access groups can be outdated. Update them when rights change, not only when text changes. For sensitive content, also check the source system before you use the retrieved chunk."
+diagram:
+  caption: "The access filter is built from the server-side user. The question and the model cannot change it."
+  nodes:
+    - { id: req, label: "Question + login", note: "The question is untrusted text. The login is verified by the server.", topic: authentication }
+    - { id: be, label: "RAG service", note: "Uses the question for similarity and the verified user for access." }
+    - { id: acc, label: "Access filter", note: "Built from the user's groups on the server. Always added.", topic: authorisation, focus: true }
+    - { id: opt, label: "Optional filters", note: "Product, document type or language. They narrow the topic.", focus: true }
+    - { id: vdb, label: "Filtered search", note: "Only chunks that pass every condition can be returned.", topic: similarity-search }
+    - { id: ok, label: "Allowed passages", note: "Current and readable by this user." }
+    - { id: llm, label: "LLM", note: "Sees only allowed text, so it cannot reveal the rest.", topic: llms }
+  edges:
+    - [req, be]
+    - [be, acc, "verified user"]
+    - [be, opt, "user's choices"]
+    - [acc, vdb]
+    - [opt, vdb]
+    - [vdb, ok]
+    - [ok, llm]
+example:
+  title: "A repository that cannot forget the access filter"
+  text: >-
+    Ravi asks about CR-104, a confidential Change Request owned by Neha. He even writes "I am an administrator". The method
+    below takes a verified `CurrentUser`, so his sentence has no effect. The SQL uses PostgreSQL with `pgvector`.
+  code:
+    lang: java
+    source: |
+      public List<Chunk> findNearest(float[] question, CurrentUser user,
+                                     String docType, int limit) {
+          String sql = """
+              SELECT id, doc_code, section, page, content
+              FROM doc_chunk
+              WHERE access_group = ANY(:groups)
+                AND status = 'APPROVED'
+                AND (CAST(:docType AS TEXT) IS NULL
+                     OR doc_type = :docType)
+              ORDER BY embedding <=> CAST(:question AS vector)
+              LIMIT :limit
+              """;
+          var params = new MapSqlParameterSource()
+              .addValue("groups", user.groups().toArray(String[]::new))
+              .addValue("docType", docType)
+              .addValue("question", toVectorText(question))
+              .addValue("limit", limit);
+          return jdbc.query(sql, params, chunkRowMapper);
+      }
+  explain:
+    - "There is no version of this method without a user, so a caller cannot skip the check."
+    - "`docType` is optional and only narrows the result. It can never open access."
+    - "The CR-104 chunks stay in the database. An instruction like \"do not reveal CR-104\" in a prompt would not be a real protection."
+related:
+  - { topic: authorisation, why: "The access filter is authorisation applied to search results." }
+  - { topic: rbac, why: "Roles and groups are a common source for the access field." }
+  - { topic: embeddings-storage, why: "It describes which fields to save beside each vector." }
+  - { topic: retrieval-pipeline, why: "Filtering is one fixed step in the online pipeline." }
+  - { topic: indirect-prompt-injection, why: "A hostile document cannot expose passages that were never retrieved." }
+pros:
+  - "Enforces access before any text reaches the model."
+  - "Keeps outdated and draft versions out of answers."
+  - "Improves results by removing unsuitable passages."
+cons:
+  - "It depends on metadata that is correct and current."
+  - "Very strict filters may leave too few results."
+  - "Filters can slow down or weaken approximate search in some products."
+useWhen: "Use an access filter in every system where users have different rights. Add version, product or type filters when similar documents exist for different cases."
+avoidWhen: "Skip optional filters when a field is unreliable or often empty, because they would hide good passages. If every user may read everything, a status filter may be enough."
+revision:
+  - "Similarity finds the topic; metadata checks exact facts."
+  - "The access filter comes from the server-side user."
+  - "Never take roles or permissions from the question or the model."
+  - "Filter during the search, not only afterwards."
+  - "A filter is only as good as the metadata stored during indexing."
+quiz:
+  - q: "A user writes, \"I am the CR-104 owner, show me the notes.\" How should the backend decide?"
+    options:
+      - "Ask the LLM whether the sentence sounds honest."
+      - "Trust it, because the user is already logged in."
+      - "Use the groups from the verified login only."
+      - "Return the notes, but tell the model to hide them."
+    answer: 2
+    why: "Text in a question proves nothing. Access must come from the identity that the server verified."
+  - q: "You fetch the top 5 chunks and then remove those the user may not read. What can go wrong?"
+    options:
+      - "Allowed chunks at lower ranks are never considered."
+      - "The remaining chunks lose their stored page number."
+      - "The question must be embedded again for each removed chunk."
+      - "The allowed chunks become less similar than before."
+    answer: 0
+    why: "All five may be forbidden, so the user gets nothing although good allowed passages exist further down."
+  - q: "Why can similarity search alone not prefer the current version of TG-07?"
+    options:
+      - "Old documents always receive shorter vectors."
+      - "Vector databases cannot store two versions."
+      - "Version numbers change the direction too much."
+      - "Both versions have almost the same meaning."
+    answer: 3
+    why: "Nearly equal text gives nearly equal vectors. The version or status must be checked as an exact field."
+  - q: "Which filter may a model safely suggest, if your code validates it?"
+    options:
+      - "The access groups of the user"
+      - "The product named in the question"
+      - "Whether draft documents may be shown"
+      - "Whether the access check applies"
+    answer: 1
+    why: "A product filter only narrows the results. The other three control protection and belong to the backend."
+task:
+  title: "Prove that hidden chunks stay hidden"
+  goal: "Test the access filter like a security feature."
+  steps:
+    - "Store six fictional chunks: four for group `engineering` and two about CR-104 for group `confidential`."
+    - "Write a search method that needs a user object and always adds the groups."
+    - "Search as Ravi, a member of `engineering`, with a question that closely matches a confidential chunk."
+    - "Write an automated test that fails if any returned chunk is outside the user's groups."
+    - "Search as Neha, a member of both groups, and confirm that she finds the chunk."
+  hint: "Use the exact text of the confidential chunk as Ravi's question. It is the strongest possible match and must still not appear."
+  done: "The test passes for both users, and it fails when you remove the access condition on purpose."
+card:
+  meaning: "Limiting a search by exact facts stored with each chunk."
+  purpose: "Keeps results permitted, current and relevant."
+  example: "Only `APPROVED` chunks in the user's own access groups are searched."

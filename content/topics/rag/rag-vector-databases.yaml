@@ -1,0 +1,147 @@
+id: rag-vector-databases
+intro: >-
+  In a Retrieval-Augmented Generation (RAG) system, the vector database is the library of chunks. The offline indexing
+  job writes to it, and the online question service reads from it. Each record holds a vector for searching, the text for
+  the prompt and metadata for filtering and citing. This lesson is about that role; the technology itself has its own
+  lesson.
+why: >-
+  With 50 chunks you could keep the vectors in memory and compare them one by one. With hundreds of thousands, you
+  need storage that survives a restart, finds near neighbours quickly, filters by version and access, and accepts updates
+  while people are asking questions. That is the gap a vector database, or a vector extension for a normal database, fills
+  in RAG.
+analogy:
+  title: The parts warehouse between suppliers and the line
+  text: >-
+    Suppliers fill the shelves during the night. During the day, workers pick the parts they need. The two groups never
+    meet; the warehouse connects them. Every box has a label. The night delivery is the indexing job, the daytime picking
+    is retrieval, a box is a chunk, and the label is its metadata.
+how:
+  steps:
+    - title: "Design the record"
+      text: "Store the chunk id, vector, chunk text, document code, version, section, page and access groups. If a field is missing here, you cannot filter by it or cite it later."
+    - title: "Write during indexing"
+      text: "The offline job inserts new chunks and removes those of replaced documents. A stable chunk id makes repeated runs safe."
+    - title: "Search during a question"
+      text: "The backend sends the question vector, a filter and the number of results it wants. The database returns the closest allowed chunks."
+    - title: "Return text, not only ids"
+      text: "The passages go into the prompt. You can keep the text beside the vector, or load it from another table by id."
+    - title: "Treat it as a copy"
+      text: "The approved documents remain the source of truth. You must be able to delete the index and build it again."
+  deeper:
+    - title: "Do you need a separate product?"
+      text: "Often not. If you run PostgreSQL, the `pgvector` extension stores vectors next to normal columns, so you can use SQL filters and transactions. Search engines such as OpenSearch and Elasticsearch offer both keyword and vector search. A dedicated vector database is worth considering when you need very large collections, or features and speed that you measured and found missing."
+    - title: "The database does not know your users"
+      text: "The backend connects with a technical account that can usually see everything. So the backend must add the access filter to **every** search. Put it in one repository class, so that no caller can forget it."
+diagram:
+  caption: "The vector database connects two processes that run at different times."
+  nodes:
+    - { id: docs, label: "Approved documents", note: "The source of truth. The index can always be rebuilt from them.", topic: object-storage }
+    - { id: job, label: "Indexing job", note: "Offline: extracts, chunks and embeds, then writes records.", topic: document-processing }
+    - { id: vdb, label: "Vector database", note: "Holds vector, text and metadata for every current chunk.", topic: vector-databases, focus: true }
+    - { id: user, label: "Engineer", note: "Asks how to resolve a workflow error." }
+    - { id: be, label: "RAG service", note: "Online: embeds the question and adds the user's access filter.", topic: retrieval-pipeline }
+    - { id: llm, label: "LLM", note: "Receives the question and the found passages. It never connects to the database.", topic: llms }
+    - { id: ans, label: "Answer with sources", note: "Uses the section and page stored in the metadata.", topic: sources-citations }
+  edges:
+    - [docs, job, "offline"]
+    - [job, vdb, "write chunks"]
+    - [user, be, "online"]
+    - [vdb, be, "nearest chunks"]
+    - [be, llm, "question + passages"]
+    - [llm, ans]
+example:
+  title: "A chunk table with pgvector"
+  text: >-
+    IntelliPLM keeps Change Requests in MySQL. For the document library, this example uses PostgreSQL with `pgvector`. The
+    size 1536 is an example and must match your embedding model. Values starting with a colon are set by the backend.
+  code:
+    lang: sql
+    source: |
+      CREATE EXTENSION IF NOT EXISTS vector;
+
+      CREATE TABLE doc_chunk (
+        id            TEXT PRIMARY KEY,        -- 'TG-07:v4:4.2:1'
+        doc_code      TEXT NOT NULL,
+        doc_version   INT  NOT NULL,
+        section       TEXT,
+        page          INT,
+        access_group  TEXT NOT NULL,
+        content       TEXT NOT NULL,
+        embedding     VECTOR(1536) NOT NULL
+      );
+
+      CREATE INDEX ON doc_chunk
+        USING hnsw (embedding vector_cosine_ops);
+
+      -- Online: five closest chunks this user may read
+      SELECT id, section, page, content,
+             1 - (embedding <=> :question_vector) AS similarity
+      FROM doc_chunk
+      WHERE access_group = ANY(:user_groups)
+      ORDER BY embedding <=> :question_vector
+      LIMIT 5;
+  explain:
+    - "`<=>` is the cosine distance operator of `pgvector`. A smaller value means a closer meaning."
+    - "`:user_groups` is read from the logged-in user on the server, never from the question text."
+    - "Text, vector and metadata are in one row, so one query returns everything the prompt and citation need."
+related:
+  - { topic: vector-databases, why: "It explains how the technology and its indexes work in general." }
+  - { topic: embeddings-storage, why: "It goes deeper into the record design and keeping vectors up to date." }
+  - { topic: similarity-search, why: "It is the main operation RAG performs on this database." }
+  - { topic: postgresql, why: "With `pgvector`, one familiar database can hold metadata and vectors." }
+pros:
+  - "Separates slow preparation from fast answering."
+  - "Combines search by meaning with metadata filters."
+  - "Documents can be added or replaced while the system runs."
+cons:
+  - "It is one more copy of your data to secure and keep in step."
+  - "Fast vector indexes are approximate and may miss a good chunk."
+  - "It cannot fix poor text, bad chunks or a weak embedding model."
+useWhen: "Use one when the library has thousands of chunks or more, changes regularly, or needs filters together with search by meaning."
+avoidWhen: "For a small prototype, an in-memory list and a simple loop are enough. If keyword search already finds the right pages, add vectors only after a test shows a gain."
+revision:
+  - "It is the meeting point of the offline and online sides."
+  - "A record holds vector, text and metadata."
+  - "The backend adds the access filter to every search."
+  - "The index is a copy that can be rebuilt from the documents."
+  - "An extension to your existing database may be enough."
+quiz:
+  - q: "In a RAG system, which component should send the search to the vector database?"
+    options:
+      - "The LLM, using a connection from the prompt"
+      - "The browser, using the user's own database password"
+      - "The backend, after it has identified the user"
+      - "The embedding model, once the vector is ready"
+    answer: 2
+    why: "The backend knows the user and can apply the access filter. The model only receives the resulting passages."
+  - q: "The vector index is damaged. The approved documents are safe. What is the consequence?"
+    options:
+      - "The knowledge is lost and the guides must be written again."
+      - "The index can be rebuilt by running the indexing job."
+      - "The LLM must be trained again on all documents."
+      - "The documents can no longer be opened by users."
+    answer: 1
+    why: "The index is a derived copy. Rebuilding costs time and embedding calls, but nothing original is lost."
+  - q: "Which stored field is needed to cite \"TG-07, page 12\" but is not used to measure similarity?"
+    options:
+      - "The embedding"
+      - "The question vector"
+      - "The distance score"
+      - "The page number"
+    answer: 3
+    why: "Similarity uses only the vectors. Page and document code are metadata, and must be stored on purpose."
+task:
+  title: "Build a tiny chunk library"
+  goal: "Store and search chunks with text, vector and metadata together."
+  steps:
+    - "Start a local PostgreSQL with `pgvector`, for example in Docker, and create the `doc_chunk` table."
+    - "Insert ten fictional chunks from two documents and give them two different access groups."
+    - "Embed a question and run the search for a user in only one group."
+    - "Replace one document: in a transaction, delete its old chunks and insert new ones."
+    - "Search again and confirm that no old text is returned."
+  hint: "Set the size in `VECTOR(...)` to the length of the vectors your model returns, or the insert will fail."
+  done: "The user sees only chunks from the allowed group, and the replaced text no longer appears."
+card:
+  meaning: "The searchable library of chunks between indexing and answering."
+  purpose: "Finds the passages closest to a question, within the user's access."
+  example: "A `doc_chunk` row with the vector, text, section 4.2 and access group."

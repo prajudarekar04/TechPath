@@ -1,0 +1,161 @@
+id: improving-retrieval
+intro: >-
+  Improving retrieval means finding the right passages more often. The most important tool is not a new model but a small
+  set of test questions with known answers. First you measure, then you look at the failures, then you change one thing and
+  measure again. Hybrid search, re-ranking and better chunks are the most common improvements.
+why: >-
+  Without measurement, teams change chunk sizes and models by feeling. One question gets better, three others get worse, and
+  nobody notices. Plain vector search also has known weak points, such as exact codes like `WF-2041`. A clear method shows
+  which problem you have and whether a change really solved it.
+analogy:
+  title: Improving a machine on a production line
+  text: >-
+    You do not replace random parts. You measure the reject rate, sort the rejects by cause, fix the biggest cause and
+    measure again. The reject rate is the share of questions where the right passage was missing, the causes are failure
+    types such as "exact code not found", and each fix is one change to chunking, search or ranking.
+how:
+  steps:
+    - title: "Build a test set"
+      text: "Collect 30 to 50 real questions and note the chunk or section that answers each one. Include codes, everyday wording and questions without an answer."
+    - title: "Measure"
+      text: "**Recall@k** is the share of the relevant passages that appear in the first k results. With one correct passage per question, it is simply how often that passage was found."
+    - title: "Sort the failures"
+      text: "Was the text extracted badly, cut badly, not found, or found but ranked too low? Each cause has a different fix."
+    - title: "Fix the data first"
+      text: "Repair extraction, add heading paths to chunks and remove old versions. This is often the cheapest large gain."
+    - title: "Add hybrid search"
+      text: "Run a keyword search and a vector search and combine the lists. Keywords find `WF-2041`; vectors find \"reviewer has left\"."
+    - title: "Add re-ranking"
+      text: "Search for about 30 candidates, then let a re-ranker model score each one together with the question. It helps when the right passage is found but sits too low."
+    - title: "Measure again"
+      text: "Change one thing at a time. Keep it only if the score improves enough to justify the extra time and cost."
+  deeper:
+    - title: "Combining two ranked lists"
+      text: "Keyword scores and vector scores use different scales, so adding them directly is wrong. **Reciprocal Rank Fusion (RRF)** uses only the positions: each list gives a passage 1 / (60 + rank), and the parts are added. The number 60 is a common default. Passages that do well in both lists rise to the top."
+    - title: "Rank also matters"
+      text: "**MRR** (Mean Reciprocal Rank) rewards a correct result near the top: 1 for first place, 1/2 for second, 1/3 for third, averaged over all questions. Use it when you send only a few passages to the model."
+    - title: "Changing the question"
+      text: "You can let a model write two or three versions of the question and search with each. This helps with vague questions but adds delay and possible errors. Try it after hybrid search and re-ranking."
+diagram:
+  caption: "Two searches cover each other's weak points. The test set decides whether the extra steps are worth it."
+  nodes:
+    - { id: q, label: "Question", note: "WF-2041 on my task since the reviewer left." }
+    - { id: kw, label: "Keyword search", note: "Finds the exact code WF-2041.", topic: full-text-search, focus: true }
+    - { id: vec, label: "Vector search", note: "Finds text about disabled assignees, even with other words.", topic: similarity-search, focus: true }
+    - { id: rrf, label: "Combine by rank", note: "Reciprocal Rank Fusion uses positions, not scores.", focus: true }
+    - { id: rer, label: "Re-rank", note: "A slower model reads question and passage together and sets the final order.", focus: true }
+    - { id: top, label: "Best passages", note: "The few passages that go into the prompt.", topic: retrieval-pipeline }
+    - { id: test, label: "Test set and recall@k", note: "Checks after each change how often the correct passage was found.", topic: ai-evaluation }
+  edges:
+    - [q, kw]
+    - [q, vec]
+    - [kw, rrf, "ranked list"]
+    - [vec, rrf, "ranked list"]
+    - [rrf, rer, "30 candidates"]
+    - [rer, top]
+    - [top, test, "measure"]
+example:
+  title: "Combining keyword and vector results"
+  text: >-
+    Section 4.2 is third in the keyword list and first in the vector list. Its score is 1/63 + 1/61, about 0.032. A passage
+    that is second in only one list gets 1/62, about 0.016. So section 4.2 wins.
+  code:
+    lang: java
+    source: |
+      // Each list holds chunk ids, best first
+      static List<String> fuse(List<List<String>> rankedLists, int limit) {
+          final int k = 60;
+          Map<String, Double> scores = new HashMap<>();
+
+          for (List<String> list : rankedLists) {
+              for (int i = 0; i < list.size(); i++) {
+                  int rank = i + 1;
+                  scores.merge(list.get(i), 1.0 / (k + rank), Double::sum);
+              }
+          }
+          return scores.entrySet().stream()
+              .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+              .limit(limit)
+              .map(Map.Entry::getKey)
+              .toList();
+      }
+
+      // Test: is the expected chunk in the first five results?
+      long found = testSet.stream()
+          .filter(t -> search(t.question(), testUser, 5)
+                           .contains(t.expectedChunkId()))
+          .count();
+      double recallAt5 = (double) found / testSet.size();
+  explain:
+    - "RRF needs only the order, so the different score scales do not matter."
+    - "Both searches must use the same access filter. A keyword search without it would be a security hole."
+    - "This recall calculation assumes one correct chunk per question. With several, calculate the share for each question first."
+related:
+  - { topic: full-text-search, why: "It is the keyword half of hybrid search and is strong with exact codes." }
+  - { topic: ai-evaluation, why: "Retrieval tests are the first part of evaluating a RAG system." }
+  - { topic: chunk-size-overlap, why: "Chunk settings are a common cause of missed or incomplete passages." }
+  - { topic: elasticsearch, why: "Search engines can run keyword and vector search in one product." }
+pros:
+  - "Improvements are proven with numbers, not opinions."
+  - "Hybrid search handles both exact codes and free wording."
+  - "Re-ranking puts the best passages at the top."
+cons:
+  - "Building a good test set takes manual effort."
+  - "Extra searches and a re-ranker add delay and cost."
+  - "A test set gets old when documents and questions change."
+useWhen: "Start with a test set as soon as you have a prototype. Add hybrid search when codes or names are missed, and a re-ranker when correct passages rank too low."
+avoidWhen: "Do not add techniques because they are popular. If simple search already finds the right passages, work on the documents or the answer prompt."
+revision:
+  - "Measure first, then change one thing at a time."
+  - "Recall@k shows how much of the relevant text was found."
+  - "Hybrid search joins keyword strength with meaning."
+  - "Re-ranking improves the order of a short candidate list."
+  - "Clean text and good chunks often help more than a new model."
+quiz:
+  - q: "Questions with an exact error code fail, while questions in everyday words work. What should you try first?"
+    options:
+      - "A larger LLM to write all of the answers"
+      - "Keyword search next to vector search"
+      - "A higher overlap between the chunks"
+      - "A lower temperature for the answers"
+    answer: 1
+    why: "Exact codes are a weak point of embeddings and a strong point of keyword search."
+  - q: "The correct chunk is not among the 30 candidates. Will a re-ranker help?"
+    options:
+      - "Yes, it searches the library a second time."
+      - "Yes, it creates the missing text itself."
+      - "No, it works only on vectors of equal length."
+      - "No, it can only re-order what was found."
+    answer: 3
+    why: "Re-ranking improves the order of the candidates. A missing chunk must be fixed in the search, chunks or text."
+  - q: "Why does Reciprocal Rank Fusion use positions instead of the original scores?"
+    options:
+      - "The two searches score on different scales."
+      - "Positions need no access filter at all."
+      - "Scores are normally not returned by any database."
+      - "Positions show whether a passage is true."
+    answer: 0
+    why: "A keyword score of 12 and a cosine similarity of 0.8 cannot be added in a meaningful way. Positions can be compared."
+  - q: "You changed the chunk size, the embedding model and the prompt together. The results improved. What is the problem?"
+    options:
+      - "The improvement will vanish after a restart."
+      - "Recall can be measured only once per index."
+      - "You do not know which change helped."
+      - "Prompts may not change after indexing."
+    answer: 2
+    why: "One change might even have made things worse. Changing one thing at a time shows the effect of each."
+task:
+  title: "Run one improvement cycle"
+  goal: "Improve retrieval with evidence."
+  steps:
+    - "Write 20 questions for your fictional guides and note the correct chunk id for each. Include five with exact codes."
+    - "Measure recall@5 with vector search alone."
+    - "Sort the failures by cause: text, chunk, not found or ranked too low."
+    - "Add a keyword search, combine both lists with `fuse`, and measure again."
+    - "Write down the change in recall and in response time, and decide whether to keep it."
+  hint: "Report the code questions and the everyday questions separately. An average can hide a big change in one group."
+  done: "You have two recall numbers from the same test set and a written decision."
+card:
+  meaning: "A measured cycle of finding out why passages are missed and fixing that cause."
+  purpose: "Gets the right passage to the model more often."
+  example: "Adding keyword search so `WF-2041` is found by its exact code."

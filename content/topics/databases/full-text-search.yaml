@@ -1,0 +1,144 @@
+id: full-text-search
+intro: >-
+  Full-text search finds documents by the words they contain and puts the most relevant ones first. It differs from
+  `LIKE '%pump%'`, which only checks whether some characters appear. It splits text into words, understands simple word
+  forms and calculates a score. Many databases have it built in.
+why: >-
+  `LIKE '%assignee%'` cannot use a normal B+ tree index for a direct lookup, so it reads every row. It also misses
+  "assignees disabled" when you type "disabled assignee", and it cannot say which of 400 matches is best. Users expect a
+  search box that is fast, forgiving and sorted by relevance.
+analogy:
+  title: The keyword index of a whole library
+  text: >-
+    Imagine one long card file for a library: under each word you find all books and pages that contain it. To search two
+    words you take two cards and compare the lists. The card file is the **inverted index**, the cards are terms, the lists
+    are postings, and the librarian who puts the best match on top is the ranking function.
+how:
+  steps:
+    - title: Text is split into tokens
+      text: "'Disabled assignees are skipped' becomes the words disabled, assignees, are and skipped."
+    - title: Words are normalised
+      text: "Capital letters are removed. Depending on the engine, very common words are dropped (**stop words**) and words are cut to a base form (**stemming**), so 'assignees' matches 'assignee'."
+    - title: An inverted index is built
+      text: "For every term it stores which documents contain it, and often where."
+    - title: The query goes through the same steps
+      text: "The search text is split and normalised in the same way. If query and documents are treated differently, matches are lost."
+    - title: Matches are ranked
+      text: "A document scores higher if it contains your words often and if those words are **rare** elsewhere. BM25 is the best-known formula."
+  deeper:
+    - title: What it cannot do
+      text: "Full-text search matches words, not meanings. 'User account locked' does not find 'assignee is disabled'. Synonym lists help a little. Vector search handles meaning better but is weaker for exact codes, so many systems combine both. That is called **hybrid search**."
+    - title: Engine differences
+      text: "PostgreSQL stems words for a chosen language. MySQL's built-in parser does not stem, and by default InnoDB ignores words shorter than three characters. Test with your own words, codes and part numbers."
+diagram:
+  caption: How two guides become searchable words, and how a query finds the best section.
+  nodes:
+    - { id: docs, label: Guide sections, note: "TG-07 section 4.2 'Disabled assignee', TG-03 and others." }
+    - { id: ana, label: Text analysis, note: "Splits into words, lowercases and, in many engines, stems them." }
+    - { id: inv, label: Inverted index, note: "disabled: TG-07 4.2, TG-03 2.1. assignee: TG-07 4.2.", focus: true }
+    - { id: q, label: User query, note: "For example: disabled assignees." }
+    - { id: qa, label: Same analysis, note: "The query must be processed like the documents." }
+    - { id: rank, label: Ranking, note: "Rare matching words count more than common ones." }
+    - { id: res, label: Ranked results, note: "TG-07 section 4.2 comes first, because it contains both words." }
+  edges:
+    - [docs, ana, on save]
+    - [ana, inv, terms]
+    - [q, qa]
+    - [qa, inv, look up terms]
+    - [inv, rank, matching sections]
+    - [rank, res]
+example:
+  title: A search box for the guides
+  text: >-
+    We store guide sections in a table and add the search ability of the database itself. The same idea is shown for MySQL
+    and for PostgreSQL. No extra server is needed.
+  code:
+    lang: sql
+    source: |
+      -- MySQL
+      CREATE FULLTEXT INDEX ft_section ON guide_section (title, body);
+
+      SELECT doc, title,
+             MATCH(title, body) AGAINST ('disabled assignee') AS score
+      FROM guide_section
+      WHERE MATCH(title, body) AGAINST ('disabled assignee')
+      ORDER BY score DESC
+      LIMIT 5;
+
+      -- PostgreSQL
+      ALTER TABLE guide_section ADD COLUMN search tsvector
+        GENERATED ALWAYS AS
+          (to_tsvector('english', title || ' ' || body)) STORED;
+      CREATE INDEX idx_section_search ON guide_section USING GIN (search);
+
+      SELECT doc, title
+      FROM guide_section,
+           websearch_to_tsquery('english', 'disabled assignees') AS q
+      WHERE search @@ q
+      ORDER BY ts_rank(search, q) DESC
+      LIMIT 5;
+  explain:
+    - "In MySQL the columns in `MATCH` must be the same as those in the full-text index."
+    - "PostgreSQL's `english` setting reduces 'assignees' and 'assignee' to the same base form."
+    - "`websearch_to_tsquery` accepts what users type, including quoted phrases, without syntax errors."
+related:
+  - { topic: elasticsearch, why: "A dedicated engine for when built-in search is no longer enough." }
+  - { topic: indexing, why: "An inverted index is a different index type for a different question." }
+  - { topic: semantic-similarity, why: "Finds related meaning even when the words are different." }
+  - { topic: improving-retrieval, why: "RAG systems often combine word search and vector search." }
+pros:
+  - Fast word search, even in long texts.
+  - Results are ordered by relevance.
+  - Very good for exact terms, names and error codes.
+cons:
+  - Does not understand synonyms or different phrasing by itself.
+  - Results depend on language settings and tokenisation.
+  - The index adds storage and work on each write.
+useWhen: Use it when people search titles, descriptions, guides or messages by words. Begin with what your database already offers.
+avoidWhen: Do not use it for exact lookups by key, such as CR-102. A normal unique index is simpler and quicker.
+revision:
+  - "`LIKE '%word%'` scans, while full-text search uses an inverted index."
+  - An inverted index maps each word to its documents.
+  - Query and documents need the same text analysis.
+  - Rare words count more in the ranking.
+  - It matches words, not meanings.
+quiz:
+  - q: "In a set of 1,000 guides, which word in the query `workflow task WF-2041` probably contributes most to the ranking?"
+    options:
+      - "`workflow`, because it comes first"
+      - "`task`, because it is the shortest"
+      - "All three words count equally"
+      - "`WF-2041`, because few guides contain it"
+    answer: 3
+    why: "Rare terms separate documents best, so they get more weight. An engine may split the code at the hyphen, so test this case."
+  - q: "Users search 'account locked', but the guide says 'assignee is disabled'. Why does full-text search miss it?"
+    options:
+      - The two texts share no words.
+      - The guide is too long to be indexed.
+      - Stop words removed the whole query.
+      - The ranking put it on a later page.
+    answer: 0
+    why: "Without common terms there is no match. Synonyms or vector search can close this gap."
+  - q: "A small tool has 2,000 guide sections in PostgreSQL. What is a good first version of the search?"
+    options:
+      - An Elasticsearch cluster kept in sync
+      - A `LIKE` filter on every word
+      - The database's own full-text index
+      - A Java loop that reads all sections
+    answer: 2
+    why: "Built-in search handles this size easily and adds no second system."
+task:
+  title: Compare LIKE with full-text search
+  goal: See what each search finds, misses and ranks.
+  steps:
+    - "Create a `guide_section` table and add ten short sections about workflow, login and Change Requests."
+    - "Search for `disabled assignee` with `LIKE` and with full-text search."
+    - "Try the plural, the reverse word order and a synonym such as 'locked'."
+    - "Search for the code `WF-2041` and check how it was tokenised."
+    - "Write down one query that no word search could answer."
+  hint: "In PostgreSQL, `SELECT to_tsvector('english', 'your text')` shows exactly which terms are stored."
+  done: "You have a small table of queries showing which method found the right section."
+card:
+  meaning: "Finding and ranking documents by the words they contain."
+  purpose: "Gives users a fast and relevant search box."
+  example: "'disabled assignee' returns TG-07 section 4.2 first."

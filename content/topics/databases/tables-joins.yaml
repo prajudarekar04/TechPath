@@ -1,0 +1,140 @@
+id: tables-joins
+intro: >-
+  Relational data is split over several tables, so most useful questions need more than one of them. A **join** combines
+  rows from two tables where a condition matches, usually a foreign key and a primary key. The syntax is quick to learn.
+  The harder part is knowing how many rows to expect and which rows quietly disappear.
+why: >-
+  Storing everything in one wide table repeats data. The owner's name would appear in every Change Request, and one
+  spelling correction would need hundreds of updates. Separate tables store each fact once. Joins exist so that this tidy
+  storage can still be shown as one complete picture on the screen.
+analogy:
+  title: Matching badges with a visitor list
+  text: >-
+    The reception list shows badge numbers and visit times. A second list shows badge numbers and names. To see who
+    visited when, you match the two lists by badge number. The lists are tables, the badge number is the key, and the
+    matching is the join. A visitor with an unregistered badge appears only if you decide to keep unmatched lines.
+how:
+  steps:
+    - title: One-to-many is the most common relationship
+      text: "One user owns many Change Requests. The foreign key sits on the **many** side, in `change_request.owner`."
+    - title: Many-to-many needs a link table
+      text: "A Change Request affects many parts, and a part appears in many Change Requests. A table `cr_part` with two foreign keys stores each pair."
+    - title: INNER JOIN keeps only matches
+      text: "A Change Request without workflow tasks vanishes from the result. That may be correct, or it may be a hidden bug."
+    - title: LEFT JOIN keeps every row from the left table
+      text: "Where no match exists, the right-hand columns are `NULL`. Use it for 'all requests, with their task if there is one'."
+    - title: The database picks the join method
+      text: "It may look up matches one by one through an index, or build a hash table in memory. Your SQL stays the same."
+  deeper:
+    - title: The LEFT JOIN that becomes an INNER JOIN
+      text: "`LEFT JOIN workflow_task t ... WHERE t.assignee = 'asha'` removes the rows where `t` is `NULL`. If you want to keep them, move the condition into the `ON` clause."
+    - title: Row multiplication
+      text: "A request with 3 tasks and 4 parts gives 12 rows when you join both tables at once, and any `SUM` or `COUNT` is then wrong. Summarise each side first, or run two queries."
+    - title: The N+1 problem in JPA
+      text: "Loading 50 requests and then calling `getTasks()` on each can send 51 queries. A `JOIN FETCH`, an entity graph or a purpose-built query solves it. Switch on SQL logging to notice it."
+diagram:
+  caption: How the tables link, and how joins turn them into one answer about a stuck Change Request.
+  nodes:
+    - { id: user, label: app_user, note: "Primary key: username. The active column tells whether the account is enabled." }
+    - { id: cr, label: change_request, note: "Primary key: id. Foreign key: owner, which points to app_user." }
+    - { id: task, label: workflow_task, note: "Foreign keys: change_request_id and assignee." }
+    - { id: link, label: cr_part, note: "Link table for the many-to-many relation between requests and parts." }
+    - { id: part, label: part, note: "Primary key: number, for example a pump housing." }
+    - { id: join, label: JOIN on keys, note: "Combines rows whose key values match.", focus: true }
+    - { id: res, label: Combined result, note: "CR-102, step Technical Review, assignee account disabled." }
+  edges:
+    - [user, cr, "1 owns many"]
+    - [cr, task, "1 has many"]
+    - [cr, link, "1 has many"]
+    - [part, link, "1 has many"]
+    - [user, join]
+    - [task, join]
+    - [cr, join]
+    - [join, res]
+example:
+  title: Which Change Requests wait for a disabled user?
+  text: >-
+    CR-102 is stuck because its review task is assigned to a user whose account is disabled. One query with two joins
+    finds every request with the same problem. A second query lists the requests that have no task at all.
+  code:
+    lang: sql
+    source: |
+      -- Unfinished tasks whose assignee cannot log in
+      SELECT cr.number, cr.title, t.step, t.assignee, t.created_at
+      FROM change_request cr
+      JOIN workflow_task t ON t.change_request_id = cr.id
+      JOIN app_user u      ON u.username = t.assignee
+      WHERE t.completed_at IS NULL
+        AND u.active = FALSE
+      ORDER BY t.created_at;
+
+      -- Change Requests that have no workflow task at all
+      SELECT cr.number, cr.state
+      FROM change_request cr
+      LEFT JOIN workflow_task t ON t.change_request_id = cr.id
+      WHERE t.id IS NULL;
+  explain:
+    - "`app_user` is joined through the task's assignee and not through the owner. The two are different people."
+    - "The second query finds what is **missing**. An `INNER JOIN` could never show those rows."
+    - "Each foreign key used here should be indexed. InnoDB does this automatically, PostgreSQL does not."
+related:
+  - { topic: normalisation, why: "Splitting facts into tables is what makes joins necessary." }
+  - { topic: indexing, why: "Indexed key columns keep joins fast." }
+  - { topic: graph-databases, why: "An alternative when one question follows many relationships in a row." }
+  - { topic: document-databases, why: "They store related data together, so many reads need no join." }
+pros:
+  - Each fact is stored once and combined when needed.
+  - New combinations need only a new query.
+  - Foreign keys guarantee that the links are valid.
+cons:
+  - A wrong join condition can drop or multiply rows without an error.
+  - Joins over many large tables need good indexes.
+  - JPA relationships can hide a large number of queries.
+useWhen: Join whenever an answer needs facts from related tables. Two to five joined tables is normal.
+avoidWhen: Avoid joining several independent one-to-many tables in one query, and avoid long chains of self-joins. Use separate queries, or a recursive query for hierarchies.
+revision:
+  - The foreign key sits on the many side.
+  - Many-to-many needs a link table.
+  - "`INNER JOIN` drops unmatched rows, while `LEFT JOIN` keeps the left ones."
+  - "A `WHERE` condition on the right table can cancel a `LEFT JOIN`."
+  - "Check the row count: joins can multiply rows."
+quiz:
+  - q: "A report must list all Change Requests, with the open task of each if there is one. Which approach is right?"
+    options:
+      - "LEFT JOIN, with the open-task condition in ON"
+      - "INNER JOIN, with the open-task condition in WHERE"
+      - "LEFT JOIN, with the open-task condition in WHERE plus GROUP BY"
+      - "INNER JOIN, with the open-task condition in ON"
+    answer: 0
+    why: "The condition in `ON` limits which tasks match, but the request still appears when none does."
+  - q: "One Change Request affects many parts, and one part belongs to many Change Requests. How do you store this?"
+    options:
+      - A comma-separated part list in change_request
+      - A foreign key to change_request in part
+      - A link table with one row per pair
+      - Ten part columns in change_request
+    answer: 2
+    why: "A foreign key on either side allows only one value per row. A link table holds any number of pairs."
+  - q: "After joining a second child table, the total cost per Change Request triples. What is the likely reason?"
+    options:
+      - The foreign key index is damaged.
+      - Rows were repeated by the extra join.
+      - NULL values were counted as numbers.
+      - The optimizer chose a hash join.
+    answer: 1
+    why: "Each cost row is now repeated once per matching row in the new table. Summarise before joining."
+task:
+  title: Build the stuck-request report
+  goal: Use inner and left joins on realistic data.
+  steps:
+    - "Create `workflow_task` with foreign keys to `change_request` and `app_user`."
+    - "Insert a task 'Technical Review' for CR-102, assigned to a user with `active = FALSE`."
+    - "Leave CR-103 without any task."
+    - "Run both queries from the example and check the results."
+    - "Add a `cr_part` table, join it together with the tasks, and count the rows."
+  hint: "Before you run a join, write down how many rows you expect."
+  done: "CR-102 appears in the first result, CR-103 in the second, and you can explain the row count of the last query."
+card:
+  meaning: "Combining rows from related tables by matching key values."
+  purpose: "Lets data be stored once and still shown together."
+  example: "Join `workflow_task` to `app_user` to find disabled assignees."

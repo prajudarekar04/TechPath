@@ -1,0 +1,165 @@
+id: vector-databases
+intro: >-
+  A vector database stores lists of numbers, called vectors, and finds the ones closest to a given vector. An AI model can
+  turn text into such a vector so that similar meanings get similar numbers. "Account disabled" and "user cannot log in"
+  then lie close together, although they share no words. This lesson is about the storage and search technology itself.
+why: >-
+  A normal index answers "is it equal?" or "is it larger?". It cannot answer "what is most **similar**?". Comparing your
+  question with every stored vector works for a few thousand rows, but with millions of vectors of a thousand numbers each
+  it becomes slow. Vector databases add indexes that find very near neighbours without checking them all.
+analogy:
+  title: A city where similar shops share a street
+  text: >-
+    Imagine a city where shops are placed by what they sell. You want something like a bakery, so you go to that street and
+    look at the nearest doors. You never visit the whole city. A shop is a stored item, its address is the vector, distance
+    is difference in meaning, and the street map is the vector index.
+how:
+  steps:
+    - title: An embedding model creates the vector
+      text: "The application sends text to an **embedding model** and receives, for example, 1,024 numbers. The database does not normally create the meaning; it only stores the result."
+    - title: The vector is stored with its data
+      text: "Each entry has an id, the vector, and **metadata** such as document, section and access group."
+    - title: An index is built for nearness
+      text: "The most common type is **HNSW** (Hierarchical Navigable Small World). It links each vector to near neighbours, like a road network with fast roads on top."
+    - title: The query becomes a vector too
+      text: "It must be made with the **same model**. Numbers from two different models cannot be compared."
+    - title: The nearest entries are returned
+      text: "You ask for the top k, for example 5. The result has a distance or similarity score for each entry."
+  deeper:
+    - title: Approximate on purpose
+      text: "**ANN** (Approximate Nearest Neighbour) search may miss a true neighbour in exchange for speed. The share it finds is called **recall**. Index settings let you trade speed for recall. For small tables, exact search without an index is perfectly fine."
+    - title: Distance measures
+      text: "**Cosine** compares direction and is common for text. **Euclidean** measures straight-line distance. **Inner product** also takes length into account. Use the measure that the embedding model's documentation recommends."
+    - title: Filters interact with the index
+      text: "If the index finds 10 neighbours and a permission filter then removes 9, you get a single result. Good engines filter during the search. Check how yours behaves with strict filters."
+diagram:
+  caption: One path stores vectors, the other searches them. Both use the same embedding model.
+  nodes:
+    - { id: sec, label: Guide sections, note: "For example TG-07 section 4.2 'Disabled assignee'." }
+    - { id: emb1, label: Embedding model, note: "Turns each section into a vector. It is a separate service, not the database.", topic: embeddings }
+    - { id: vdb, label: Vector database, note: "Stores id, vector and metadata. Can also be PostgreSQL with pgvector.", focus: true }
+    - { id: idx, label: Vector index, note: "For example HNSW. It leads quickly to near neighbours.", topic: indexing }
+    - { id: q, label: User question, note: "Why does nobody get my review task?" }
+    - { id: emb2, label: Same embedding model, note: "The question must be embedded with the same model as the documents." }
+    - { id: top, label: Top matches, note: "The nearest sections with their scores. TG-07 4.2 should be near the top.", topic: similarity-search }
+  edges:
+    - [sec, emb1, text]
+    - [emb1, vdb, vectors]
+    - [q, emb2, text]
+    - [emb2, idx, query vector]
+    - [vdb, idx, builds]
+    - [idx, top, nearest k]
+example:
+  title: Semantic document search in PostgreSQL
+  text: >-
+    We use pgvector, because many teams already run PostgreSQL. The vectors have only three dimensions so that you can read
+    them. A real column must match the size of your embedding model.
+  code:
+    lang: sql
+    source: |
+      CREATE EXTENSION IF NOT EXISTS vector;
+
+      CREATE TABLE doc_vector (
+        id           BIGINT PRIMARY KEY,
+        doc          TEXT NOT NULL,
+        section      TEXT NOT NULL,
+        access_group TEXT NOT NULL,
+        embedding    vector(3) NOT NULL
+      );
+
+      INSERT INTO doc_vector VALUES
+        (1, 'TG-07', '4.2 Disabled assignee', 'all', '[0.9, 0.1, 0.2]'),
+        (2, 'TG-03', '2.1 Reset a password',  'all', '[0.5, 0.8, 0.1]'),
+        (3, 'CR Process Handbook', '1 Roles', 'all', '[0.1, 0.2, 0.9]');
+
+      CREATE INDEX ON doc_vector
+        USING hnsw (embedding vector_cosine_ops);
+
+      -- '[0.8, 0.2, 0.2]' is the embedded user question
+      SELECT doc, section, embedding <=> '[0.8, 0.2, 0.2]' AS distance
+      FROM doc_vector
+      WHERE access_group = 'all'
+      ORDER BY distance
+      LIMIT 2;
+  explain:
+    - "`<=>` is cosine distance: 0 means the same direction, and larger means less similar."
+    - "The index operator class (`vector_cosine_ops`) must fit the operator in the query, or the index is not used."
+    - "The database always returns the nearest rows, even when nothing is really relevant. Check the score."
+database:
+  problem: "Users describe a problem in their own words, and the matching document uses different words."
+  data: "Embeddings of text, images or other content, together with ids and metadata."
+  why: "It finds nearest neighbours among very many vectors in a short time and can combine this with metadata filters."
+  vsSql: "SQL finds rows that match a condition exactly. Vector search returns the closest rows, ordered by similarity, and there is always a closest one. It adds to SQL queries and does not replace them."
+  when: "Search by meaning is a real need, such as semantic document search, similar tickets or image similarity."
+  unnecessary: "For exact numbers, codes and states use normal SQL. With up to moderate data sizes, pgvector in PostgreSQL or a library in memory is enough, without a dedicated product."
+  aiRole: "It finds relevant text by meaning. An application can then show that text to a user or pass it to an LLM (Large Language Model)."
+related:
+  - { topic: embeddings, why: "Explains where the numbers come from and why they carry meaning." }
+  - { topic: embeddings-storage, why: "Shows what else to save beside each vector." }
+  - { topic: rag-vector-databases, why: "Shows how this storage is used when an LLM answers from documents." }
+  - { topic: full-text-search, why: "Better for exact words and codes, and often combined with vectors." }
+  - { topic: postgresql, why: "The pgvector extension adds this ability to a normal database." }
+pros:
+  - Finds related content even when the words differ.
+  - Works for text, images and other data that a model can embed.
+  - Fast similarity search over very large collections.
+cons:
+  - Weak at exact codes, numbers and negation.
+  - Results are approximate, and it is hard to explain why something matched.
+  - Changing the embedding model means embedding everything again.
+useWhen: Use it when people search by meaning and the wording of the content is unpredictable.
+avoidWhen: Do not use it to look up CR-102, count records or check permissions. Do not buy a dedicated product before you have tried the database you already run.
+revision:
+  - A vector is a list of numbers that represents meaning.
+  - The database finds nearest neighbours by distance.
+  - HNSW and similar indexes trade a little accuracy for speed.
+  - Documents and queries need the same embedding model.
+  - "PostgreSQL with pgvector is often enough."
+quiz:
+  - q: "A user asks for the state of CR-102. Which lookup should the backend use?"
+    options:
+      - Vector search with the question text
+      - A vector search with a larger top k
+      - A SQL query by the request number
+      - Euclidean distance between numbers
+    answer: 2
+    why: "This is an exact fact with a unique key. Similarity search might return CR-103, because the texts look alike."
+  - q: "A team embeds new questions with model B, while the stored vectors come from model A. Both have the same length. What happens?"
+    options:
+      - Distances lose their meaning, so results are poor.
+      - The database converts one format to the other.
+      - Search works, but only for short questions.
+      - The index rejects all queries with an error.
+    answer: 0
+    why: "Each model has its own number space. With equal lengths there is no error, which makes this bug hard to notice."
+  - q: "You search the guides for 'canteen menu', and TG-03 is returned as the top match. What does this show?"
+    options:
+      - The index is broken and must be rebuilt.
+      - TG-03 contains the words canteen and menu.
+      - The embedding was saved without metadata.
+      - Nearest does not always mean relevant.
+    answer: 3
+    why: "Some entry is always the closest. Use a score threshold or a later check to detect that nothing fits."
+  - q: "What does an approximate index such as HNSW give up?"
+    options:
+      - The ability to store any metadata
+      - The guarantee of a perfect result
+      - The option to add new vectors later
+      - The use of cosine as a distance
+    answer: 1
+    why: "It visits only promising neighbours. That is fast, but a true neighbour can occasionally be missed."
+task:
+  title: Search by meaning without a new product
+  goal: Understand similarity search with ten short texts.
+  steps:
+    - "Start PostgreSQL with pgvector, for example from the `pgvector/pgvector` container image."
+    - "Create the table and insert the three example rows."
+    - "Run the query, then change the query vector towards `[0.1, 0.2, 0.9]` and watch the order change."
+    - "Embed ten real sentences with any embedding model and store them with the correct dimension."
+    - "Ask one question that shares no words with its best answer, and one about something not in the data."
+  hint: "If you see an error about different vector dimensions, the column size does not match your model."
+  done: "The right section is found without shared words, and you noticed the higher distance for the unrelated question."
+card:
+  meaning: "A database that finds items by closeness of meaning, stored as numbers."
+  purpose: "Enables search when the words do not match exactly."
+  example: "'Nobody gets my task' finds 'Disabled assignee'."

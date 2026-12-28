@@ -1,0 +1,160 @@
+id: collections-exceptions
+intro: >-
+  Collections hold groups of objects, and exceptions report that something went wrong. They look like two separate
+  subjects, but both are daily decisions: which container fits this data, and what should happen when the data is not
+  there? Good answers make code short and predictable. Poor ones give slow loops and empty `catch` blocks.
+why: >-
+  Arrays have a fixed size and no lookup by key, so early programs rebuilt lists and hash tables again and again. Errors
+  were often returned as codes like `-1`, which callers forgot to check. The Java Collections Framework gave everyone tested containers,
+  and exceptions made a failure impossible to miss unless you deliberately hide it.
+analogy:
+  title: A workshop with the right storage and a fault light
+  text: >-
+    A rack keeps parts in order, a labelled drawer cabinet finds a part by its number at once, and a checklist holds each name only once.
+    When a machine fails, a red light says which machine and why. The rack is a `List`, the drawers are a `Map`, the
+    checklist is a `Set`, and the red light is the exception. An empty `catch` block is tape over the light.
+how:
+  steps:
+    - title: Start from the question you ask the data
+      text: "Order or duplicates matter: `List`. Uniqueness matters: `Set`. You look things up by a key: `Map`. For most code `ArrayList`, `HashSet` and `HashMap` are the right default."
+    - title: Look at what happens inside loops
+      text: "`list.contains(x)` checks items one by one. Inside a loop over 10,000 items, that can mean 100 million comparisons. A `HashSet` answers the same question in roughly constant time."
+    - title: Decide who may change it
+      text: "`List.of(...)` and `List.copyOf(...)` give unmodifiable lists that reject `null`. Return those from your classes, so a caller cannot change your internal data."
+    - title: Throw early and with facts
+      text: "When a method cannot do its job, throw an exception that names the thing: `Change request CR-999 not found`. Do not return `null` and let another class fail later."
+    - title: Catch only where you can act
+      text: "Catch an exception if you can recover, add useful context, or translate it for the next layer. Otherwise let it travel up. In our API one central handler turns it into an HTTP response."
+    - title: Close resources automatically
+      text: "Use **try-with-resources** for files, streams and database connections. They are closed even when the code inside throws."
+  deeper:
+    - title: Checked or unchecked?
+      text: "Checked exceptions such as `IOException` must be caught or declared. Unchecked ones extend `RuntimeException`. Most Spring applications use unchecked exceptions for business errors. By default, a Spring `@Transactional` method rolls back on unchecked exceptions but **not** on checked ones."
+    - title: Removing while looping
+      text: "Calling `list.remove(...)` inside a for-each loop usually throws `ConcurrentModificationException`, even with one thread. Use `list.removeIf(condition)`."
+    - title: Collections shared between threads
+      text: "Spring services are single objects used by many request threads. A plain `HashMap` field in a service can be corrupted by parallel writes. Use `ConcurrentHashMap`, or avoid shared state."
+diagram:
+  caption: A lookup either returns the value or fails with a clear message. No path returns a silent null.
+  nodes:
+    - { id: ctrl, label: Controller, note: "Asks for CR-999 and has no try/catch of its own.", topic: layered-architecture }
+    - { id: svc, label: Service method, note: "Looks up the request and decides what 'missing' means.", focus: true }
+    - { id: map, label: "Map: number to request", note: "Finds an entry by its key without scanning. Later a repository takes this place.", focus: true }
+    - { id: ok, label: Request found, note: "The normal result goes back to the caller." }
+    - { id: ex, label: NotFound exception, note: "Our own unchecked exception. Its message contains the missing number.", focus: true }
+    - { id: adv, label: Central error handler, note: "One class that translates exceptions into HTTP answers.", topic: http-methods }
+    - { id: log, label: Application log, note: "Unexpected failures are recorded once, with their stack trace.", topic: logging }
+  edges:
+    - [ctrl, svc, "find CR-999"]
+    - [svc, map, look up]
+    - [map, ok, key exists]
+    - [map, ex, key missing]
+    - [ex, adv, travels up]
+    - [adv, log, if unexpected]
+example:
+  title: An in-memory register of Change Requests
+  text: >-
+    Before we add a database, a small class can hold the requests. It chooses a map for lookup by number, returns an
+    unmodifiable list, and throws our own exception when a number is unknown.
+  code:
+    lang: java
+    source: |
+      public class ChangeRequestNotFoundException extends RuntimeException {
+          public ChangeRequestNotFoundException(String number) {
+              super("Change request " + number + " not found");
+          }
+      }
+
+      public class ChangeRequestRegister {
+          private final Map<String, ChangeRequest> byNumber = new ConcurrentHashMap<>();
+
+          public void add(ChangeRequest request) {
+              ChangeRequest existing = byNumber.putIfAbsent(request.getNumber(), request);
+              if (existing != null) {
+                  throw new IllegalArgumentException(request.getNumber() + " already exists");
+              }
+          }
+
+          public ChangeRequest get(String number) {
+              ChangeRequest found = byNumber.get(number);
+              if (found == null) throw new ChangeRequestNotFoundException(number);
+              return found;
+          }
+
+          public List<ChangeRequest> all() {
+              return List.copyOf(byNumber.values()); // callers cannot change the map
+          }
+      }
+  explain:
+    - "`putIfAbsent` checks and inserts in one step, so two threads cannot both add CR-103."
+    - "The same `ChangeRequestNotFoundException` is used later by the real service, and becomes a 404 response."
+    - "`List.copyOf` protects the map, but the `ChangeRequest` objects in the list are still the same shared objects."
+related:
+  - { topic: core-java, why: "Hash-based collections rely on correct `equals` and `hashCode`." }
+  - { topic: java-streams, why: "Streams filter, group and transform the collections you choose here." }
+  - { topic: http-methods, why: "In a web API each exception type maps to a status code." }
+  - { topic: logging, why: "Logging an exception once, with its cause, is half of good error handling." }
+pros:
+  - Tested, well-documented containers for nearly every need.
+  - Exceptions keep the normal path readable.
+  - A stack trace shows exactly where the failure started.
+cons:
+  - The wrong container works in tests and becomes slow with real volumes.
+  - Exceptions are easy to swallow, which hides the real problem.
+  - Standard hash maps and lists are not safe for parallel writes.
+useWhen: Use exceptions for situations where a method cannot deliver what it promised, and pick a collection by the main question you ask of the data.
+avoidWhen: "Do not use exceptions for ordinary outcomes, such as a search with no hits; return an empty list. If absence is normal for a single value, return `Optional`."
+revision:
+  - "`List` for order, `Set` for uniqueness, `Map` for lookup by key."
+  - "`contains` on a list inside a loop is a hidden performance problem."
+  - Throw early, with the identifier in the message.
+  - Catch only where you can recover, add context or translate.
+  - When you wrap an exception, always pass the original as the cause.
+quiz:
+  - q: "Code loops over 20,000 part numbers and calls `processedList.contains(number)` each time. What is the best small fix?"
+    options:
+      - "Change `processedList` to a `LinkedList`."
+      - "Keep processed numbers in a `HashSet`."
+      - Sort the list again after each insert.
+      - "Catch `OutOfMemoryError` around the loop."
+    answer: 1
+    why: "A hash set checks membership in roughly constant time. A linked list still has to walk through its items."
+  - q: "What is wrong with `catch (SQLException e) { throw new RuntimeException(\"Load failed\"); }`?"
+    options:
+      - A checked exception may not be turned into an unchecked one.
+      - The exception type must be declared on the method.
+      - The database connection is closed twice.
+      - The original cause is lost.
+    answer: 3
+    why: "Pass `e` as the second argument. Otherwise the log says only 'Load failed' and hides the SQL error that explains it."
+  - q: "A service method marked `@Transactional` saves two rows and then throws a checked `IOException`. What happens by default?"
+    options:
+      - The changes are committed.
+      - Both changes are rolled back.
+      - Only the second change is rolled back.
+      - The method is retried once automatically.
+    answer: 0
+    why: "Spring rolls back on `RuntimeException` and `Error` by default. For checked exceptions you must set `rollbackFor`, or use unchecked exceptions."
+  - q: "A search for state CANCELLED finds nothing. What should the service return?"
+    options:
+      - "`null`, so the caller can check for it"
+      - "A `ChangeRequestNotFoundException`"
+      - An empty list
+      - A list with one empty request
+    answer: 2
+    why: "'No hits' is a valid answer to a search. An empty list needs no special handling by the caller."
+task:
+  title: Build and break the register
+  goal: Practise choosing a container and writing errors that help.
+  steps:
+    - "Create `ChangeRequestRegister` and load CR-101 to CR-103."
+    - "Ask for CR-999. Check that the message alone tells you what is missing."
+    - "Add CR-103 twice and confirm that the second attempt fails."
+    - "Add `findByOwner(String owner)`. Return an empty list when the owner has no requests."
+    - "Compare the time of 50,000 `contains` calls on an `ArrayList` and on a `HashSet`, each holding 50,000 numbers."
+  hint: "`System.nanoTime()` before and after is accurate enough here. The difference is large."
+  done: "Your register never returns `null`, and you can state the timing difference with your own numbers."
+card:
+  meaning: Choosing the right container for data and reporting failures clearly instead of hiding them.
+  purpose: Keeps lookups fast and makes problems visible at the place where they happen.
+  example: "`get(\"CR-999\")` throws `ChangeRequestNotFoundException: Change request CR-999 not found`."

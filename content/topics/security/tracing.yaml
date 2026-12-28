@@ -1,0 +1,141 @@
+id: tracing
+intro: >-
+  Tracing follows one request through every step it touches. Each step is recorded with its start time and duration. The result looks like a bar chart on a time line. You see
+  at once which step was slow, which ran twice and which failed. For AI assistants, which make several model and tool calls per question, this view is very helpful.
+why: >-
+  An answer took 14 seconds. The log contains lines from fifty users at the same time, spread over three services. Finding the lines of this one question
+  and calculating the times by hand is tiring and easy to get wrong. Tracing gives the request an id, passes it along, and builds the picture automatically.
+analogy:
+  title: Tracking a parcel
+  text: >-
+    A parcel gets a tracking number. It is scanned at each station: received, sorted, loaded, delivered. Later you see the whole way and where it lay for two days. The parcel is the request, the tracking
+    number is the trace id, each stop at a station is a span, and the two days in the depot are the slow step you were looking for.
+how:
+  steps:
+    - title: A trace begins
+      text: "When the request arrives at the first service, it gets a **trace id**."
+    - title: Each step becomes a span
+      text: "A **span** has a name, start, duration, result and attributes. A span can have child spans. The whole tree is the trace."
+    - title: The id travels along
+      text: "In calls to other services it is sent in the HTTP header `traceparent`, a W3C standard. The next service continues the same trace."
+    - title: Spans are sent to a trace tool
+      text: "This happens in the background, for example with OpenTelemetry to Jaeger or another tool."
+    - title: You read the time line
+      text: "Look for the longest bar, for repeated steps, and for gaps without a span. A gap is work that nobody has instrumented yet."
+  deeper:
+    - title: Sampling
+      text: "Storing each trace can be expensive, so often only a part is kept. **Head sampling** decides at the start, so it may lose the rare slow request. **Tail sampling** decides at the end and can keep all slow or failed ones, but needs an extra component. Spring Boot 3 keeps 10% by default."
+    - title: Traces of model calls
+      text: "OpenTelemetry is working on common names for generative AI, such as attributes for model and token counts. These conventions are still changing, so check the current version. Prompt texts do not belong in spans by default."
+    - title: Lost context between threads
+      text: "The current span is stored per thread. If tools run in parallel in your own thread pool, their spans may lose their parent. Micrometer's context propagation can wrap the executor to prevent this."
+diagram:
+  caption: One question, one trace. The numbers are durations, and the slow step is easy to see.
+  nodes:
+    - { id: root, label: "POST /chat - 9.1 s", note: "The root span. It includes all the others.", focus: true }
+    - { id: ret, label: "search - 0.3 s", note: "Embedding and vector search for the question.", topic: retrieval-pipeline }
+    - { id: l1, label: "llm.call 1 - 1.9 s", note: "The model asks for the workflow status.", topic: function-calling }
+    - { id: tool, label: "getWorkflowStatus - 4.6 s", note: "The slowest step. Not the model.", focus: true }
+    - { id: sql, label: "SQL query - 4.5 s", note: "Child span of the tool. An index is missing here.", topic: indexing }
+    - { id: l2, label: "llm.call 2 - 2.2 s", note: "The model writes the final answer.", topic: llms }
+    - { id: ui, label: Trace view, note: "Collects all spans with the same trace id and shows the time line." }
+  edges:
+    - [root, ret, "child 1"]
+    - [root, l1, "child 2"]
+    - [root, tool, "child 3"]
+    - [tool, sql, child]
+    - [root, l2, "child 4"]
+    - [ret, ui]
+    - [l1, ui]
+    - [sql, ui]
+    - [l2, ui]
+example:
+  title: Making model and tool calls visible
+  text: >-
+    Spring Boot 3 creates spans for incoming HTTP requests when tracing is configured. For our own steps we use the `Observation` API of Micrometer. One observation gives us
+    a span and a timer together.
+  code:
+    lang: java
+    source: |
+      String getWorkflowStatus(String number) {
+        return Observation
+            .createNotStarted("assistant.tool", observationRegistry)
+            // few values: becomes a metric tag and a span attribute
+            .lowCardinalityKeyValue("tool", "getWorkflowStatus")
+            // many values: only on the span
+            .highCardinalityKeyValue("cr.number", number)
+            .observe(() -> workflowService.describeStatus(number));
+      }
+
+      // Time line in the trace tool, trace 7f3a:
+      // POST /chat            |============================| 9.1 s
+      //   search              |=|                            0.3 s
+      //   llm.call              |=====|                      1.9 s
+      //   getWorkflowStatus           |=============|        4.6 s
+      //     SQL query                 |=============|        4.5 s
+      //   llm.call                                  |======| 2.2 s
+  explain:
+    - "`observe` measures the time and also marks the span as failed if an exception occurs."
+    - "The CR number is allowed on a span, but not as a metric tag."
+    - "The two model calls take 4.1 s together. A faster model would not have solved the main problem."
+related:
+  - { topic: observability, why: "Traces are the signal that answers the question 'where?'." }
+  - { topic: ai-logging, why: "Log lines with the trace id add the details to a span." }
+  - { topic: latency-monitoring, why: "Shows that requests are slow; a trace shows which step causes it." }
+  - { topic: agent-workflows, why: "Agent runs have many steps that are hard to follow without a trace." }
+pros:
+  - The slowest step of a request is visible at once.
+  - It shows the real path, including unexpected repeated calls.
+  - It works across service borders.
+cons:
+  - Setup and storage need effort.
+  - With sampling, the trace you need may be missing.
+  - Steps that are not instrumented appear only as gaps.
+useWhen: Use it when a request passes through several services, or an agent makes several model and tool calls.
+avoidWhen: For one small application with a database, log lines with a request id and durations are often enough.
+revision:
+  - "A trace is one request; a span is one step in it."
+  - The trace id is passed on in the `traceparent` header.
+  - Child spans show which step contains which.
+  - Sampling lowers cost but may drop interesting requests.
+  - "Look for the longest bar, repeated steps and gaps."
+quiz:
+  - q: "In a trace, the root span takes 9 s, but its child spans add up to only 4 s and run one after another. What is the best explanation?"
+    options:
+      - "The trace belongs to two different users"
+      - "The clock of the server is 5 s wrong"
+      - "About 5 s of work has no span yet"
+      - "The spans were stored in the wrong order"
+    answer: 2
+    why: "A gap means there was work or waiting that nobody measured. Add spans there."
+  - q: "Service B starts a new trace for every call from service A. What is probably missing?"
+    options:
+      - "The `traceparent` header in the call"
+      - "A database that both services share"
+      - "The same Java version in both services"
+      - "A login of the user at service B"
+    answer: 0
+    why: "Without the passed id, B cannot know that the call belongs to an existing trace."
+  - q: "You keep 1% of traces, chosen at the start. A rare 30-second request cannot be found. Why?"
+    options:
+      - "Traces longer than 10 s are never stored"
+      - "The choice was made before it was known to be slow"
+      - "Slow requests do not receive a trace id from the server"
+      - "The trace was replaced by a metric"
+    answer: 1
+    why: "Head sampling decides by chance at the beginning. Tail sampling can keep slow requests on purpose."
+task:
+  title: Read the time line of one question
+  goal: Produce a trace with several steps and find the slowest.
+  steps:
+    - "Start a trace tool locally, for example Jaeger in a container."
+    - "Add `micrometer-tracing-bridge-otel` and an OTLP exporter, and set the sampling probability to 1.0 for this test."
+    - "Wrap the search, the model call (a fake with `Thread.sleep` is fine) and the workflow tool in observations."
+    - "Send one question and open the trace."
+    - "Run two tools in parallel and check that their bars overlap."
+  hint: "OTLP is the OpenTelemetry Protocol. The setting for its address is `management.otlp.tracing.endpoint` in Spring Boot 3."
+  done: "The trace shows one root span with at least three children, and you can name the slowest step with its time."
+card:
+  meaning: Recording the path of one request as a tree of timed steps.
+  purpose: Shows where time was lost or an error began.
+  example: "Of 9.1 s, 4.6 s were spent in `getWorkflowStatus` and not in the model."

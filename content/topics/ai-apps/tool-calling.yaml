@@ -1,0 +1,159 @@
+id: tool-calling
+intro: >-
+  Tool calling is the complete round trip between a Large Language Model (LLM) and your code. The model asks for a tool, your backend runs it,
+  the result goes back to the model, and the model uses it in the answer. That means at least two model calls for one
+  question. The model is the one who asks and explains. Your backend is the one who checks and does.
+why: >-
+  A function call on its own is just a piece of JSON that nobody has acted on. The user wants an answer, not a request
+  object. So the result has to return to the model, which can then explain it or notice that it needs something else.
+  Tool calling defines this conversation, including the difficult parts: several calls at once, slow systems and errors.
+analogy:
+  title: A doctor ordering a lab test
+  text: >-
+    A doctor writes a test order but does not run the lab. The lab checks the order, runs the test and sends back a report.
+    The doctor reads the report and explains it to you, or orders another test. The doctor is the model, the order is the
+    tool request, the lab is your backend, and the report is the tool result. If the lab machine is broken, the report must
+    say so. Otherwise the doctor might guess.
+how:
+  steps:
+    - title: Send the question and the tool definitions
+      text: "The backend calls the model with the messages and the tools this user may use."
+    - title: Receive a tool request
+      text: "The response contains one or more tool calls and a stop reason that means \"I am waiting for results\"."
+    - title: Check and execute
+      text: "Your code validates the arguments, checks permission for the logged-in user and runs the method with a timeout."
+    - title: Send the result back
+      text: "You call the model again with the earlier messages, the model's tool request, and the result linked by call id. The model is stateless, so the request itself must be included."
+    - title: Read the final answer, or repeat
+      text: "The model answers in text, or asks for another tool. A limit on the number of rounds prevents an endless exchange."
+  deeper:
+    - title: Parallel calls
+      text: "A model can request several independent tools in one response, for example status and logs. Your backend may run them at the same time, for instance with `CompletableFuture`. Return one result per call id. Do not run calls in parallel if one changes data that another reads."
+    - title: Errors are results too
+      text: "If a tool fails, return a short, honest message such as `{\"error\": \"Log service timed out\"}`. The model can then try again or tell the user what is missing. Never send stack traces or connection strings, and never hide the failure. An empty list and a failed search mean very different things."
+    - title: Provider-run tools
+      text: "Some providers offer built-in tools, such as web search or a code sandbox, that run on **their** servers. The model software still only requests; the provider's infrastructure executes. You see the result, often without a second call of your own. Check what data leaves your company, because your backend is not in the middle of that step."
+diagram:
+  caption: "One question, two model calls. Your backend stands between the model and the data."
+  nodes:
+    - { id: u, label: Engineer, note: "Asks: how long has CR-102 been waiting?" }
+    - { id: be, label: "Backend: call 1", note: "Sends the question and the allowed tools to the model.", topic: layered-architecture }
+    - { id: l1, label: "LLM: chooses a tool", note: "Returns getWorkflowStatus with CR-102. Runs nothing.", topic: function-calling }
+    - { id: ex, label: Backend runs the tool, note: "Validates arguments, checks the user's permission, executes with a timeout.", focus: true }
+    - { id: wf, label: Workflow data, note: "Returns step Technical Review, waiting 9 days." }
+    - { id: be2, label: "Backend: call 2", note: "Sends the full exchange plus the tool result back to the model.", focus: true }
+    - { id: l2, label: "LLM: writes the answer", note: "Puts the result into words for the engineer.", topic: llms }
+  edges:
+    - [u, be, question]
+    - [be, l1, messages and tools]
+    - [l1, ex, tool request]
+    - [ex, wf, query]
+    - [wf, be2, tool result]
+    - [be2, l2, full exchange]
+    - [l2, u, final answer]
+example:
+  title: A small tool-calling loop in Java
+  text: >-
+    The engineer asks how long CR-102 has been waiting. This loop serves any number of tools. `LlmClient`, `Message` and
+    `ToolRegistry` are our own classes, so the provider's format stays in one adapter.
+  code:
+    lang: java
+    source: |
+      public String answer(String question, CurrentUser user) {
+        List<Message> messages = new ArrayList<>();
+        messages.add(Message.system("Use tools for facts. If a tool fails, say so."));
+        messages.add(Message.user(question));
+
+        for (int round = 0; round < 5; round++) {
+          LlmReply reply = llm.chat(messages, registry.definitionsFor(user));
+          if (reply.toolCalls().isEmpty()) {
+            return reply.text();                       // normal answer, we are done
+          }
+          messages.add(reply.asMessage());             // keep the request itself
+          for (ToolCall call : reply.toolCalls()) {
+            String result;
+            try {
+              result = registry.run(call.name(), call.arguments(), user);
+            } catch (ToolException e) {
+              result = "{\"error\": \"" + e.safeMessage() + "\"}";
+            }
+            messages.add(Message.toolResult(call.id(), result));
+          }
+        }
+        return "I could not finish this within the allowed steps.";
+      }
+  explain:
+    - "`registry.run` is the only place where something really happens. Validation and access checks belong there."
+    - "Every tool call gets exactly one result, even when it failed."
+    - "`safeMessage()` is a fixed text we wrote, so no internal detail leaks into the prompt."
+    - The limit of 5 rounds is an example. Choose it for your task.
+related:
+  - { topic: function-calling, why: "The first half of the trip: how the model expresses its request." }
+  - { topic: ai-agents, why: "Let the model repeat this trip freely towards a goal and you have an agent." }
+  - { topic: read-only-tools, why: "Begin with tools that cannot change anything." }
+  - { topic: what-is-rag, why: "RAG (Retrieval-Augmented Generation) normally searches before the model is called. A search can also be offered as a tool." }
+  - { topic: api-cost-latency, why: "Each round is another model call that resends the conversation." }
+pros:
+  - Answers are based on live data instead of model memory.
+  - The backend keeps full control over every execution.
+  - The model can combine results from several systems.
+cons:
+  - At least two model calls, so it is slower and costs more.
+  - Tool results can contain hostile text that tries to steer the model.
+  - More failure cases than a plain API call.
+useWhen: Use it when the needed data depends on the question, and the result needs explaining or combining.
+avoidWhen: Avoid it when the data needed is always the same. Load it in code first and make one model call.
+revision:
+  - "Round trip: request, check, execute, return the result, answer."
+  - The model asks. The backend executes.
+  - Link each result to its call id and resend the exchange.
+  - Report tool errors honestly, in short and safe text.
+  - Provider-run tools execute on the provider's servers, outside your checks.
+quiz:
+  - q: "Your code runs the tool but sends only `9 days` to the model, without the earlier messages. What is wrong?"
+    options:
+      - The result must first be converted to an embedding.
+      - The model lacks the question and its own tool request.
+      - Tool results may only contain JSON objects.
+      - The model must query the workflow table again to confirm.
+    answer: 1
+    why: The model is stateless. The second call needs the question, the tool request and the result linked to it.
+  - q: "The log service times out. What should the tool return to the model?"
+    options:
+      - An empty list, so that the model can continue normally.
+      - The full stack trace, so that the model can debug it.
+      - Nothing, and stop the whole request at once.
+      - A short error saying the log search failed.
+    answer: 3
+    why: "An empty list would be read as \"no errors found\", which is false. A short honest message lets the model retry or report the gap."
+  - q: "The model requests `getWorkflowStatus` and `searchLogs` for CR-102 in one response. What is a good reaction?"
+    options:
+      - Run both at the same time and return two results.
+      - Run only the first and ignore the second.
+      - Reject the response, because one call is the maximum.
+      - Join them into one call before running it.
+    answer: 0
+    why: Both only read and do not depend on each other. Each call id must receive its own result.
+  - q: A provider-run web search tool is enabled. What differs from your own tools?
+    options:
+      - The model weights open the web pages themselves.
+      - The result is always correct, so no checks are needed.
+      - The provider executes it, not your backend.
+      - It can read your private Change Request table.
+    answer: 2
+    why: "The provider executes the search, so your backend cannot check each query. Consider what data may leave with it."
+task:
+  title: Complete one round trip by hand
+  goal: Understand every message before a framework hides them.
+  steps:
+    - "Write `getWorkflowStatus` as a Java method that returns fixed JSON for CR-102."
+    - Build a fake `LlmClient` whose first reply is a tool call and whose second reply is text.
+    - "Write the loop and print the full message list before each model call."
+    - Make the tool throw an exception and check what the model receives.
+    - Replace the fake client with a real LLM API if you have access.
+  hint: "The second request should contain at least four messages: system, user, tool request and tool result."
+  done: You can point to the four messages, and a failing tool gives an honest answer instead of an invented one.
+card:
+  meaning: The full round trip in which a model requests a tool, your code runs it, and the result returns to the model.
+  purpose: Lets answers use live data while the backend stays in control.
+  example: "Ask about CR-102, run `getWorkflowStatus`, answer \"9 days in Technical Review\"."

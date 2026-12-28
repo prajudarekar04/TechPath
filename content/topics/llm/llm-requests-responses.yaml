@@ -1,0 +1,161 @@
+id: llm-requests-responses
+intro: >-
+  A call to a Large Language Model (LLM) is one JSON request and one JSON response. The request holds the model
+  name, the messages and a few settings. The response holds the generated text and important data about it: why
+  the model stopped and how many tokens were used. Many beginners read only the text. A reliable backend reads
+  the other fields first.
+why: >-
+  With a normal REST service, a 200 status and valid JSON usually mean success. With an LLM this is not enough.
+  The answer can be cut off, refused or empty and still arrive with 200. The extra fields exist so that your
+  code can notice this. They also tell you what the call cost, which you cannot see from the text.
+analogy:
+  title: A delivery with a delivery note
+  text: >-
+    A parcel arrives, so the transport worked. Before you use the contents, you read the note: 12 of 20 parts
+    delivered, rest missing, 8 kg charged. The truck arriving is the HTTP status, the goods are the generated
+    text, "rest missing" is the finish reason, and the charged weight is the token usage. Only checking that
+    the truck came is not goods inspection.
+how:
+  steps:
+    - title: Choose the model
+      text: "A name identifies the model. Keep it in configuration, because models are updated and retired."
+    - title: Add the messages
+      text: "Each message has a **role** and content. Common roles are `system` for your standing instructions, `user` for the current input and `assistant` for earlier answers. Names differ: some APIs put the system text in a separate field."
+    - title: Set limits and options
+      text: "The most important one is the maximum number of output tokens. Other options depend on the model."
+    - title: Check the transport
+      text: "Handle HTTP errors first: 400 for a bad request, 401 for a bad key, 429 for too many requests, 5xx for provider problems."
+    - title: Check why it stopped
+      text: "The **finish reason** or stop reason says whether the answer ended naturally, hit the length limit, was refused, or wants to use a tool."
+    - title: Read text and usage
+      text: "Only now use the text. Log input tokens, output tokens, duration and the request ID."
+  deeper:
+    - title: Content can have several parts
+      text: "In many APIs, the content is a list of blocks, not one string. Blocks can be text, a tool request or a reasoning summary. Look for the text blocks instead of assuming that the first block is text."
+    - title: Safe retries
+      text: "Retrying a 429 or a temporary 5xx makes sense. Retrying a 400 does not, because the same request will fail again. A retried explanation is harmless but costs money again. If a call leads to an action, make sure the action cannot run twice."
+diagram:
+  caption: Three checks stand between the raw response and the user. Text is used only after all of them.
+  nodes:
+    - { id: be, label: Java builds request, note: "Model name, messages with roles, and an output limit.", topic: json-api }
+    - { id: api, label: LLM API, note: "Runs the model and returns one JSON document.", topic: llm-apis }
+    - { id: http, label: HTTP status, note: "First check. 429 and temporary 5xx errors can be retried with a pause.", topic: http-methods }
+    - { id: fin, label: Finish reason, note: "Second check. Shows whether the text is complete, cut off or refused.", focus: true }
+    - { id: use, label: Token usage, note: "Input and output counts. Log them for cost control, even if the answer is rejected.", focus: true, topic: token-cost-monitoring }
+    - { id: txt, label: Answer text, note: "Third check. Validate the content before you show it.", topic: output-validation }
+    - { id: fail, label: Clear failure, note: "The user sees 'No explanation available' instead of half an answer.", topic: collections-exceptions }
+  edges:
+    - [be, api, "POST"]
+    - [api, http]
+    - [http, fail, "not 200"]
+    - [http, use, "200"]
+    - [http, fin, "200"]
+    - [fin, fail, "cut off or refused"]
+    - [fin, txt, "complete"]
+example:
+  title: Request, response and the check
+  text: >-
+    The JSON below is a generic format. Real field names differ between providers, but the same information is
+    normally there. The Java part turns it into a decision.
+  code:
+    lang: java
+    source: |
+      /* REQUEST
+      { "model": "example-model",
+        "maxOutputTokens": 400,
+        "messages": [
+          { "role": "system", "content": "Explain Windchill errors simply." },
+          { "role": "user",   "content": "WF-2041: Task assignee is disabled" } ] }
+
+         RESPONSE
+      { "id": "req-7f3",
+        "text": "The person assigned to this task has a disabled ...",
+        "finishReason": "STOP",
+        "usage": { "inputTokens": 46, "outputTokens": 58 } }
+      */
+
+      record Usage(int inputTokens, int outputTokens) {}
+      record LlmResponse(String id, String text, String finishReason, Usage usage) {}
+
+      String requireComplete(LlmResponse r) {
+          log.info("llm id={} in={} out={} finish={}", r.id(),
+              r.usage().inputTokens(), r.usage().outputTokens(), r.finishReason());
+
+          if (!"STOP".equals(r.finishReason())) {
+              throw new LlmException("Answer not usable: " + r.finishReason());
+          }
+          return r.text();
+      }
+  explain:
+    - "The usage is logged before the check, because you also pay for answers you reject."
+    - "Any finish reason except `STOP` is treated as unusable. New or unknown values therefore fail safely."
+    - "The log contains numbers and an ID, but not the prompt, which may hold private data."
+related:
+  - { topic: llm-apis, why: "It shows where this call sits in your application." }
+  - { topic: system-prompts, why: "The system message is one part of the request and has a special role." }
+  - { topic: temperature-parameters, why: "It explains the optional settings in the request." }
+  - { topic: ai-logging, why: "Finish reason, usage and request ID belong in your logs." }
+pros:
+  - One simple request and response pattern covers most text features.
+  - Usage numbers make the cost of every call visible.
+  - The finish reason lets code detect incomplete answers.
+cons:
+  - Field names and roles differ between providers.
+  - A successful status can hide a useless answer.
+  - Resending history makes requests grow with every chat turn.
+useWhen: Check status, finish reason, usage and content in every production call, even for a small feature.
+avoidWhen: "Do not write this mapping by hand if a maintained SDK (Software Development Kit) or framework already does it well. You still have to check the same fields."
+revision:
+  - A request has a model, messages with roles, and limits.
+  - "Check in this order: HTTP status, finish reason, content."
+  - A 200 response can contain a cut-off or refused answer.
+  - Log token usage for every call.
+  - Retry 429 and temporary 5xx errors, but not 400.
+quiz:
+  - q: "The response has status 200 and a finish reason that means 'length limit reached'. What do you have?"
+    options:
+      - A complete answer that used many tokens
+      - An answer that is probably missing its end
+      - A failed login at the provider
+      - A prompt that the provider has shortened
+    answer: 1
+    why: "The transport worked, but generation stopped at the output limit. Raise the limit or ask for a shorter answer."
+  - q: "Why log the usage before checking the finish reason?"
+    options:
+      - The usage field disappears after the first read.
+      - The finish reason is calculated from the usage.
+      - Rejected answers also cost tokens.
+      - Java must read JSON fields in order.
+    answer: 2
+    why: "You are normally charged for generated tokens even if your code throws the answer away. Hidden waste is what you want to see in the log."
+  - q: "Which failed call is worth repeating unchanged after a short pause?"
+    options:
+      - 400, because a message has an unknown role
+      - 401, because the key is not valid
+      - 400, because the input is too long
+      - 429, because of too many requests
+    answer: 3
+    why: "Rate limits are temporary. The other three will fail again until you change the request or the key."
+  - q: "In a multi-turn chat, what is the `assistant` role normally used for?"
+    options:
+      - Earlier model answers, sent as history
+      - Instructions written by the support team
+      - The name of the person who asked the question
+      - Error messages returned by the HTTP client
+    answer: 0
+    why: "The history consists of user and assistant messages. Together they let a stateless model continue the conversation."
+task:
+  title: Handle every kind of response
+  goal: Make the client react correctly to good and bad responses without calling a real API.
+  steps:
+    - "Create the records `LlmResponse` and `Usage`."
+    - "Write four sample JSON files: complete, cut off, refused, and complete but with empty text."
+    - "Parse each one and pass it to `requireComplete`."
+    - Extend the method so that empty text is rejected too.
+    - Write one JUnit test per file.
+  hint: "`String.isBlank()` also catches answers that contain only spaces."
+  done: "One test returns text, three tests expect an `LlmException`, and each writes the token usage to the log."
+card:
+  meaning: One JSON request with messages and limits, and one JSON response with text, finish reason and token usage.
+  purpose: Gives your code the facts it needs to accept or reject an answer.
+  example: "Finish reason 'length' means the WF-2041 explanation was cut off."

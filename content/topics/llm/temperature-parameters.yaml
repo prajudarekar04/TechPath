@@ -1,0 +1,150 @@
+id: temperature-parameters
+intro: >-
+  Model parameters in an API request are settings that influence how a Large Language Model (LLM) writes. The
+  best known is temperature, which controls how varied the word choice is. Others limit the length or define
+  when to stop. They do not change what the model knows, and not every model accepts all of them.
+why: >-
+  One task needs steady wording, another needs ten different ideas. If the model always took the most likely
+  next piece of text, brainstorming would be dull. If it chose too freely, an error explanation would drift.
+  These settings let one model serve both. The length limit has a very practical reason as well: without a
+  limit, one answer can become long, slow and expensive.
+analogy:
+  title: Choosing lunch from a menu
+  text: >-
+    With a strict habit, you always order your favourite dish. In a relaxed mood you pick something else from
+    your top five. In a wild mood you try anything. The menu with your preferences is the list of likely next
+    tokens, your mood is the temperature, and "only from the top five" is a sampling limit such as top-k. The
+    mood does not improve the kitchen: if the restaurant cooks badly, no temperature setting will help.
+how:
+  steps:
+    - title: The model rates the next tokens
+      text: "A token is a small piece of text. For each step there is a probability list, such as disabled 80%, inactive 12%, missing 3%."
+    - title: Temperature reshapes the list
+      text: "A low value makes the leader even stronger. A high value brings the options closer together, so unlikely tokens are chosen more often."
+    - title: Top-p or top-k shortens it
+      text: "**Top-k** keeps the k most likely tokens. **Top-p** keeps the smallest group whose probabilities add up to p. Providers usually advise changing temperature or top-p, not both."
+    - title: One token is picked
+      text: "The choice is made from what is left. Then the process repeats."
+    - title: Limits end the answer
+      text: "**Maximum output tokens** is a hard stop. The model may not know about it, so the text can end in the middle of a word. **Stop sequences** end the answer when a chosen text appears."
+  deeper:
+    - title: Temperature 0 is not a guarantee
+      text: "It usually makes answers much more alike. Identical output is still not promised, because of parallel calculations on different hardware, ties between options and model updates. Some APIs offer a `seed`, normally described as best effort."
+    - title: Not every model has these controls
+      text: "Some newer models, especially reasoning models, reject sampling settings, ignore them or allow only default values. They may offer a setting for reasoning effort instead. Check the documentation of your exact model and handle a 400 error."
+    - title: Reasoning uses the budget too
+      text: "With reasoning models, hidden thinking may count towards the output limit. A small limit can then leave no space for the visible answer."
+diagram:
+  caption: Where each setting acts inside one generation step. Click the settings to see their effect.
+  nodes:
+    - { id: prm, label: Prompt, note: "Has far more influence on quality than any setting.", topic: prompt-engineering }
+    - { id: prob, label: Token probabilities, note: "The model's rating for every possible next token.", topic: how-llms-respond }
+    - { id: temp, label: Temperature, note: "Low: the favourite wins nearly always. High: more variety and more risk.", focus: true }
+    - { id: topp, label: Top-p or top-k, note: "Removes unlikely options before the choice.", focus: true }
+    - { id: pick, label: Chosen token, note: "Added to the text. The loop then runs again for the next one." }
+    - { id: max, label: Output limit or stop, note: "Ends the answer by force. Check the finish reason to notice it.", focus: true, topic: llm-requests-responses }
+    - { id: ans, label: Final answer, note: "Complete only if the model ended by itself." }
+  edges:
+    - [prm, prob]
+    - [prob, temp]
+    - [temp, topp]
+    - [topp, pick]
+    - [pick, max]
+    - [max, ans]
+example:
+  title: Two jobs, two settings
+  text: >-
+    IntelliPLM explains errors and also suggests titles for Change Requests. The settings belong in the
+    configuration, not in the code, because another model may need other values or none.
+  code:
+    lang: yaml
+    source: |
+      # application.yml  (values are examples, not recommendations)
+      intelliplm:
+        llm:
+          explain-error:
+            model: ${LLM_MODEL}
+            temperature: 0.2          # steady wording
+            max-output-tokens: 500    # room for the full answer
+            timeout: 30s
+          suggest-titles:
+            model: ${LLM_MODEL}
+            temperature: 0.9          # different ideas wanted
+            max-output-tokens: 150
+            timeout: 15s
+
+      # If the chosen model does not support temperature,
+      # remove the line. The client must then send no value at all.
+  explain:
+    - "In Java, use `Double temperature` and not `double`. `null` can then mean 'do not send this field'."
+    - "The output limit is a safety net. If you want short answers, ask for them in the prompt."
+    - "Test each task separately. A value that suits titles may be wrong for explanations."
+related:
+  - { topic: how-llms-respond, why: "The settings change one step of the token loop explained there." }
+  - { topic: llm-requests-responses, why: "The settings are part of the request, and the finish reason shows if a limit was hit." }
+  - { topic: api-cost-latency, why: "The output limit caps the worst-case cost and time." }
+  - { topic: testing-ai-responses, why: "Varying output needs tests that accept more than one wording." }
+pros:
+  - One model can be steady or varied, depending on the task.
+  - An output limit protects against very long answers.
+  - Easy to change and test in configuration.
+cons:
+  - Support and value ranges differ between models.
+  - No setting makes answers true.
+  - A limit that is too small cuts answers off.
+useWhen: "Always set an output limit. Change temperature only if tests show that answers are too varied or too uniform."
+avoidWhen: "Do not tune parameters to repair wrong facts or unclear instructions. Improve the context and the prompt first."
+revision:
+  - Temperature controls variety, not knowledge or truth.
+  - Low temperature favours the most likely tokens.
+  - Temperature 0 does not guarantee identical output.
+  - The output limit is a hard stop, not a request for brevity.
+  - Some models do not accept sampling settings.
+quiz:
+  - q: "A test compares the whole explanation with `assertEquals`. It fails sometimes, although temperature is 0. What is the right conclusion?"
+    options:
+      - The API key belongs to another account.
+      - Exact equality is an unsafe check here.
+      - The temperature must be set below zero.
+      - The model learned from the previous test run.
+    answer: 1
+    why: "Even with temperature 0, small differences are possible. Test the structure and the key facts instead of the exact text."
+  - q: "You want short explanations. Why is a very low output limit a poor way to get them?"
+    options:
+      - The limit applies only to input tokens.
+      - Low limits raise the temperature.
+      - Short limits are charged at a higher rate.
+      - It cuts the text off midway.
+    answer: 3
+    why: "The limit simply stops generation. Ask for 'at most 80 words' in the prompt and keep the limit as a reserve above it."
+  - q: "After changing to a newer model, every call fails with 400 'unsupported parameter: temperature'. What should you do?"
+    options:
+      - Leave the field out for this model
+      - Retry the same request with longer pauses
+      - Send the temperature inside the user prompt
+      - Set the temperature to 0 and try again
+    answer: 0
+    why: "Some models do not accept sampling settings, not even a value of 0. A 400 will not go away by repeating the request."
+  - q: "Which task is the best candidate for a higher temperature?"
+    options:
+      - Extracting the error code from a log line
+      - Reading a due date from a review comment
+      - Suggesting ten different training titles
+      - Labelling a ticket as WORKFLOW or LOGIN
+    answer: 2
+    why: "Variety is wanted for ideas. Extraction and labelling have one right answer, so variation only adds risk."
+task:
+  title: Measure the effect of temperature
+  goal: Replace opinions about settings with a small measurement.
+  steps:
+    - "Choose a model that accepts temperature."
+    - "Ask it five times for a one-sentence explanation of WF-2041 with a low value."
+    - Repeat five times with a high value from the allowed range.
+    - "Count the different sentences and the factual mistakes in each group."
+    - "Set the output limit to 10 tokens once and look at the finish reason."
+  hint: "Include the guide extract in the prompt. Otherwise you measure guessing, not variety."
+  done: "You have a table with variety and mistakes per setting, and one example of a cut-off answer."
+card:
+  meaning: Request settings that control how varied and how long a model's answer can be.
+  purpose: Adapts one model to steady or creative tasks and limits the length.
+  example: "Low temperature for error explanations, higher for title ideas."

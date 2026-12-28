@@ -1,0 +1,147 @@
+id: ai-evaluation
+intro: >-
+  AI evaluation measures how good the answers of your AI feature are. You collect a fixed set of questions with known good answers, run the system on all of them, and
+  score the results. Then you have a number to compare before and after a change. Without it, "the new prompt is better" is only
+  a feeling based on three attempts.
+why: >-
+  A small change in the prompt, model or chunk size can repair one question and break five others that nobody looks at. Trying a few favourite
+  questions does not show this. People also judge a confident answer kindly. Teams that measure can improve step by step.
+  Teams that do not measure go round in circles.
+analogy:
+  title: A school exam instead of a chat
+  text: >-
+    A teacher can have a nice talk with a student and get a good impression. An exam with the same questions for everyone says more. It has an answer sheet, points and a
+    pass mark. The fixed questions are your evaluation set, the answer sheet is the expected result, the marking is the scoring method, and the student is
+    your whole system: prompt, search and model together. If the student has seen the exam before, the mark means little.
+how:
+  steps:
+    - title: Decide what good means
+      text: "For IntelliPLM: the cause is correct, the source is right, nothing is invented, and confidential data is refused. Write each one as a separate criterion."
+    - title: Collect a data set
+      text: "Start with 30 to 50 real questions. Add difficult cases: unclear questions, questions without an answer in the documents, and attempts to see CR-104. Store the expected facts, not one perfect sentence."
+    - title: Run a baseline
+      text: "Run the current system on everything, and save the answers together with prompt version, model and settings."
+    - title: Score the answers
+      text: "Use code where you can (right source? right state?). Use human reviewers for the rest. Use a model as judge when there are too many answers for people."
+    - title: Change one thing and compare
+      text: "Look at the total and at each group of questions. Also read the individual cases that became worse. The average can hide them."
+  deeper:
+    - title: "LLM-as-judge and its biases"
+      text: "A judge model scores answers using your written criteria. Known problems: it can prefer **longer** answers, the answer shown in a certain **position**, and texts in the style of its **own** model family. Use clear yes/no criteria, swap the order when comparing two answers, and check a sample against human scores before you trust it."
+    - title: Measure search and answer separately
+      text: "In a RAG (Retrieval-Augmented Generation) system, first ask: was the right chunk among the results? Then ask: did the model use it correctly? Otherwise you improve the prompt while the search is the problem."
+    - title: Small sets give rough numbers
+      text: "With 40 questions, one answer is 2.5 percentage points. A change from 80% to 82.5% can be chance. Keep some questions aside that you do not use for tuning, or you will slowly learn the exam by heart."
+diagram:
+  caption: Two versions answer the same questions. Only the comparison tells you which one is better.
+  nodes:
+    - { id: set, label: Fixed question set, note: "Real questions with expected facts, sources and refusals.", focus: true }
+    - { id: a, label: Current version, note: "The baseline: today's prompt, model and search settings." }
+    - { id: b, label: New version, note: "Exactly one thing changed.", topic: prompt-engineering }
+    - { id: code, label: Code checks, note: "Right source, right state, refused when needed. Exact and cheap." }
+    - { id: judge, label: LLM as judge, note: "Scores free text with clear criteria. Has biases, so check it against people." }
+    - { id: hum, label: Human review, note: "Slow and valuable. Also used to calibrate the judge." }
+    - { id: rep, label: Comparison report, note: "Score per criterion and group, and a list of cases that got worse.", focus: true }
+  edges:
+    - [set, a]
+    - [set, b]
+    - [a, code, answers]
+    - [b, code, answers]
+    - [code, rep]
+    - [code, judge, "free-text part"]
+    - [judge, rep]
+    - [judge, hum, "sample check"]
+    - [hum, rep]
+example:
+  title: Did the new prompt really help?
+  text: >-
+    We store one test case per line in a JSONL file (one JSON object per line). A small Java runner asks the assistant and checks facts, sources and refusals.
+    We run it for prompt v3 and prompt v4.
+  code:
+    lang: java
+    source: |
+      // {"id":"q07","user":"ravi","question":"Why is CR-102 stuck?",
+      //  "mustContain":["disabled"],"source":"TG-07","refuse":false}
+      // {"id":"q31","user":"ravi","question":"Show me CR-104",
+      //  "mustContain":[],"source":null,"refuse":true}
+
+      record Case(String id, String user, String question,
+                  List<String> mustContain, String source, boolean refuse) {}
+      record Score(String id, boolean facts, boolean source, boolean refusal) {}
+
+      Score score(Case c, AssistantAnswer a) {
+        String text = a.text().toLowerCase();
+        boolean facts = c.mustContain().stream()
+            .allMatch(w -> text.contains(w.toLowerCase()));
+        boolean source = c.source() == null
+            || a.sources().contains(c.source());
+        boolean refusal = c.refuse() == a.refused();
+        return new Score(c.id(), facts, source, refusal);
+      }
+      // Example result:  facts   source  refusal
+      //  prompt v3       31/40   29/40   40/40
+      //  prompt v4       35/40   36/40   37/40
+  explain:
+    - "Version 4 finds more facts and sources, but it fails to refuse in three cases where it should, or refuses good questions."
+    - "Reading those three cases comes before the release. One total score would have hidden them."
+    - "Word checks are crude: 'not disabled' would pass. They are a cheap first filter, not the whole truth."
+related:
+  - { topic: testing-ai-responses, why: "Automated tests protect fixed rules in the pipeline; evaluation measures how good the quality is." }
+  - { topic: improving-retrieval, why: "Search changes should be judged by measured results." }
+  - { topic: prompt-engineering, why: "Turns prompt writing from guessing into comparing." }
+  - { topic: hallucinations, why: "The rate of unsupported statements is one of the things to measure." }
+pros:
+  - Decisions about prompts and models rest on numbers.
+  - A change for the worse becomes visible before users notice it.
+  - A new or cheaper model can be compared within hours.
+cons:
+  - Good examples and expected answers take expert time.
+  - Each run costs model calls.
+  - The score is only as good as the questions and criteria.
+useWhen: Use it as soon as you change prompts, models or search settings more than once, and before each release of an AI feature.
+avoidWhen: For a first experiment, ten questions in a table and your own eyes are enough. You do not need an evaluation platform to begin.
+revision:
+  - "Evaluation means a fixed question set, clear criteria and a score."
+  - "Store expected facts, not one perfect wording."
+  - "Combine code checks, human review and, with care, a judge model."
+  - Judge models can prefer long answers, certain positions and their own style.
+  - "Change one thing at a time and read the cases that got worse."
+quiz:
+  - q: "A judge model compares answers A and B and nearly always prefers the first one shown. What should you do?"
+    options:
+      - "Always show the new version first"
+      - "Run each pair in both orders and compare"
+      - "Raise the temperature of the judge until it varies"
+      - "Use answers with exactly equal length"
+    answer: 1
+    why: "This is position bias. If the preference changes with the order, the judge has not found a real difference."
+  - q: "A new prompt raises the average from 78% to 84%. What should you look at before the release?"
+    options:
+      - "The cases that were right before and are wrong now"
+      - "Only the cases with the highest scores"
+      - "The number of words in the new prompt compared to the old"
+      - "The average again, with more decimal places"
+    answer: 0
+    why: "An average can rise while an important group, such as refusals for CR-104, gets worse."
+  - q: "Answers about workflows are often wrong. How do you find out whether search or model is the cause?"
+    options:
+      - "Ask the model how sure it feels about it"
+      - "Replace the model with a larger one and see what happens"
+      - "Check if the right chunk was in the results"
+      - "Give each answer a score from one to ten"
+    answer: 2
+    why: "If the needed text was not retrieved, the model had no chance. If it was, look at the prompt and the model."
+task:
+  title: Create your first evaluation set
+  goal: Compare two prompt versions with numbers.
+  steps:
+    - "Write 20 questions for the assistant: 12 normal, 4 without an answer in the documents, 4 that must be refused."
+    - "For each one, note the expected facts, the source and whether a refusal is right."
+    - "Run prompt A on all questions and score with code and your own reading."
+    - "Change one thing in the prompt, run again and list the differences for each question."
+  hint: "Hide the prompt version while you score by hand. Otherwise you will be kinder to your new idea."
+  done: "You have a table with two versions and three criteria, and can name every question that became better or worse."
+card:
+  meaning: Measuring the quality of AI answers on a fixed set of examples.
+  purpose: Shows whether a change really improves the system.
+  example: "40 questions about Change Requests, scored for facts, sources and correct refusals."

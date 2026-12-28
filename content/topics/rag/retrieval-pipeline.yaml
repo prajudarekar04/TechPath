@@ -1,0 +1,155 @@
+id: retrieval-pipeline
+intro: >-
+  The retrieval pipeline is the ordered set of steps between a user's question and the passages sent to the Large Language
+  Model (LLM). Similarity search is one of these steps, not all of them. The pipeline also prepares the question, applies
+  access rules, removes duplicates and keeps the result within a token limit. It runs online, for every question.
+why: >-
+  Real questions are untidy. "And how do I fix that?" means nothing without the previous message. A raw search may return
+  three copies of one paragraph, or passages that are close but not useful. Each step in the pipeline fixes one such
+  problem, so the model receives a short, clean and permitted set of passages.
+analogy:
+  title: Hiring for one position
+  text: >-
+    You clarify what the job needs, collect many applications quickly, remove those who do not meet the legal
+    requirements, study a shortlist carefully, and invite only a few. Clarifying is query preparation, the applications are
+    the first search, the legal check is the access filter, the careful study is re-ranking, and the invited few are the
+    passages in the prompt.
+how:
+  steps:
+    - title: "Prepare the question"
+      text: "Clean the text. In a chat, turn a follow-up such as \"how do I fix that?\" into a complete question. A small model call can do this, but it adds time and can change the meaning."
+    - title: "Build the filter"
+      text: "The backend adds the access and status conditions from the server-side user."
+    - title: "Search for candidates"
+      text: "Fetch more than you need, for example 20 to 50. The goal of this step is not to miss the right passage."
+    - title: "Re-rank"
+      text: "Optionally, a **re-ranker** model reads the question and each candidate together and gives a better order. It is slower than vector search, so use it only on this short list."
+    - title: "Remove weak and repeated passages"
+      text: "Drop results under a tested limit, and near-copies caused by overlap."
+    - title: "Fit the token budget"
+      text: "Keep the best passages that fit, for example 5. Return them with ids, sections and scores."
+  deeper:
+    - title: "Start with three steps"
+      text: "Filter, search and limit are enough for a first version. Add rewriting or re-ranking when test questions show a problem that they solve. Every extra step adds delay and one more thing that can fail."
+    - title: "Record every stage"
+      text: "Log the final search text, the filter, the candidate ids and the selected ids. When an answer is wrong, you can see at which step the right passage disappeared. Follow your rules for sensitive data in logs."
+diagram:
+  caption: "A wide search first, then a careful selection. The access filter is applied before anything is returned."
+  nodes:
+    - { id: q, label: "User question", note: "And how do I fix that? Asked after a message about WF-2041." }
+    - { id: prep, label: "Prepare question", note: "Becomes: How do I fix workflow error WF-2041?", focus: true }
+    - { id: filt, label: "Access filter", note: "Built by the backend from the verified user.", topic: metadata-filtering, focus: true }
+    - { id: search, label: "Search candidates", note: "Finds about 30 possible passages.", topic: similarity-search, focus: true }
+    - { id: rer, label: "Re-rank (optional)", note: "Reads question and passage together and improves the order.", topic: improving-retrieval, focus: true }
+    - { id: sel, label: "Select within budget", note: "Removes repeats and keeps the best five.", focus: true }
+    - { id: none, label: "Nothing found", note: "The pipeline can stop here with an honest message." }
+    - { id: llm, label: "Prompt and LLM", note: "Generation starts here, after retrieval is complete.", topic: rag-architecture }
+  edges:
+    - [q, prep]
+    - [prep, filt]
+    - [filt, search]
+    - [search, rer, "30 candidates"]
+    - [search, none, "no match"]
+    - [rer, sel]
+    - [sel, llm, "5 passages"]
+example:
+  title: "The pipeline as one readable method"
+  text: >-
+    In IntelliPLM each step is a small class with one job. The method shows the order clearly, and each step can be tested
+    or replaced alone. The numbers 30, 5 and 2000 are example settings.
+  code:
+    lang: java
+    source: |
+      public RetrievalResult retrieve(String message, ChatHistory history,
+                                      CurrentUser user) {
+          String query = questionPreparer.standalone(message, history);
+          AccessFilter filter = AccessFilter.forUser(user);
+
+          List<Hit> candidates = chunkRepository
+              .findNearest(embeddings.embed(query), filter, 30);
+          if (candidates.isEmpty()) {
+              return RetrievalResult.nothingFound(query);
+          }
+
+          List<Hit> ranked = reranker.rank(query, candidates);
+          List<Hit> selected = passageSelector
+              .withoutDuplicates(ranked)
+              .bestWithin(5, 2000);        // passages, tokens
+
+          log.info("retrieval candidates={} selected={}",
+                   ids(candidates), ids(selected));
+          return new RetrievalResult(query, selected);
+      }
+  explain:
+    - "The access filter is an argument of the search, so no candidate is fetched without it."
+    - "The log shows whether the right chunk was never found, or was found and then dropped."
+    - "Start with a `reranker` that returns the list unchanged. You can add a real one later without changing the flow."
+related:
+  - { topic: similarity-search, why: "It provides the candidates in the middle of the pipeline." }
+  - { topic: metadata-filtering, why: "It adds the mandatory access and version conditions." }
+  - { topic: rag-architecture, why: "The pipeline is the retrieval part of the complete online side." }
+  - { topic: tracing, why: "A trace shows the time and result of every pipeline step." }
+pros:
+  - "Each problem has a clear place where it is solved."
+  - "Steps can be tested, measured and replaced one at a time."
+  - "The model receives fewer and better passages."
+cons:
+  - "Every step adds delay before the answer can start."
+  - "Rewriting may change what the user meant."
+  - "More settings must be tuned and documented."
+useWhen: "Think in pipeline steps for any RAG system with real users, follow-up questions or access rules."
+avoidWhen: "Do not build all steps at the start. For single questions on a small library, filter plus search is enough."
+revision:
+  - "Retrieval is several steps, and similarity search is one of them."
+  - "Search widely first, then select carefully."
+  - "Follow-up questions must become complete questions."
+  - "The access filter is part of the search, not a later clean-up."
+  - "Log each stage to see where the right passage was lost."
+quiz:
+  - q: "A user writes, \"And how do I fix that?\" Retrieval returns random passages. Which step is missing?"
+    options:
+      - "Embedding the documents with many more dimensions"
+      - "Rewriting the message as a complete question"
+      - "Raising the maximum length of the answer"
+      - "Sorting the documents by their creation date"
+    answer: 1
+    why: "The word \"that\" has no meaning by itself. The search needs the topic from the earlier message."
+  - q: "Why use a re-ranker only on about 30 candidates and not on the full library?"
+    options:
+      - "It can only read passages from one document."
+      - "It would change the stored vectors each time it runs."
+      - "It is too slow to read every chunk per question."
+      - "It ignores passages without a page number."
+    answer: 2
+    why: "A re-ranker processes each question and passage pair. This is accurate but slow, so a fast search makes the short list first."
+  - q: "The log shows TG-07 4.2 in the candidates but not in the selected list. Where do you look?"
+    options:
+      - "At re-ranking and the selection rules"
+      - "At text extraction of the original PDF"
+      - "At the embedding of the user's question"
+      - "At the index settings in the database"
+    answer: 0
+    why: "The search did find the chunk. It was lost in a later step."
+  - q: "Where should the access filter be applied?"
+    options:
+      - "In the browser, just before the answer is displayed"
+      - "In the system prompt, as a clear instruction"
+      - "After the model has read all the candidates"
+      - "In the search query, before chunks are returned"
+    answer: 3
+    why: "Text the user may not read should never leave the database or reach the model."
+task:
+  title: "Build a three-step pipeline with a log"
+  goal: "Make every stage of retrieval visible."
+  steps:
+    - "Write a `retrieve` method with a filter, a search for 20 candidates, and a selection of 4."
+    - "Log the candidate ids and the selected ids with a request id."
+    - "Add a rule that removes a passage when one with the same section is already selected."
+    - "Run five questions, including one that your library cannot answer."
+    - "For each question, write down at which step the best passage was kept or lost."
+  hint: "Give each step its own method that takes a list and returns a list. Then you can test it without a database."
+  done: "For any of the five questions, you can explain the final passages by reading only the log."
+card:
+  meaning: "The ordered steps that turn a question into a small set of passages."
+  purpose: "Gives the model short, relevant and permitted text."
+  example: "Prepare, filter, find 30, re-rank, keep 5."

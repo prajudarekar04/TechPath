@@ -1,0 +1,162 @@
+id: logging
+intro: >-
+  A log is the diary of a running application. It records what happened, when, and for which request. You already read the
+  MethodServer log to find out what a Windchill server did. This lesson takes the other side: how to **write** log lines that
+  will help somebody, perhaps you, at two in the morning.
+why: >-
+  You cannot attach a debugger to production, and the user who reports the error cannot tell you what the server did. `System.out.println` prints
+  text with no time, no level and no source, and you cannot switch it off for one class. Logging frameworks add these, so you
+  can keep useful detail and control how much is written.
+analogy:
+  title: A ship's logbook
+  text: >-
+    The officer on duty writes the time, position and events. "Engine 2 stopped at 02:14, oil pressure low" is useful. "Problem!" is
+    not, and nobody could read a book in which every wave is noted. The entries are your log statements, a red mark in the margin is the
+    **level**, and the voyage number on each page is the **correlation id** that ties the entries together.
+how:
+  steps:
+    - title: Code writes to an interface
+      text: "Your classes use SLF4J (Simple Logging Facade for Java). The library behind it does the writing; in Spring Boot the default is Logback. You can change it without touching your classes."
+    - title: Each line gets a level
+      text: "`ERROR`: something failed and needs attention. `WARN`: unusual, but handled. `INFO`: an important business step. `DEBUG`: detail for developers. `TRACE`: even more detail."
+    - title: Placeholders carry the facts
+      text: "Write `log.info(\"Submitted {} for review\", number)`. The text is assembled only if the level is active. Always include the identifier, because 'request failed' helps nobody."
+    - title: Context is attached once
+      text: "The **MDC (Mapped Diagnostic Context)** stores values such as a request id for the current thread. The log pattern can then add it to each line, without a parameter in every method."
+    - title: Configuration decides what is kept
+      text: "`logging.level.com.example.intelliplm=DEBUG` changes one package without a code change. The rest of the application stays at `INFO`."
+    - title: Lines are collected in one place
+      text: "With several servers, logs are sent to a central search system. Output as JSON makes fields such as `number` searchable without text tricks."
+  deeper:
+    - title: Log an exception once
+      text: "If the service logs it and throws it, and the handler logs it again, one failure looks like two. Log it where you handle it. Pass the exception as the **last** argument, without a placeholder, and the full stack trace is written."
+    - title: What must never be in a log
+      text: "Passwords, tokens, API keys and personal data. Logs are copied, kept for a long time, and read by many people. Be careful with whole request bodies, and with the text users send to an AI assistant."
+    - title: Users can write into your log
+      text: "If a title contains a line break, it can create a line that looks like a real entry. This is called **log injection**. JSON output solves it, because line breaks are escaped."
+    - title: MDC and other threads
+      text: "The MDC belongs to one thread. Work you start with `@Async` or an executor does not carry the values over by default. Copy them deliberately, or use a tracing library."
+diagram:
+  caption: How one log statement becomes a line that support can find.
+  nodes:
+    - { id: req, label: Incoming request, note: "For example POST /api/change-requests/CR-102/submit.", topic: http-methods }
+    - { id: filt, label: Request id filter, note: "Creates an id and stores it in the MDC for this thread." }
+    - { id: code, label: Your log statement, note: "log.warn(...) in the service, with the CR number as a value.", focus: true }
+    - { id: slf, label: SLF4J, note: "The interface your code depends on." }
+    - { id: logb, label: Logback, note: "Checks the level, formats the line, adds time, class and request id.", focus: true }
+    - { id: out, label: Console or file, note: "Where the line is written first." }
+    - { id: search, label: Central log search, note: "Collects lines from all servers. Search by request id or CR number.", topic: elasticsearch }
+  edges:
+    - [req, filt]
+    - [filt, code, adds request id]
+    - [code, slf]
+    - [slf, logb]
+    - [logb, out, level is active]
+    - [out, search, shipped to]
+example:
+  title: Finding out why CR-102 is stuck
+  text: >-
+    The workflow component must assign a reviewer to CR-102, but the account is disabled. It reports this with our own code
+    `WF-2041`, and each line carries the id of the request.
+  code:
+    lang: java
+    source: |
+      @Component
+      public class RequestIdFilter extends OncePerRequestFilter {
+          @Override
+          protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                          FilterChain chain) throws ServletException, IOException {
+              MDC.put("requestId", UUID.randomUUID().toString().substring(0, 8));
+              try {
+                  chain.doFilter(request, response);
+              } finally {
+                  MDC.remove("requestId"); // the thread will serve another user next
+              }
+          }
+      }
+
+      // In the workflow component
+      private static final Logger log = LoggerFactory.getLogger(ReviewTaskAssigner.class);
+
+      if (!assignee.enabled()) {
+          log.warn("WF-2041: Task assignee is disabled. request={} step={} assigneeId={}",
+                  request.getNumber(), "Technical Review", assignee.id());
+      }
+
+      // Resulting line, with %X{requestId} in the log pattern:
+      // 2026-03-02 09:15:07 WARN [3f9c21ab] c.e.i.ReviewTaskAssigner - WF-2041: Task assignee is disabled.
+      //   request=CR-102 step=Technical Review assigneeId=u-318
+  explain:
+    - "A fixed code such as `WF-2041` can be searched, counted and looked up in a troubleshooting guide, even if the text changes."
+    - "Without the `finally` block, the next request on the same thread could carry the wrong id."
+    - "The line names an internal user id, not an e-mail address."
+related:
+  - { topic: debugging, why: "Good log lines are the evidence that debugging starts from." }
+  - { topic: ai-logging, why: "AI features need extra facts in the log: prompt version, tokens, tools called." }
+  - { topic: metrics, why: "Logs explain single events; metrics show how often something happens." }
+  - { topic: tracing, why: "Tracing extends the request id idea across several services." }
+  - { topic: sensitive-data, why: "Logs are a common place where private data leaks by accident." }
+pros:
+  - Explains failures after they happened, without a debugger.
+  - The amount of detail can be changed per package.
+  - Error codes connect a log line to a written solution.
+cons:
+  - Too many lines hide the important one and cost storage.
+  - Careless logging leaks secrets and personal data.
+  - Free text is hard to analyse automatically.
+useWhen: Log the start and result of important business steps, calls to other systems, rejected actions, and each unexpected error.
+avoidWhen: Do not log inside tight loops, and do not use logs to count or to raise fast alarms; metrics are better for that. For legal proof of who did what, use a separate audit table.
+revision:
+  - Use SLF4J with placeholders and always include the identifier.
+  - "ERROR means someone should act; do not use it for user mistakes."
+  - Pass the exception as the last argument.
+  - Log an exception once, where it is handled.
+  - Never log secrets or personal data.
+quiz:
+  - q: "Which call writes the CR number **and** the full stack trace of exception `e`?"
+    options:
+      - "`log.error(\"Load failed for \" + number + e)`"
+      - "`log.error(\"Load failed for {}: {}\", number, e.getMessage())`"
+      - "`log.error(\"Load failed for {}\", number, e)`"
+      - "`log.error(\"Load failed for {}\" + e.getStackTrace(), number)`"
+    answer: 2
+    why: The number fills the only placeholder. The exception is left over as the last argument, so SLF4J treats it as a throwable and prints the trace.
+  - q: "Someone searches for CR-999, which does not exist. Which level fits the log line?"
+    options:
+      - "INFO or DEBUG, as it is a normal client mistake"
+      - "ERROR, because the API returned a failure code"
+      - "ERROR, because an exception was thrown inside"
+      - "WARN with a full stack trace, to be on the safe side"
+    answer: 0
+    why: Nobody on the operations team has to act. If normal cases are logged as ERROR, people stop looking at real errors.
+  - q: "Log lines of one user sometimes show the request id of another user. What is the most likely cause?"
+    options:
+      - Two servers write to the same log file.
+      - The random id is too short to be unique.
+      - The log level differs between the two classes.
+      - The MDC was not cleared after a request.
+    answer: 3
+    why: "Server threads are reused. If the value is not removed in `finally`, the next work on that thread can still show it."
+  - q: "To help with support, a colleague logs the complete request, including all headers. What is the main objection?"
+    options:
+      - Headers cannot be converted to text in Java.
+      - The access token would land in the log.
+      - SLF4J accepts at most two placeholders.
+      - Spring removes the headers before the controller runs.
+    answer: 1
+    why: "The `Authorization` header holds a credential. Anyone who can read the log could then act as that user."
+task:
+  title: Make your API explain itself
+  goal: Find out what happened to one request by using only the log.
+  steps:
+    - "Add `RequestIdFilter` to your project."
+    - "Set `logging.pattern.correlation` to `'[%X{requestId:-}] '` (Spring Boot 3.2 or later) and check that the id appears."
+    - "Add an INFO line to `submitForReview`, and a WARN line for a rejected transition."
+    - "Submit CR-103 twice and find both attempts in the log."
+    - "Search your code for `System.out` and replace what is left."
+  hint: "If you log in the central `ApiExceptionHandler`, one place covers all rejected transitions."
+  done: "Someone who has never seen your code can say from the log why the second submission of CR-103 was refused."
+card:
+  meaning: Writing structured, levelled messages about what an application does while it runs.
+  purpose: Lets you explain events in a system that you cannot stop and inspect.
+  example: "`WARN [3f9c21ab] WF-2041: Task assignee is disabled. request=CR-102`"

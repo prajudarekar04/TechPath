@@ -1,0 +1,164 @@
+id: testing
+intro: >-
+  An automated test runs a piece of your code and checks the result. A **unit test** checks one class alone and takes milliseconds. An
+  **integration test** checks that several parts work together, for example your repository and a real MySQL. You need both, because
+  they find different mistakes.
+why: >-
+  Clicking through an application by hand takes an hour and has to be repeated after each change. So people stop doing it, and then become afraid to change
+  old code. Automated tests turn that hour into a command. Their greatest value comes later: they tell you today that you broke
+  something you wrote last year.
+analogy:
+  title: Checking a pump before delivery
+  text: >-
+    Each seal and bearing is checked alone on a small bench. That is fast and shows exactly which part is bad. Then the assembled pump runs with
+    real water, because perfect parts can still be assembled badly. The bench check is the unit test, the run with
+    water is the integration test, and the bench motor that replaces the real one is a **mock**.
+how:
+  steps:
+    - title: Arrange, act, assert
+      text: "Every test has three parts: prepare the situation, do one thing, check the outcome. If you cannot say in one sentence what is checked, split the test."
+    - title: Test the rules as plain objects
+      text: "`ChangeRequest` needs no Spring and no database. Create one, call `approve()`, and check the state or the exception. These are the cheapest tests you can have."
+    - title: Replace neighbours with mocks
+      text: "To test the service, give it a fake repository and notifier through the constructor. **Mockito** creates them, and you define what they return."
+    - title: Test the web layer in a slice
+      text: "`@WebMvcTest(ChangeRequestController.class)` starts only the web part of Spring. It checks paths, JSON, validation and status codes without opening a port."
+    - title: Test the database with the real product
+      text: "`@DataJpaTest` starts only the JPA part. With **Testcontainers** it can use a temporary MySQL in Docker, so your SQL meets the same database as in production."
+    - title: Run them on every push
+      text: "Tests that run only when someone remembers are soon broken. Let the pull request run them and block the merge if they fail."
+  deeper:
+    - title: How many of each?
+      text: "The **test pyramid** suggests many unit tests, fewer integration tests and very few tests through the whole user interface. The upper ones are slower and break more easily. It is a guideline: a service that is mostly SQL deserves more integration tests."
+    - title: The H2 trap
+      text: "H2 is a small in-memory database often used in tests. It does not behave exactly like MySQL in functions, types and locking. A test can pass on H2 while the query fails in production."
+    - title: Do not test the mocks
+      text: "If a test only checks that method A called method B, it repeats the implementation and breaks at each refactoring. Check **results** where you can. Verify calls only when the call is the result, such as a notification."
+    - title: Coverage is a hint, not a goal
+      text: "Coverage shows which lines ran, not whether anything was checked. A test without assertions also gives coverage. Use the report to find forgotten branches."
+diagram:
+  caption: Which parts are real and which are replaced. The wider the scope, the slower the test and the more it proves.
+  nodes:
+    - { id: code, label: Changed code, note: "A new rule or a fixed bug.", topic: git-github }
+    - { id: unit, label: Unit test, note: "One class; neighbours are mocks. Runs in milliseconds.", focus: true }
+    - { id: web, label: Web slice test, note: "Controller, JSON and status codes are real. The service is a mock.", topic: http-methods, focus: true }
+    - { id: data, label: Repository test, note: "JPA mapping and SQL run against a temporary MySQL.", topic: mysql, focus: true }
+    - { id: full, label: Full application test, note: "The whole Spring application with a database. A few of these cover the most important paths." }
+    - { id: merge, label: Merge to main, note: "Allowed only when all tests pass.", topic: branching-merging }
+  edges:
+    - [code, unit, fastest]
+    - [code, web]
+    - [code, data]
+    - [unit, full]
+    - [web, full]
+    - [data, full]
+    - [full, merge, all green]
+example:
+  title: Unit tests for submitting a review
+  text: >-
+    We test `submitForReview` from the dependency injection lesson. The first test covers the normal case. The second covers the more
+    interesting question: does a refused transition really send no message?
+  code:
+    lang: java
+    source: |
+      @ExtendWith(MockitoExtension.class)
+      class ChangeRequestServiceTest {
+          @Mock ChangeRequestRepository repository;
+          @Mock ReviewNotifier notifier;
+          @InjectMocks ChangeRequestService service;
+
+          @Test
+          void submittingAnOpenRequestInformsReviewers() {
+              var request = new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera");
+              when(repository.findByNumber("CR-103")).thenReturn(Optional.of(request));
+
+              service.submitForReview("CR-103");
+
+              assertEquals(ChangeRequestState.UNDER_REVIEW, request.getState());
+              verify(notifier).reviewRequested("CR-103", "Correct BOM quantity for fan assembly");
+          }
+
+          @Test
+          void submittingTwiceIsRefusedAndSendsNothing() {
+              var request = new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera");
+              request.submitForReview();
+              when(repository.findByNumber("CR-103")).thenReturn(Optional.of(request));
+
+              assertThrows(IllegalStateException.class, () -> service.submitForReview("CR-103"));
+              verifyNoInteractions(notifier);
+          }
+      }
+  explain:
+    - "No Spring starts here. Both tests together need well under a second."
+    - "`ChangeRequest` is real, not a mock. Mock what is slow or external, not simple objects."
+    - "The test names are sentences about behaviour, so a failed test already explains what is broken."
+related:
+  - { topic: dependency-injection, why: "Constructor injection is what allows mocks to replace real neighbours." }
+  - { topic: layered-architecture, why: "Each layer suits a different kind of test." }
+  - { topic: debugging, why: "A failing test is the best way to reproduce a bug." }
+  - { topic: testing-ai-responses, why: "AI answers vary, so they need checks on properties and scores, not exact equality." }
+  - { topic: branching-merging, why: "Tests on the merged code find conflicts of meaning." }
+pros:
+  - Old code can be changed with confidence.
+  - Tests show how a class is meant to be used.
+  - Mistakes are found minutes after they are made, not weeks later.
+cons:
+  - Tests are code, and need care when requirements change.
+  - Too many mocks make tests fragile and prove little.
+  - Integration tests need more setup and time.
+useWhen: Test business rules, calculations, permission checks, custom queries and each bug you fix.
+avoidWhen: Do not write tests for generated getters, or for the framework itself. For an experiment you will delete tomorrow, checking by hand is enough.
+revision:
+  - Unit tests check one class; integration tests check the connections.
+  - "Structure: arrange, act, assert."
+  - Mock slow or external neighbours, not simple data objects.
+  - Test SQL against the same database product as in production.
+  - Each fixed bug leaves a test behind.
+quiz:
+  - q: "All unit tests with a mocked repository pass, but the application fails with 'Unknown column'. Which test would have found it?"
+    options:
+      - A unit test with a stricter mock
+      - A web slice test of the controller
+      - A repository test against real MySQL
+      - A unit test for all getters of the entity
+    answer: 2
+    why: A mock returns what you told it and never sees the table. Only a test that runs real SQL notices a wrong mapping.
+  - q: "A test calls `service.approve(\"CR-102\")` and has no assertion. Coverage rises to 95%. What does the test prove?"
+    options:
+      - That the approval rule is correct
+      - Only that no exception was thrown
+      - That 95% of all bugs were found
+      - Nothing at all, because JUnit skips it
+    answer: 1
+    why: Coverage counts executed lines. Without a check of the outcome, the state could be wrong and the test would still be green.
+  - q: "`OverduePolicy` calls `Instant.now()` inside, and its test fails once a week. What is the best change?"
+    options:
+      - Pass the time in from outside.
+      - Repeat the test until it passes.
+      - Add a sleep before the assertion.
+      - Mark the test as disabled on Mondays.
+    answer: 0
+    why: "A test needs full control of its input. With `now` as a parameter, or an injected `Clock`, the result is always the same."
+  - q: "In which case is checking a call with `verify(...)` the right choice?"
+    options:
+      - "To confirm that a getter was used by the service"
+      - "To confirm the order in which private methods ran"
+      - "To confirm that a list was sorted correctly by title"
+      - "To confirm that a notification was sent"
+    answer: 3
+    why: Sending the message is the visible outcome, and there is no return value to check. The other cases have results you can check directly, or are internal details.
+task:
+  title: Protect your API in three layers
+  goal: Have one useful test of each kind in your project.
+  steps:
+    - "Type in the two service tests and run them with `mvn test`."
+    - "Break the rule in `ChangeRequest.submitForReview` on purpose. Check that a test fails, then repair it."
+    - "Write a `@WebMvcTest` that expects 404 for CR-999. Provide the mocked service with `@MockitoBean`."
+    - "Write a `@DataJpaTest` with a MySQL Testcontainer that saves a request and finds it by number."
+    - "Compare the running times of the three tests."
+  hint: "`@MockitoBean` exists since Spring Boot 3.4; earlier versions use `@MockBean`. Add `@AutoConfigureTestDatabase(replace = Replace.NONE)` so that the repository test keeps your MySQL container."
+  done: "`mvn test` is green, and each of the three tests has failed at least once when you broke the code it protects."
+card:
+  meaning: Small programs that check your code automatically, either one class alone or several parts together.
+  purpose: Shows at once when a change breaks something that worked.
+  example: "`assertThrows(IllegalStateException.class, () -> request.approve())` for an OPEN request"

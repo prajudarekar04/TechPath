@@ -1,0 +1,164 @@
+id: ai-app-architecture
+intro: >-
+  An AI application is mostly a normal application. It has controllers, services, repositories, login and tests. The AI part
+  is a layer that builds prompts, calls a model, finds documents and offers tools. This lesson shows where each part belongs
+  in a Spring Boot application, and which parts you can leave out.
+why: >-
+  Many first versions put everything into one method: the prompt text, the HTTP call to the provider, the SQL and the parsing.
+  It works in a demo. Then the provider changes, a prompt needs a test, or the assistant shows data to the wrong person.
+  Clear layers let you replace the model, test without it and keep access rules in one place.
+analogy:
+  title: A company hires an outside adviser
+  text: >-
+    The adviser is clever, but works outside the company. A front desk receives visitors, departments do the work, and the
+    archive holds the files. A coordinator prepares each briefing and checks each recommendation. The adviser is the Large
+    Language Model (LLM), the front desk is the controller, the departments are the services, the archive is the database,
+    and the coordinator is the AI layer. Nobody gives the adviser the master key.
+how:
+  steps:
+    - title: "Web layer: authentication and input"
+      text: "`AssistantController` receives the question, knows the logged-in user and limits the size. It contains no prompt text."
+    - title: "AI layer: decide the path"
+      text: "`AssistantService` chooses the simplest path that answers the question: plain code, one model call, RAG (Retrieval-Augmented Generation), or an agent."
+    - title: "Knowledge: documents"
+      text: "`DocumentSearch` returns passages from approved guides with their sources, filtered by what the user may read."
+    - title: "Tools: live data and actions"
+      text: "Tools are small classes that call your existing `ChangeRequestService`. They apply the same rules as the REST API, because they use the same service."
+    - title: "Model gateway: one door to the LLM"
+      text: "`LlmClient` is an interface. One adapter knows the provider's format, key, timeouts and retries. Nothing else imports the provider's library."
+    - title: "Checks and records"
+      text: "Output is validated before it is shown. Model calls, tool calls, tokens and duration are recorded."
+  deeper:
+    - title: Synchronous, streaming or background?
+      text: "A short answer can be one normal HTTP response. For a chat, stream the text, for example with Server-Sent Events, so the user sees progress. An investigation with many steps should run in the background: return a task id and let the browser ask for the status."
+    - title: Monolith or separate AI service?
+      text: "Start inside the same application, in its own package such as `com.example.intelliplm.assistant`. Split it out only for a real reason, for example Python libraries, separate scaling or several client applications. A split adds a network step, a second deployment and the question of how the user's identity is passed on."
+    - title: Prompts are part of the code
+      text: "Keep prompts in version-controlled files, give them a version and test them against sample questions. A changed sentence can change behaviour as much as a changed method."
+diagram:
+  caption: Everything inside the company boundary is normal Spring Boot. Only the gateway talks to the model.
+  nodes:
+    - { id: ui, label: Browser, note: "Sends the question and shows the answer with its sources." }
+    - { id: ctl, label: AssistantController, note: "Login, input limits and HTTP. No AI logic.", topic: authentication }
+    - { id: svc, label: AssistantService, note: "Chooses the path, builds the request, runs the loop and checks the output.", focus: true, topic: agent-orchestration }
+    - { id: rag, label: DocumentSearch, note: "RAG part: finds passages the user may read.", topic: rag-architecture }
+    - { id: tool, label: Tools, note: "Small wrappers around existing services.", topic: tools-functions }
+    - { id: gw, label: LlmClient gateway, note: "The only class that knows the provider, key and message format.", focus: true, topic: llm-apis }
+    - { id: llm, label: LLM provider, note: "External or self-hosted model. Receives only what the gateway sends." }
+    - { id: biz, label: ChangeRequestService, note: "Business rules and access checks, shared with the REST API.", topic: layered-architecture }
+    - { id: db, label: MySQL, note: "Change Requests, conversations and task records.", topic: mysql }
+  edges:
+    - [ui, ctl, HTTPS]
+    - [ctl, svc]
+    - [svc, rag, documents]
+    - [svc, tool, live data]
+    - [svc, gw, prompts]
+    - [gw, llm]
+    - [tool, biz]
+    - [biz, db]
+example:
+  title: Choosing the simplest path in code
+  text: >-
+    Three requests arrive at IntelliPLM. Each needs a different amount of AI. The question type is set by the screen that the
+    user opened, so no model is needed to choose the path.
+  code:
+    lang: java
+    source: |
+      @Service
+      public class AssistantService {
+        private final ChangeRequestService changeRequests;
+        private final GuideAnswerer guides;         // RAG: search, then one LLM call
+        private final InvestigationAgent agent;     // loop with read-only tools
+
+        public AssistantService(ChangeRequestService changeRequests,
+                                GuideAnswerer guides, InvestigationAgent agent) {
+          this.changeRequests = changeRequests;
+          this.guides = guides;
+          this.agent = agent;
+        }
+
+        public Answer handle(AssistantRequest req, CurrentUser user) {
+          return switch (req.type()) {
+            // "What is the state of CR-102?"  -> no AI at all
+            case STATUS -> Answer.of(changeRequests.findVisible(req.crNumber(), user));
+            // "What does WF-2041 mean?"       -> documents + one model call
+            case HOW_TO -> guides.answer(req.text(), user);
+            // "Why is CR-102 delayed?"        -> several steps
+            case INVESTIGATE -> agent.run(req.crNumber(), req.text(), user);
+          };
+        }
+      }
+  explain:
+    - "`CurrentUser` is passed to every path, so access rules apply to each of them."
+    - "The first path needs no model. It is faster, free of model cost and always exact."
+    - "In a test you replace `LlmClient` with a fake, so the build needs no API key."
+related:
+  - { topic: layered-architecture, why: "The AI layer is one more service layer in the structure you already know." }
+  - { topic: rag-architecture, why: "Shows the document side in detail, including the offline indexing part." }
+  - { topic: ai-agents, why: "The most flexible path, and the one to add last." }
+  - { topic: guardrails, why: "Checks surround the model on the way in and on the way out." }
+  - { topic: software-architecture, why: "Splitting out an AI service follows the same rules as every other split." }
+pros:
+  - The model or provider can be replaced in one place.
+  - Business rules are written once and used by API and tools.
+  - Most of the system can be tested without a model.
+cons:
+  - More classes than a quick prototype needs.
+  - A slow or unavailable provider affects your users, so fallbacks are needed.
+  - Prompts, documents and evaluation need owners and regular care.
+useWhen: Use this structure as soon as an AI feature is meant for real users or touches company data.
+avoidWhen: For an experiment, one class is fine. Do not build RAG, tools and agents before a real question needs them.
+revision:
+  - An AI application is a normal application with an additional AI layer.
+  - Keep the provider behind one interface.
+  - Tools call existing services, so access rules are not duplicated.
+  - "Choose the simplest path: code, one call, RAG, then agent."
+  - Validate output and record calls.
+quiz:
+  - q: "A tool runs its own SQL on `change_request` instead of using `ChangeRequestService`. What is the main risk?"
+    options:
+      - SQL inside a tool cannot return more than one row.
+      - It may skip access rules that the service applies.
+      - The model will be able to see the SQL text.
+      - Spring does not allow two classes to use one table.
+    answer: 1
+    why: "Rules such as \"CR-104 is visible only to authorised users\" live in the service. A second path to the data must repeat them, and will forget one sooner or later."
+  - q: "You must change the model provider next month. Which design keeps the work smallest?"
+    options:
+      - Prompts and HTTP calls are inside each controller.
+      - Each tool holds its own connection to the provider.
+      - The browser calls the provider with a user key.
+      - Only one adapter behind LlmClient knows the provider.
+    answer: 3
+    why: "You write one new adapter. You should still run your evaluation set, because a different model reacts differently to the same prompts."
+  - q: "Users often ask \"What is the state of CR-102?\" by clicking a button on the CR page. What is the best path?"
+    options:
+      - A service call with no model.
+      - An agent with a status tool.
+      - A RAG search over the guides.
+      - A model call with the CR table as text.
+    answer: 0
+    why: "The input is structured and the answer is one database value. A model adds cost, delay and the chance of an error."
+  - q: "An investigation takes 40 seconds. How should the API handle it?"
+    options:
+      - Hold the HTTP request open and show nothing until the end.
+      - Shorten it by removing the access checks.
+      - Return a task id and report progress.
+      - Send the task to the browser to run there.
+    answer: 2
+    why: "Long requests hit timeouts and leave the user without feedback. A background task can also be cancelled and resumed."
+task:
+  title: Draw and build the skeleton
+  goal: Create the structure before you add any real AI.
+  steps:
+    - "Create the package `com.example.intelliplm.assistant` with a controller, a service and the `LlmClient` interface."
+    - "Write `FakeLlmClient`, which returns a fixed answer."
+    - "Implement the `STATUS` path without a model and the `HOW_TO` path with the fake client."
+    - Write a test for a user who may not read CR-104, for each path.
+    - Draw your diagram and mark every arrow on which data leaves your company network.
+  hint: "Select the fake or the real client with a Spring profile, so that tests never call a paid API."
+  done: All tests pass without network access, and only one class would change for a real provider.
+card:
+  meaning: The way chat, prompts, RAG, tools and agents fit into the layers of a normal application.
+  purpose: Keeps AI features replaceable, testable and under the same access rules.
+  example: "Controller, AssistantService, then `LlmClient`, `DocumentSearch` and tools."

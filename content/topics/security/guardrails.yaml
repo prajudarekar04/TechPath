@@ -1,0 +1,145 @@
+id: guardrails
+intro: >-
+  Guardrails are the checks you place around a model. Some look at what goes in, some at what comes out, and some at what
+  is allowed to happen. They exist because the model itself gives no guarantees. Good guardrails are mostly ordinary backend
+  code, with a few AI-based checks for things that rules cannot express.
+why: >-
+  A model can leave its topic, invent facts, repeat private data or suggest a wrong action. You cannot repair this inside the model, and you
+  cannot predict every input. But you can control everything on both sides of the model call. Without this layer, one
+  strange answer goes directly to the user or into your database.
+analogy:
+  title: Barriers on a mountain road
+  text: >-
+    A barrier does not drive the car and does not make the driver better. It makes sure that a mistake does not end at the bottom of the valley. The
+    driver is the model, the road signs are the system prompt, and the barriers are the guardrails. Signs ask for good
+    behaviour. Barriers work even when nobody reads the signs. And you place the strongest barriers where the drop is deepest.
+how:
+  steps:
+    - title: Before the call
+      text: "Check login and rate limit, message length and topic. Remove data that the model does not need. Refuse early, because it costs no tokens."
+    - title: When building the prompt
+      text: "Load only records this user may see. Mark documents as data. Offer only the tools that fit the user and the task."
+    - title: When the model wants a tool
+      text: "Check the tool name against a list, validate the arguments, check permission, and ask a person before a risky action."
+    - title: After the answer
+      text: "Check the format, the cited sources and unwanted content. Then show it, try once more, or use a safe fallback such as 'I could not find a reliable answer'."
+    - title: Across the whole request
+      text: "Limit the number of steps, the time and the cost. An agent without a limit can go round in circles."
+  deeper:
+    - title: Hard and soft guardrails
+      text: "A **hard** guardrail is normal code with a clear result, such as a permission check or a maximum of five tool calls. A **soft** guardrail is a judgement, such as a classifier that says 'probably off topic'. Protect data and actions with hard ones. Use soft ones for tone and topic."
+    - title: Two kinds of mistakes
+      text: "A soft check can block a harmless question (false positive) or let a bad one pass (false negative). Measure both on real examples. A strict filter that annoys engineers all day will be switched off."
+    - title: Fail closed or open?
+      text: "Decide what happens when a check itself fails. For a permission check or an action, stop. For a tone check on an internal tool, you may let the answer pass and log it."
+diagram:
+  caption: The model is in the middle. Checks on every side decide what reaches it and what leaves it.
+  nodes:
+    - { id: user, label: User message, note: "Untrusted text from a logged-in user." }
+    - { id: ing, label: Input guardrails, note: "Length, rate limit, topic, removal of unneeded personal data.", topic: input-validation, focus: true }
+    - { id: llm, label: Model, note: "Produces an answer or suggests a tool call. No guarantees.", topic: llms }
+    - { id: tool, label: Tool guardrails, note: "Allowed tools only, checked arguments, permission, approval.", topic: authorisation, focus: true }
+    - { id: biz, label: Business service, note: "Runs the real work after all checks.", topic: layered-architecture }
+    - { id: outg, label: Output guardrails, note: "Format, sources, unwanted content. Can retry or use a fallback.", topic: output-validation, focus: true }
+    - { id: ui, label: Answer to the user, note: "Checked text, shown as text and not as trusted HTML." }
+    - { id: fb, label: Safe fallback, note: "A plain message or a human contact when a check fails." }
+  edges:
+    - [user, ing]
+    - [ing, llm, passed]
+    - [ing, fb, blocked]
+    - [llm, tool, "suggests a call"]
+    - [tool, biz, allowed]
+    - [llm, outg, answer]
+    - [outg, ui, passed]
+    - [outg, fb, failed]
+example:
+  title: One request through all layers
+  text: >-
+    ravi asks why CR-102 is stuck. The orchestrating class puts the checks in order. Each check is a small class that can be tested without a model.
+  code:
+    lang: java
+    source: |
+      ChatReply answer(String message, String user) {
+        if (!rateLimiter.tryAcquire("chat:" + user)) {
+          return ChatReply.fallback("Please wait a moment and try again.");
+        }
+        List<Tool> tools = toolRegistry.readOnlyFor(user);
+        Conversation chat = Conversation.start(SYSTEM_PROMPT, message);
+
+        for (int step = 0; step < 5; step++) {              // hard limit
+          LlmReply reply = llm.chat(chat, tools);
+          if (!reply.wantsTool()) {
+            return outputCheck.isAcceptable(reply, chat.sources())
+                ? ChatReply.of(reply.text())
+                : ChatReply.fallback("I found no reliable answer.");
+          }
+          // checks tool name, arguments and permission, then runs it
+          chat.addToolResult(toolRunner.run(reply.toolCall(), tools));
+        }
+        return ChatReply.fallback("This needs a person. Please contact support.");
+      }
+  explain:
+    - "The loop limit is a guardrail: a confused model costs at most five calls."
+    - "`toolRunner` holds the hard checks. It refuses unknown tools, wrong arguments and records that ravi may not see."
+    - "Each fallback is honest. It does not invent an answer."
+related:
+  - { topic: input-validation, why: "The rule-based part before the model and before each tool." }
+  - { topic: output-validation, why: "The part that checks what the model produced." }
+  - { topic: human-approval, why: "The strongest guardrail for actions that are hard to undo." }
+  - { topic: prompt-injection, why: "One of the main reasons why guardrails are needed." }
+  - { topic: agent-workflows, why: "Agents take several steps, so limits and tool checks matter more." }
+pros:
+  - The effect of a model mistake becomes limited and predictable.
+  - Most checks are cheap, fast and easy to unit test.
+  - You can change the model without losing your protection.
+cons:
+  - Each extra model-based check adds delay and cost.
+  - Strict checks block useful questions.
+  - Many weak checks can give a false feeling of safety.
+useWhen: Use them in every application where model output reaches users or systems. Choose their strength by the possible damage.
+avoidWhen: "Do not add a filter only because a framework offers it. For a read-only helper on public data, limits, a clear prompt and an output check are often enough."
+revision:
+  - Guardrails sit around the model, not inside it.
+  - "There are four places: input, prompt building, tool calls and output."
+  - "Protect data and actions with hard checks in code."
+  - "Limit steps, time and cost for the whole request."
+  - "Plan an honest fallback for each check that can fail."
+quiz:
+  - q: "Which of these is a hard guardrail?"
+    options:
+      - "A sentence in the system prompt that forbids cancelling"
+      - "A classifier that estimates how rude a message is"
+      - "Code that refuses any tool not on the allowed list"
+      - "A second model that says if an answer sounds right"
+    answer: 2
+    why: "It gives the same clear result each time and does not depend on a model's judgement."
+  - q: "An agent calls the same search tool again and again without finishing. Which guardrail is missing?"
+    options:
+      - "A limit on steps per request"
+      - "A filter for personal data"
+      - "A check of the citation format"
+      - "A stricter login process"
+    answer: 0
+    why: "Without a maximum number of steps, time or cost, a loop runs until something else breaks."
+  - q: "The service that checks permissions for a tool call is not reachable. What should happen?"
+    options:
+      - "Run the tool, because the user is logged in"
+      - "Ask the model if the call looks harmless"
+      - "Run the tool and check the permission later"
+      - "Refuse the call and report the problem"
+    answer: 3
+    why: "Checks that protect data or actions should fail closed. Without an answer, the safe result is no."
+task:
+  title: Draw the guardrail map of one feature
+  goal: Find the points where your assistant has no protection.
+  steps:
+    - "Draw the path of one request: message, prompt, model, tool, answer."
+    - "At each point write the worst realistic problem."
+    - "Write next to it the check that would stop it, and mark it hard or soft."
+    - "Implement the most valuable missing check and write two unit tests: one input that passes and one that is stopped."
+  hint: "Begin where something could be changed or revealed, not where a text could be impolite."
+  done: "Every point on your map has a check or a written reason why it needs none, and the two tests pass."
+card:
+  meaning: Checks around a model that limit what goes in, what comes out and what can happen.
+  purpose: Keeps model mistakes and manipulation from turning into real damage.
+  example: "Maximum five steps, read-only tools, checked sources and a fallback message."

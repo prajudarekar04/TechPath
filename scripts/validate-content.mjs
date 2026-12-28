@@ -1,0 +1,118 @@
+// Checks every content file. Usage: node scripts/validate-content.mjs [subject-id]
+// With a subject id it checks only that subject's lessons (handy while writing).
+import fs from 'node:fs'
+import path from 'node:path'
+import { parse } from 'yaml'
+
+const root = path.resolve(import.meta.dirname, '../content')
+const only = process.argv[2]
+const errors = []
+const read = (f) => {
+  try { return parse(fs.readFileSync(path.join(root, f), 'utf8')) }
+  catch (e) { errors.push(`${f}: ${e.message.split('\n')[0]}`); return null }
+}
+const subjects = read('subjects.yaml') ?? []
+const topics = new Map(subjects.flatMap((s) => s.topics.map((t) => [t.id, { ...t, subject: s.id }])))
+const isStr = (v) => typeof v === 'string' && v.trim().length > 0
+
+for (const [id, t] of topics) {
+  if (!['essential', 'optional', 'advanced'].includes(t.tier)) errors.push(`subjects: ${id} bad tier`)
+  if (!['familiar', 'revise', 'new'].includes(t.start)) errors.push(`subjects: ${id} bad start`)
+  if (!['practice', 'frontend', 'backend', 'ai', 'knowledge', 'tools', 'data', 'guard'].includes(t.layer)) errors.push(`subjects: ${id} bad layer`)
+  for (const p of t.pre) if (!topics.has(p)) errors.push(`subjects: ${id} unknown prerequisite ${p}`)
+}
+const seen = new Map()
+const visit = (id, trail) => {
+  if (trail.includes(id)) return errors.push(`subjects: prerequisite loop ${[...trail, id].join(' > ')}`)
+  if (seen.has(id)) return
+  topics.get(id)?.pre.forEach((p) => visit(p, [...trail, id]))
+  seen.set(id, true)
+}
+topics.forEach((_, id) => visit(id, []))
+
+function checkDiagram(where, d, E) {
+  if (!d || !Array.isArray(d.nodes) || !Array.isArray(d.edges)) return E('diagram needs nodes and edges')
+  const ids = new Set(d.nodes.map((n) => n.id))
+  if (ids.size !== d.nodes.length) E('diagram has duplicate node ids')
+  for (const n of d.nodes) {
+    if (!isStr(n.id) || !isStr(n.label) || !isStr(n.note)) E(`diagram node ${n.id} needs string id, label, note`)
+    if (isStr(n.label) && n.label.length > 28) E(`diagram label too long: ${n.label}`)
+    if (n.topic && !topics.has(n.topic)) E(`diagram links to unknown topic ${n.topic}`)
+  }
+  const used = new Set()
+  for (const e of d.edges) {
+    if (!Array.isArray(e) || !ids.has(e[0]) || !ids.has(e[1])) E(`diagram has a bad edge ${JSON.stringify(e)}`)
+    else { used.add(e[0]); used.add(e[1]) }
+    if (e?.[2] && String(e[2]).length > 22) E(`edge label too long: ${e[2]}`)
+  }
+  for (const id of ids) if (!used.has(id)) E(`diagram node ${id} is not connected`)
+}
+
+function checkLesson(file, id, t) {
+  const E = (m) => errors.push(`${id}: ${m}`)
+  const l = read(file)
+  if (!l) return
+  const str = (o, keys, where) => keys.forEach((k) => isStr(o?.[k]) || E(`${where}${k} must be text`))
+  const list = (v, min, max, name) => {
+    if (!Array.isArray(v) || v.length < min || v.length > max) { E(`${name} needs ${min}-${max} items`); return [] }
+    return v
+  }
+  const strs = (v, min, max, name) => list(v, min, max, name).forEach((x, i) => isStr(x) || E(`${name}[${i}] must be text (quote it?)`))
+  if (l.id !== id) E('id does not match file name')
+  str(l, ['intro', 'why', 'useWhen', 'avoidWhen'], '')
+  str(l.analogy, ['title', 'text'], 'analogy.')
+  list(l.how?.steps, 3, 7, 'how.steps').forEach((s) => str(s, ['title', 'text'], 'how.steps.'))
+  if (l.how?.deeper) list(l.how.deeper, 1, 5, 'how.deeper').forEach((s) => str(s, ['title', 'text'], 'how.deeper.'))
+  if (!isStr(l.diagram?.caption)) E('diagram.caption missing')
+  if (l.diagram?.nodes?.length < 4 || l.diagram?.nodes?.length > 9) E('diagram needs 4-9 nodes')
+  if (!l.diagram?.nodes?.some((n) => n.focus)) E('diagram needs a focus node')
+  checkDiagram(id, l.diagram, E)
+  str(l.example, ['title', 'text'], 'example.')
+  if (l.example?.code) str(l.example.code, ['lang', 'source'], 'example.code.')
+  strs(l.example?.explain, 2, 4, 'example.explain')
+  if (l.database) str(l.database, ['problem', 'data', 'why', 'vsSql', 'when', 'unnecessary', 'aiRole'], 'database.')
+  list(l.related, 3, 5, 'related').forEach((r) => {
+    if (!topics.has(r.topic) || r.topic === id) E(`related: bad topic ${r.topic}`)
+    str(r, ['why'], 'related.')
+  })
+  strs(l.pros, 2, 4, 'pros'); strs(l.cons, 2, 4, 'cons'); strs(l.revision, 5, 5, 'revision')
+  list(l.quiz, 3, 5, 'quiz').forEach((q, i) => {
+    str(q, ['q', 'why'], `quiz[${i}].`)
+    strs(q.options, 4, 4, `quiz[${i}].options`)
+    if (new Set(q.options).size !== q.options?.length) E(`quiz[${i}] repeats an option`)
+    if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) E(`quiz[${i}].answer must be 0-3`)
+  })
+  str(l.task, ['title', 'goal', 'hint', 'done'], 'task.')
+  strs(l.task?.steps, 3, 6, 'task.steps')
+  str(l.card, ['meaning', 'purpose', 'example'], 'card.')
+}
+
+let count = 0
+for (const [id, t] of topics) {
+  if (only && t.subject !== only) continue
+  const file = `topics/${t.subject}/${id}.yaml`
+  if (!fs.existsSync(path.join(root, file))) { errors.push(`${id}: missing ${file}`); continue }
+  checkLesson(file, id, t); count++
+}
+
+if (!only) {
+  const ref = (where, id) => { if (id && !topics.has(id)) errors.push(`${where}: unknown topic ${id}`) }
+  const arch = read('architecture.yaml')
+  const archIds = new Set(arch?.nodes.map((n) => n.id))
+  arch?.nodes.forEach((n) => ref(`architecture ${n.id}`, n.topic))
+  arch?.edges.forEach((e) => { if (!archIds.has(e.from) || !archIds.has(e.to)) errors.push(`architecture edge ${e.from}-${e.to}`) })
+  arch?.scenarios.forEach((s) => s.steps.forEach((x) => { if (!archIds.has(x.node)) errors.push(`architecture scenario ${s.id}: ${x.node}`) }))
+  const walk = (m, n) => { ref(`mindmap ${m}`, n.topic); n.children?.forEach((c) => walk(m, c)) }
+  read('mindmaps.yaml')?.forEach((m) => m.branches.forEach((b) => walk(m.id, b)))
+  read('connections.yaml')?.forEach((c) => { ref('connections', c.from); ref('connections', c.to) })
+  read('project.yaml')?.versions.forEach((v) => v.concepts.forEach((c) => ref(`project v${v.version}`, c)))
+  const labs = read('labs.yaml')
+  labs?.match.forEach((m) => m.pairs.forEach((p) => ref(`match ${m.id}`, p.topic)))
+  labs?.arrange.forEach((m) => ref(`arrange ${m.id}`, m.topic))
+  labs?.scenarios.forEach((m) => { ref(`scenario ${m.id}`, m.topic); if (!(m.answer in m.options)) errors.push(`scenario ${m.id}: bad answer`) })
+  read('walkthroughs.yaml')?.forEach((w) => { if (!subjects.some((s) => s.id === w.subject)) errors.push(`walkthrough ${w.id}`); if (w.steps.length < 5) errors.push(`walkthrough ${w.id} too short`) })
+  read('databases-compare.yaml')?.rows.forEach((r) => ref('compare', r.topic))
+}
+
+if (errors.length) { console.error(`✗ ${errors.length} content problem(s)\n` + errors.map((e) => '  - ' + e).join('\n')); process.exit(1) }
+console.log(`✓ content OK: ${count} lessons`)

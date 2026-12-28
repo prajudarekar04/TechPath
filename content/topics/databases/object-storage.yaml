@@ -1,0 +1,150 @@
+id: object-storage
+intro: >-
+  Object storage keeps whole files, called objects, under a unique key. You upload, download and delete them over HTTP. It
+  is made for large amounts of data such as CAD (Computer-Aided Design) models, PDFs, images and backups. Amazon S3 made
+  the idea popular, and many other products offer an S3-compatible interface.
+why: >-
+  Storing a 300 MB CAD file inside a database table makes backups huge and wastes expensive database resources. Storing it
+  on the disk of one application server fails when a second server is added. Object storage gives all servers one durable
+  and almost unlimited place for files, at a low price per gigabyte.
+analogy:
+  title: A cloakroom with tickets
+  text: >-
+    You hand over your coat and get a ticket. You do not know which hook it hangs on, and you do not care. With the ticket
+    you get the whole coat back. The coat is the file, the ticket is the object key, and the cloakroom is the bucket. The
+    list saying whose ticket is whose stays with you: that is your database.
+how:
+  steps:
+    - title: Objects live in buckets
+      text: "A **bucket** is a named container. A key such as `cad/2026/9f3c.step` looks like a path, but the storage is flat. Folders are only a naming habit."
+    - title: An object is written as a whole
+      text: "You normally cannot edit a few bytes in the middle. You upload a new version of the file."
+    - title: The service keeps several copies
+      text: "Providers spread data over several disks and usually several sites, so a broken disk does not lose your file."
+    - title: The database stores the facts
+      text: "File name, size, checksum, owner, related part and the object key go into MySQL. The bytes go into the bucket."
+    - title: Access through temporary links
+      text: "The backend checks the user's permission and creates a **presigned URL** that works for a few minutes. The browser then downloads directly from the storage."
+  deeper:
+    - title: Consistency between two systems
+      text: "A database rollback does not delete an uploaded file. Upload first, then save the row. A cleanup job removes files that have no row. The other order leaves rows that point to missing files, which is worse for users."
+    - title: Large uploads
+      text: "A **multipart upload** sends a big file in pieces. A lost connection then costs one piece, not the whole file. Set a rule that removes unfinished uploads, because they still use space."
+    - title: Lifecycle rules
+      text: "Rules can move old files to cheaper, slower storage classes or delete them after a set time. Reading from archive classes can take hours and can cost extra."
+diagram:
+  caption: Downloading a CAD file. The backend decides, and the storage delivers.
+  nodes:
+    - { id: ui, label: Browser, note: "The user clicks download on a pump housing drawing." }
+    - { id: api, label: Spring Boot backend, note: "Checks permission and never streams the large file itself.", topic: authorisation }
+    - { id: db, label: MySQL, note: "Holds file name, size, checksum and object key.", topic: mysql }
+    - { id: url, label: Presigned URL, note: "A signed link that is valid for a few minutes and for one object." }
+    - { id: s3, label: Object storage, note: "Holds the CAD files and PDFs as whole objects.", focus: true }
+    - { id: file, label: File download, note: "The bytes go straight to the browser and do not load the backend." }
+    - { id: job, label: Text extraction job, note: "Reads PDFs later, for example to make them searchable.", topic: text-extraction }
+  edges:
+    - [ui, api, "request file"]
+    - [api, db, "find object key"]
+    - [api, url, if allowed]
+    - [url, s3, direct request]
+    - [s3, file, bytes]
+    - [s3, job, reads PDFs]
+example:
+  title: A safe download link
+  text: >-
+    The endpoint receives our own file id, not a storage key. It checks access and returns a link that expires. The code uses
+    the AWS SDK for Java 2.x, which also works with S3-compatible products.
+  code:
+    lang: java
+    source: |
+      @GetMapping("/api/files/{id}/download-link")
+      public Map<String, String> link(@PathVariable long id, Principal user) {
+          StoredFile file = fileRepository.findById(id)
+              .orElseThrow(() -> new NotFoundException("file " + id));
+          accessService.requireReadAccess(user.getName(), file.getCrNumber());
+
+          GetObjectRequest get = GetObjectRequest.builder()
+              .bucket("intelliplm-files")
+              .key(file.getObjectKey())
+              .build();
+
+          String url = presigner.presignGetObject(p -> p
+                  .signatureDuration(Duration.ofMinutes(5))
+                  .getObjectRequest(get))
+              .url().toString();
+
+          return Map.of("url", url);
+      }
+  explain:
+    - "Anyone who has the link can use it until it expires. Keep the time short, and do not write links to logs."
+    - "The bucket itself stays private. A public bucket is one of the most common causes of data leaks."
+    - "The object key is generated by us. Never build it directly from a file name sent by a user."
+database:
+  problem: "Large files must be stored safely, cheaply and reachable for every application server."
+  data: "CAD models, PDF guides, drawings, images, exports and backups."
+  why: "It scales without disk planning, is very durable, and is much cheaper per gigabyte than database storage."
+  vsSql: "It has no tables, joins or queries by content. You fetch an object by key. The searchable facts about the file belong in SQL."
+  when: "Your application handles many files, large files, or runs on more than one server."
+  unnecessary: "For a few small attachments, a database column or a backed-up disk is fine. Windchill already manages its own file content, so do not build a second vault beside it without need."
+  aiRole: "It holds the original PDFs from which text is extracted and embedded. An answer can link back to the original, after a permission check."
+related:
+  - { topic: mysql, why: "Stores the metadata and the object key." }
+  - { topic: document-processing, why: "Starts from the original files kept here." }
+  - { topic: authorisation, why: "Must be checked before a download link is created." }
+  - { topic: transactions, why: "They cannot cover file uploads, so you need a safe order and a cleanup job." }
+pros:
+  - Practically unlimited space at low cost.
+  - Very durable and shared by all servers.
+  - Direct downloads keep load away from the backend.
+cons:
+  - Slower for many tiny reads than a local disk or a database.
+  - No queries on content and no partial edits.
+  - Wrong access settings can expose files to the internet.
+useWhen: Use it for files, especially large ones, and keep their metadata in your relational database.
+avoidWhen: Do not use it for records that change every few seconds, for data you must search by field, or as a normal shared disk.
+revision:
+  - "An object is a whole file plus metadata, found by its key."
+  - Buckets contain objects, and folders are only part of the key.
+  - The database keeps the facts, and object storage keeps the bytes.
+  - Presigned URLs give short, limited access.
+  - "Upload first, save the row second, clean up orphans later."
+quiz:
+  - q: "Where should the file name, owner and related part of a CAD model be stored?"
+    options:
+      - Only in the object key, separated by slashes
+      - In a small text file next to the model
+      - In MySQL, next to the object key
+      - Inside a public listing of the bucket
+    answer: 2
+    why: "These facts are searched, joined and protected. The database does that well, and the key links to the bytes."
+  - q: "What is the main benefit of a presigned URL?"
+    options:
+      - It hides the file size from the user.
+      - It gives short access to one object.
+      - It converts CAD files for the browser.
+      - It checks the user's role on each download.
+    answer: 1
+    why: "The backend checks the role once, when it creates the link. After that the link itself is the permission, so it must expire soon."
+  - q: "An upload succeeds, but the database insert fails. What is the usual solution?"
+    options:
+      - A cleanup job removes files without a row.
+      - The database rolls back the uploaded file.
+      - The bucket is locked until the row exists.
+      - The file is copied into the table instead.
+    answer: 0
+    why: "The two systems share no transaction. An unused file is harmless until the job deletes it."
+task:
+  title: Store and protect a drawing
+  goal: Keep bytes in object storage and facts in MySQL.
+  steps:
+    - "Start any S3-compatible server locally and create the private bucket `intelliplm-files`."
+    - "Create a `stored_file` table with name, size, SHA-256 checksum, object key and Change Request number."
+    - "Write an upload that generates a random key, stores the file and then saves the row."
+    - "Add the download link endpoint with a one-minute expiry."
+    - "Open the link at once, then again after two minutes, and once as a user without access."
+  hint: "Set the endpoint address and path-style access in the client when you use a local S3-compatible server."
+  done: "The link works once in time, fails after expiry, and is never created for a user without access."
+card:
+  meaning: "Storage for whole files that are found by a key over HTTP."
+  purpose: "Keeps large files cheap, durable and outside the database."
+  example: "A pump housing drawing in a bucket, with its key in MySQL."

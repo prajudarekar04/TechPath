@@ -1,0 +1,145 @@
+id: deployment-basics
+intro: >-
+  Deployment brings your application from your laptop to a server where others can use it. The goal is to make this boring: the same tested package, the same steps, each time.
+  A good deployment is automatic, can be checked and can be undone in minutes.
+why: >-
+  "It works on my machine" is a well-known sentence, because machines differ: another Java version, a missing setting, a forgotten file. If somebody copies files by hand
+  at night, nobody knows exactly what is running afterwards. You may know this from customisations on a PLM server, where one missed step costs hours. A fixed process
+  removes this kind of error.
+analogy:
+  title: A play on tour
+  text: >-
+    A theatre company packs the same stage set in the same boxes for each city. Only the local details differ: address, power supply, start time. Before the audience enters, somebody
+    checks light and sound. The boxes are the build package, the local details are the configuration, the check is the health check, and last night's set in the truck is your way back. Nobody builds a new set in each city.
+how:
+  steps:
+    - title: Build once
+      text: "A pipeline compiles the code, runs the tests and creates one package, for example a container image with a version number. This automation is called **CI/CD (Continuous Integration and Continuous Delivery)**."
+    - title: Keep the configuration outside
+      text: "Addresses, limits and switches come from environment variables. Secrets such as `${LLM_API_KEY}` come from a secret store. The package is the same everywhere."
+    - title: Try it on a test environment
+      text: "The **same** package runs first on a system similar to production. Do not build again for production, or you will run something that was never tested."
+    - title: Roll out step by step
+      text: "Start the new version, wait for a green health check, and then send users to it. Keep the old version ready."
+    - title: Watch and, if needed, go back
+      text: "Look at errors, duration and cost for some time. If they get worse, return to the previous version first and look for the cause afterwards."
+  deeper:
+    - title: The database needs a plan
+      text: "You can switch code back, but a deleted column stays deleted. Change in steps: first **add** the new column, then deploy code that uses it, and remove the old one in a later release. Tools like Flyway or Liquibase run numbered scripts in the same order everywhere."
+    - title: Prompts and models are part of a release
+      text: "A new prompt changes behaviour as much as new code. Keep prompts in Git, give them versions, run the evaluation and deploy them by the same path. Where the provider allows it, choose a fixed model version instead of 'latest'."
+    - title: Alive or ready?
+      text: "**Liveness** asks: must the process be restarted? **Readiness** asks: may it receive users? Do not put the model provider into the liveness check. If the provider fails, restarting your server does not help."
+diagram:
+  caption: One package travels through every stage. Only the configuration changes.
+  nodes:
+    - { id: git, label: Git push, note: "Code, prompts and database scripts have versions.", topic: git-github }
+    - { id: ci, label: Pipeline, note: "Compiles and runs the tests. Stops on the first error.", topic: testing }
+    - { id: img, label: "Image intelliplm:1.8.0", note: "The one package that is used everywhere.", focus: true }
+    - { id: test, label: Test environment, note: "The same image with test settings. Evaluation and manual checks happen here.", topic: ai-evaluation }
+    - { id: prod, label: Production, note: "The same image with production settings.", focus: true }
+    - { id: hc, label: Health check, note: "Users reach the new version only when it is ready." }
+    - { id: mon, label: Monitoring, note: "Errors, waiting time and cost after the release.", topic: observability }
+    - { id: old, label: "Back to 1.7.3", note: "The previous image is still there. Going back takes minutes." }
+  edges:
+    - [git, ci]
+    - [ci, img, "tests passed"]
+    - [img, test]
+    - [test, prod, approved]
+    - [prod, hc]
+    - [hc, mon, ready]
+    - [hc, old, "not ready"]
+    - [mon, old, "worse values"]
+example:
+  title: Packing IntelliPLM into a container image
+  text: >-
+    A container image holds the application together with its Java version. The `Dockerfile` below first builds the application and then copies only the result into a small image.
+  code:
+    lang: dockerfile
+    source: |
+      # Step 1: build with the full JDK (finalName is intelliplm)
+      FROM eclipse-temurin:21-jdk AS build
+      WORKDIR /src
+      COPY . .
+      RUN ./mvnw -q package
+
+      # Step 2: only the runtime and the finished jar
+      FROM eclipse-temurin:21-jre
+      WORKDIR /app
+      RUN useradd --system intelliplm
+      COPY --from=build /src/target/intelliplm.jar app.jar
+      USER intelliplm
+      EXPOSE 8080
+      ENTRYPOINT ["java", "-jar", "app.jar"]
+
+      # Start it. Settings come from outside:
+      # docker run -p 8080:8080 \
+      #   -e SPRING_DATASOURCE_URL -e LLM_API_KEY intelliplm:1.8.0
+      # Check it:
+      # curl http://localhost:8080/actuator/health/readiness
+  explain:
+    - "No secret is in the image. `-e LLM_API_KEY` without a value passes on the variable from the host."
+    - "The application does not run as root, so a break-in can do less."
+    - "The readiness address exists when probes are enabled: `management.endpoint.health.probes.enabled=true`."
+    - "Containers are useful but not required. The same jar as a system service, with an automatic script, is a good beginning."
+related:
+  - { topic: git-github, why: "The version in Git is the start of each release." }
+  - { topic: testing, why: "Automatic tests decide whether a package may continue." }
+  - { topic: observability, why: "Shows whether the new version is really healthy." }
+  - { topic: cloud-vs-onprem, why: "The next question: on whose machines does it run?" }
+pros:
+  - What was tested is exactly what runs.
+  - Small, frequent releases are easier to check.
+  - Going back is a prepared step and not an emergency.
+cons:
+  - The pipeline has to be built and maintained.
+  - Database changes remain the difficult part.
+  - Container platforms bring their own complexity.
+useWhen: Use an automatic and repeatable deployment as soon as a second person or a second environment exists.
+avoidWhen: You do not need Kubernetes for one application with a few users. One server, one package and one script that you have tested are enough.
+revision:
+  - "Build once and run the same package everywhere."
+  - Settings and secrets stay outside the package.
+  - "Check readiness before users arrive, and watch the numbers afterwards."
+  - "Prepare the way back before you go forward."
+  - "Prompts and model versions belong to the release."
+quiz:
+  - q: "A team compiles the project again for production after testing. What is the risk?"
+    options:
+      - "Compiling twice breaks the Git history"
+      - "The second package may differ from the tested one"
+      - "Production servers cannot run code compiled elsewhere"
+      - "The version number can be used only once"
+    answer: 1
+    why: "Another library version or build machine is enough to create a difference. Move the tested package instead."
+  - q: "The model provider is down for ten minutes and all your servers restart again and again. What was probably configured wrongly?"
+    options:
+      - "The provider is part of the liveness check"
+      - "The image was built with a JRE"
+      - "The API key is passed in as an environment variable"
+      - "The database scripts have numbers"
+    answer: 0
+    why: "Liveness leads to restarts. A failure of another system should lead to a fallback and not to a restart."
+  - q: "You want to rename a column, and going back must stay possible. What is the first release?"
+    options:
+      - "Delete the old column and add the new one"
+      - "Rename the column during the night"
+      - "Stop all servers and change code and table"
+      - "Add the new column and keep the old one"
+    answer: 3
+    why: "Old and new code can then run at the same time. The old column is removed in a later release."
+task:
+  title: Release, break and go back
+  goal: Practise a full deployment including the return to the old version.
+  steps:
+    - "Build your Change Request API as image version 1.0.0 and start it with settings from environment variables."
+    - "Change a text, build 1.1.0 and replace the running version."
+    - "Build 1.2.0 with a mistake on purpose, for example a wrong database address as default, and deploy it."
+    - "Notice the problem by the health check, go back to 1.1.0 and measure the time."
+    - "Write all commands into one script."
+  hint: "If you do not use Docker, keep three jar files with version numbers and a symbolic link to the current one."
+  done: "Going back takes less than two minutes, and you did it without compiling."
+card:
+  meaning: Bringing a tested package to a server in a repeatable way.
+  purpose: Makes releases safe, traceable and easy to undo.
+  example: "`intelliplm:1.8.0` runs in test and production, with different settings only."

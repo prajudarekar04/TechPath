@@ -1,0 +1,146 @@
+id: ml-vs-dl
+intro: >-
+  Machine learning (ML) means a program learns patterns from examples instead of following rules you typed.
+  Deep learning (DL) is one kind of machine learning. It uses neural networks with many layers. Classic
+  machine learning works well on tables of data. Deep learning is stronger on raw text, images and sound,
+  and it is the base of every Large Language Model (LLM).
+why: >-
+  Some patterns are real but too complicated to write as rules. Which Change Requests will be late? Many small
+  signals matter together. Classic machine learning solved this for table data, but a person still had to
+  choose the useful signals, called **features**. That fails for an image or a sentence, because nobody can
+  list the features. Deep learning was adopted because it learns the features by itself.
+analogy:
+  title: Two ways to train an inspector
+  text: >-
+    You give the first inspector a checklist: measure the diameter, the weight and the surface roughness, then
+    learn from past parts which values mean "reject". The second inspector gets no checklist, only thousands of
+    photos of good and bad parts, and works out what to look at. The first is classic machine learning, and the
+    checklist is the features. The second is deep learning. It needs many more photos, and it is harder to ask
+    why a part was rejected.
+how:
+  steps:
+    - title: Collect examples
+      text: "Each example has an input and often a known answer, called a **label**. For past Change Requests, the label could be 'late' or 'on time'."
+    - title: Prepare the input
+      text: "For classic ML, you choose features such as priority, number of reviewers and days open. For deep learning, you can give rawer data, such as the full title and description as text."
+    - title: Train
+      text: "The model guesses, the error is measured, and its internal numbers are adjusted to reduce the error. This repeats many times. In a neural network these numbers are called **weights** or parameters."
+    - title: Test on data it has not seen
+      text: "A model can memorise its examples and still fail on new ones. That is **overfitting**. A separate test set shows whether it learned something general."
+    - title: Use it
+      text: "Using a trained model is called **inference**. The weights are fixed; new data goes in and a prediction comes out. Calling an LLM API is inference, not training."
+  deeper:
+    - title: What a layer does
+      text: "Each layer turns its input numbers into new numbers and passes them on. In image networks, early layers often react to simple edges and later ones to larger shapes. 'Deep' just means there are many layers."
+    - title: Ways of learning
+      text: "**Supervised** learning uses labelled examples. **Unsupervised** learning finds groups without labels. **Reinforcement** learning improves through rewards. LLMs are first trained by predicting hidden or next pieces of text, where the text itself supplies the label. This is called **self-supervised** learning."
+diagram:
+  caption: The two routes differ in one step, who finds the useful features. Click the highlighted nodes to compare.
+  nodes:
+    - { id: data, label: Past examples, note: "Historic records with known results, for example Change Requests that were late or on time.", topic: relational-databases }
+    - { id: feat, label: Hand-picked features, note: "A person decides which columns matter: priority, reviewer count, days open." }
+    - { id: ml, label: Classic ML model, note: "For example a decision tree. Trains quickly, often on modest data, and can be easier to explain.", focus: true }
+    - { id: raw, label: Raw text or images, note: "Full descriptions or drawings, with little manual preparation." }
+    - { id: dl, label: Deep neural network, note: "Many layers learn the useful features themselves. Usually needs more data and computing power.", focus: true }
+    - { id: test, label: Test on unseen data, note: "Shows whether the model generalises or only memorised its examples." }
+    - { id: use, label: Prediction in the app, note: "Inference: the trained model answers for a new case. The backend decides what to do with it.", topic: layered-architecture }
+  edges:
+    - [data, feat, "table data"]
+    - [feat, ml]
+    - [data, raw, "text, images"]
+    - [raw, dl]
+    - [ml, test]
+    - [dl, test]
+    - [test, use, "good enough"]
+example:
+  title: Rules, classic ML and deep learning on the same tickets
+  text: >-
+    IntelliPLM receives problem reports and wants to route each one to the workflow, login or BOM (Bill of
+    Materials) team. The sketch below shows what a tiny trained text classifier does at run time. The numbers
+    came from training. Nobody typed them as rules.
+  code:
+    lang: java
+    source: |
+      // Weights LEARNED from past tickets (values are illustrative)
+      static final Map<String, Double> WORKFLOW_WEIGHTS = Map.of(
+          "assignee", 2.1,
+          "stuck",    1.7,
+          "review",   0.9,
+          "password", -2.4
+      );
+
+      static double workflowScore(String text) {
+          double score = 0;
+          for (String word : text.toLowerCase().split("\\W+")) {
+              score += WORKFLOW_WEIGHTS.getOrDefault(word, 0.0);
+          }
+          return score;   // higher = more likely a workflow problem
+      }
+
+      // workflowScore("CR-102 is stuck, assignee disabled")  -> 3.8
+      // workflowScore("Cannot reset my password")            -> -2.4
+  explain:
+    - "The code is trivial. The knowledge is in the weights, and new tickets can change them through retraining."
+    - "This model only counts words. It cannot tell 'stuck' from 'no longer stuck'."
+    - "A deep network processes the words together, so order and context can change the result. That costs far more computation."
+related:
+  - { topic: ai-overview, why: "Machine learning is one family inside the wider field of AI." }
+  - { topic: generative-ai, why: "Modern generative models are deep neural networks trained to produce content." }
+  - { topic: llms, why: "An LLM is a very large deep learning model for language." }
+  - { topic: embeddings, why: "Embeddings are number lists that neural networks learn to represent meaning." }
+pros:
+  - "Classic ML can work with modest amounts of table data and cheap hardware."
+  - "Deep learning can use raw text, images and sound directly."
+  - Both improve with better examples instead of more rules.
+cons:
+  - Results depend on the training data, including its mistakes and bias.
+  - Deep networks usually need more data and computing power, and are harder to explain.
+  - Models can become outdated when the real world changes.
+useWhen: "Use classic ML for predictions from table data. Use deep learning for language, images or sound, usually through a model that someone else has already trained."
+avoidWhen: Skip both when you have few reliable examples or when a clear rule already gives the right answer.
+revision:
+  - Machine learning finds patterns in examples; you do not write the rules.
+  - Deep learning is machine learning with many-layered neural networks.
+  - "Classic ML relies on chosen features; deep learning learns its own."
+  - Training adjusts the weights; inference uses them.
+  - Always test on data the model has not seen.
+quiz:
+  - q: "You have 3,000 past Change Requests as table rows and want to predict lateness. What is a sensible first try?"
+    options:
+      - Train a new LLM on the 3,000 rows
+      - A classic ML model such as a decision tree
+      - A deep image network fed with screenshots
+      - A larger database server with more memory
+    answer: 1
+    why: "Small, structured table data is where classic ML is strong. It trains quickly and gives you a baseline to beat."
+  - q: "A model is 99% right on its training tickets but 60% right on new ones. What happened?"
+    options:
+      - Inference is running on the wrong server.
+      - The labels were removed before training.
+      - The new tickets changed the model's weights.
+      - It memorised its training examples.
+    answer: 3
+    why: "This gap is the sign of overfitting. The model fits its examples too closely to handle new cases."
+  - q: "Your backend sends an error message to an LLM API. What happens to the model's weights during that call?"
+    options:
+      - They stay fixed, because the call is inference.
+      - They are adjusted to remember the error message.
+      - They are copied into your application's memory.
+      - They are retrained using your system prompt.
+    answer: 0
+    why: "A call only uses the trained model. A provider might use collected data for later training, depending on its terms, but that is a separate process."
+task:
+  title: Train a tiny classifier by hand
+  goal: Feel the difference between writing rules and learning weights.
+  steps:
+    - Write 20 short fictional tickets, 10 about workflow and 10 about login.
+    - "Set aside three of each as a test set and do not look at them again."
+    - "For each word in the remaining 14, count how often it appears in each group and use the difference as its weight."
+    - "Put the weights in the `workflowScore` method and run it on the six test tickets."
+    - Find one test ticket it gets wrong and explain why.
+  hint: "Words such as 'the' and 'is' should end up with weights near zero, because both groups use them."
+  done: "You have a score for all six unseen tickets and can explain one mistake by pointing at the weights."
+card:
+  meaning: Machine learning learns patterns from data; deep learning does it with many-layered neural networks.
+  purpose: Solves tasks where rules are too complicated to write by hand.
+  example: "Routing a ticket to the workflow team from its description."

@@ -1,0 +1,158 @@
+id: ai-chatbots
+intro: >-
+  An AI chatbot is a conversation screen with a Large Language Model (LLM) behind it. The user types, your backend
+  sends the conversation to the model, and the reply is shown. The surprise for most developers is that the model
+  remembers nothing between calls. The feeling of a continuous chat is created by your application, which stores the
+  messages and sends them again each time.
+why: >-
+  Older chatbots followed scripts: buttons, keywords and fixed decision trees. They broke as soon as a user phrased
+  something in a new way. An LLM handles free wording, follow-up questions and mixed languages without a rule for each
+  case. A single model call is not a chat, though. Someone has to keep the history, add the instructions, limit the
+  size and check the user's rights. That is the job of the chatbot application.
+analogy:
+  title: A consultant with no memory
+  text: >-
+    Imagine an expert who forgets everything the moment you leave the room. Each time you return, your assistant hands
+    over a folder with the full conversation so far, plus a page of house rules. The expert reads it all, answers, and
+    forgets again. The expert is the LLM, the assistant is your backend, the folder is the message history, and the
+    page of house rules is the system prompt.
+how:
+  steps:
+    - title: The user sends a message
+      text: "The browser posts the text and a conversation id to your backend. It never calls the LLM provider directly, because that would expose the API key."
+    - title: The backend loads the history
+      text: "Your service checks that the conversation belongs to this user, then reads the earlier messages from your database."
+    - title: The backend builds the request
+      text: "It sends the system prompt, the recent messages with their roles (`user`, `assistant`) and the new question. The model sees only what is in this request."
+    - title: The model writes a reply
+      text: "It continues the conversation with likely text. It has not looked anything up. Ask a plain chatbot about CR-102 and it can only guess or say that it does not know."
+    - title: The backend saves and returns the answer
+      text: "Both messages are stored, so the next turn can include them. Many applications stream the reply piece by piece so that the wait feels shorter."
+  deeper:
+    - title: "Chatbot, LLM, tool calling, RAG, agent: what is the difference?"
+      text: "An **LLM** is the model that produces text. A **chatbot** is the interface and history around it. **RAG** (Retrieval-Augmented Generation) means the application searches documents and adds the passages to the request. **Tool calling** lets the model ask your code to run a method, such as `getWorkflowStatus`. An **agent** is a loop in which the model picks one tool after another until the goal is reached. They answer different questions, so one chatbot can use all of them, or none."
+    - title: Long conversations
+      text: "Resending everything makes each turn slower and more expensive, and finally hits the context window. Common solutions are to keep only the last N messages, or to replace older ones with a short summary. A summary can lose details, so keep important facts such as the current CR number as separate fields."
+    - title: Some providers can store the conversation
+      text: "Certain LLM APIs offer server-side conversation state, so you send only an id. The model itself is still stateless; the provider is doing the resending for you. Check data retention rules before using it with company data."
+diagram:
+  caption: One chat turn. The history lives in your database, not in the model.
+  nodes:
+    - { id: ui, label: Chat screen, note: "Shows messages and posts the new one with a conversation id. Holds no API key." }
+    - { id: be, label: Chat service, note: "Your Spring Boot code. Checks the user, loads history, builds the request and saves the result.", topic: layered-architecture, focus: true }
+    - { id: hist, label: Message history, note: "A normal table with conversation id, role, text and time.", topic: relational-databases, focus: true }
+    - { id: sys, label: System prompt, note: "Standing instructions from the developer, sent with every request.", topic: system-prompts }
+    - { id: llm, label: LLM, note: "Reads the whole request and writes the next message. Remembers nothing afterwards.", topic: llms }
+    - { id: ans, label: Saved reply, note: "The answer is stored as an assistant message and shown to the user." }
+  edges:
+    - [ui, be, new message]
+    - [hist, be, earlier messages]
+    - [sys, be]
+    - [be, llm, full conversation]
+    - [llm, ans, reply text]
+    - [ans, ui]
+example:
+  title: "A follow-up question that only works with history"
+  text: >-
+    Ravi pastes a message from a log and asks what it means. Then he asks "How do I fix it?". The word "it" only makes
+    sense if the first exchange is sent again. This service keeps the last 20 messages.
+  code:
+    lang: java
+    source: |
+      @Service
+      public class ChatService {
+        private final MessageRepository messages;   // our own table
+        private final LlmClient llm;                // our own interface
+
+        public ChatService(MessageRepository messages, LlmClient llm) {
+          this.messages = messages;
+          this.llm = llm;
+        }
+
+        public String reply(String conversationId, String userId, String text) {
+          messages.requireOwner(conversationId, userId);        // not the model's job
+
+          List<Message> request = new ArrayList<>();
+          request.add(Message.system("You help engineers understand Change Requests. "
+              + "If you do not have the data, say so."));
+          request.addAll(messages.findLast(conversationId, 20));
+          request.add(Message.user(text));
+
+          String answer = llm.chat(request);
+          messages.save(conversationId, Message.user(text), Message.assistant(answer));
+          return answer;
+        }
+      }
+  explain:
+    - "Remove the `findLast` line and the model no longer knows what \"it\" means."
+    - The ownership check stops one user from reading another user's conversation by changing the id.
+    - "This chatbot can explain `WF-2041: Task assignee is disabled`, but it cannot see whether CR-102 has that problem. That needs tools."
+related:
+  - { topic: system-prompts, why: "The system prompt sets the role, tone and limits of the chatbot on every turn." }
+  - { topic: context-windows, why: "The growing history competes for limited space, so old messages must be trimmed or summarised." }
+  - { topic: what-is-rag, why: "RAG gives the chatbot passages from approved documents instead of relying on model knowledge." }
+  - { topic: tool-calling, why: "Tools let the chatbot answer from live data such as the state of CR-102." }
+  - { topic: ai-agents, why: "An agent goes further: it decides several steps by itself before it answers." }
+pros:
+  - Users can ask in their own words and refine with follow-up questions.
+  - "Simple to build: one table, one service, one model call."
+  - A natural place to add RAG and tools later.
+cons:
+  - Without RAG or tools it knows nothing about your live or private data.
+  - Cost and delay grow with the length of the conversation.
+  - Free text is slow for tasks where a form or a filter is one click.
+useWhen: Use a chatbot when questions are varied, need follow-up, and a text explanation is the real result.
+avoidWhen: Avoid it when users always ask the same few things. A dashboard that lists overdue Change Requests beats typing the question every morning.
+revision:
+  - The LLM is stateless; your application stores and resends the history.
+  - "Chatbot = interface + history + instructions around an LLM."
+  - The browser talks to your backend, never directly to the model provider.
+  - Trim or summarise old messages to control cost and context size.
+  - A plain chatbot cannot see live data. RAG and tools add that.
+quiz:
+  - q: "A user asks about CR-102, then types \"Who owns it?\". The bot answers \"Who owns what?\". What is the most likely bug?"
+    options:
+      - The temperature was set too low for a conversation.
+      - The backend sent only the newest message to the model.
+      - The model needs fine-tuning on Change Requests.
+      - The system prompt was sent more than once.
+    answer: 1
+    why: "The model only sees the current request. Without the earlier messages, \"it\" refers to nothing."
+  - q: "A chatbot has no tools and no RAG. It says \"CR-102 is approved\". How should you treat this?"
+    options:
+      - As correct, because chatbots read the database on each turn.
+      - As correct if the user is logged in with the right role.
+      - As outdated, because the model saw the CR during training.
+      - As a guess, because the model had no access to the record.
+    answer: 3
+    why: "Nothing in the request contained the state of CR-102, so the model produced plausible text. That is a hallucination risk."
+  - q: Which change turns a chatbot into an agent?
+    options:
+      - The model may choose and use tools repeatedly until a goal is met.
+      - The chat history is stored in a database and not in the browser.
+      - The answers are streamed to the screen one piece at a time.
+      - Relevant document passages are always added to each question.
+    answer: 0
+    why: "The loop with model-chosen steps makes it an agent. Always adding passages is RAG; storing and streaming are normal chatbot features."
+  - q: Why should the browser not call the LLM provider directly?
+    options:
+      - Browsers cannot send JSON to external services.
+      - Models only accept requests written in Java.
+      - The API key would be exposed and your checks skipped.
+      - Streaming only works between two backend servers.
+    answer: 2
+    why: Anything in the browser can be read by the user. The backend keeps the key and applies access rules and limits.
+task:
+  title: Build a chatbot that remembers
+  goal: See with your own eyes that memory belongs to the application.
+  steps:
+    - "Create a `chat_message` table with `conversation_id`, `role`, `content` and `created_at`."
+    - "Write `POST /api/chat` that sends only the new message to an LLM. Ask two related questions and note the failure."
+    - Load the last 10 messages and include them. Repeat the same two questions.
+    - Log the input token count for each turn and watch it grow.
+  hint: "If you have no LLM account, use a fake `LlmClient` that returns the number of messages it received."
+  done: The second question works only when the history is sent, and you can show the token count rising per turn.
+card:
+  meaning: A conversation interface around an LLM, where your application stores the history and resends it on each turn.
+  purpose: Lets people ask in free wording and follow up naturally.
+  example: "\"What does WF-2041 mean?\" followed by \"How do I fix it?\""

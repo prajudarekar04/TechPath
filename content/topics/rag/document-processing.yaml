@@ -1,0 +1,147 @@
+id: document-processing
+intro: >-
+  Document processing is the offline work that turns files into clean, searchable text. It decides which files are
+  allowed in, reads them, cleans them, labels them and keeps them up to date. It happens before any user asks a
+  question. Users never see it, but the quality of every answer depends on it.
+why: >-
+  Company documents are messy. There are three copies of the same guide, drafts next to approved versions, scanned pages,
+  and headers repeated on every page. If you load all of this into a search system, the assistant will quote drafts and
+  withdrawn procedures with full confidence. Processing exists so that only the right content enters, and so that every
+  passage can be traced back to its file.
+analogy:
+  title: Goods inward at a factory
+  text: >-
+    Parts do not go straight from the truck to the assembly line. They are checked against the order, inspected, labelled
+    with a batch number and stored. Bad parts are rejected at the gate. The truck is your folder of files, the inspection
+    is the approval and quality check, and the batch label is the metadata that lets you trace a passage later.
+how:
+  steps:
+    - title: "Select"
+      text: "Start from a list of approved sources, not from a whole shared drive. Decide which document types, states and versions are allowed."
+    - title: "Detect changes"
+      text: "Calculate a **hash** (a fingerprint of the file content) and compare it with the last run. Unchanged files are skipped, which saves time and embedding cost."
+    - title: "Extract and clean"
+      text: "Get the text out. Remove repeated headers, footers and page numbers. Keep headings, lists and tables, because they carry meaning."
+    - title: "Attach metadata"
+      text: "Record the document code, title, version, section, page and access groups. Search filters and citations depend on these fields."
+    - title: "Chunk, embed and store"
+      text: "Cut the text into passages, create embeddings and save them with the metadata."
+    - title: "Remove what is no longer valid"
+      text: "When version 4 replaces version 3, or a document is withdrawn, delete or deactivate its old chunks. This step is the one most often forgotten."
+  deeper:
+    - title: "Make the job safe to run again"
+      text: "Jobs fail halfway. Design them to be **idempotent**: running twice gives the same result as running once. A simple way is to write the new chunks as a new version, then switch the active version in one transaction."
+    - title: "Keep the original"
+      text: "Store the original file, for example in object storage. You will need it to show the source, and to process everything again after you change the chunking rules or the embedding model."
+diagram:
+  caption: "The offline indexing job. It runs on a schedule or when a document changes, never while a user waits."
+  nodes:
+    - { id: src, label: "Approved sources", note: "TG-07, TG-03 and the CR Process Handbook. Drafts are not selected.", topic: object-storage }
+    - { id: chk, label: "Change check", note: "Compares the content hash with the last run and skips files that did not change.", focus: true }
+    - { id: ext, label: "Extract and clean", note: "Gets readable text and removes repeated headers and footers.", topic: text-extraction, focus: true }
+    - { id: meta, label: "Attach metadata", note: "Adds code, version, section, page and access groups.", topic: metadata-filtering, focus: true }
+    - { id: chunk, label: "Chunk", note: "Cuts the text into passages that each hold one idea.", topic: document-chunking }
+    - { id: emb, label: "Embed", note: "Turns each passage into a vector.", topic: embeddings }
+    - { id: db, label: "Searchable library", note: "Holds only the current approved version of each document.", topic: rag-vector-databases }
+    - { id: rep, label: "Failure report", note: "Lists files that could not be read, so a person can fix them.", topic: logging }
+  edges:
+    - [src, chk]
+    - [chk, ext, "new or changed"]
+    - [ext, meta]
+    - [ext, rep, "unreadable file"]
+    - [meta, chunk]
+    - [chunk, emb]
+    - [emb, db, "replace old version"]
+example:
+  title: "An indexing job that skips unchanged files"
+  text: >-
+    A scheduled job goes through the approved documents. TG-07 changed last night, so only TG-07 is processed again.
+    All classes here are our own.
+  code:
+    lang: java
+    source: |
+      public void index(SourceDocument doc) {
+          String hash = sha256(doc.content());
+          if (documentRepository.isIndexed(doc.code(), hash)) {
+              return;                               // nothing changed
+          }
+
+          ExtractedText text = extractor.extract(doc);
+          if (text.isBlank()) {
+              report.add(doc.code(), "No text found. Is it a scan?");
+              return;
+          }
+
+          List<Chunk> chunks = chunker.split(cleaner.clean(text),
+              new ChunkMetadata(doc.code(), doc.version(),
+                                doc.accessGroups()));
+          List<float[]> vectors = embeddings.embedAll(chunks);
+
+          // One transaction: old chunks out, new chunks in
+          chunkRepository.replaceDocument(doc.code(), hash, chunks, vectors);
+      }
+  explain:
+    - "The hash check makes a nightly run over many files cheap."
+    - "An unreadable file goes to a report. Skipping it silently would leave a gap nobody notices."
+    - "`replaceDocument` removes the old version, so users never receive two contradicting procedures."
+related:
+  - { topic: text-extraction, why: "It covers the reading step, which is often the hardest part." }
+  - { topic: object-storage, why: "Original files usually live there and are the input of this job." }
+  - { topic: metadata-filtering, why: "Filters only work if processing stored the right fields." }
+  - { topic: sources-citations, why: "A citation needs the document, version and page recorded here." }
+pros:
+  - "Only approved, current content reaches the assistant."
+  - "Every passage can be traced to a file, version and page."
+  - "Updates are cheap because only changed files are processed."
+cons:
+  - "Real files vary a lot, so cleaning rules need regular care."
+  - "Access rights and versions must be kept in step with the source system."
+  - "Between a document change and the next run, answers can be out of date."
+useWhen: "Build a proper processing job when documents come in several formats, change over time or need access control and traceability."
+avoidWhen: "For a small, stable set of clean text files, a script you run by hand is enough. Do not build a large ingestion platform first."
+revision:
+  - "Processing is offline and prepares the library for search."
+  - "Select approved documents; do not index everything."
+  - "Use a content hash to skip files that did not change."
+  - "Store metadata now, because filters and citations need it later."
+  - "Remove chunks of replaced and withdrawn documents."
+quiz:
+  - q: "After an update, the assistant sometimes quotes a step that was removed from TG-07. What is the most likely cause?"
+    options:
+      - "The LLM remembers the old guide from training."
+      - "The question was embedded with too few numbers."
+      - "Chunks of the old version are still stored."
+      - "The content hash of the new file is too short."
+    answer: 2
+    why: "The new version was added but the old chunks were not removed, so both can be retrieved."
+  - q: "What is the main benefit of storing a content hash for each file?"
+    options:
+      - "Unchanged files can be skipped on the next run."
+      - "The text inside the file is encrypted for safety."
+      - "Similar documents receive similar hash values."
+      - "The vector database can sort chunks by meaning."
+    answer: 0
+    why: "The same content gives the same hash. Hashes are fingerprints; they do not encrypt and do not express similarity."
+  - q: "A scanned PDF produces no text. What should the job do?"
+    options:
+      - "Store one empty chunk so that the count is right."
+      - "Ask the LLM to write what the guide probably says."
+      - "Stop the whole run and delete the existing library."
+      - "Report the file so that someone can handle it."
+    answer: 3
+    why: "The gap must be visible. Then the file can go through optical character recognition or be replaced."
+task:
+  title: "Plan the intake for three documents"
+  goal: "Define what your indexing job needs to know before you write it."
+  steps:
+    - "Create three small fictional documents: one Word file, one text PDF and one image-only PDF."
+    - "Write a table with the metadata fields you want for each, including version and access group."
+    - "Write a Java method that calculates a SHA-256 hash of a file and stores it."
+    - "Change one word in one document and confirm that only this file is selected in the next run."
+    - "List what should happen when a document is withdrawn."
+  hint: "`MessageDigest.getInstance(\"SHA-256\")` and `HexFormat.of().formatHex(...)` are enough for the hash."
+  done: "A second run without changes processes zero files, and a run after one edit processes exactly one."
+card:
+  meaning: "The offline job that selects, reads, cleans, labels and stores documents for search."
+  purpose: "Makes sure answers come from current, approved and traceable text."
+  example: "TG-07 version 4 replaces version 3, including all of its stored chunks."

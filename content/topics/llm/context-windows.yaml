@@ -1,0 +1,150 @@
+id: context-windows
+intro: >-
+  The context window is the maximum amount of text a model can consider in one request. It is measured in
+  tokens, the small text pieces a model works with. Instructions, chat history, documents, the question and
+  usually the answer all share this space. What is not in the window does not exist for the model in that
+  request, except for what it learned in training.
+why: >-
+  Reading more text needs more memory and computation, so every model has a limit. You meet it as soon as you
+  want to send a full MethodServer log or a complete guide. Even when everything fits, sending all of it costs
+  more, takes longer and can hide the one important line. So the skill is not filling the window but choosing
+  what goes into it.
+analogy:
+  title: A desk of limited size
+  text: >-
+    You solve a problem using only the papers on your desk. A bigger desk holds more, but a desk covered with
+    old printouts makes the right page harder to find. When it is full, something must be removed. The desk is
+    the context window, the papers are your prompt and history, and the empty corner you need for writing is
+    the space for the answer. The archive next door is your database: nothing from it helps until you fetch it.
+how:
+  steps:
+    - title: The backend collects the parts
+      text: "Typical parts are the system prompt, a few earlier messages, relevant document extracts and the user's error message."
+    - title: It reserves space for the answer
+      text: "In many APIs, input and output share the window. If the input takes everything, there is no room left to answer. Many models also have a separate, smaller limit for output."
+    - title: It checks the budget
+      text: "The token total is estimated or counted before sending."
+    - title: It selects or shortens
+      text: "If there is too much, the backend drops old messages, summarises them, or picks only the best document extracts."
+    - title: The model reads the request
+      text: "It uses what is inside. Too much input usually causes an API error, and some tools silently cut the text instead."
+    - title: The next call starts empty
+      text: "The model does not carry the window over. Your application, or a provider feature that stores conversations, must supply the history again."
+  deeper:
+    - title: Lost in the middle
+      text: "Studies have found that many models use facts at the beginning or end of a long input more reliably than facts in the middle. Newer models handle this better, but it is still worth testing. Put key instructions and the question where they are clear."
+    - title: A large window does not replace search
+      text: "If a guide collection is bigger than any window, or changes often, you still need to find the right passages. Even when it all fits, retrieval can be cheaper and makes it easier to show sources."
+    - title: Context is not memory
+      text: "When a chat product 'remembers' you, some software stored a note and added it to the window. The weights did not change because of your chat."
+diagram:
+  caption: Several sources compete for one limited space. The backend is the gatekeeper.
+  nodes:
+    - { id: sys, label: System prompt, note: "Standing instructions. Sent with every request, so keep it focused.", topic: system-prompts }
+    - { id: hist, label: Chat history, note: "Earlier messages. It grows with each turn unless you trim or summarise it.", topic: agent-memory }
+    - { id: docs, label: Guide extracts, note: "Only the passages about WF-2041, not the complete TG-07 guide.", topic: retrieval-pipeline }
+    - { id: q, label: Error and question, note: "The current user message. This part must never be cut without telling the user.", topic: user-prompts }
+    - { id: bud, label: Backend budget check, note: "Counts tokens, reserves space for the answer and drops the least useful parts." }
+    - { id: win, label: Context window, note: "Everything the model can see in this request. Its size depends on the model.", focus: true }
+    - { id: llm, label: LLM, note: "Reads the whole window and writes the answer.", topic: llms }
+    - { id: ans, label: Answer, note: "Its tokens usually use the same window, and may have their own limit.", topic: how-llms-respond }
+  edges:
+    - [sys, bud]
+    - [hist, bud]
+    - [docs, bud]
+    - [q, bud]
+    - [bud, win, "fits the budget"]
+    - [win, llm]
+    - [llm, ans]
+example:
+  title: Send the lines that matter, not the whole log
+  text: >-
+    A user uploads a log with 20,000 lines. Only the lines around the error help to explain it. Plain Java
+    selects them before any model is called. No AI is needed for this step.
+  code:
+    lang: java
+    source: |
+      /** Returns the lines around the first occurrence of the error code. */
+      static String around(List<String> log, String code, int before, int after) {
+          for (int i = 0; i < log.size(); i++) {
+              if (log.get(i).contains(code)) {
+                  int from = Math.max(0, i - before);
+                  int to = Math.min(log.size(), i + after + 1);
+                  return String.join("\n", log.subList(from, to));
+              }
+          }
+          return "";                      // not found: do not send the whole log
+      }
+
+      // 30 lines before the error, 10 after
+      String extract = around(lines, "WF-2041", 30, 10);
+
+      // Illustrative budget for one request
+      // system prompt   400 tokens
+      // log extract   1,600 tokens
+      // guide extract 1,000 tokens
+      // answer          500 tokens  (reserved)
+  explain:
+    - "Forty-one lines are easy to fit and give the model a clear focus."
+    - "The answer has its own reserved part of the budget, so it is not cut off."
+    - "If the code is not found, the method returns nothing. Ask the user for the right log instead of sending everything."
+related:
+  - { topic: tokens, why: "The window and every budget inside it are measured in tokens." }
+  - { topic: document-chunking, why: "Long documents are cut into passages so that only the useful ones enter the window." }
+  - { topic: agent-memory, why: "Memory features decide which stored notes are placed back in the window." }
+  - { topic: api-cost-latency, why: "You pay for the tokens you send, so a full window is expensive on every call." }
+pros:
+  - You can give the model private and current facts without training it.
+  - Large windows make work on long documents or code possible.
+  - You control exactly what the model sees.
+cons:
+  - There is always a limit, and it differs between models.
+  - Filling the window raises cost and waiting time.
+  - Important details can be missed in a very long input.
+useWhen: Plan a context budget for every feature that sends chat history, logs or documents.
+avoidWhen: "Do not send everything just because it fits. If one SQL value answers the question, send that value or show it directly without a model."
+revision:
+  - The context window is the text a model can consider in one request.
+  - Instructions, history, documents, question and usually the answer share it.
+  - The model itself keeps nothing between calls.
+  - Select relevant text before sending it.
+  - Bigger windows still cost more and can hide details.
+quiz:
+  - q: "In a long chat, the assistant forgets a rule the user gave at the start. The app keeps only the last ten messages. What is the cause?"
+    options:
+      - The rule was not part of the request.
+      - The model overwrote the rule in its weights.
+      - The rule was written in too many tokens.
+      - The API expired the user's session token.
+    answer: 0
+    why: "The application trimmed the history. For the model, a message that is not sent does not exist."
+  - q: "A model's window is large enough for the complete guide collection. Why might you still send only selected passages?"
+    options:
+      - Models refuse to read more than one document.
+      - Unused window space improves the model's grammar.
+      - It costs less and keeps the important text visible.
+      - Selected passages are stored in the model for later.
+    answer: 2
+    why: "You pay for input on every call, and key facts are easier to use when they are not surrounded by unrelated pages."
+  - q: "The input fills almost the entire window. What problem should you expect?"
+    options:
+      - The system prompt becomes a user prompt.
+      - The answer may be cut short or the call rejected.
+      - The model switches to a larger window by itself.
+      - The tokens are counted as characters instead.
+    answer: 1
+    why: "Input and output usually share the space, so too little is left for the answer. Reserve room before you fill the rest."
+task:
+  title: Build a context budget
+  goal: Plan what enters the window for the error explanation feature.
+  steps:
+    - "Choose an example total of 4,000 tokens for one request."
+    - "Divide it between system prompt, log extract, guide extract, question and answer."
+    - "Write the `around` method and run it on a generated log file with 5,000 lines."
+    - "Decide the order in which parts are dropped when the budget is exceeded, and write it down."
+  hint: "Never drop the system prompt or the question first. Old chat messages are normally the cheapest loss."
+  done: "Your code always sends an extract below the budget, and the error line is always inside it."
+card:
+  meaning: The maximum amount of text, in tokens, that a model can consider in one request.
+  purpose: Holds the instructions, facts and question the answer is based on.
+  example: "Sending 41 log lines around WF-2041 instead of all 20,000."

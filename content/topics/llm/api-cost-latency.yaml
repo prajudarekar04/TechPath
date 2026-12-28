@@ -1,0 +1,158 @@
+id: api-cost-latency
+intro: >-
+  Each call to a hosted Large Language Model (LLM) costs money and time. Cost depends mainly on the number of
+  tokens, the small text pieces a model reads and writes. Latency is the time a user waits. A database query
+  often takes milliseconds, a model call often takes seconds. Both can be controlled, if you measure them first.
+why: >-
+  A prototype with five users hides the problem. With 2,000 users, long prompts and automatic retries, the bill
+  and the waiting time grow quickly. Running a model needs expensive hardware, and each output token needs its
+  own calculation step. So this is not a detail for later. It influences which text you send, which model you
+  use, and whether you call a model at all.
+analogy:
+  title: A taxi with a meter
+  text: >-
+    A taxi charges by distance, and the ride takes time. You save by choosing a direct route, sharing a ride,
+    taking the bus for simple trips, or not travelling. Distance is the token count, the type of taxi is the
+    model, a shared ride is a cached answer, the bus is a smaller model, and staying at home is a lookup in
+    normal code. Looking at the meter during the ride is monitoring.
+how:
+  steps:
+    - title: Count what you send and receive
+      text: "The response reports input and output tokens. Output tokens usually cost more than input tokens, often several times as much."
+    - title: Calculate cost per call
+      text: "Cost is input tokens times input price plus output tokens times output price. Prices are often quoted per million tokens. Then multiply by calls per day."
+    - title: Split the waiting time
+      text: "**Time to first token** depends on the queue, the network and the prompt length. After that, the time grows mainly with the number of output tokens."
+    - title: Remove unnecessary calls
+      text: "Use a lookup for known errors, and store answers to repeated questions."
+    - title: Shrink the necessary ones
+      text: "Send relevant extracts only, ask for short answers and set an output limit."
+    - title: Match model and task
+      text: "A smaller model is often enough for labels or simple extraction. Prove it with your test cases."
+    - title: Set limits and watch
+      text: "Use timeouts, limits per user and a budget alarm. Log tokens and duration for each feature."
+  deeper:
+    - title: Three kinds of caching
+      text: "**Response caching** in your backend returns a stored answer and avoids the call. **Prompt caching** at the provider reuses the processing of an identical beginning of the prompt and can lower input cost and waiting time. Put the fixed text first and the changing text last to profit from it. **Semantic caching** reuses answers for similar questions, but it may return the answer to a different question."
+    - title: Streaming changes the feeling, not the bill
+      text: "With streaming, the user sees the first words early. Total time and tokens stay about the same. If you must validate the full answer first, you cannot show it word by word."
+    - title: Hidden multipliers
+      text: "Chat history is sent again in every turn. Agents make several calls per question. Reasoning models may produce many tokens that you do not see but pay for. Always measure the cost per user question, not per call."
+diagram:
+  caption: The cheapest call is the one you avoid. Each stage on the way saves money and time.
+  nodes:
+    - { id: q, label: Error message, note: "The same few errors are often sent by many users." }
+    - { id: known, label: Known error table, note: "A reviewed text for frequent codes. Milliseconds and no token cost.", topic: ai-overview }
+    - { id: cache, label: Response cache, note: "Returns an earlier checked answer for the same input and guide version.", topic: caching }
+    - { id: trim, label: Shorten the prompt, note: "Only relevant log lines and guide extracts.", topic: context-windows }
+    - { id: llm, label: LLM call, note: "Costs tokens and usually takes seconds. Has a timeout and an output limit.", focus: true, topic: llm-apis }
+    - { id: ans, label: Answer to user, note: "Every path ends here. Most users should not need the slowest one." }
+    - { id: met, label: Usage and duration log, note: "Tokens, time and feature name per call. The basis for all decisions.", focus: true, topic: token-cost-monitoring }
+  edges:
+    - [q, known]
+    - [known, ans, "known code"]
+    - [known, cache, "not known"]
+    - [cache, ans, "hit"]
+    - [cache, trim, "miss"]
+    - [trim, llm]
+    - [llm, ans]
+    - [llm, met, "usage"]
+example:
+  title: Estimate the monthly cost before you build
+  text: >-
+    All prices and volumes below are invented for the calculation. Replace them with your provider's current
+    price list and with token numbers from your own logs.
+  code:
+    lang: java
+    source: |
+      // Invented example prices per 1 million tokens
+      static final double INPUT_PRICE = 1.00;
+      static final double OUTPUT_PRICE = 5.00;
+
+      static double costPerCall(int inputTokens, int outputTokens) {
+          return (inputTokens * INPUT_PRICE
+                + outputTokens * OUTPUT_PRICE) / 1_000_000;
+      }
+
+      // 20,000 calls per month in each case
+      // A: long log, long answer
+      double a = costPerCall(12_000, 900) * 20_000;   // 330.00
+
+      // B: 41 log lines, answer of at most 100 words
+      double b = costPerCall(2_500, 200) * 20_000;    //  70.00
+
+      // C: like B, but 60% are answered by table or cache
+      double c = b * 0.40;                            //  28.00
+  explain:
+    - "Shorter input and output reduce the example cost by almost 80%, with the same model."
+    - "In B, 200 output tokens cost as much as 1,000 input tokens. Long answers are expensive."
+    - "B and C are also faster: fewer tokens to process, and many users need no model call."
+related:
+  - { topic: tokens, why: "Tokens are the unit behind both price and generation time." }
+  - { topic: caching, why: "Stored answers avoid paying and waiting twice for the same question." }
+  - { topic: token-cost-monitoring, why: "It shows how to track spending in production." }
+  - { topic: latency-monitoring, why: "It shows how to find out where the seconds go." }
+pros:
+  - Cost per call can be estimated before you build.
+  - Shorter prompts and answers often improve cost and speed together.
+  - Small measures such as a lookup table have an immediate effect.
+cons:
+  - Total cost depends on user behaviour and can jump suddenly.
+  - Prices, limits and speed are set by the provider and change.
+  - Saving too much context or using a very small model can lower quality.
+useWhen: Make a cost and time estimate for each LLM feature before you build it, and check it against real logs after release.
+avoidWhen: "Do not optimise a small internal tool with a few calls a day. Set a spending limit and spend your time on answer quality."
+revision:
+  - Cost is input tokens and output tokens times their prices.
+  - Output tokens usually cost more and add waiting time.
+  - Avoid calls first, then shorten them, then choose a smaller model.
+  - Streaming improves the feeling, not the total cost.
+  - Measure cost per user question, including history and retries.
+quiz:
+  - q: "An explanation takes 12 seconds, and most of that time passes after the first word appears. What will help most?"
+    options:
+      - Asking for a shorter answer
+      - Moving the system prompt to the end
+      - Adding a second API key
+      - Creating a database index
+    answer: 0
+    why: "After the first token, the time depends mainly on how many tokens are written. A shorter answer needs fewer steps."
+  - q: "Each chat message is short, but the cost per message rises during a conversation. What is the likely reason?"
+    options:
+      - The provider raises the price for loyal users.
+      - The model needs more words when it gets tired.
+      - The growing history is sent again each time.
+      - Streaming adds a fee for each displayed word.
+    answer: 2
+    why: "Without trimming, turn 20 includes all earlier messages as input. Limit or summarise the history."
+  - q: "Many users ask about the same five error codes. Which measure should come first?"
+    options:
+      - Fine-tune a private model on the five codes
+      - Serve reviewed answers without calling the model
+      - Increase the timeout so that more calls finish
+      - Split each question into several smaller calls
+    answer: 1
+    why: "The answers are known and stable. A table or cache is faster, cheaper and more reliable than any model call."
+  - q: "What does streaming change for the user?"
+    options:
+      - The answer uses fewer output tokens.
+      - The full text is validated before it appears.
+      - The model skips the reading of the prompt.
+      - The first words appear earlier.
+    answer: 3
+    why: "The perceived waiting time falls. Tokens and total time stay about the same, and validation is only possible at the end."
+task:
+  title: Create a cost and latency sheet
+  goal: Know the price and speed of a feature before many people use it.
+  steps:
+    - "Wrap `LlmClient` in a class that logs the feature name, input tokens, output tokens and duration."
+    - Send ten different fictional errors and collect the numbers.
+    - "Calculate the average cost with your provider's current prices, and the slowest response time."
+    - "Shorten the prompt and the requested answer, then measure again."
+    - "Add a cache for repeated messages and count the hits."
+  hint: "Look at the slowest calls as well as the average. Users remember the slow ones."
+  done: "You have a before and after table for tokens, cost and time, and the quality of the ten answers is still acceptable."
+card:
+  meaning: Model calls are paid per token and take noticeable time, mostly depending on text length.
+  purpose: Keeps an LLM feature affordable and pleasant to use.
+  example: "Sending 41 log lines instead of the full log cuts both cost and waiting time."

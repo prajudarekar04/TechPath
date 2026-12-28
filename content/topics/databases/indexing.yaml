@@ -1,0 +1,135 @@
+id: indexing
+intro: >-
+  An index is an extra, sorted structure that a database keeps next to a table. It lets the database jump
+  to the rows you want instead of reading every row. You already use the idea when you search a book by its
+  back-of-book index. Indexes make reads faster, but every index adds a little work to each write.
+why: >-
+  Without an index, `WHERE number = 'CR-102'` forces a **full table scan**: the database checks every row.
+  With 500 rows nobody notices. With 5 million rows the page takes seconds and the server is busy for no
+  good reason. Indexes were introduced so that lookup time grows very slowly even when the table grows a lot.
+analogy:
+  title: The index at the back of a book
+  text: >-
+    To find "lifecycle" in an 800-page manual, you do not read 800 pages. You open the index, find the word
+    in alphabetical order, and go to page 412. The manual is the table, the back index is the database index,
+    and the page number is the pointer to the row. When a new page is added, the index must be updated too.
+how:
+  steps:
+    - title: You create an index on a column
+      text: "`CREATE INDEX` tells the database to keep that column's values in sorted order, each with a pointer to its row."
+    - title: The values are arranged as a tree
+      text: "Most relational indexes are **B+ trees**. The top levels only guide the search; the bottom level holds the sorted values. A few steps are enough, even for millions of rows."
+    - title: The optimizer decides whether to use it
+      text: "For each query the database estimates the cost of its options. If a condition matches most of the table, a full scan can be cheaper, so the index is ignored."
+    - title: The row is fetched
+      text: "The index gives the pointer, and the database reads the full row. If the index already contains every column you asked for, this step is skipped. That is called a **covering index**."
+    - title: Writes keep the index up to date
+      text: "Every `INSERT`, `DELETE` and update of an indexed column also changes the index. This is why you do not index everything."
+  deeper:
+    - title: Composite indexes and column order
+      text: "An index on `(state, updated_at)` is sorted by `state` first, then `updated_at`. It helps `WHERE state = ? ORDER BY updated_at`, and also `WHERE state = ?` alone. It does not help much with `WHERE updated_at > ?` alone. This is the **leftmost prefix** rule."
+    - title: Conditions that hide an index
+      text: "Wrapping the column in a function, as in `UPPER(title) = 'X'`, or starting a pattern with a wildcard, as in `LIKE '%pump'`, normally prevents a plain B+ tree index from being used for a direct lookup."
+diagram:
+  caption: The same query with and without an index. Compare the index with the full table scan to see the work an index avoids.
+  nodes:
+    - { id: q, label: "SQL query", note: "SELECT … WHERE number = 'CR-102' arrives from the Spring Boot repository.", topic: sql-revision }
+    - { id: opt, label: Query optimizer, note: "Compares possible plans using table statistics and picks the cheapest." }
+    - { id: idx, label: Index on number, note: "Sorted tree of values with pointers. Needs only a few steps to find CR-102.", focus: true }
+    - { id: scan, label: Full table scan, note: "Reads every row and checks the condition. Fine for small tables, slow for large ones." }
+    - { id: row, label: Matching row, note: "The CR-102 record is read and returned.", topic: tables-joins }
+    - { id: app, label: Backend, note: "Receives the row and builds the API response.", topic: layered-architecture }
+  edges:
+    - [q, opt]
+    - [opt, idx, "index is useful"]
+    - [opt, scan, "no useful index"]
+    - [idx, row, "few reads"]
+    - [scan, row, "reads all rows"]
+    - [row, app]
+example:
+  title: Speeding up the Change Request list
+  text: >-
+    The dashboard shows open Change Requests, newest first. As the table grows, the page becomes slow. We ask
+    the database how it runs the query, add one composite index, and check again.
+  code:
+    lang: sql
+    source: |
+      -- 1. See the plan before changing anything
+      EXPLAIN
+      SELECT number, title, updated_at
+      FROM change_request
+      WHERE state = 'OPEN'
+      ORDER BY updated_at DESC
+      LIMIT 20;
+
+      -- 2. One index that serves the filter and the sort
+      CREATE INDEX idx_cr_state_updated
+        ON change_request (state, updated_at);
+
+      -- 3. Business numbers must be unique, so let an index enforce it
+      CREATE UNIQUE INDEX uq_cr_number
+        ON change_request (number);
+  explain:
+    - "`EXPLAIN` shows the plan. In MySQL, `type: ALL` means a full table scan."
+    - "The composite index finds the OPEN rows already sorted by date, so no separate sort is needed."
+    - A unique index gives you speed and a data rule at the same time.
+related:
+  - { topic: sql-revision, why: "Indexes only matter for the conditions, joins and sorting written in your SQL." }
+  - { topic: tables-joins, why: "Foreign key columns used in joins are the most common columns to index." }
+  - { topic: full-text-search, why: "Searching for words inside long text needs a different kind of index." }
+  - { topic: vector-databases, why: "Vector databases also use indexes, but to find nearby meanings instead of equal values." }
+pros:
+  - Lookups stay fast as the table grows.
+  - Can remove expensive sorting.
+  - Unique indexes protect data correctness.
+cons:
+  - Every write has to maintain every index.
+  - Indexes use disk space and memory.
+  - Unused or duplicate indexes cost effort and give nothing back.
+useWhen: Index columns that are often used in `WHERE`, `JOIN` and `ORDER BY` on tables that are large or growing.
+avoidWhen: Skip it for tiny tables, for columns you never filter on, or when a condition matches most rows anyway.
+revision:
+  - An index is a sorted copy of column values with pointers to rows.
+  - It speeds up reads and slightly slows down writes.
+  - Column order matters in a composite index.
+  - Use `EXPLAIN` to check whether an index is really used.
+  - Index for the queries you have, not for every column.
+quiz:
+  - q: "A table has an index on `(state, updated_at)`. Which query benefits least from it?"
+    options:
+      - "`WHERE state = 'OPEN'`"
+      - "`WHERE updated_at > '2026-01-01'`"
+      - "`WHERE state = 'OPEN' ORDER BY updated_at`"
+      - "`WHERE state = 'OPEN' AND updated_at > '2026-01-01'`"
+    answer: 1
+    why: "The index is sorted by `state` first. Without a condition on `state`, the dates are scattered through the index."
+  - q: Why not simply add an index to every column?
+    options:
+      - The database allows only one index per table.
+      - Indexes make SELECT results less accurate.
+      - Each insert and update would have to maintain all of them.
+      - Queries stop working when two indexes exist.
+    answer: 2
+    why: Indexes are extra data that must be kept correct on every write, and they take space.
+  - q: "`EXPLAIN` shows a full scan although an index on `state` exists. 90% of rows are in that state. What is the most likely reason?"
+    options:
+      - Reading the whole table is cheaper than following pointers for 90% of rows.
+      - The index is damaged and must be rebuilt.
+      - Indexes only work on numeric columns.
+      - The query must name the index explicitly.
+    answer: 0
+    why: The optimizer chooses by estimated cost. An index helps when it narrows the search a lot.
+task:
+  title: Prove that an index helps
+  goal: See the difference between a full scan and an index lookup with your own data.
+  steps:
+    - Create the `change_request` table in a local MySQL database and insert at least 100,000 generated rows.
+    - "Run `EXPLAIN` on a query that filters by `state` and sorts by `updated_at`. Note the plan and the time."
+    - Add the composite index and repeat.
+    - Swap the column order in the index and compare again.
+  hint: "In MySQL 8.0.18 and later, `EXPLAIN ANALYZE` runs the query and shows real timings."
+  done: You can explain, using the two plans, why the second query reads fewer rows.
+card:
+  meaning: A sorted lookup structure that helps a database find rows without reading the whole table.
+  purpose: Keeps queries fast as data grows.
+  example: "An index on `change_request(number)` finds CR-102 in a few steps."

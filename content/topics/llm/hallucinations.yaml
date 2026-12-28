@@ -1,0 +1,147 @@
+id: hallucinations
+intro: >-
+  A hallucination is an answer from a Large Language Model (LLM) that sounds right but is false or not supported
+  by any source. It can be an invented menu path, a Java method that does not exist or a made-up document
+  section. The model is not lying. It has no intention. It produces likely text, and likely text is sometimes
+  wrong.
+why: >-
+  Normal software usually shows its failures: an exception, an empty result, an error code. A hallucination
+  looks exactly like a good answer. That makes it more dangerous than a crash, because a user may act on it.
+  The word gives teams a name for this failure, so they can design for it instead of hoping that the next model
+  will solve it completely.
+analogy:
+  title: The helpful stranger who does not know the way
+  text: >-
+    You ask for directions. Some people prefer a confident guess to "I do not know". They describe a left turn
+    and a red building, and it all sounds real. The stranger is the model, the red building is the invented
+    detail, and their confident voice is the fluent style. Giving them a map helps: that is context from a
+    trusted source. Checking the street sign yourself is validation.
+how:
+  steps:
+    - title: A question arrives
+      text: "For example: 'What does error WF-9999 mean?' This code does not exist in our guides."
+    - title: The model has no solid knowledge
+      text: "The fact is private, rare, too new or simply does not exist."
+    - title: Likely text is produced anyway
+      text: "Many error explanations in the training text look alike. The model fills that familiar pattern with plausible details."
+    - title: Nothing in the loop stops it
+      text: "Next-token generation contains no fact check. Training and common test methods can also reward a guess more than an honest 'I do not know'."
+    - title: The application must reduce and catch it
+      text: "Give the model trusted text, allow an honest exit, ask for sources, verify these sources in code, and let a person confirm important actions."
+  deeper:
+    - title: Two kinds of mistake
+      text: "In one kind, the answer contradicts the real world. In the other, the answer contradicts the source text you supplied, for example a wrong section number in a summary. The second kind is easier to test, because you have the text for comparison."
+    - title: Is the stated confidence useful?
+      text: "You can ask for a confidence value, but it is generated text as well. It may be roughly useful for sorting, if you have compared it with real results. Do not use it as the only gate."
+    - title: What does not fix it
+      text: "A temperature of 0 makes answers less varied, not more true. Retrieval-Augmented Generation (RAG) reduces the problem but does not remove it: the search can miss the right page, and the model can misread a correct one."
+diagram:
+  caption: Trusted text lowers the risk, and checks catch part of the rest. No single step is enough.
+  nodes:
+    - { id: q, label: "Question: WF-9999?", note: "A code that is not in any guide." }
+    - { id: src, label: Trusted extract, note: "Text from an approved guide, or the clear statement that nothing was found.", topic: what-is-rag }
+    - { id: llm, label: LLM, note: "Writes likely text. It does not know which of its sentences are true.", topic: how-llms-respond }
+    - { id: hal, label: Invented detail, note: "Fluent, specific and false. For example a cause that no document mentions.", focus: true }
+    - { id: ok, label: Supported answer, note: "Every claim can be found in the extract." }
+    - { id: chk, label: Source check in Java, note: "Does the cited section exist? Was it in the supplied text? It cannot find every wrong claim.", topic: output-validation }
+    - { id: usr, label: User sees source, note: "The user can open the guide section and compare.", topic: sources-citations }
+  edges:
+    - [q, llm]
+    - [src, llm, "lowers the risk"]
+    - [llm, ok]
+    - [llm, hal, "gap filled by guess"]
+    - [ok, chk]
+    - [hal, chk]
+    - [chk, usr, "source verified"]
+example:
+  title: Catching an invented source
+  text: >-
+    We ask the model to name the guide section it used. Our backend knows which sections it sent. If the named
+    section is not among them, the answer is rejected before anybody reads it.
+  code:
+    lang: java
+    source: |
+      record Answer(String text, String sourceId) {}
+
+      String verified(Answer answer, Set<String> suppliedSections) {
+          boolean known = answer.sourceId() != null
+              && suppliedSections.contains(answer.sourceId());
+
+          if (!known) {
+              return "No reliable explanation found. Please contact support.";
+          }
+          return answer.text() + " (Source: " + answer.sourceId() + ")";
+      }
+
+      // The backend sent only one section to the model
+      Set<String> supplied = Set.of("TG-07#4.2");
+
+      verified(new Answer("The assignee is disabled.", "TG-07#4.2"), supplied);
+      // -> "The assignee is disabled. (Source: TG-07#4.2)"
+
+      verified(new Answer("Restart the queue.", "TG-07#9.8"), supplied);
+      // -> "No reliable explanation found. ..."
+  explain:
+    - "The check uses facts that your code already has. No second model is needed."
+    - "It proves that the section was supplied. It does not prove that the text matches this section."
+    - "Showing the source lets the user check the rest in a few seconds."
+related:
+  - { topic: how-llms-respond, why: "It shows why nothing in the generation loop checks facts." }
+  - { topic: what-is-rag, why: "RAG supplies trusted text so that the model has to guess less." }
+  - { topic: sources-citations, why: "Sources let users and code verify an answer." }
+  - { topic: model-limitations, why: "Hallucination is the best-known item on a longer list." }
+pros:
+  - Knowing the failure leads to better design, with sources and checks from the start.
+  - "When you want ideas and not facts, the same free combination of patterns is useful."
+cons:
+  - False answers look as good as true ones.
+  - It can be reduced but not fully removed.
+  - "Checking costs effort, and part of it stays with people."
+useWhen: Plan for hallucinations in every feature that shows model text as fact or uses it for a decision.
+avoidWhen: "Do not use a model answer without a check for safety, legal, approval or production decisions. Show the original document instead."
+revision:
+  - A hallucination is fluent text that is false or unsupported.
+  - It happens because models predict likely text and do not check facts.
+  - Trusted context and an honest exit lower the risk.
+  - Verify sources in code and show them to the user.
+  - Temperature 0 and RAG do not guarantee truth.
+quiz:
+  - q: "Which sign tells you reliably that an answer is a hallucination?"
+    options:
+      - It is written in a very confident tone.
+      - It does not match the trusted source.
+      - It is longer than the other answers.
+      - It contains several technical terms.
+    answer: 1
+    why: "True and false answers can have the same tone, length and vocabulary. Only a comparison with a source shows the difference."
+  - q: "You set the temperature to 0 and the model still invents a cause for WF-9999. Why?"
+    options:
+      - Temperature only works for known error codes.
+      - The setting needs a new training run first.
+      - The API ignores zero and uses the maximum.
+      - The most likely text can still be false.
+    answer: 3
+    why: "Low temperature favours the top choice at every step. If the model has no knowledge, its top choice is still a guess."
+  - q: "What does the `verified` method in the example prove?"
+    options:
+      - The named section was one we supplied.
+      - The text repeats the section without mistakes.
+      - The guide section itself is up to date.
+      - The model read no other section.
+    answer: 0
+    why: "It compares IDs only. The content can still be misread, so the source is shown to the user for a final check."
+task:
+  title: Provoke and reduce hallucinations
+  goal: See the effect of each protection on the same questions.
+  steps:
+    - "Write six questions: three answered by a short fictional guide text and three about codes that do not exist."
+    - Ask all six without the guide and mark every unsupported claim.
+    - Ask again with the guide text included.
+    - "Ask a third time with the rule 'Answer only from the guide, or say: not covered'."
+    - Compare the number of unsupported claims in the three rounds.
+  hint: "The questions about codes that do not exist are the interesting ones. A good system refuses them."
+  done: "You have three numbers and can say which protection had the largest effect in your test."
+card:
+  meaning: A fluent model answer that is false or not supported by any source.
+  purpose: Names the failure you must design for in every LLM feature.
+  example: "An invented 'section 9.8' of the troubleshooting guide TG-07."

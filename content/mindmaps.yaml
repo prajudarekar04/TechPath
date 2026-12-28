@@ -1,0 +1,257 @@
+# key: true = highlighted as an important concept
+- id: software-engineering
+  title: Software Engineering ecosystem
+  center: Software Engineering
+  subject: foundations
+  description: How an application is written, exposed, tested and maintained.
+  branches:
+    - label: Java
+      children:
+        - { label: Core Java, topic: core-java, key: true }
+        - { label: Object-Oriented Programming, topic: oop }
+        - { label: Collections and exceptions, topic: collections-exceptions }
+        - { label: Streams and modern Java, topic: java-streams }
+    - label: Spring Boot
+      topic: spring-boot
+      children:
+        - { label: Dependency Injection, topic: dependency-injection, key: true }
+        - { label: "Controller, Service, Repository", topic: layered-architecture, key: true }
+    - label: APIs
+      children:
+        - { label: REST architecture, topic: rest-api, key: true }
+        - { label: Methods and status codes, topic: http-methods }
+        - { label: JSON, topic: json-api }
+    - label: Team workflow
+      children:
+        - { label: Git and GitHub, topic: git-github, key: true }
+        - { label: "Branch, merge, rebase", topic: branching-merging }
+    - label: Quality
+      children:
+        - { label: Testing, topic: testing, key: true }
+        - { label: Debugging, topic: debugging }
+        - { label: Logging, topic: logging }
+    - label: Design
+      children:
+        - { label: Architecture basics, topic: software-architecture }
+- id: databases
+  title: Database ecosystem
+  center: Databases
+  subject: databases
+  description: Which kind of storage answers which kind of question.
+  branches:
+    - label: Relational
+      topic: relational-databases
+      children:
+        - { label: MySQL, topic: mysql, key: true }
+        - { label: PostgreSQL, topic: postgresql }
+        - { label: SQL, topic: sql-revision, key: true }
+        - { label: Tables and joins, topic: tables-joins }
+    - label: Core techniques
+      children:
+        - { label: Indexing, topic: indexing, key: true }
+        - { label: Transactions, topic: transactions, key: true }
+        - { label: Normalisation, topic: normalisation }
+    - label: Documents and files
+      children:
+        - { label: Document databases, topic: document-databases }
+        - { label: MongoDB, topic: mongodb }
+        - { label: Object storage, topic: object-storage }
+    - label: Speed
+      children:
+        - { label: Caching, topic: caching, key: true }
+        - { label: Redis, topic: redis }
+    - label: Search
+      children:
+        - { label: Full-text search, topic: full-text-search }
+        - { label: Elasticsearch / OpenSearch, topic: elasticsearch }
+        - { label: Vector databases, topic: vector-databases, key: true }
+        - { label: Embeddings storage, topic: embeddings-storage }
+    - label: Specialised
+      children:
+        - { label: Graph databases, topic: graph-databases }
+        - { label: Time-series databases, topic: time-series-databases }
+- id: ai-llm
+  title: AI and LLM ecosystem
+  center: AI and LLMs
+  subject: llm
+  description: From the broad field of AI down to one API call.
+  branches:
+    - label: The field
+      children:
+        - { label: Artificial Intelligence, topic: ai-overview }
+        - { label: Machine vs Deep Learning, topic: ml-vs-dl }
+        - { label: Generative AI, topic: generative-ai }
+    - label: The model
+      children:
+        - { label: Large Language Models, topic: llms, key: true }
+        - { label: How answers are generated, topic: how-llms-respond }
+        - { label: Tokens, topic: tokens, key: true }
+        - { label: Context windows, topic: context-windows, key: true }
+    - label: Calling it
+      children:
+        - { label: LLM APIs, topic: llm-apis, key: true }
+        - { label: Requests and responses, topic: llm-requests-responses }
+        - { label: Temperature and parameters, topic: temperature-parameters }
+    - label: Prompting
+      children:
+        - { label: System prompts, topic: system-prompts, key: true }
+        - { label: User prompts, topic: user-prompts }
+        - { label: Prompt engineering, topic: prompt-engineering }
+    - label: Usable output
+      children:
+        - { label: Structured output, topic: structured-output, key: true }
+        - { label: JSON responses, topic: json-responses }
+    - label: Limits
+      children:
+        - { label: Hallucinations, topic: hallucinations, key: true }
+        - { label: Model limitations, topic: model-limitations }
+        - { label: Cost and latency, topic: api-cost-latency }
+- id: rag
+  title: RAG architecture
+  center: RAG
+  subject: rag
+  description: Prepare documents once, then search them for every question.
+  branches:
+    - label: Why
+      children:
+        - { label: Need for external knowledge, topic: why-external-knowledge }
+        - { label: "What is RAG?", topic: what-is-rag, key: true }
+        - { label: Retrieval vs Generation, topic: retrieval-vs-generation }
+    - label: Prepare documents
+      children:
+        - { label: Document processing, topic: document-processing }
+        - { label: Text extraction, topic: text-extraction }
+        - { label: Chunking, topic: document-chunking, key: true }
+        - { label: Chunk size and overlap, topic: chunk-size-overlap }
+    - label: Represent meaning
+      children:
+        - { label: Embeddings, topic: embeddings, key: true }
+        - { label: Semantic similarity, topic: semantic-similarity }
+        - { label: Vector databases in RAG, topic: rag-vector-databases, key: true }
+    - label: Find passages
+      children:
+        - { label: Similarity search, topic: similarity-search, key: true }
+        - { label: Metadata filtering, topic: metadata-filtering }
+        - { label: Retrieval pipeline, topic: retrieval-pipeline }
+    - label: Answer and improve
+      children:
+        - { label: RAG architecture, topic: rag-architecture, key: true }
+        - { label: Sources and citations, topic: sources-citations }
+        - { label: RAG limitations, topic: rag-limitations }
+        - { label: Improving retrieval, topic: improving-retrieval }
+- id: agents-tools
+  title: AI Agents and Tool Calling
+  center: Agents and Tools
+  subject: ai-apps
+  description: How a model that only writes text can help get real work done.
+  branches:
+    - label: Conversation
+      children:
+        - { label: AI chatbots, topic: ai-chatbots }
+        - { label: AI application architecture, topic: ai-app-architecture, key: true }
+    - label: Tools
+      children:
+        - { label: Tools and functions, topic: tools-functions, key: true }
+        - { label: Function calling, topic: function-calling }
+        - { label: Tool calling, topic: tool-calling, key: true }
+        - { label: Read-only tools, topic: read-only-tools }
+        - { label: Action-taking tools, topic: action-tools, key: true }
+    - label: Integration
+      children:
+        - { label: Connecting APIs, topic: connecting-apis }
+        - { label: Model Context Protocol, topic: mcp }
+    - label: Agents
+      topic: ai-agents
+      children:
+        - { label: Planning and execution, topic: planning-execution }
+        - { label: Multi-step tasks, topic: multi-step-tasks }
+        - { label: Agent memory, topic: agent-memory }
+    - label: Coordination
+      children:
+        - { label: Agent workflows, topic: agent-workflows }
+        - { label: Orchestration, topic: agent-orchestration }
+        - { label: Multi-agent concepts, topic: multi-agent }
+- id: security-observability
+  title: Security and Observability
+  center: Safe and Visible
+  subject: security
+  description: Keep the system safe, and be able to see what it did.
+  branches:
+    - label: Who and what
+      children:
+        - { label: Authentication, topic: authentication, key: true }
+        - { label: Authorisation, topic: authorisation, key: true }
+        - { label: Role-based access, topic: rbac }
+        - { label: API security, topic: api-security }
+    - label: AI threats
+      children:
+        - { label: Prompt injection, topic: prompt-injection, key: true }
+        - { label: Indirect injection, topic: indirect-prompt-injection }
+        - { label: Sensitive data, topic: sensitive-data }
+    - label: Defences
+      children:
+        - { label: Guardrails, topic: guardrails, key: true }
+        - { label: Input validation, topic: input-validation }
+        - { label: Output validation, topic: output-validation }
+        - { label: Human approval, topic: human-approval, key: true }
+    - label: Quality
+      children:
+        - { label: AI evaluation, topic: ai-evaluation, key: true }
+        - { label: Testing AI responses, topic: testing-ai-responses }
+    - label: Observability
+      topic: observability
+      children:
+        - { label: Logging for AI, topic: ai-logging }
+        - { label: Metrics, topic: metrics }
+        - { label: Tracing, topic: tracing }
+        - { label: Latency, topic: latency-monitoring }
+        - { label: Tokens and cost, topic: token-cost-monitoring }
+    - label: Release
+      children:
+        - { label: Deployment basics, topic: deployment-basics }
+        - { label: Cloud vs On-premise, topic: cloud-vs-onprem }
+- id: ai-plm
+  title: Complete AI-powered PLM application
+  center: IntelliPLM
+  subject: null
+  description: Every subject joined in one application. Branch colours show the subject.
+  branches:
+    - label: Application core
+      subject: foundations
+      children:
+        - { label: Spring Boot, topic: spring-boot, key: true }
+        - { label: REST API, topic: rest-api }
+        - { label: Layers, topic: layered-architecture }
+        - { label: Testing, topic: testing }
+    - label: Data
+      subject: databases
+      children:
+        - { label: "MySQL: Change Requests", topic: mysql, key: true }
+        - { label: "Object storage: files", topic: object-storage }
+        - { label: "Vector DB: meanings", topic: vector-databases }
+        - { label: Transactions, topic: transactions }
+    - label: Language model
+      subject: llm
+      children:
+        - { label: LLM API, topic: llm-apis, key: true }
+        - { label: System prompts, topic: system-prompts }
+        - { label: Structured output, topic: structured-output }
+    - label: Company knowledge
+      subject: rag
+      children:
+        - { label: RAG, topic: what-is-rag, key: true }
+        - { label: Embeddings, topic: embeddings }
+        - { label: Citations, topic: sources-citations }
+    - label: Investigation
+      subject: ai-apps
+      children:
+        - { label: Read-only tools, topic: read-only-tools }
+        - { label: Tool calling, topic: tool-calling, key: true }
+        - { label: Limited agent, topic: ai-agents }
+    - label: Trust
+      subject: security
+      children:
+        - { label: Authorisation, topic: authorisation, key: true }
+        - { label: Prompt injection, topic: prompt-injection }
+        - { label: Human approval, topic: human-approval }
+        - { label: Observability, topic: observability }

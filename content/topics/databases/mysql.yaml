@@ -1,0 +1,146 @@
+id: mysql
+intro: >-
+  MySQL is a relational database server. It is free to start with, easy to install and supported by practically every
+  hosting provider and Java framework. In IntelliPLM it holds Change Requests, users and workflow tasks. You know the
+  SQL already, so this lesson looks at how MySQL behaves inside an application.
+why: >-
+  Large commercial databases were powerful but expensive and heavy for a normal web application. MySQL offered a simple,
+  fast and open-source alternative in the 1990s and became a standard part of the web. It still fits the most common
+  need: many users doing short reads and small updates on structured records.
+analogy:
+  title: A dependable delivery van
+  text: >-
+    A van is not the most advanced vehicle, but every garage can repair it, every driver can use it, and it handles most
+    daily deliveries. MySQL is the van, the garages are the hosting providers and tools, and the deliveries are the short
+    queries and updates of a business application.
+how:
+  steps:
+    - title: The application opens a connection pool
+      text: "Opening a database connection is slow. Spring Boot uses the HikariCP pool by default, which keeps some connections open and lends one to each piece of work."
+    - title: MySQL parses and plans the query
+      text: "It checks the syntax and your privileges, then the optimizer chooses indexes and join order."
+    - title: InnoDB finds the data
+      text: "**InnoDB** is the default storage engine. It handles tables, indexes, locks and transactions."
+    - title: Memory is checked before disk
+      text: "The **buffer pool** keeps recently used pages in memory. When your active data fits in it, reads rarely touch the disk."
+    - title: Commits go to a redo log
+      text: "InnoDB records the change in its redo log at commit, and writes the table pages later. After a crash it replays the log."
+  deeper:
+    - title: The primary key is the table
+      text: "InnoDB stores rows in primary key order, inside the primary key index itself. Every other index stores the primary key value as its pointer. A short key such as `BIGINT` therefore keeps all indexes small, while a long random text key makes them all bigger."
+    - title: Replication
+      text: "A **replica** receives a copy of every change. It can serve reads and act as a standby. By default replication is asynchronous, so a replica may be slightly behind. Read your own fresh change from the primary."
+    - title: Text settings that surprise people
+      text: "Use `utf8mb4` for full Unicode; the older `utf8` alias in MySQL covers only part of it. Default collations ignore case, so `'cr-102' = 'CR-102'` is true. This differs from PostgreSQL."
+diagram:
+  caption: The path of one read or update from the Spring Boot backend into MySQL.
+  nodes:
+    - { id: svc, label: ChangeRequestService, note: "Business logic. It asks the repository for data.", topic: layered-architecture }
+    - { id: pool, label: Connection pool, note: "Lends an open connection and takes it back afterwards. If all are busy, requests wait." }
+    - { id: sql, label: Parser and optimizer, note: "Checks the SQL and the privileges, then chooses a plan.", topic: indexing }
+    - { id: inno, label: InnoDB engine, note: "Reads rows, takes locks and manages transactions.", focus: true, topic: transactions }
+    - { id: buf, label: Buffer pool, note: "Memory that holds recently used table and index pages." }
+    - { id: redo, label: Redo log, note: "Durable record of changes, used for recovery after a crash." }
+    - { id: disk, label: Data files, note: "Tables and indexes on disk. Changed pages are written here in the background." }
+  edges:
+    - [svc, pool]
+    - [pool, sql, SQL]
+    - [sql, inno, plan]
+    - [inno, buf, read and change]
+    - [inno, redo, on commit]
+    - [buf, disk, page load or flush]
+example:
+  title: Connecting IntelliPLM to MySQL
+  text: >-
+    Three settings matter most in a small Spring Boot application: where the database is, who controls the schema, and how
+    many connections the pool may open. The password comes from the environment, never from the repository.
+  code:
+    lang: yaml
+    source: |
+      # application.yml
+      spring:
+        datasource:
+          url: jdbc:mysql://localhost:3306/intelliplm
+          username: intelliplm_app
+          password: ${DB_PASSWORD}
+          hikari:
+            maximum-pool-size: 10     # example value, measure for your load
+            connection-timeout: 5000  # fail after 5 s instead of hanging
+        jpa:
+          hibernate:
+            ddl-auto: validate        # check the tables, never change them
+        flyway:
+          enabled: true               # versioned SQL files change the schema
+  explain:
+    - "`intelliplm_app` should have rights only on this schema. Do not run the application as `root`."
+    - "`ddl-auto: update` is handy for a demo but risky in production. Flyway migrations give you reviewed, repeatable changes."
+    - "A bigger pool is not always faster. MySQL still has the same CPU and disks to share between the connections."
+database:
+  problem: "A web application needs safe, shared storage for its everyday business records."
+  data: "Change Requests, users, roles, workflow tasks and other rows with a known structure."
+  why: "It is simple to run, well documented, easy to host, and has proven support in Spring Boot, JDBC and Hibernate."
+  vsSql: "It is a SQL database. Compared with PostgreSQL it has fewer advanced types and extensions, but it is just as suitable for normal create, read, update and list screens."
+  when: "Use it for a typical business web application, or when your team or host already runs MySQL well."
+  unnecessary: "If you already run PostgreSQL, Oracle or SQL Server for the same system, adding MySQL gives you nothing new. One relational database is enough."
+  aiRole: "It holds the live facts. The assistant's backend reads the state of CR-102 from MySQL and gives it to the model as context. MySQL can also store conversations, prompts and audit rows."
+related:
+  - { topic: spring-boot, why: "Spring Boot configures the MySQL connection pool and the repositories." }
+  - { topic: postgresql, why: "The closest alternative, with richer data types and extensions." }
+  - { topic: transactions, why: "InnoDB provides the commit, rollback and locking behaviour." }
+  - { topic: indexing, why: "Most slow MySQL queries are solved with the right index." }
+pros:
+  - Easy to install, host and find help for.
+  - Fast for short reads and small updates.
+  - Built-in replication for read copies and standby servers.
+cons:
+  - Fewer specialised data types and extensions than PostgreSQL.
+  - Some defaults, such as case-insensitive text comparison, surprise newcomers.
+  - Schema changes cannot be rolled back as part of a transaction.
+useWhen: Use MySQL for structured records in a normal web application, especially when your team already knows it.
+avoidWhen: Do not store large CAD files in it, and do not add it beside another relational database without a clear reason. If you know you need vectors or rich JSON queries, consider PostgreSQL first.
+revision:
+  - "MySQL is a relational database, and InnoDB is its default storage engine."
+  - A connection pool reuses open connections.
+  - The buffer pool avoids disk reads, and the redo log protects commits.
+  - InnoDB stores rows inside the primary key index, so keep that key short.
+  - "Use `utf8mb4`, a limited database user and versioned migrations."
+quiz:
+  - q: "All ten pool connections are busy because each request also calls a slow external service while holding one. What is the best fix?"
+    options:
+      - Raise the pool size to 500 connections.
+      - Release the connection before the call.
+      - Switch every table to another storage engine.
+      - Add an index on each foreign key column.
+    answer: 1
+    why: "Connections are a limited resource. Hold them only for database work. A huge pool mostly moves the queue into MySQL."
+  - q: "Why does a long random text primary key make other InnoDB indexes larger?"
+    options:
+      - InnoDB stores text columns twice for safety.
+      - Text keys switch off the buffer pool.
+      - Each index then needs its own redo log.
+      - Each index entry contains the primary key.
+    answer: 3
+    why: "Secondary indexes use the primary key value as their pointer to the row, so its size is repeated in all of them."
+  - q: "A user saves CR-103 and the next page, read from a replica, shows the old title. What is the likely cause?"
+    options:
+      - The transaction was silently rolled back.
+      - The table has no primary key.
+      - The replica is slightly behind.
+      - The query is missing a GROUP BY clause.
+    answer: 2
+    why: "Default replication is asynchronous. Read fresh changes from the primary, or accept a short delay."
+task:
+  title: Run IntelliPLM on MySQL
+  goal: Connect a Spring Boot application to MySQL with safe settings.
+  steps:
+    - "Start MySQL locally, for example in a Docker container."
+    - "Create the `intelliplm` schema and a user that has rights on that schema only."
+    - "Put the table definitions into a Flyway file named `V1__create_tables.sql`."
+    - "Start the application and read CR-102 through `GET /api/change-requests/CR-102`."
+    - "Stop MySQL and call the endpoint again. Look at the error and how long it takes to appear."
+  hint: "The Flyway file name needs two underscores after the version. Recent Flyway versions also need the `flyway-mysql` module."
+  done: "The endpoint returns CR-102, the password is not in Git, and a stopped database gives a clear error within seconds."
+card:
+  meaning: "A popular open-source relational database server."
+  purpose: "Stores everyday business records reliably with little setup."
+  example: "IntelliPLM keeps `change_request` and `app_user` in MySQL."

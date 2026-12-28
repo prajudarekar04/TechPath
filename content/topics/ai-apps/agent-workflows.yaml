@@ -1,0 +1,154 @@
+id: agent-workflows
+intro: >-
+  An agent workflow is a pipeline of steps that you fix in code, with a Large Language Model (LLM) used inside some of
+  them. Your code decides the order; the model only does its own part, such as classifying or summarising. If you know
+  Windchill workflows, the idea is familiar: a defined path, some conditions, and people or systems doing each step. For
+  many business tasks this is a better choice than a free agent.
+why: >-
+  A free agent can choose a different path every time. That is hard to test, and hard to explain to an auditor. At the same
+  time, one huge prompt that classifies, searches, analyses and writes tends to do each part poorly. Splitting the work
+  into fixed steps gives each model call one clear job, and lets normal code check the result before the next step starts.
+analogy:
+  title: An assembly line with one skilled worker
+  text: >-
+    On an assembly line the order of stations never changes. Most stations are machines. At one station a skilled worker
+    judges the surface finish. You would not ask that worker to decide the order of the line. The line is your workflow code,
+    the machines are ordinary methods, the skilled worker is the LLM step, and the inspection after each station is validation.
+how:
+  steps:
+    - title: Draw the steps
+      text: "Write the task as a flowchart. If you can do that, you probably do not need a free agent."
+    - title: Give each step to the right worker
+      text: "Reading a status is a SQL query. Calculating waiting days is Java. Summarising ten log lines is a good LLM job."
+    - title: Pass structured data between steps
+      text: "Use typed objects, not free text. An LLM step should return JSON that your code parses."
+    - title: Check between steps
+      text: "Validate the output before it moves on. If a classification is not one of the known values, stop or use a default path."
+    - title: Handle failure for each step
+      text: "Each step has its own timeout, retry rule and fallback. If the summary fails, the report can still show the raw facts."
+  deeper:
+    - title: Common patterns
+      text: "**Chaining**: the output of one step feeds the next. **Routing**: a model classifies the input, then code picks a branch. **Parallel steps**: independent parts run at the same time and are joined. **Evaluator loop**: a second call criticises a draft and the first improves it, with a fixed maximum number of rounds."
+    - title: Terms are not standardised
+      text: "Some vendors say \"agentic workflow\" for both fixed pipelines and free agents. Do not argue about the name. Ask who chooses the next step: code or model."
+diagram:
+  caption: A routed workflow for CR questions. The model fills two boxes; code owns all arrows.
+  nodes:
+    - { id: in, label: Question about a CR, note: "Free text from an engineer." }
+    - { id: cls, label: "LLM: classify", note: "Returns one of DELAY, HOW_TO or OTHER. Code checks the value.", topic: structured-output }
+    - { id: route, label: "Code: route", note: "A normal switch statement. The path is fixed and testable.", focus: true }
+    - { id: facts, label: Fetch status and logs, note: "Three service calls in fixed order. No model involved.", topic: read-only-tools }
+    - { id: docs, label: Search guides, note: "Retrieval over approved documents, as in RAG (Retrieval-Augmented Generation).", topic: retrieval-pipeline }
+    - { id: form, label: Standard reply, note: "A fixed message with a link to support. No further model call." }
+    - { id: wr, label: "LLM: write the report", note: "Explains the facts it receives. It cannot fetch more.", topic: prompt-engineering }
+    - { id: out, label: Checked report, note: "Code confirms that required fields and sources are present." }
+  edges:
+    - [in, cls]
+    - [cls, route, category]
+    - [route, facts, DELAY]
+    - [route, docs, HOW_TO]
+    - [route, form, OTHER]
+    - [facts, docs, error code]
+    - [docs, wr, evidence]
+    - [wr, out]
+example:
+  title: The CR-102 investigation as fixed code
+  text: >-
+    The delay investigation nearly always needs the same facts, so we write the order in Java. The model is called once, to
+    explain evidence that is already collected. Compare this with the agent run in the AI agents lesson.
+  code:
+    lang: java
+    source: |
+      public DelayReport investigate(String crNumber, CurrentUser user) {
+        ChangeRequest cr = crService.findVisible(crNumber, user);
+        WorkflowStatus wf = workflow.statusOf(cr);
+        List<LogLine> errors = logs.findErrors(cr, 30);
+
+        String searchText = errors.isEmpty()
+            ? "workflow step " + wf.step() + " waiting too long"
+            : errors.get(0).message();
+        List<Passage> guides = documents.search(searchText, 3, user);
+
+        Evidence evidence = new Evidence(cr, wf, errors, guides);
+        try {
+          String text = llm.complete(
+              "Explain the likely cause using only this evidence. Name the source.",
+              Json.write(evidence));
+          return DelayReport.withExplanation(evidence, text);
+        } catch (LlmException e) {
+          return DelayReport.factsOnly(evidence);        // still useful
+        }
+      }
+  explain:
+    - "One model call instead of about five, and the same path every time."
+    - Each line before the model call can be tested with normal unit tests.
+    - "If the model is unavailable, the engineer still gets the facts."
+related:
+  - { topic: ai-agents, why: "The flexible alternative, in which the model chooses the path." }
+  - { topic: structured-output, why: "Steps need predictable data from each model call." }
+  - { topic: agent-orchestration, why: "Covers the code that runs, retries and monitors such steps." }
+  - { topic: testing, why: "Fixed steps can be tested one at a time." }
+pros:
+  - Predictable path, cost and duration.
+  - Every step can be tested and measured separately.
+  - Easier to explain to users, auditors and support.
+cons:
+  - Cannot handle a case that nobody planned for.
+  - Many branches become hard to maintain.
+  - A new requirement means a code change.
+useWhen: Use it when the steps are known and repeat, which is true for most approval, reporting and document tasks.
+avoidWhen: Avoid it when the path really differs from case to case. Also skip the LLM steps if plain rules already give a good result.
+revision:
+  - In a workflow, code chooses the next step. In an agent, the model does.
+  - Give each LLM step one small job with structured output.
+  - Validate between the steps.
+  - Chaining, routing, parallel steps and evaluator loops are the common patterns.
+  - "If you can draw the flowchart, write the workflow."
+quiz:
+  - q: "An LLM classifies a question as DELAY, and Java then runs the delay branch. Why is this still a workflow?"
+    options:
+      - The model uses fewer than three tools.
+      - The possible paths are fixed in code.
+      - The classification is always correct.
+      - The model runs on a separate server.
+    answer: 1
+    why: The model only fills in a value. Which branches exist and what they do is decided by your code.
+  - q: "The classify step returns `DELAYED_MAYBE`, which is not a known category. What should the pipeline do?"
+    options:
+      - Pass it on and let the next model call interpret it.
+      - Add the new value to the enum at runtime.
+      - Run all branches and merge the results.
+      - Use a safe default path and record the event.
+    answer: 3
+    why: "Checking between steps stops an odd output from spreading. The log entry tells you to improve the prompt."
+  - q: What is the main reason to prefer the fixed version of the CR-102 investigation?
+    options:
+      - Fixed code can read data the agent has no permission for.
+      - An agent is not able to use more than one tool.
+      - The needed facts are nearly always the same.
+      - Reports from fixed code need no evidence.
+    answer: 2
+    why: When the path does not vary, model-chosen steps add cost and uncertainty without giving anything in return.
+  - q: "Which step is the poorest use of an LLM?"
+    options:
+      - Counting the days since the step started.
+      - Summarising ten log lines in two sentences.
+      - Sorting free-text questions into categories.
+      - Explaining a guide section in simpler words.
+    answer: 0
+    why: Date arithmetic is exact and trivial in Java. A model may get it wrong and costs more.
+task:
+  title: Convert an agent run into a workflow
+  goal: Learn to see which decisions really need a model.
+  steps:
+    - Take the CR-102 trace from the AI agents lesson, or one of your own.
+    - "Mark each decision as \"always the same\" or \"depends on the result\"."
+    - Draw a flowchart. Use normal code for every fixed decision.
+    - Implement it with at most two LLM steps, both with checked output.
+    - "Test it with three cases: a disabled assignee, no log errors, and an unknown CR."
+  hint: "\"No errors in the log\" is a branch too. Decide what the report should say then."
+  done: All three cases give a sensible report, and you can state how many model calls each one uses.
+card:
+  meaning: A pipeline with steps fixed in code, some of which use an LLM.
+  purpose: Gives AI features a predictable, testable path.
+  example: "Fetch status, workflow and logs, search guides, then one LLM call writes the report."

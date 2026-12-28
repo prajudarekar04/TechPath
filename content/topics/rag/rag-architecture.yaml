@@ -1,0 +1,165 @@
+id: rag-architecture
+intro: >-
+  A Retrieval-Augmented Generation (RAG) system has two sides that run at different times. The **offline indexing side**
+  prepares documents. The **online question side** answers users. They meet at one place, the searchable library. When you
+  see these two sides clearly, the whole architecture becomes easy to remember.
+why: >-
+  Reading, cutting and embedding a large document set can take minutes or hours. A user expects an answer in seconds. If both kinds of
+  work sat in one flow, every question would be slow and every document update would disturb users. Splitting them lets each
+  side run, scale and fail on its own.
+analogy:
+  title: A restaurant kitchen
+  text: >-
+    In the morning, the kitchen buys, washes, cuts and labels ingredients. In the evening, a cook takes prepared ingredients
+    and serves a dish in minutes. Morning preparation is offline indexing, evening service is the online side, the labelled
+    fridge is the vector database, and the cook is the Large Language Model (LLM). No evening skill can replace an
+    ingredient that was not prepared.
+how:
+  steps:
+    - title: "Offline: prepare the text"
+      text: "Take the approved documents, extract the text and cut it into chunks with headings and metadata."
+    - title: "Offline: embed and store"
+      text: "Create a vector for each chunk and save vector, text and metadata. Repeat only for documents that changed."
+    - title: "Online: receive the question"
+      text: "The Spring Boot backend verifies the user and checks the input."
+    - title: "Online: retrieve"
+      text: "Embed the question with the **same embedding model** and search with the user's access filter."
+    - title: "Online: build the prompt"
+      text: "Combine the instructions, numbered passages and question. Mark the passages clearly as reference data, not as instructions."
+    - title: "Online: generate"
+      text: "Call the LLM. It sees only what is in the prompt and has no connection to the database."
+    - title: "Online: check and return"
+      text: "Check that cited ids exist, add links to the sources, log the request and return the answer."
+  deeper:
+    - title: "What both sides must agree on"
+      text: "They share a contract: the embedding model and version, the distance measure, the metadata fields and the meaning of an access group. Keep it in one place in the configuration. A change on one side alone breaks search, often without an error message."
+    - title: "Where the time goes"
+      text: "Online, the LLM call is usually the slowest step, and vector search is often a small part. Streaming the answer lets users start reading early. Measure your own system before you optimise."
+    - title: "Failing safely"
+      text: "If the LLM is not available, you can still show the retrieved passages. If retrieval fails, do not call the model without passages. That would turn a sourced assistant into a guessing one."
+diagram:
+  caption: "Offline indexing fills the library. Online questions read from it. Remember it as one library with two schedules."
+  nodes:
+    - { id: docs, label: "Documents", note: "Offline: approved guides such as TG-07.", topic: document-processing }
+    - { id: ext, label: "Extract and chunk", note: "Offline: clean text is cut into passages.", topic: document-chunking }
+    - { id: emb, label: "Embed chunks", note: "Offline: uses the shared embedding model.", topic: embeddings }
+    - { id: vdb, label: "Vector database", note: "The meeting point of both sides.", topic: rag-vector-databases, focus: true }
+    - { id: ui, label: "User question", note: "Online: How do I resolve this Windchill workflow error?" }
+    - { id: be, label: "RAG service", note: "Online: the Spring Boot part that controls every step, including access.", topic: ai-app-architecture, focus: true }
+    - { id: ret, label: "Retrieval", note: "Online: embeds the question with the shared model and searches.", topic: retrieval-pipeline }
+    - { id: llm, label: "LLM", note: "Online: writes the answer from the passages.", topic: llm-apis }
+    - { id: ans, label: "Answer with sources", note: "Checked by the backend and shown with links.", topic: sources-citations }
+  edges:
+    - [docs, ext, "offline"]
+    - [ext, emb]
+    - [emb, vdb, "write"]
+    - [ui, be, "online"]
+    - [be, ret]
+    - [vdb, ret, "read"]
+    - [ret, llm, "prompt + passages"]
+    - [llm, ans]
+example:
+  title: "Two entry points in one Spring Boot project"
+  text: >-
+    One application can contain both sides at the start. A scheduled job runs the offline side at night. A controller serves
+    the online side. They share only the repository and the embedding client. All classes are our own.
+  code:
+    lang: java
+    source: |
+      @Component
+      class IndexingJob {                        // offline side
+          @Scheduled(cron = "0 0 2 * * *")       // every night at 02:00
+          void run() {
+              for (SourceDocument doc : approvedDocuments.changed()) {
+                  List<Chunk> chunks = chunker.split(extractor.extract(doc));
+                  chunkRepository.replaceDocument(
+                      doc, chunks, embeddings.embedAll(chunks));
+              }
+          }
+      }
+
+      @RestController
+      class AskController {                      // online side
+          @PostMapping("/api/ask")
+          RagAnswer ask(@Valid @RequestBody AskRequest request,
+                        Authentication login) {
+              CurrentUser user = users.from(login);
+              List<Chunk> passages = retriever.retrieve(request.question(), user);
+              if (passages.isEmpty()) return RagAnswer.notFound();
+              return answerWriter.write(request.question(), passages);
+          }
+      }
+  explain:
+    - "`Authentication` is filled by Spring Security on the server. The user cannot set it in the request body."
+    - "A failed night run leaves the old library in place, and users can still ask questions."
+    - "With several running copies of the application, make sure only one of them runs the job, or move it to a separate process."
+related:
+  - { topic: retrieval-pipeline, why: "It explains the online search part step by step." }
+  - { topic: document-processing, why: "It explains the offline side and how it stays up to date." }
+  - { topic: ai-app-architecture, why: "It places RAG next to chat, tools and agents in one application." }
+  - { topic: indirect-prompt-injection, why: "Retrieved text can contain hostile instructions, so the prompt must treat it as data." }
+  - { topic: latency-monitoring, why: "Users wait for the online side, so its steps need to be measured." }
+pros:
+  - "Users do not wait for document preparation."
+  - "Each side can be scaled, tested and repaired on its own."
+  - "The backend stays in control of access, prompts and logging."
+cons:
+  - "Answers are only as fresh as the last indexing run."
+  - "Both sides must share exactly the same settings."
+  - "There are more parts to run than in a plain chat feature."
+useWhen: "Use the full two-sided design when the documents change, users have different rights and answers need sources."
+avoidWhen: "Do not start with separate services for every box. One Spring Boot application with one database is enough for many internal tools."
+revision:
+  - "Offline: documents, extraction, chunking, embedding, storing."
+  - "Online: question, retrieval, prompt, LLM, checked answer."
+  - "The vector database is where both sides meet."
+  - "Both sides must use the same embedding model."
+  - "The backend controls every step; the LLM only writes text."
+quiz:
+  - q: "Which step belongs only to the offline side?"
+    options:
+      - "Embedding text with the embedding model"
+      - "Applying the user's access filter"
+      - "Cutting documents into chunks"
+      - "Building the prompt for the LLM"
+    answer: 2
+    why: "Chunking prepares documents ahead of time. Embedding happens on both sides, and the other two belong to a question."
+  - q: "The nightly indexing job fails. What do users notice the next morning?"
+    options:
+      - "Answers work, but recent changes are missing."
+      - "Every question fails with a server error."
+      - "The LLM answers everything without showing any sources."
+      - "Old documents are no longer accessible."
+    answer: 0
+    why: "The online side reads the existing library, which still holds yesterday's content."
+  - q: "The team upgrades the embedding model in the question service only. What must also change?"
+    options:
+      - "The system prompt must name the new model."
+      - "All stored chunks must be embedded again."
+      - "The LLM must come from the same provider."
+      - "The documents must be saved in a new format."
+    answer: 1
+    why: "Question and chunk vectors must come from the same embedding model. The LLM that writes the answer can be a different one."
+  - q: "Retrieval is temporarily unavailable. What is the best behaviour?"
+    options:
+      - "Let the LLM answer alone and add no notice."
+      - "Send the names of all documents to the LLM instead."
+      - "Repeat the last answer given to any user."
+      - "Tell the user that the search is unavailable."
+    answer: 3
+    why: "The assistant promises answers from approved documents. Without retrieval, it cannot keep that promise."
+task:
+  title: "Draw and check your own two-sided design"
+  goal: "Be able to explain RAG from memory."
+  steps:
+    - "Close this page and draw the pipeline from documents to the answer with sources."
+    - "Mark every box as offline or online, and circle the place where they meet."
+    - "Write next to each arrow what data moves, such as text, vectors or passages."
+    - "Mark where the user is verified and where the access filter is applied."
+    - "Compare it with the diagram and correct it in another colour."
+  hint: "If you are not sure about a box, ask whether it has to run again for each question."
+  done: "You can explain the drawing to a colleague in two minutes, including what happens when TG-07 changes."
+card:
+  meaning: "An offline side that prepares documents and an online side that answers questions."
+  purpose: "Keeps answers fast while the knowledge can change."
+  example: "A night job indexes TG-07, and `/api/ask` uses it during the day."

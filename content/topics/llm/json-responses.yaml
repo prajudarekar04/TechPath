@@ -1,0 +1,165 @@
+id: json-responses
+intro: >-
+  A JSON response from a Large Language Model (LLM) reaches your Java code as a plain string. Before you use it,
+  you must parse it into an object, check its values and decide what happens if something is wrong. The lesson on
+  structured output was about asking for a shape. This one is about **receiving** it safely, with the Jackson
+  library that Spring Boot commonly uses.
+why: >-
+  Developers are used to JSON from their own services, where the format follows from code. JSON from a model is
+  generated text. It can be cut off, wrapped in a sentence, miss a field or contain an impossible value. One
+  unhandled `NullPointerException` then breaks the page, or worse, a wrong value reaches the database. A
+  clear receiving step turns all these cases into one controlled result.
+analogy:
+  title: Goods inspection at the warehouse
+  text: >-
+    A supplier agreed to a packing format, but the warehouse still inspects. Can the box be opened? Are all
+    items there? Are the measurements possible? Bad boxes go to a separate shelf, not to production. Opening
+    the box is parsing, counting items is checking required fields, measuring is checking business rules, and
+    the separate shelf is your fallback. The agreed format is the schema. It makes inspection easier but does
+    not replace it.
+how:
+  steps:
+    - title: Check that the answer is complete
+      text: "Read the finish reason first. JSON that was cut off by the output limit cannot be repaired reliably."
+    - title: Parse the text
+      text: "`ObjectMapper.readValue` turns the string into a Java record. Invalid JSON or an unknown enum value causes an exception."
+    - title: Check the fields
+      text: "Valid JSON can still miss values. Jackson normally sets a missing object field to `null` without complaining."
+    - title: Check against your own facts
+      text: "Is the returned error code the same one you sent? Does the Change Request exist? Is the list a sensible length? Only your code can know this."
+    - title: Decide on failure
+      text: "Retry once at most, then return a clear fallback. Do not pretend that a broken answer is a result."
+    - title: Use it as data
+      text: "Show it as escaped text, or pass it on to a service that applies its own rules. Never run it as SQL, HTML or a command."
+  deeper:
+    - title: Jackson versions and defaults
+      text: "Jackson 2 uses packages under `com.fasterxml.jackson` and throws the checked `JsonProcessingException`. Jackson 3, the default from Spring Boot 4, moved most classes to `tools.jackson` and throws the unchecked `JacksonException`. Some defaults changed too, for example for unknown fields. Set the options that matter to you and test them."
+    - title: Code fences around JSON
+      text: "Without a schema feature, models often wrap JSON in Markdown fences. You can strip one known wrapper before parsing. If you find yourself writing complicated repair code, use structured output instead."
+    - title: Useful retries
+      text: "A second try can include the validation error, for example 'nextChecks had 9 entries, the maximum is 3'. Each retry costs money and time, so keep the limit low and count how often it happens."
+diagram:
+  caption: Three gates in Java. Any failure leads to the same controlled fallback.
+  nodes:
+    - { id: raw, label: Text from the model, note: "Looks like JSON, but it is only a string so far.", topic: structured-output }
+    - { id: parse, label: "Gate 1: parse", note: "Jackson turns the string into a record. Fails on broken JSON or an unknown enum value.", focus: true }
+    - { id: field, label: "Gate 2: required fields", note: "No missing or blank values, and lists are not too long.", focus: true }
+    - { id: fact, label: "Gate 3: own facts", note: "The error code must match the one we sent. The model cannot make this check for us.", focus: true, topic: output-validation }
+    - { id: obj, label: ErrorExplanation, note: "A typed and checked Java object. Safe to pass on as data.", topic: oop }
+    - { id: fb, label: Fallback result, note: "An honest message such as 'No reliable explanation available', plus a log entry.", topic: collections-exceptions }
+    - { id: ui, label: User interface, note: "Shows either the explanation or the fallback. It never sees a stack trace." }
+  edges:
+    - [raw, parse]
+    - [parse, field, "valid JSON"]
+    - [field, fact, "complete"]
+    - [fact, obj, "matches"]
+    - [parse, fb, "broken"]
+    - [field, fb, "missing"]
+    - [fact, fb, "mismatch"]
+    - [obj, ui]
+    - [fb, ui]
+example:
+  title: Parse, validate, fall back
+  text: >-
+    The method receives the text of a complete answer and the error code that the user asked about. It returns an
+    `Optional`, so the caller has to handle the failure case. The code uses Jackson 2 names.
+  code:
+    lang: java
+    source: |
+      enum Category { WORKFLOW, LOGIN, BOM, OTHER }
+
+      record ErrorExplanation(String errorCode, Boolean causeFound,
+              String likelyCause, List<String> nextChecks, Category category) {}
+
+      Optional<ErrorExplanation> read(String json, String expectedCode) {
+          try {
+              ErrorExplanation e = mapper.readValue(json, ErrorExplanation.class);
+
+              boolean complete = e != null && e.causeFound() != null
+                  && e.nextChecks() != null && e.nextChecks().size() <= 3
+                  && e.category() != null;
+              boolean consistent = complete
+                  && expectedCode.equals(e.errorCode())
+                  && (!e.causeFound()
+                      || (e.likelyCause() != null && !e.likelyCause().isBlank()));
+
+              if (consistent) return Optional.of(e);
+              log.warn("LLM answer failed validation, code={}", expectedCode);
+          } catch (JsonProcessingException ex) {
+              log.warn("LLM answer is not valid JSON, code={}", expectedCode);
+          }
+          return Optional.empty();       // caller shows the fallback
+      }
+  explain:
+    - "`Boolean` and not `boolean`: a missing value stays `null` and is noticed. A primitive could silently become `false`."
+    - "The comparison with `expectedCode` finds a well-formed answer about the wrong error."
+    - "If the text says 'cause found' but gives no cause, the answer contradicts itself and is rejected."
+related:
+  - { topic: structured-output, why: "It defines the shape that this lesson receives and checks." }
+  - { topic: output-validation, why: "It extends these checks to security and business risk." }
+  - { topic: collections-exceptions, why: "Failing in a controlled way is the same skill as in normal Java code." }
+  - { topic: json-api, why: "The JSON format and the mapping to Java classes work as in any REST API." }
+pros:
+  - The rest of the application works with a typed and checked object.
+  - Every kind of bad answer ends in one known fallback.
+  - The validation can be fully unit tested without a model.
+cons:
+  - More code than simply showing the text.
+  - Checks cannot detect every false statement.
+  - Retries add cost and waiting time.
+useWhen: Use parsing and validation whenever model output is stored, compared, routed or passed to other code.
+avoidWhen: "If the answer is only shown to a person, plain text is enough. If the values are already in your database, read them there and do not ask a model to repeat them."
+revision:
+  - Model JSON is untrusted text until you have parsed and checked it.
+  - Check the finish reason before parsing.
+  - Parsing proves syntax, not completeness or truth.
+  - Compare the values with facts your backend already knows.
+  - Limit retries and always have a clear fallback.
+quiz:
+  - q: "`readValue` finishes without an exception. What do you know for certain?"
+    options:
+      - All required business values are present.
+      - The text was JSON that fits the types.
+      - The explanation matches the guide extract.
+      - The model reached a natural end.
+    answer: 1
+    why: "Parsing covers syntax and basic types. Missing fields can be null and the content can be wrong, so more checks follow."
+  - q: "The user asked about WF-2041. The parsed object contains `errorCode: WF-2014`. What should the backend do?"
+    options:
+      - Correct the code silently and show the text
+      - Show it, because the JSON is valid
+      - Save both codes and let the user choose
+      - Reject the answer or retry once
+    answer: 3
+    why: "The explanation may belong to another error. If you change only the code, you hide the problem and present doubtful text as reliable."
+  - q: "Parsing fails at the end of the text, and the finish reason says that the length limit was hit. What is the best fix?"
+    options:
+      - Raise the output limit or ask for less content
+      - Add the missing brackets with a regular expression
+      - Catch the exception and save the raw text
+      - Turn off the check for missing fields
+    answer: 0
+    why: "The answer is incomplete. Closing the brackets makes it parse but does not bring back the missing content."
+  - q: "Why does the record use `Boolean` for `causeFound`?"
+    options:
+      - Jackson cannot read primitive types.
+      - Records do not allow primitive fields.
+      - It makes a missing value visible.
+      - It uses less memory than a primitive.
+    answer: 2
+    why: "A missing primitive can become `false`, depending on the configuration. `null` makes the gap visible so that it can be rejected."
+task:
+  title: Test the receiving side without a model
+  goal: Prove that bad model output cannot reach your application.
+  steps:
+    - "Create the record and the `read` method."
+    - "Write seven JSON strings: correct, cut off, missing `causeFound`, unknown category, wrong error code, nine checks, and plain text."
+    - Write one JUnit test for each string.
+    - "Connect the method to your endpoint and return a friendly message when the `Optional` is empty."
+    - "Add a counter for failed answers."
+  hint: "A parameterized test with `@ParameterizedTest` keeps the six failing cases short."
+  done: "One test returns an object, six return empty, and the endpoint never answers with a stack trace."
+card:
+  meaning: Turning a model's JSON text into a parsed, checked and typed Java object.
+  purpose: Keeps broken or wrong model output away from the rest of the application.
+  example: "An answer about WF-2014 is rejected because the user asked about WF-2041."

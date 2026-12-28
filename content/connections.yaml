@@ -1,0 +1,27 @@
+# "How Concepts Connect": from --verb--> to, with one line on why it matters.
+- { from: llm-apis, verb: connect the model to, to: layered-architecture, why: "The model is called from a service class, like any other external system." }
+- { from: json-api, verb: carries data for, to: llm-requests-responses, why: "A model call is JSON over HTTP. You already know this part." }
+- { from: tokens, verb: fill up, to: context-windows, why: "The window size is counted in tokens, not words." }
+- { from: tokens, verb: drive, to: api-cost-latency, why: "More tokens mean more money and more waiting." }
+- { from: context-windows, verb: create the need for, to: document-chunking, why: "You cannot send every manual with every question, so you send small relevant pieces." }
+- { from: hallucinations, verb: are reduced by, to: what-is-rag, why: "Real passages in the prompt give the model facts to work from. The risk becomes smaller, not zero." }
+- { from: what-is-rag, verb: uses, to: embeddings, why: "Embeddings let the system search by meaning." }
+- { from: what-is-rag, verb: uses, to: similarity-search, why: "The best passages are the ones closest in meaning to the question." }
+- { from: embeddings, verb: are stored in, to: vector-databases, why: "A vector database finds nearby vectors quickly." }
+- { from: indexing, verb: inspires, to: vector-databases, why: "Same goal, do not read everything, but for similar meanings instead of equal values." }
+- { from: object-storage, verb: supplies files to, to: document-processing, why: "Original PDFs stay in object storage. Their text goes into the search index." }
+- { from: full-text-search, verb: complements, to: similarity-search, why: "Exact codes such as WF-2041 need keywords, descriptions need meaning. Hybrid search uses both." }
+- { from: metadata-filtering, verb: helps enforce, to: authorisation, why: "Filter by the user's rights before the passages reach the model." }
+- { from: structured-output, verb: makes possible, to: function-calling, why: "A function call is a structured answer: a name plus arguments." }
+- { from: tool-calling, verb: connects the AI to, to: rest-api, why: "Most tools are thin wrappers around APIs you already have." }
+- { from: mcp, verb: standardises, to: tool-calling, why: "One common way to offer tools, instead of custom code for each AI application." }
+- { from: ai-agents, verb: combine reasoning with, to: tool-calling, why: "An agent is a loop around tool calls." }
+- { from: ai-agents, verb: carry out, to: multi-step-tasks, why: "The number of steps is not known in advance, so the model chooses the next one." }
+- { from: action-tools, verb: require, to: human-approval, why: "Changing data on a model's suggestion needs a person's decision." }
+- { from: indirect-prompt-injection, verb: attacks through, to: what-is-rag, why: "A document can contain hostile instructions. Retrieved text is data, never orders." }
+- { from: authorisation, verb: protects against, to: prompt-injection, why: "Even a fooled model cannot show data that the backend refuses to load." }
+- { from: dependency-injection, verb: simplifies, to: testing, why: "You can replace a real repository or LLM client with a fake one." }
+- { from: testing, verb: extends into, to: ai-evaluation, why: "Fixed checks still matter. Evaluation adds quality scores for answers that vary." }
+- { from: observability, verb: monitors, to: ai-app-architecture, why: "It covers the complete system: backend, model calls, tools and retrieval." }
+- { from: transactions, verb: keep consistent, to: action-tools, why: "An approved action must finish completely or not happen at all." }
+- { from: caching, verb: lowers, to: api-cost-latency, why: "Repeated identical questions do not always need a new model call." }

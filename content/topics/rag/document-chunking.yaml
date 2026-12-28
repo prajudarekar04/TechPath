@@ -1,0 +1,144 @@
+id: document-chunking
+intro: >-
+  Chunking means cutting a long document into small passages called **chunks**. Each chunk is searched and retrieved on
+  its own. A good chunk holds one idea and makes sense when you read it alone. Chunking happens offline, after text
+  extraction and before embedding.
+why: >-
+  TG-07 has many sections, but a question about a disabled assignee needs only one of them. If the whole guide is a
+  single search item, its embedding is a blur of every topic, and the full guide must go into the prompt. Embedding
+  models also have a maximum input length. Smaller passages make search more precise and prompts shorter.
+analogy:
+  title: Recipe cards instead of a cookbook
+  text: >-
+    When someone asks how to make tomato soup, you hand over one recipe card, not the whole cookbook. The card must
+    be complete. If the oven temperature is on another card, it is useless. The cookbook is the document, each card
+    is a chunk, and the dish name at the top of the card is the heading you keep with the text.
+how:
+  steps:
+    - title: "Follow the document's structure"
+      text: "Split at headings first. Authors already grouped related sentences for you, so section 4.2 is a natural chunk."
+    - title: "Split sections that are too long"
+      text: "Go to smaller borders in order: paragraphs, then sentences. Cut in the middle of a sentence only as a last resort."
+    - title: "Join pieces that are too small"
+      text: "A two-line section says little alone. Join it with its neighbour under the same parent heading."
+    - title: "Keep units together"
+      text: "Do not separate a numbered procedure from its warning, or a table row from the table headers."
+    - title: "Add context to each chunk"
+      text: "Put the document title and heading path at the top, such as \"TG-07 > 4 Stuck tasks > 4.2 Disabled assignee\". The passage now explains itself."
+    - title: "Store the metadata"
+      text: "Save the document, version, section, page and position. You need them for filters, citations and finding the neighbouring chunks."
+  deeper:
+    - title: "Common strategies"
+      text: "**Fixed-size** chunking cuts every N tokens. It is simple but ignores meaning. **Structure-based** chunking uses headings and suits manuals. **Semantic** chunking looks for places where the topic changes, by comparing embeddings of neighbouring sentences. It costs more and is not always better, so test it."
+    - title: "Search small, answer with more"
+      text: "You can search small chunks for precision, then send the larger parent section to the model for context. This is often called **parent-child** or small-to-big retrieval."
+diagram:
+  caption: "TG-07 is split by its headings. A long section is split again, and every chunk keeps its heading path."
+  nodes:
+    - { id: text, label: "Extracted text of TG-07", note: "Clean text with headings and page numbers.", topic: text-extraction }
+    - { id: head, label: "Split at headings", note: "Uses the author's own structure as the first border.", focus: true }
+    - { id: ok, label: "Section fits", note: "Section 4.2 is short enough to stay whole." }
+    - { id: long, label: "Section too long", note: "Split again at paragraph borders, with a small overlap.", topic: chunk-size-overlap }
+    - { id: ctx, label: "Add heading path", note: "Each chunk starts with its document and section, so it makes sense alone.", focus: true }
+    - { id: emb, label: "Embed each chunk", note: "One vector per chunk.", topic: embeddings }
+    - { id: store, label: "Stored chunks", note: "Text, vector and metadata are saved together.", topic: embeddings-storage }
+  edges:
+    - [text, head]
+    - [head, ok]
+    - [head, long]
+    - [ok, ctx]
+    - [long, ctx, "split again"]
+    - [ctx, emb]
+    - [emb, store]
+example:
+  title: "A structure-based chunker"
+  text: >-
+    Each section becomes one chunk if it fits. A longer section is filled paragraph by paragraph. We measure in
+    characters here to keep the code short; a real system should count tokens with the embedding model's tokenizer.
+  code:
+    lang: java
+    source: |
+      List<String> chunkSection(String headingPath, String body, int max) {
+          List<String> chunks = new ArrayList<>();
+          StringBuilder current = new StringBuilder();
+
+          for (String paragraph : body.split("\\n\\s*\\n")) {
+              boolean full = current.length() + paragraph.length() > max;
+              if (full && !current.isEmpty()) {
+                  chunks.add(headingPath + "\n" + current.toString().strip());
+                  current.setLength(0);
+              }
+              current.append(paragraph).append("\n\n");
+          }
+          if (!current.isEmpty()) {
+              chunks.add(headingPath + "\n" + current.toString().strip());
+          }
+          return chunks;
+      }
+
+      // chunkSection("TG-07 > 4 Stuck tasks > 4.2 Disabled assignee",
+      //              sectionText, 1500);
+  explain:
+    - "Paragraphs stay whole, so no sentence is cut in half."
+    - "The heading path is added to every piece, including the second half of a long section."
+    - "One paragraph longer than `max` still becomes an oversized chunk. Production code must split it at sentences."
+related:
+  - { topic: chunk-size-overlap, why: "It explains how to choose the two numbers that control chunking." }
+  - { topic: text-extraction, why: "Headings can guide chunking only if extraction preserved them." }
+  - { topic: embeddings, why: "Each chunk becomes one vector, so mixed topics give a blurred vector." }
+  - { topic: context-windows, why: "Smaller passages let several sources fit in one prompt." }
+pros:
+  - "Search returns the exact section instead of a whole manual."
+  - "Prompts are shorter, cheaper and easier for the model to use."
+  - "Citations can point to a section or page."
+cons:
+  - "A bad cut can separate a step from its condition or warning."
+  - "Questions about a whole document are hard to answer from pieces."
+  - "Changing the rules means embedding all documents again."
+useWhen: "Use chunking when documents cover several topics or are longer than a page or two."
+avoidWhen: "Keep short items whole. A FAQ entry, an error description or a small ticket is already a good chunk."
+revision:
+  - "A chunk is the unit that is embedded, searched and retrieved."
+  - "One idea per chunk, and it must make sense alone."
+  - "Split by structure first and by size second."
+  - "Put the document title and heading path in every chunk."
+  - "New chunking rules require re-indexing."
+quiz:
+  - q: "A retrieved chunk says \"Then repeat step 2 for the second approver.\" What is wrong with it?"
+    options:
+      - "It holds too many different topics to be found easily."
+      - "It does not make sense without the text before it."
+      - "It should have been stored in an SQL table."
+      - "It needs a higher number of vector dimensions."
+    answer: 1
+    why: "Neither the reader nor the model can know what step 2 is. The procedure was cut apart without context."
+  - q: "What is the best first border for splitting a well-written troubleshooting manual?"
+    options:
+      - "Every 500 characters, counted from the start"
+      - "Every line break found in the PDF text"
+      - "The section headings chosen by the author"
+      - "One chunk per file, whatever its length"
+    answer: 2
+    why: "Headings already group related content. Fixed counts and line breaks ignore meaning."
+  - q: "Why add \"TG-07 > 4.2 Disabled assignee\" to the top of a chunk?"
+    options:
+      - "The text can be found and understood on its own."
+      - "The database can then enforce which users may read it."
+      - "The chunk no longer has to be embedded at all."
+      - "The model is prevented from making any mistake."
+    answer: 0
+    why: "The path gives both the embedding and the reader the missing context. Access control needs metadata checked by the backend."
+task:
+  title: "Chunk a manual by hand, then with code"
+  goal: "Recognise good and bad borders."
+  steps:
+    - "Take a fictional or public technical document of three to five pages."
+    - "Mark by hand where you would cut it, and note why."
+    - "Run a fixed-size splitter and the heading-based method on the same text."
+    - "Read ten chunks from each result without the document next to you. Count how many make sense alone."
+  hint: "Look at the first words of each chunk. \"It\", \"this\" and \"then\" often show that context is missing."
+  done: "You have a count for both methods and one example of a bad cut that you can explain."
+card:
+  meaning: "Cutting documents into small passages that can be searched one by one."
+  purpose: "Makes retrieval precise and keeps prompts short."
+  example: "Section 4.2 of TG-07 stored as one chunk with its heading path."

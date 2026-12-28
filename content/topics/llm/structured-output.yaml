@@ -1,0 +1,155 @@
+id: structured-output
+intro: >-
+  Structured output means that a Large Language Model (LLM) answers in a fixed shape you define, not in free
+  text. You name the fields, their types and the allowed values, usually as a JSON Schema. This lesson is about
+  **asking** for that shape. The next lesson, on JSON responses, is about receiving, parsing and checking it in Java.
+why: >-
+  Free text is good for people and bad for programs. If one answer says "Cause: disabled user" and the next
+  says "This probably happens because…", your code needs fragile text searches. Developers first wrote "answer in
+  JSON only" and still received friendly sentences around the JSON. Schema features were added to APIs so that
+  the shape is controlled during generation and not only requested politely.
+analogy:
+  title: A form instead of a letter
+  text: >-
+    A customer letter can describe a defect in any order and may forget the serial number. A form has labelled
+    boxes, and "severity" offers only three tick boxes. The form is the schema, each box is a field, the tick
+    boxes are an enum, and the person filling it in is the model. The form makes sure that a serial number box
+    is filled. It cannot make sure that the number is the right one.
+how:
+  steps:
+    - title: Start from what the code needs
+      text: "List the fields your screen or service really uses. For the error explainer: error code, summary, likely cause, next checks and whether the cause was found."
+    - title: Write the schema
+      text: "**JSON Schema** describes types, required fields and allowed values. Use an `enum` where only certain values make sense."
+    - title: Describe the meaning
+      text: "Field names and descriptions are instructions for the model. 'likelyCause: one sentence, only from the guide extract' works better than 'cause'."
+    - title: Choose the strongest method available
+      text: "From weak to strong: ask in the prompt, use a **JSON mode** that aims for valid JSON, or use **schema-constrained output**, where the API limits generation to your schema."
+    - title: Allow 'unknown'
+      text: "If a field is required, the model must write something. Offer an allowed empty value, such as `null` or `causeFound: false`, or it may invent a cause."
+    - title: Send it with the request
+      text: "The schema travels in a special API field or in the description of a tool. The answer then comes back as text in this shape."
+  deeper:
+    - title: How constraining works
+      text: "At each step, the system blocks tokens that would break the schema. After `\"causeFound\":` only `true` or `false` can follow. This controls form, not content. A refusal or an output limit can still leave you without a complete object."
+    - title: Schema support is partial
+      text: "Providers support different parts of JSON Schema. Some ignore or reject rules such as minimum length or number ranges, and some require every field to be listed as required. Keep the schema small and flat, and check business rules in Java."
+    - title: Order can matter
+      text: "The model writes fields one after another. If `reason` comes before `category`, the category can build on the reason. If it comes after, the text only defends a choice already made. Some APIs keep the schema's order, others do not promise it."
+diagram:
+  caption: This lesson covers the design side, up to the shaped answer. Parsing and handling failures come next.
+  nodes:
+    - { id: need, label: Fields the app needs, note: "Start from the screen and the Java class, not from what the model could write.", topic: json-api }
+    - { id: sch, label: JSON Schema, note: "Field names, types, allowed values, required fields and descriptions.", focus: true }
+    - { id: prm, label: Prompt and error, note: "Explains the task. The schema explains the shape.", topic: prompt-engineering }
+    - { id: api, label: LLM API, note: "Receives both. Support for schemas depends on provider and model.", topic: llm-apis }
+    - { id: con, label: Constrained generation, note: "Tokens that would break the schema are not allowed.", focus: true }
+    - { id: js, label: JSON in agreed shape, note: "Right fields and types. The values can still be wrong." }
+    - { id: java, label: Java parses and checks, note: "Turns the text into an object, checks the values and handles failure.", topic: json-responses }
+  edges:
+    - [need, sch]
+    - [sch, api, "shape"]
+    - [prm, api, "task"]
+    - [api, con]
+    - [con, js]
+    - [js, java]
+example:
+  title: A schema for the error explanation
+  text: >-
+    This schema describes the answer we want for WF-2041. How you attach it to the request depends on the API.
+    The schema itself is a standard format, although not every provider supports every keyword.
+  code:
+    lang: json
+    source: |
+      {
+        "type": "object",
+        "properties": {
+          "errorCode":   { "type": "string",
+                           "description": "Copied exactly from the message" },
+          "causeFound":  { "type": "boolean",
+                           "description": "true only if the extract explains it" },
+          "likelyCause": { "type": ["string", "null"],
+                           "description": "One sentence, null if not found" },
+          "nextChecks":  { "type": "array",
+                           "items": { "type": "string" },
+                           "description": "Up to 3 checks for the user" },
+          "category":    { "type": "string",
+                           "enum": ["WORKFLOW", "LOGIN", "BOM", "OTHER"] }
+        },
+        "required": ["errorCode", "causeFound", "likelyCause",
+                     "nextChecks", "category"],
+        "additionalProperties": false
+      }
+  explain:
+    - "`causeFound` together with a nullable `likelyCause` gives the model an honest way to say 'I do not know'."
+    - "The `enum` values match a Java enum. `OTHER` avoids forced wrong labels."
+    - "'Up to 3 checks' is only a description here. The real limit must be checked in Java."
+related:
+  - { topic: json-responses, why: "It is the receiving side: parsing, checking and handling failure in Java." }
+  - { topic: json-api, why: "The same thinking as designing a JSON contract for a REST API." }
+  - { topic: function-calling, why: "Tool calls use a schema to describe their arguments." }
+  - { topic: prompt-engineering, why: "The schema fixes the shape, and the prompt still explains the task." }
+pros:
+  - Code can read fields instead of searching in sentences.
+  - Enums stop unexpected labels at the source.
+  - A schema is a clear contract between the model call and your code.
+cons:
+  - The right shape can still contain false values.
+  - Support for schema rules differs between providers.
+  - Very strict or complex schemas can lower answer quality.
+useWhen: Use it when a program reads the answer, for example to store it, route it or fill separate parts of a screen.
+avoidWhen: "Skip it when a person simply reads the answer. Plain text is simpler, easier to stream and gives the model more freedom."
+revision:
+  - Structured output fixes the shape of the answer in advance.
+  - A schema defines fields, types, allowed values and required fields.
+  - "Methods from weak to strong: prompt only, JSON mode, schema-constrained."
+  - Give the model a legal way to say 'unknown'.
+  - The schema guarantees shape at best, never truth.
+quiz:
+  - q: "The API guarantees your schema, and the answer says `\"category\": \"LOGIN\"` for a workflow error. What does this show?"
+    options:
+      - The JSON parser swapped two of the fields.
+      - A valid shape can still hold a wrong value.
+      - The schema was not sent with the request.
+      - The enum must be replaced by free text.
+    answer: 1
+    why: "`LOGIN` is an allowed value, so the schema is satisfied. Whether it is the right one is a question of content."
+  - q: "`likelyCause` is a required string and cannot be null. What is the risk for an unknown error code?"
+    options:
+      - The API removes the field from the answer.
+      - The model asks the user for more details.
+      - The answer arrives as plain text instead.
+      - The model invents a cause.
+    answer: 3
+    why: "The shape forces some text. If you allow null and add `causeFound`, 'unknown' becomes a valid answer."
+  - q: "How does schema-constrained output differ from writing 'Answer only in JSON' in the prompt?"
+    options:
+      - The API limits the possible tokens.
+      - The model checks its facts before answering.
+      - The backend no longer has to parse any text.
+      - The answer costs no output tokens.
+    answer: 0
+    why: "An instruction can be ignored. A constraint acts during generation. You still parse the result and check its values."
+  - q: "Where should the rule 'at most three checks' finally be enforced?"
+    options:
+      - In the description of the field alone
+      - In the file name of the prompt
+      - In Java code after parsing
+      - In the temperature setting
+    answer: 2
+    why: "Descriptions are guidance, and support for limits in schemas varies. Code can always check the size of the list."
+task:
+  title: Design a schema for ticket triage
+  goal: Turn a vague wish into a contract that a program can use.
+  steps:
+    - "Write the Java record that your code would like to receive for a problem report: team, urgency, summary and missing information."
+    - Write the matching JSON Schema with enums for team and urgency.
+    - Add a legal way to say that the report is too unclear to decide.
+    - "Write three sample answers by hand: normal, unclear, and valid but factually wrong."
+    - Check all three with any JSON Schema validator.
+  hint: "If two fields always have the same information, remove one."
+  done: "The validator accepts all three samples, and you can explain why the third one needs a different kind of check."
+card:
+  meaning: Making a model answer in a predefined shape, usually described by a JSON Schema.
+  purpose: Gives programs fields to read instead of sentences to search.
+  example: "An answer with `errorCode`, `causeFound` and `likelyCause` for WF-2041."

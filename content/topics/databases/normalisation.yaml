@@ -1,0 +1,145 @@
+id: normalisation
+intro: >-
+  Normalisation is a method for organising tables so that each fact is stored in one place. When the owner's email changes,
+  you update one row, not two hundred. The method has formal steps called normal forms. In practice, the first three are
+  enough for almost every business application.
+why: >-
+  Many systems begin as one big spreadsheet. The same user, part and department details are typed again on every line. Soon
+  one line says "R. Kumar" and another "Ravi Kumar", and nobody knows which is right. Normalisation was introduced to
+  prevent these **update, insert and delete anomalies** by design, not by careful typing.
+analogy:
+  title: One contacts app for the whole phone
+  text: >-
+    You save a friend's number once in Contacts. Messages, calls and calendar all point to that contact. When the number
+    changes, one edit is enough. The contact is a row in its own table, the apps are other tables, and the pointer is a
+    foreign key. Writing the number into every message would be the unnormalised version.
+how:
+  steps:
+    - title: Find the facts and what they describe
+      text: "Ask of each column: what is this a fact **about**? An email is about a user. A priority is about a Change Request."
+    - title: "First normal form: one value per cell"
+      text: "A cell holding 'FAN-200, BRK-015' is really a list. Move it to a separate table with one row per part."
+    - title: "Second normal form: depend on the whole key"
+      text: "This matters when the key has several columns. In `cr_part (cr_id, part_number)`, the part name depends on the part alone, so it belongs in `part`."
+    - title: "Third normal form: depend on nothing but the key"
+      text: "If a request row holds `owner` and `owner_email`, the email depends on the owner and not on the request. Move it to `app_user`."
+    - title: Connect the tables with keys
+      text: "Foreign keys link the new tables, and joins rebuild the original view whenever you need it."
+  deeper:
+    - title: Denormalisation is a decision
+      text: "Sometimes you copy data on purpose, for example a stored task count for a very busy list page. Do it after measuring, write down which copy is the source of truth, and decide how the other one stays correct."
+    - title: A snapshot is not duplication
+      text: "The history row stores the approver's role **at that time**. The user's role today is a different fact. Keeping both is correct, because the old value must not change."
+diagram:
+  caption: One wide sheet becomes four focused tables. Click a table to see which fact moved there.
+  nodes:
+    - { id: sheet, label: One wide table, note: "Repeats owner names, emails and part names on every line." }
+    - { id: norm, label: Normalisation, note: "Ask what each column is a fact about, and give each subject its own table.", focus: true }
+    - { id: user, label: app_user, note: "Name and email are stored once per user.", topic: relational-databases }
+    - { id: cr, label: change_request, note: "Only facts about the request, plus the owner key." }
+    - { id: part, label: part, note: "Part number and name are stored once per part." }
+    - { id: link, label: cr_part, note: "One row for each part affected by a request." }
+    - { id: view, label: Joined view, note: "A query rebuilds the full picture for the screen.", topic: tables-joins }
+  edges:
+    - [sheet, norm]
+    - [norm, user, owner facts]
+    - [norm, cr, request facts]
+    - [norm, part, part facts]
+    - [norm, link, "links"]
+    - [user, view]
+    - [cr, view]
+    - [part, view]
+    - [link, view]
+example:
+  title: From a Change Request sheet to clean tables
+  text: >-
+    A team tracks requests in a sheet with these columns: number, title, owner, owner_email, parts. The parts column holds
+    several numbers in one cell. We load it into a staging table named `cr_import` and move each fact to its home. Here
+    `app_user` also has an `email` column.
+  code:
+    lang: sql
+    source: |
+      -- cr_import: number | title | owner | owner_email | parts
+      -- CR-103 | Correct BOM quantity... | meera | meera@example.com | FAN-200,BRK-015
+
+      -- Facts about a user
+      INSERT INTO app_user (username, display_name, email)
+      SELECT owner, owner, MAX(owner_email) FROM cr_import GROUP BY owner;
+
+      -- Do some users have two different emails? Fix these by hand.
+      SELECT owner, COUNT(DISTINCT owner_email) AS versions
+      FROM cr_import
+      GROUP BY owner
+      HAVING COUNT(DISTINCT owner_email) > 1;
+
+      -- One row per affected part, and no duplicate pairs
+      CREATE TABLE cr_part (
+        cr_id       BIGINT      NOT NULL REFERENCES change_request (id),
+        part_number VARCHAR(40) NOT NULL REFERENCES part (number),
+        PRIMARY KEY (cr_id, part_number)
+      );
+  explain:
+    - "The second query exposes the real cost of the sheet: the same fact stored with different values."
+    - "After the split, 'which requests affect BRK-015?' is a simple lookup. Before, it was a text search inside a cell."
+    - "Older MySQL versions ignore the short `REFERENCES` form after a column. There, write a separate `FOREIGN KEY` clause."
+related:
+  - { topic: tables-joins, why: "Joins put the separated facts back together." }
+  - { topic: relational-databases, why: "Normalisation is how you design a good relational schema." }
+  - { topic: document-databases, why: "They often repeat data on purpose to make reads simple." }
+  - { topic: caching, why: "A controlled copy outside the tables is often better than denormalising them." }
+pros:
+  - One update corrects a fact everywhere.
+  - Constraints can protect each fact in its own table.
+  - Tables stay narrow and easy to understand.
+cons:
+  - Reading a full picture needs joins.
+  - Too many tiny tables can make simple work tedious.
+  - Reporting over many tables may need a separate summary table.
+useWhen: Aim for third normal form in tables that users and programs update regularly.
+avoidWhen: Relax it for read-only reporting tables, historical snapshots, and copies whose benefit you have measured.
+revision:
+  - The goal is one fact in one place.
+  - "1NF: one value per cell, no lists."
+  - "2NF: no fact that depends on only part of a combined key."
+  - "3NF: no fact that depends on a non-key column."
+  - Denormalise only on purpose, with one clear source of truth.
+quiz:
+  - q: "`change_request` has columns `owner` and `owner_department`. What is the main problem?"
+    options:
+      - The table has too many text columns.
+      - The department belongs to the user.
+      - The owner column cannot be indexed.
+      - The department must be part of the key.
+    answer: 1
+    why: "It depends on the owner, not on the request. When the user changes department, many rows would need an update."
+  - q: "An approval history stores the approver's role at the time of approval, although `app_user` also has a role. Is this bad duplication?"
+    options:
+      - "Yes, every role should be read with a join."
+      - "Yes, but only if the role is stored as text."
+      - "No, it is a separate historical fact."
+      - "No, history tables have no keys."
+    answer: 2
+    why: "The role at that moment must stay unchanged, even when the user's current role changes."
+  - q: "A busy dashboard needs the number of open tasks per request. When is it reasonable to store the count in the request row?"
+    options:
+      - Whenever a query contains a join
+      - Before the first version is released
+      - When the team prefers fewer tables
+      - When the live count is proven slow
+    answer: 3
+    why: "A stored count can go wrong, so it must earn its place. Measure first, then plan how it is kept correct."
+task:
+  title: Normalise a real spreadsheet
+  goal: Turn one messy sheet into tables in third normal form.
+  steps:
+    - "Write 15 sheet rows with number, title, owner, owner_email, department and a list of parts. Add two spelling differences."
+    - "For each column, write down what it is a fact about."
+    - "Draw the tables with their primary and foreign keys."
+    - "Create them and load the data. Resolve the conflicts you find."
+    - "Write one query that shows the original sheet again."
+  hint: "If you would have to change more than one row to correct one fact, that fact is in the wrong table."
+  done: "Changing a user's email needs one update, and your query still rebuilds the sheet."
+card:
+  meaning: "Designing tables so that each fact is stored exactly once."
+  purpose: "Prevents copies of the same fact from disagreeing."
+  example: "Move `owner_email` from requests to `app_user`."

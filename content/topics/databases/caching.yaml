@@ -1,0 +1,152 @@
+id: caching
+intro: >-
+  Caching means keeping a copy of a result so that you do not have to produce it again. Your browser, the database and the
+  processor all do it. Storing the copy is easy. The real skill is deciding what may be cached, for how long, and what
+  happens when the original changes.
+why: >-
+  Many results are expensive to produce and rarely change: a dashboard count, a list of departments, the embedding of a
+  document section. Calculating them for every request wastes time and money. A cache pays the cost once and shares the
+  result with many readers.
+analogy:
+  title: Milk in the fridge
+  text: >-
+    You do not drive to the shop for every cup of tea. You keep milk at home and look at its date. The shop is the database,
+    the fridge is the cache, and the date is the TTL (Time To Live). If the milk is bad you throw it away, which is
+    invalidation. A full fridge forces you to remove something, which is eviction.
+how:
+  steps:
+    - title: Choose what to cache
+      text: "Good candidates are read often, cost effort to produce, and may safely be slightly old. All three should be true."
+    - title: Build a complete key
+      text: "The key must contain everything that changes the result: the number, language, filter and sometimes the user's role."
+    - title: Read through the cache
+      text: "Look in the cache. On a **hit** return the copy. On a **miss** load the original, store it, then return it."
+    - title: Decide how it becomes fresh again
+      text: "Use a TTL, delete the entry when the data changes, or do both. Deleting is precise, and the TTL covers what you forgot."
+    - title: Measure the hit rate
+      text: "The **hit rate** is hits divided by all lookups. A cache with a very low rate only adds complexity."
+  deeper:
+    - title: Cache stampede
+      text: "A popular entry expires and 200 requests all miss at once, so all 200 run the heavy query. Let only one request reload the value, refresh it shortly before expiry, or add a small random part to each TTL."
+    - title: Caching and permissions
+      text: "CR-104 is confidential. If its summary is cached under the key `CR-104` and returned before the access check, everyone can read it. Check permission **before** reading the cache, on every request."
+    - title: Update order
+      text: "Commit the database first, then delete the cache entry. If you delete first, another request can put the old value back before your commit."
+diagram:
+  caption: Read path and write path of a cache. The access check happens before the copy is returned.
+  nodes:
+    - { id: req, label: Read request, note: "A user opens CR-102." }
+    - { id: acl, label: Permission check, note: "Runs for every request, even when the data is cached.", topic: authorisation }
+    - { id: cache, label: Cache, note: "Returns the copy if it exists and is not expired.", focus: true, topic: redis }
+    - { id: db, label: Database, note: "The source of truth, asked only on a miss.", topic: relational-databases }
+    - { id: resp, label: Response, note: "Either the cached copy or the fresh result." }
+    - { id: upd, label: Update request, note: "Someone changes the title of CR-102." }
+    - { id: del, label: Delete cache entry, note: "Happens after the commit, so the next read loads fresh data." }
+  edges:
+    - [req, acl]
+    - [acl, cache, allowed]
+    - [cache, resp, hit]
+    - [cache, db, miss]
+    - [db, resp, "store and return"]
+    - [upd, db, commit]
+    - [upd, del, after commit]
+example:
+  title: Caching with Spring annotations
+  text: >-
+    Spring's cache annotations hide the read-and-store code. The same annotations work with an in-memory cache or with
+    Redis. The controller checks access first, because a cached result skips the method body completely.
+  code:
+    lang: java
+    source: |
+      @Service
+      public class SummaryService {
+
+          // On a hit the method body does not run at all
+          @Cacheable(cacheNames = "crSummary", key = "#number")
+          public CrSummary getSummary(String number) {
+              return summaryQuery.load(number);
+          }
+
+          // Called after the update transaction has been committed
+          @CacheEvict(cacheNames = "crSummary", key = "#number")
+          public void evictSummary(String number) { }
+      }
+
+      @GetMapping("/api/change-requests/{number}/summary")
+      public CrSummary summary(@PathVariable String number, Principal user) {
+          accessService.requireReadAccess(user.getName(), number);
+          return summaryService.getSummary(number);
+      }
+  explain:
+    - "`@EnableCaching` must be switched on, or the annotations do nothing."
+    - "An access check inside `getSummary` would be skipped on every hit. This is a real security bug."
+    - "Set the TTL in the cache configuration, for example `spring.cache.redis.time-to-live: 5m`."
+related:
+  - { topic: redis, why: "The most common shared cache for several application servers." }
+  - { topic: api-cost-latency, why: "Caching saves both money and waiting time on repeated model calls." }
+  - { topic: authorisation, why: "Cached data needs the same access check as live data." }
+  - { topic: indexing, why: "A good index may remove the need for a cache." }
+pros:
+  - Faster responses for repeated reads.
+  - Less load on databases and paid APIs.
+  - Can keep some pages working during a short database problem.
+cons:
+  - Users may see old data.
+  - Invalidation bugs are hard to reproduce.
+  - A careless key can show one user's data to another.
+useWhen: Cache results that are read often, are expensive to produce, and can be slightly old without harm.
+avoidWhen: Do not cache values that must be exact at the moment of a decision, such as the state checked before an approval.
+revision:
+  - "A cache is a copy, and the original stays the truth."
+  - The key must include everything that changes the result.
+  - "Use a TTL, explicit deletion, or both."
+  - Check permissions before reading the cache.
+  - Commit first, then delete the cache entry.
+quiz:
+  - q: "A list endpoint accepts `state` and `page`, but the cache key contains only `state`. What will users see?"
+    options:
+      - The cache will be skipped for page two.
+      - Page two will repeat page one.
+      - The database will reject the second query.
+      - Both pages will expire at once.
+    answer: 1
+    why: "Both requests produce the same key, so the first cached result is returned for every page."
+  - q: "Where must the access check for a cached confidential Change Request happen?"
+    options:
+      - Before the cache is read, on every request
+      - Inside the cached method, next to the query
+      - Only when the entry is first stored
+      - In the browser, after the response arrives
+    answer: 0
+    why: "A hit skips the cached method, so a check inside it does not run. The browser is never a security boundary."
+  - q: "Every day at 09:00 a popular entry expires and the database slows down for a few seconds. What helps?"
+    options:
+      - Remove the TTL so that it never expires.
+      - Delete the entry more often during the day.
+      - Store the entry under several different keys.
+      - Let only one request reload it.
+    answer: 3
+    why: "This is a cache stampede. Only one reload is needed. Removing the TTL would keep old data forever."
+  - q: "Which value is the worst candidate for a ten-minute cache?"
+    options:
+      - The list of departments
+      - The number of requests closed last year
+      - The state checked before approving
+      - The titles of published guides
+    answer: 2
+    why: "An approval decision needs the current state. Reading a ten-minute-old value could approve a cancelled request."
+task:
+  title: Add a cache and try to fool it
+  goal: Build a cache that is fast, fresh and safe.
+  steps:
+    - "Add `@EnableCaching`, `@Cacheable` and `@CacheEvict` to the summary service."
+    - "Log inside `getSummary` and confirm that the second call does not reach it."
+    - "Update CR-102 and check that the next read shows the new title."
+    - "Request CR-104 as asha, who has no access, after neha has loaded it. It must be refused."
+    - "Write down a sensible TTL for three kinds of data and give your reasons."
+  hint: "Calling a `@Cacheable` method from inside the same class bypasses the Spring proxy, so nothing is cached."
+  done: "Repeated reads skip the database, updates appear at once, and CR-104 stays protected on a cache hit."
+card:
+  meaning: "Keeping a reusable copy of a result that is expensive to produce."
+  purpose: "Makes repeated reads faster and cheaper."
+  example: "Keep a Change Request summary for five minutes and delete it on update."

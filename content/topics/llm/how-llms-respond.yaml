@@ -1,0 +1,155 @@
+id: how-llms-respond
+intro: >-
+  A Large Language Model (LLM) does not plan a full answer and then print it. It writes one small piece of
+  text, called a token, then reads everything again including that new piece, then writes the next one. At each
+  step it gives a probability to every possible next token, and one is picked. This simple loop explains
+  streaming, varied answers, cut-off replies and many mistakes.
+why: >-
+  Developers expect a function to return the same result for the same input and to fail loudly when it has no
+  answer. An LLM does neither. If you do not know how the answer is made, its behaviour looks random or
+  magical. Once you know the loop, you can explain why it sounds sure when it is wrong, why long answers take
+  longer, and why a reply can stop in the middle of a sentence.
+analogy:
+  title: Phone keyboard suggestions, made very powerful
+  text: >-
+    Your phone suggests three likely next words. Tap one, and it suggests again based on the new text. An LLM
+    does the same with far more text and far better predictions. The words so far are the context, the
+    suggestion list is the probability list, and your tap is the sampling step. Neither the phone nor the model
+    checks whether the finished sentence is true.
+how:
+  steps:
+    - title: Split the prompt into tokens
+      text: "The error message and instructions become a list of tokens, and each token becomes numbers the network can process."
+    - title: Read the whole context
+      text: "The network processes all tokens and uses **attention** to weigh which earlier parts matter for the next one."
+    - title: Score every possible next token
+      text: "The output is a probability for each token in the vocabulary. After 'The task assignee is', the token for 'disabled' may get a high value because the prompt mentions it."
+    - title: Pick one token
+      text: "The system may always take the top token or choose randomly among likely ones. This step is called **sampling**."
+    - title: Add it and repeat
+      text: "The new token joins the context and the loop starts again. The model does not normally go back to change earlier tokens."
+    - title: Stop
+      text: "Generation ends when the model produces a special end token, when a configured stop text appears, or when the output limit is reached."
+  deeper:
+    - title: Why it can still do complex work
+      text: "Predicting the next token well sometimes requires tracking a long chain of ideas. Research suggests that models can represent some of what comes later while choosing the current token. The output is still produced step by step."
+    - title: Reasoning models
+      text: "Some models write intermediate 'thinking' tokens before the final answer. This often helps with multi-step problems. It is still the same loop, it takes extra time, and providers commonly bill these tokens as output."
+    - title: Why the first token is slower
+      text: "The model must read the full prompt before the first token appears. After that, tokens arrive at a steadier rate. Providers usually store intermediate results so that earlier text is not fully recomputed for each token."
+diagram:
+  caption: One pass around the loop adds one token. A 200-token answer needs about 200 passes.
+  nodes:
+    - { id: prm, label: Prompt tokens, note: "Instructions plus the error message, split into tokens.", topic: tokens }
+    - { id: ctx, label: Context so far, note: "The prompt and every token written up to now. It grows with each pass.", topic: context-windows }
+    - { id: net, label: Model computes, note: "The network processes the context with its fixed weights.", topic: llms }
+    - { id: prob, label: Next-token probabilities, note: "For example: disabled 82%, inactive 9%, missing 3%. Illustrative numbers.", focus: true }
+    - { id: pick, label: Pick one token, note: "Sampling. Settings such as temperature influence this choice.", focus: true, topic: temperature-parameters }
+    - { id: stop, label: "End or limit?", note: "An end token, a stop text or the output limit finishes the answer." }
+    - { id: out, label: Finished answer, note: "All chosen tokens joined as text, plus the reason why generation stopped.", topic: llm-requests-responses }
+  edges:
+    - [prm, ctx]
+    - [ctx, net]
+    - [net, prob]
+    - [prob, pick]
+    - [pick, stop]
+    - [stop, ctx, "no: add token"]
+    - [stop, out, "yes"]
+example:
+  title: A toy version of the loop in Java
+  text: >-
+    This is not a real model. The `predict` method is a stand-in for the neural network. The loop around it,
+    however, has the same shape as the real process.
+  code:
+    lang: java
+    source: |
+      // tokens = prompt tokens, e.g. "WF-2041 means the task assignee is"
+      String generate(List<String> tokens, int maxOutputTokens) {
+          StringBuilder answer = new StringBuilder();
+
+          for (int i = 0; i < maxOutputTokens; i++) {
+              // {" disabled": 0.82, " inactive": 0.09, " missing": 0.03, ...}
+              Map<String, Double> next = model.predict(tokens);
+
+              String chosen = sampler.pick(next);     // often random
+              if (chosen.equals("<end>")) {
+                  return answer.toString();           // finished naturally
+              }
+              tokens.add(chosen);                     // output becomes input
+              answer.append(chosen);
+          }
+          return answer.toString();                   // cut off by the limit
+      }
+  explain:
+    - "`tokens.add(chosen)` is the key line. Each choice influences all later ones, so an early mistake can spread."
+    - "Nothing in the loop checks a fact. It only asks what is likely to come next."
+    - "The two `return` statements are different situations. A real API tells you which one happened, and you must check it."
+related:
+  - { topic: tokens, why: "The loop produces exactly one token per pass." }
+  - { topic: temperature-parameters, why: "These settings change how the next token is picked." }
+  - { topic: hallucinations, why: "Choosing likely text without checking facts is the root of invented answers." }
+  - { topic: api-cost-latency, why: "More output tokens mean more passes, and so more time and money." }
+pros:
+  - The same loop works for explanations, code, JSON and translation.
+  - "Text can be **streamed** to the user while it is being written."
+  - The answer adapts to everything in the context.
+cons:
+  - No built-in fact check at any step.
+  - Early wrong tokens influence the rest of the answer.
+  - Long answers are slow because output is produced step by step.
+useWhen: Use this mental model whenever you must explain an odd, varied, slow or cut-off response.
+avoidWhen: "Do not rely on this loop where a task needs the same exact result every time. Compute that part in code and let the model describe it."
+revision:
+  - An LLM writes one token at a time.
+  - Every step gives probabilities for the next token, and one is picked.
+  - The chosen token becomes part of the input for the next step.
+  - Generation stops at an end token, a stop text or a limit.
+  - Likely text is not the same as true text.
+quiz:
+  - q: "An explanation ends in the middle of a sentence. What is the most likely reason?"
+    options:
+      - The model decided the rest was not important.
+      - The output token limit was reached.
+      - The network lost the first half of the prompt.
+      - The temperature was set too low.
+    answer: 1
+    why: "The loop stopped because of the limit, not because the model produced an end token. The API normally reports this reason."
+  - q: "The model names the wrong cause in its first sentence. Why does the rest often support that wrong cause?"
+    options:
+      - The API locks the topic after one sentence.
+      - The weights were updated by the first sentence.
+      - The model checks each sentence against its training data.
+      - Its own earlier tokens are now part of the context.
+    answer: 3
+    why: "Later tokens are chosen to fit what is already written. A wrong start makes a consistent wrong story likely."
+  - q: "Two users send the same prompt and get different wording. What explains this best?"
+    options:
+      - Likely next tokens are often sampled.
+      - Each user has a separate copy of the weights.
+      - The model learned from the first user's request.
+      - The prompt was translated differently for each user.
+    answer: 0
+    why: "The random choice is made among likely tokens. A different pick changes the text, and every later step then follows a different path."
+  - q: "Which change usually shortens the total response time most directly?"
+    options:
+      - Writing the instructions in capital letters
+      - Asking for the answer in formal English
+      - Asking for a shorter answer
+      - Sending the prompt over HTTP POST
+    answer: 2
+    why: "Each output token needs another pass, so fewer output tokens mean fewer passes."
+task:
+  title: Play the model on paper
+  goal: Experience how local choices lead to different, equally fluent answers.
+  steps:
+    - "Write the start of a sentence: 'CR-102 is stuck because the'."
+    - "List four possible next words and give each a probability. The total should be 100%."
+    - "Pick one with a random number from 1 to 100, add it, and repeat for eight words."
+    - Do the whole exercise again from the same start.
+    - Mark which of the two sentences is actually true according to the project data.
+  hint: "The true cause is in the mock data: the review task waits for a user whose account is disabled."
+  done: "You have two fluent sentences, and you can show the exact step where they started to differ."
+card:
+  meaning: An LLM builds its answer one token at a time, picking each from a list of likely next tokens.
+  purpose: Explains streaming, varied wording, cut-off answers and confident mistakes.
+  example: "After 'the assignee is', the model rates 'disabled' as more likely than 'missing'."

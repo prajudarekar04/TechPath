@@ -1,0 +1,147 @@
+id: ai-overview
+intro: >-
+  Artificial Intelligence (AI) is the broad field of making computers do tasks that seem to need human
+  intelligence, such as understanding language, recognising images or making plans. It is not one technology.
+  It is an umbrella over many methods, from hand-written rules to Large Language Models (LLMs). When someone
+  says "let us add AI", the first useful question is which kind, and for which task.
+why: >-
+  Normal programs need exact instructions. You can write a rule for `state = 'APPROVED'`, but not for "does
+  this error description sound like a login problem?". People describe the same problem in a hundred ways. AI
+  methods exist for tasks where the input is messy and nobody can write down all the rules. For everything
+  else, ordinary code is still cheaper, faster and easier to test.
+analogy:
+  title: The word "vehicle"
+  text: >-
+    "Vehicle" covers a bicycle, a truck and a crane. Nobody asks for "a vehicle"; you first say what must be
+    moved. In the same way, AI is the category, machine learning is one family inside it, and an LLM is one
+    specific machine. The load you must move is your task, and it decides which vehicle makes sense, or
+    whether walking (plain code) is enough.
+how:
+  steps:
+    - title: Start from the task
+      text: "Name the input and the wanted output. For example: input is an error message, output is a short explanation in plain English."
+    - title: Try rules first
+      text: "If a person can write the logic as a short list of conditions, use normal code or a lookup table. A map from error code to help text needs no AI at all. Early AI, called **symbolic AI** or expert systems, was built from large sets of such rules."
+    - title: Learn from examples when rules fail
+      text: "In **machine learning (ML)**, the computer finds patterns in example data instead of following rules you wrote. Spam filters are a classic case."
+    - title: Use deep learning for raw, complex data
+      text: "**Deep learning** is machine learning with many-layered neural networks. It works well on images, sound and language."
+    - title: Generate when the answer is new content
+      text: "**Generative AI** creates text, images or code. LLMs are the text-focused members of this family and are what we call from IntelliPLM."
+  deeper:
+    - title: Narrow and general AI
+      text: "Every AI feature you will build is a tool for a limited set of tasks. Artificial General Intelligence (AGI), a system as capable as a human across all tasks, has no single agreed definition, and experts disagree about how near it is. You do not need to settle that to build useful software."
+    - title: The effect of moving names
+      text: "Once a technique becomes common, people stop calling it AI. Route planning and reading printed text from a scan were once AI research topics. So the label tells you little; ask what the method does."
+diagram:
+  caption: Choosing an approach for one task. Most branches of the AI family are not LLMs, and one branch is no AI at all.
+  nodes:
+    - { id: task, label: "Task: explain an error", note: "Always start here. Write down the input and the expected output before choosing any technology." }
+    - { id: ai, label: Artificial Intelligence, note: "The umbrella term. It includes rule-based systems as well as systems that learn.", focus: true }
+    - { id: code, label: Ordinary code, note: "Known error code, known answer: a lookup table is instant, free and always gives the same result.", topic: core-java }
+    - { id: rules, label: Rule-based AI, note: "Expert systems: many hand-written if-then rules. Explainable, but hard to maintain when language varies." }
+    - { id: ml, label: Machine learning, note: "Learns patterns from examples, such as predicting a category from past tickets.", topic: ml-vs-dl }
+    - { id: dl, label: Deep learning, note: "Machine learning with many-layered neural networks. Strong on text, images and sound.", topic: ml-vs-dl }
+    - { id: gen, label: Generative AI and LLMs, note: "Produces new content, such as an explanation written for this user.", topic: generative-ai }
+  edges:
+    - [task, code, "exact rules exist"]
+    - [task, ai, "input is messy"]
+    - [ai, rules]
+    - [ai, ml]
+    - [ml, dl]
+    - [dl, gen]
+example:
+  title: Three ways to handle a Windchill error message
+  text: >-
+    Users paste error text into IntelliPLM. Known codes can be answered from a table. Only the unknown or
+    unclear ones need a language model. The code makes this order visible.
+  code:
+    lang: java
+    source: |
+      public class ErrorHelpService {
+
+          // Reviewed by the support team: exact and free
+          private static final Map<String, String> KNOWN = Map.of(
+              "WF-2041", "The task assignee is disabled. See TG-07, section 4.2."
+          );
+
+          private final LlmClient llm;
+
+          public ErrorHelpService(LlmClient llm) {
+              this.llm = llm;
+          }
+
+          public String help(String code, String message) {
+              String known = KNOWN.get(code);
+              if (known != null) {
+                  return known;                       // ordinary code wins
+              }
+              return llm.complete(                    // messy input: use AI
+                  "Explain Windchill error messages in simple English.",
+                  message);
+          }
+      }
+  explain:
+    - "A known code never reaches the model, so the answer is fast, free and the same every time."
+    - "The model handles the long tail: messages nobody has written a help text for."
+    - "The answer from the table was reviewed by a person. The answer from the model was not, so the screen should show which is which."
+related:
+  - { topic: ml-vs-dl, why: "Machine learning is the part of AI that powers almost every modern AI product." }
+  - { topic: generative-ai, why: "Generative AI is the branch that creates content, and the one this subject focuses on." }
+  - { topic: model-limitations, why: "Knowing what models do badly tells you when to stay with ordinary code." }
+  - { topic: software-architecture, why: "An AI component is one part of an application and must fit its structure." }
+pros:
+  - Handles messy input that nobody can describe with exact rules.
+  - Can cover many variations of a task without a new rule for each one.
+  - Works on text, images and sound, which normal code handles poorly.
+cons:
+  - Answers can be wrong, and you may not notice.
+  - Behaviour is harder to test and explain than an `if` statement.
+  - Adds cost, delay and often a dependency on an outside provider.
+useWhen: The input varies a lot, exact rules are not practical, and an occasional mistake can be caught or tolerated.
+avoidWhen: Skip it when a lookup, a calculation or a clear business rule solves the task, or when every answer must be provably exact.
+revision:
+  - AI is an umbrella term, not a single technology.
+  - Machine learning is inside AI, and deep learning is inside machine learning.
+  - LLMs are one kind of generative AI, usually built with deep learning.
+  - Start from the task, not from the technology.
+  - If a short list of rules solves the problem, use code.
+quiz:
+  - q: "IntelliPLM must show a fixed help text for 40 known error codes. What fits best?"
+    options:
+      - A neural network trained on the 40 codes
+      - A lookup table in normal code
+      - An LLM with a low temperature
+      - A rule-based expert system
+    answer: 1
+    why: "Both the input and the output are known exactly. A lookup is correct every time, costs nothing per call and is easy to test."
+  - q: "Which statement about the relationship between the terms is correct?"
+    options:
+      - AI and machine learning are two names for one thing.
+      - Deep learning replaced machine learning as a field.
+      - Machine learning is a small subset of Large Language Models.
+      - Deep learning is one kind of machine learning.
+    answer: 3
+    why: "Deep learning is a special case of machine learning. Decision trees, for example, are machine learning but not deep learning."
+  - q: "Which task gives the strongest reason to use AI?"
+    options:
+      - Grouping free-text problem descriptions by topic
+      - Checking whether a user may approve a Change Request
+      - Counting the open Change Requests per owner
+      - Moving a request from OPEN to UNDER_REVIEW
+    answer: 0
+    why: "Free text varies without limit, so exact rules are not practical. The other three have precise rules and must be right every time."
+task:
+  title: Sort your own work into code, ML and generative AI
+  goal: Practise choosing by task instead of by fashion.
+  steps:
+    - List eight tasks from your Windchill work, such as finding overdue tasks or explaining a log error.
+    - For each one, write the input and the exact output in one line.
+    - "Mark it as ordinary code, prediction from past data, or generated content."
+    - For every task marked as AI, write down what happens if the answer is wrong.
+  hint: "If you can write the rule in one sentence without the words 'usually' or 'sounds like', it is probably ordinary code."
+  done: "At least three tasks are marked as ordinary code, and you can defend each AI choice in one sentence."
+card:
+  meaning: The broad field of making computers do tasks that seem to need human intelligence.
+  purpose: Handles messy problems where exact rules cannot be written.
+  example: "Explaining an unfamiliar error message in plain English."

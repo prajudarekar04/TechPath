@@ -1,0 +1,145 @@
+id: tokens
+intro: >-
+  A token is a small piece of text that a model treats as one unit. It can be a whole word, part of a word, a
+  number, a space or a punctuation mark. Large Language Models (LLMs) read tokens and write tokens. Limits,
+  speed and price are measured in tokens too, so this is the unit you will meet in every LLM project.
+why: >-
+  A model works with numbers, not letters. Giving every possible word its own number fails, because new names
+  and codes such as `WF-2041` appear all the time. Giving every letter a number works, but makes texts very
+  long to process. Tokens are the compromise: common words get one piece, rare words are built from several.
+analogy:
+  title: Building with a fixed set of bricks
+  text: >-
+    A brick set has large bricks for common shapes and small ones for special details. A plain wall needs few
+    bricks. An unusual shape needs many small ones, but you can build anything. The set is the model's
+    vocabulary, each brick is a token, a common word is one large brick, and an error code is built from
+    several small ones. You pay per brick, not per building.
+how:
+  steps:
+    - title: A vocabulary is fixed
+      text: "Before training, a list of token pieces is created from a large text sample. It typically has tens of thousands to a few hundred thousand entries. Frequent character groups get their own entry."
+    - title: The tokenizer splits your text
+      text: "A program called a **tokenizer** cuts the prompt into entries from that list. A rare word such as `MethodServer` may become two or more pieces."
+    - title: Each piece becomes an ID
+      text: "The model receives a list of numbers, not characters. This is one reason why counting the letters in a word can be hard for it."
+    - title: The model writes IDs back
+      text: "It produces token IDs one after another. The tokenizer turns them into readable text."
+    - title: The API counts both sides
+      text: "The response normally reports **input tokens** and **output tokens**. Output tokens usually cost more than input tokens."
+  deeper:
+    - title: Rough estimates
+      text: "For plain English, about four characters per token is a common rule of thumb. Code, log lines, IDs and many non-English languages often need more tokens for the same length. Use the estimate for planning only."
+    - title: Every model family can count differently
+      text: "Different tokenizers split the same text in different ways, so a count for one model may be wrong for another. Use the provider's counting tool, and trust the usage numbers in the response."
+diagram:
+  caption: An error message on its way in and out of the model. Both directions are counted.
+  nodes:
+    - { id: msg, label: Error text, note: "WF-2041: Task assignee is disabled. To you it is one sentence.", topic: logging }
+    - { id: tokin, label: Tokenizer splits, note: "Cuts the text into known pieces. Exact splits depend on the model.", focus: true }
+    - { id: ids, label: Token IDs, note: "A list of integers. This is what the network actually receives.", focus: true }
+    - { id: llm, label: LLM, note: "Reads the IDs and predicts new ones, one at a time.", topic: how-llms-respond }
+    - { id: outids, label: Output token IDs, note: "Each output token needs its own step, so long answers take longer." }
+    - { id: txt, label: Readable answer, note: "The IDs are turned back into text for the user." }
+    - { id: use, label: Usage numbers, note: "Input and output counts returned by the API. Log them to understand cost.", topic: token-cost-monitoring }
+  edges:
+    - [msg, tokin]
+    - [tokin, ids]
+    - [ids, llm]
+    - [llm, outids]
+    - [outids, txt]
+    - [ids, use, "input count"]
+    - [outids, use, "output count"]
+example:
+  title: Estimate before you send
+  text: >-
+    Users may paste a whole MethodServer log into IntelliPLM. We estimate its size first and refuse input that
+    is clearly too long, instead of paying for a huge request or getting an error from the provider.
+  code:
+    lang: java
+    source: |
+      public final class TokenEstimate {
+
+          // Rough planning value for English text. Logs often need more.
+          private static final double CHARS_PER_TOKEN = 3.0;
+
+          public static int of(String text) {
+              return (int) Math.ceil(text.length() / CHARS_PER_TOKEN);
+          }
+      }
+
+      // In the service, with our own budget for this feature
+      int maxInputTokens = 4_000;
+
+      if (TokenEstimate.of(logText) > maxInputTokens) {
+          throw new IllegalArgumentException(
+              "The log is too long. Please paste only the lines around the error.");
+      }
+
+      // How a sentence might be split (illustrative):
+      // "WF-2041: Task assignee is disabled"
+      // [WF][-][204][1][:][ Task][ assign][ee][ is][ disabled]
+  explain:
+    - "We use 3 characters per token, not 4, because log text often splits into more pieces. It is a careful guess."
+    - "The estimate protects against extreme input. The exact count comes from the provider's usage numbers."
+    - "Common words such as `Task` are often one token, while the error code takes several."
+related:
+  - { topic: how-llms-respond, why: "Generation is a loop that adds one token per step." }
+  - { topic: context-windows, why: "The size of the context window is measured in tokens." }
+  - { topic: api-cost-latency, why: "Token counts drive both the bill and the waiting time." }
+  - { topic: chunk-size-overlap, why: "Document chunks for search are often sized in tokens." }
+pros:
+  - Any text can be represented, including names and codes the model never saw as a whole.
+  - Shorter sequences than letter-by-letter processing.
+  - Gives one common unit for size, cost and limits.
+cons:
+  - Counts differ between model families.
+  - Letter-level tasks, such as counting characters, can go wrong.
+  - Some languages and formats need many more tokens for the same content.
+useWhen: Think in tokens when you plan prompt size, set output limits, estimate cost or choose how much log text to send.
+avoidWhen: "Do not use rough token estimates for billing or strict limits. Use the provider's tokenizer or the reported usage instead."
+revision:
+  - A token is a piece of text, not always a full word.
+  - Models read and write token IDs, not letters.
+  - "Rule of thumb: about four characters per token in plain English."
+  - Codes, logs and some languages need more tokens.
+  - Input and output tokens are both counted, and output usually costs more.
+quiz:
+  - q: "Two texts have 400 characters each: plain English and a stack trace. What do you expect?"
+    options:
+      - Both need exactly 100 tokens.
+      - The stack trace probably needs more tokens.
+      - The English text needs one token per letter.
+      - The stack trace is rejected by the tokenizer.
+    answer: 1
+    why: "Package names, line numbers and symbols are rarer combinations, so they split into more pieces than common words."
+  - q: "Why might an LLM miscount the letters in 'assignee'?"
+    options:
+      - The word was missing from its training text.
+      - Letters use up more memory than numbers.
+      - It receives token IDs, not single letters.
+      - The API removes repeated letters first.
+    answer: 2
+    why: "The word arrives as one or more IDs. The spelling is not directly visible to the network."
+  - q: "You switch to another provider's model and send the same prompt. What should you expect of the input count?"
+    options:
+      - It can change, because tokenizers differ.
+      - It stays equal, because the text is the same.
+      - It drops to zero if the prompt was sent before.
+      - It is measured in characters from now on.
+    answer: 0
+    why: "Each model family has its own vocabulary and splits text its own way. Check the new counts before you compare costs."
+task:
+  title: Measure tokens for your own texts
+  goal: Build a feeling for how many tokens typical project texts need.
+  steps:
+    - "Take three fictional texts of about 400 characters: plain English, a Java method, and a log extract."
+    - Predict which one needs the most tokens.
+    - "Count them with a public tokenizer page or your provider's token counting endpoint."
+    - Calculate characters per token for each text.
+    - "Adjust `CHARS_PER_TOKEN` in the example to a careful value for logs."
+  hint: "If you have no tool available, send each text to an API with a tiny output limit and read the input count in the response."
+  done: "You have three measured ratios and can explain why they differ."
+card:
+  meaning: A small piece of text, such as a word or part of a word, that a model reads or writes as one unit.
+  purpose: The common unit for text size, limits, speed and price.
+  example: "`WF-2041` may split into several tokens, while `Task` is often one."

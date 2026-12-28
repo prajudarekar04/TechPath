@@ -1,0 +1,152 @@
+id: cloud-vs-onprem
+intro: >-
+  In the cloud, a provider runs the machines and you rent what you need. On-premise means that your company runs them itself, usually in its own data centre. With AI applications there
+  is a second question: who runs the model? The two answers may differ, and many companies choose a mixture.
+why: >-
+  Many PLM (Product Lifecycle Management) systems run inside the company network, because designs are valuable. Modern language models are often offered as a cloud service. As soon as an assistant
+  sends text from a Change Request to such a service, data leaves the house. This decision affects security, cost, speed and daily work, so
+  it should be made on purpose and not by the first API key that somebody orders.
+analogy:
+  title: Renting a car or owning one
+  text: >-
+    With a rental car you pay per use, and others do the repairs. You can take a van today and a small car tomorrow. If you drive every day, your own car may be cheaper, but you
+    need a garage, a workshop and time. The rental company is the cloud provider, your own car is on-premise, and the workshop is your operations team. Some people own a small car and rent a van twice a year. That is
+    the hybrid way.
+how:
+  steps:
+    - title: Separate the two decisions
+      text: "Where does the **application** with its data run? Where does the **model** run? An on-premise application can call a cloud model, if the data rules allow it."
+    - title: Look at the data
+      text: "Which classes of data would go to the model? Are there contracts with customers, export rules or privacy laws? If certain data must not leave, the choice for this data is already made."
+    - title: Compare the effort
+      text: "Running your own model needs suitable hardware, usually GPUs (Graphics Processing Units), and people for updates, monitoring and failures. A cloud API needs a contract, a key and a network connection."
+    - title: Calculate with realistic use
+      text: "An API costs per use. Your own server costs the same at night and at weekends. It pays off only if it is well used and somebody can look after it."
+    - title: Keep the way open
+      text: "Call the model through your own interface `LlmClient`. Then you can change the place later without rewriting the application."
+  deeper:
+    - title: Models you can run yourself
+      text: "Many models are published with **open weights**, so you can download and run them. Read the licence, because some limit the use. The quality for your task can be lower than, or as good as, a hosted model. Only your own evaluation set can tell."
+    - title: Private cloud options
+      text: "There are steps in between: a model service in a chosen region, a private network connection, or a model on rented machines in your own cloud account. Ask exactly who can read the data and how long it is stored."
+    - title: Shared responsibility
+      text: "Cloud does not mean that the provider does all the security. The provider protects buildings and platform. You remain responsible for access rights, settings and your own code. A public storage folder is the customer's mistake."
+diagram:
+  caption: "A common hybrid design: data class decides which model may see the text."
+  nodes:
+    - { id: user, label: Employees, note: "Reach IntelliPLM in the company network." }
+    - { id: app, label: "IntelliPLM (on-premise)", note: "The application checks permissions here.", topic: ai-app-architecture }
+    - { id: db, label: PLM data, note: "Change Requests and documents stay in the company.", topic: mysql }
+    - { id: route, label: Data class router, note: "A rule in the backend chooses the model by confidentiality. The model does not decide.", focus: true }
+    - { id: local, label: Model on own server, note: "Text does not leave the network. Needs hardware and people.", focus: true }
+    - { id: cloud, label: Cloud model API, note: "Quick to start and easy to scale. Text leaves the network.", topic: llm-apis, focus: true }
+    - { id: ans, label: Checked answer, note: "The same output checks for both ways.", topic: output-validation }
+  edges:
+    - [user, app]
+    - [app, db]
+    - [app, route, "minimised text"]
+    - [route, local, confidential]
+    - [route, cloud, "allowed outside"]
+    - [local, ans]
+    - [cloud, ans]
+example:
+  title: Confidential text stays inside
+  text: >-
+    IntelliPLM has two implementations of `LlmClient`. The backend chooses by the most confidential record in the request. For neha's CR-104 the local model is used, even if
+    all the other records are harmless.
+  code:
+    lang: java
+    source: |
+      enum DataClass { PUBLIC, INTERNAL, CONFIDENTIAL }
+
+      @Component
+      class ModelRouter {
+        private final LlmClient cloud;
+        private final LlmClient local;
+
+        ModelRouter(@Qualifier("cloudLlm") LlmClient cloud,
+                    @Qualifier("localLlm") LlmClient local) {
+          this.cloud = cloud;
+          this.local = local;
+        }
+
+        LlmClient choose(Collection<DataClass> sources) {
+          DataClass highest = sources.stream()
+              .max(Comparator.naturalOrder())
+              .orElse(DataClass.CONFIDENTIAL); // unknown = careful
+          return highest == DataClass.CONFIDENTIAL ? local : cloud;
+        }
+      }
+  explain:
+    - "If the local model is not available, the request must fail. Falling back to the cloud would break the rule at the worst moment."
+    - "Missing information is treated as confidential."
+    - "Two models mean two evaluations, because prompts do not work equally well on both."
+related:
+  - { topic: sensitive-data, why: "The classes of data decide what may leave the network." }
+  - { topic: deployment-basics, why: "The same package should run in both places." }
+  - { topic: llm-apis, why: "The usual way to a hosted model." }
+  - { topic: token-cost-monitoring, why: "Gives you real usage numbers for the cost comparison." }
+pros:
+  - "Cloud: quick start, no hardware to buy, new models soon available."
+  - "On-premise: full control of data and network, and it works without the internet."
+  - "Hybrid: each class of data gets the place that fits."
+cons:
+  - "Cloud: dependence on provider, connection, prices and contract terms."
+  - "On-premise: buying, running and updating is your job, and capacity is limited."
+  - "Hybrid: two worlds to operate, secure and test."
+useWhen: "Choose the cloud for quick starts, varying load and data that may leave. Choose on-premise for strict data rules, no internet connection or steady high use with your own operations team."
+avoidWhen: Do not buy GPU servers for a first experiment. Test the idea with invented or approved data on a hosted model first.
+revision:
+  - "The place of the application and the place of the model are two decisions."
+  - Data rules come first, then effort, cost and speed.
+  - "Usage-based cost suits varying load; own hardware needs steady use."
+  - In the cloud, you remain responsible for access and settings.
+  - "An own interface such as `LlmClient` keeps the choice open."
+quiz:
+  - q: "IntelliPLM runs on-premise and calls a cloud model with the text of a Change Request. Which statement is right?"
+    options:
+      - "The data stays inside, because the application does"
+      - "The data is safe, because a model cannot store what it reads"
+      - "The text leaves the network, so the data rules apply"
+      - "The text may be sent, because HTTPS is in use"
+    answer: 2
+    why: "What counts is where the prompt is processed. HTTPS protects the way there, but the provider receives the text."
+  - q: "The local model for confidential data is down. What should the router do?"
+    options:
+      - "Report that the function is not available"
+      - "Use the cloud until the server is back"
+      - "Ask the user to remove secret words"
+      - "Use the cloud, but switch off all logging there"
+    answer: 0
+    why: "A data rule must also hold during a failure. An unavailable function is better than an unnoticed leak."
+  - q: "When is your own model server most likely to be good value?"
+    options:
+      - "For a test with ten questions per day"
+      - "With steady high use and a team to run it"
+      - "When the load is high on only two days a year"
+      - "When nobody knows yet if users like the idea"
+    answer: 1
+    why: "Fixed cost is worth it when it is used well. For small or uncertain use, paying per call is usually cheaper."
+  - q: "A storage folder in the cloud is open to everybody. Who is normally responsible?"
+    options:
+      - "The company that wrote the browser"
+      - "The provider, since it owns the building"
+      - "The model that suggested the folder name"
+      - "The customer who set the access rights"
+    answer: 3
+    why: "Under shared responsibility, the provider secures the platform and the customer secures the settings."
+task:
+  title: Prepare a decision for your company
+  goal: Make a clear, one-page recommendation for an AI assistant.
+  steps:
+    - "List five kinds of data that the assistant would use, and give each one a class."
+    - "Mark which classes may go to an outside provider. If you do not know, write down who can decide."
+    - "Estimate questions per day and tokens per question, and calculate the monthly API cost with an example price."
+    - "Estimate the cost of your own server, including the working hours for operation."
+    - "Write a recommendation in five sentences and name one condition that would change it."
+  hint: "Use invented examples and no real company data. The working hours are the number people forget most often."
+  done: "A colleague can read your page and say what you recommend, why, and when you would decide differently."
+card:
+  meaning: The choice between rented machines or models at a provider and running them yourself.
+  purpose: Brings data rules, cost, effort and speed into balance.
+  example: "Confidential Change Requests go to a local model, general questions to a cloud API."

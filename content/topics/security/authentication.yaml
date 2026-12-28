@@ -1,0 +1,151 @@
+id: authentication
+intro: >-
+  Authentication answers one question: who is making this request? The user proves an identity, for example with
+  a password and a phone code. After that, the server recognises the user on every request by a session or a token.
+  Authentication does not decide what the user may do. That is the next topic, authorisation.
+why: >-
+  An HTTP (Hypertext Transfer Protocol) request arrives with no trustworthy name on it. Anyone can write
+  `"user": "neha"` in a request body. Without authentication the backend would have to believe that text. Every later
+  safeguard, such as access rules, audit logs or approvals, depends on knowing who is really there.
+analogy:
+  title: The reception desk of an office
+  text: >-
+    You show your identity card at reception once. The receptionist checks it and gives you a visitor badge that expires
+    in the evening. Inside, people look at the badge, not at your identity card again. The card check is the login,
+    the badge is the session or token, and the expiry time is the token lifetime. The badge says who you are; it does not
+    open every room.
+how:
+  steps:
+    - title: The user proves an identity
+      text: "Proof can be something you know (password), something you have (phone, security key) or something you are (fingerprint). Using two different kinds is called **multi-factor authentication (MFA)**."
+    - title: A trusted system checks the proof
+      text: "Often this is a central identity provider, so one company login works for many applications. This is **single sign-on (SSO)**. If your application stores passwords itself, it stores only a slow, salted hash such as bcrypt or Argon2."
+    - title: The server issues a session or a token
+      text: "A **session** is a random id in a cookie, with the data kept on the server. A signed token, often a **JWT (JSON Web Token)**, carries the user's identity and expiry inside it."
+    - title: Each request presents it
+      text: "The browser sends the cookie automatically, or the client sends `Authorization: Bearer <token>`. A Spring Security filter validates it before your controller runs."
+    - title: The identity goes into the security context
+      text: "Spring stores the result as an `Authentication` object in the `SecurityContext`. From here on, backend code asks the context who the user is. It never asks the request body, and never the AI model."
+  deeper:
+    - title: A JWT is signed, not hidden
+      text: "Anyone holding a JWT can read its contents, because it is only encoded. The signature proves that nobody changed it. So check the signature, issuer, audience and expiry, and never put secrets inside."
+    - title: Sessions or tokens?
+      text: "Sessions are easy to cancel: delete them on the server. Self-contained tokens need no lookup but stay valid until they expire, so keep them short-lived. For a single web application, a plain session cookie is often the simpler choice."
+    - title: The security context belongs to a thread
+      text: "By default Spring keeps it in a `ThreadLocal`. If a tool call runs on another thread, the user can be missing there. Read the user first and pass it on, or use Spring's `DelegatingSecurityContextExecutor`."
+diagram:
+  caption: Login happens once. Token checking happens on every request, before any business code runs.
+  nodes:
+    - { id: user, label: "User (ravi)", note: "Signs in with a password and a second factor." }
+    - { id: idp, label: Identity provider, note: "Checks the proof and issues a signed, short-lived token." }
+    - { id: ui, label: Web app, note: "Sends the token or session cookie with every API call." }
+    - { id: filter, label: Security filter, note: "Validates signature, issuer, audience and expiry. Answers 401 if anything is wrong.", focus: true }
+    - { id: ctx, label: Security context, note: "Holds the verified user for this request. The only trusted source of the user name.", focus: true }
+    - { id: api, label: Controller and service, note: "Business code. Now it can ask what ravi is allowed to do.", topic: authorisation }
+    - { id: e401, label: "401 response", note: "Identity missing or invalid. The client should log in again.", topic: http-methods }
+  edges:
+    - [user, idp, "password + code"]
+    - [idp, ui, "signed token"]
+    - [ui, filter, "request + token"]
+    - [filter, ctx, "valid"]
+    - [filter, e401, "missing or invalid"]
+    - [ctx, api, "user = ravi"]
+example:
+  title: Requiring a login for the IntelliPLM API
+  text: >-
+    We protect every endpoint except the health check, and let Spring Security validate JWTs from the company identity
+    provider. The chat endpoint then takes the user from the verified identity.
+  code:
+    lang: java
+    source: |
+      @Bean
+      SecurityFilterChain api(HttpSecurity http) throws Exception {
+        return http
+          .authorizeHttpRequests(a -> a
+            .requestMatchers("/actuator/health").permitAll()
+            .anyRequest().authenticated())
+          .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+          .sessionManagement(s ->
+            s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+          .csrf(c -> c.disable()) // only because no cookie is used
+          .build();
+      }
+
+      @PostMapping("/api/assistant/chat")
+      ChatReply chat(@RequestBody ChatInput in, Authentication auth) {
+        // auth comes from the verified token, never from "in"
+        return assistant.reply(in.message(), auth.getName());
+      }
+  explain:
+    - "`anyRequest().authenticated()` is a safe default: a new endpoint is protected even if you forget about it."
+    - "`ChatInput` has no user field, so there is nothing to forge."
+    - "`auth.getName()` is the token's `sub` claim by default. Many providers put an internal id there, so you may need to map it to the user name."
+    - "Browsers attach cookies automatically, so with session cookies keep CSRF (cross-site request forgery) protection on."
+related:
+  - { topic: authorisation, why: "Uses the verified identity to decide what is allowed." }
+  - { topic: http-methods, why: "A missing or invalid login is answered with status 401." }
+  - { topic: api-security, why: "Login is one of several layers that protect an endpoint." }
+  - { topic: tool-calling, why: "Tools requested by a model must run for the logged-in user, not a user the model names." }
+pros:
+  - Every action can be linked to a real person or system.
+  - SSO means fewer passwords and one place to disable a leaver.
+  - Business code receives a verified user and needs no login logic.
+cons:
+  - A stolen session or token works like the user until it expires or is cancelled.
+  - Extra login steps can annoy users.
+  - Writing your own login code is easy to get wrong.
+useWhen: Use it whenever data is not public or an action must be traced to a person. Prefer an existing identity provider and a well-known library.
+avoidWhen: Truly public, read-only content needs no login. Do not build your own password or token scheme when a standard one is available.
+revision:
+  - "Authentication means proving who you are; authorisation means what you may do."
+  - The server recognises a logged-in user by a session cookie or a signed token.
+  - "A JWT is readable by anyone who holds it, but cannot be changed unnoticed."
+  - "Missing or invalid identity gives `401`."
+  - The backend takes the user from the security context, never from a request body or a model.
+quiz:
+  - q: "The assistant's model asks for a tool call with the argument `\"user\": \"neha\"`, but ravi is logged in. Which user should the backend use?"
+    options:
+      - "neha, because the model read the whole conversation"
+      - "neha, if that name exists in the user table"
+      - "ravi, taken from the security context"
+      - "Whichever user has the lower permissions of the two"
+    answer: 2
+    why: "Text from a model is untrusted input. Only the server-side security context holds a verified identity."
+  - q: "Why should a password never be placed inside a JWT?"
+    options:
+      - "The token contents can be read by anyone who has it"
+      - "The signature only works on numeric values"
+      - "Passwords make the token too long for an HTTP request header"
+      - "Spring Security rejects tokens with custom fields"
+    answer: 0
+    why: "A normal JWT is encoded and signed, not encrypted. The signature stops changes, not reading."
+  - q: "ravi leaves the company. His account is disabled, yet an API call with his old token still works for 10 minutes. What explains this?"
+    options:
+      - "The database index on user names is out of date"
+      - "The API caches passwords in the controller"
+      - "Disabled accounts keep their roles for a day"
+      - "The self-contained token has not expired yet"
+    answer: 3
+    why: "The API validates the signature and expiry without asking the identity provider each time. Short lifetimes limit this gap."
+  - q: "Which change makes a new, forgotten endpoint safe by default?"
+    options:
+      - "Listing each protected URL one by one"
+      - "Requiring login for any request not listed as public"
+      - "Hiding the new URL from the public API documentation pages"
+      - "Returning an empty list when no user is found"
+    answer: 1
+    why: "Deny by default: public endpoints are the listed exceptions, so forgetting one leads to a closed door, not an open one."
+task:
+  title: Protect one endpoint and prove it
+  goal: See the difference between an anonymous request and an authenticated one.
+  steps:
+    - "Add `spring-boot-starter-security` to a small Spring Boot project with `GET /api/change-requests`."
+    - "Define a `SecurityFilterChain` that uses `httpBasic(Customizer.withDefaults())` and one in-memory user `ravi`."
+    - "Call the endpoint with `curl -i` without credentials, then with `-u ravi:...`."
+    - "Add `Authentication auth` to the controller method and return `auth.getName()` in the response."
+  hint: "HTTP Basic is fine for local practice. In a real system it is only acceptable over HTTPS, and SSO is normally better."
+  done: "The first call returns 401, the second returns 200 and shows `ravi`, and nothing in the request body can change that name."
+card:
+  meaning: The process of proving who is making a request.
+  purpose: Gives the backend a verified identity that every other security rule can rely on.
+  example: "ravi logs in through SSO; each API call then carries a token that Spring Security verifies."

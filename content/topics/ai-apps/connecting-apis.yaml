@@ -1,0 +1,159 @@
+id: connecting-apis
+intro: >-
+  Your company already has REST APIs. Connecting them to a Large Language Model (LLM) means writing a thin layer that
+  offers a few of them as tools. The layer hides URLs, credentials and large responses. The model sees a simple question
+  such as "get the workflow status of this CR". It never sees or calls the API itself.
+why: >-
+  An API built for a web page is awkward for a model. It may return 80 fields, use internal ids, need three calls for one
+  answer and expect a token in the header. Giving all that to a model wastes input tokens and causes wrong calls. A
+  wrapper keeps the existing API unchanged and gives the model something small and clear.
+analogy:
+  title: The travel desk
+  text: >-
+    You tell the company travel desk "Pune to Berlin, Monday". The desk knows the airline systems, has the logins and
+    returns two sensible options, not the raw booking screen. You are the model, the travel desk is the wrapper, the airline
+    systems are the REST APIs, and the logins are the credentials that stay behind the desk.
+how:
+  steps:
+    - title: Pick the user's question, not the endpoint
+      text: "\"How long has this CR been waiting?\" may need two endpoints. Offer it as one tool, and let Java make both calls."
+    - title: Map simple parameters to the HTTP call
+      text: "The model gives `CR-102`. The wrapper builds the URL, encodes the value and adds paging or default filters. The base URL is fixed in configuration, never taken from the model."
+    - title: Add credentials in the backend
+      text: "The token comes from your secret store or from the user's session. It must not appear in the prompt, the tool definition or the result."
+    - title: Call with limits
+      text: "Set a connect timeout and a read timeout. Retry only safe reads, and only a few times."
+    - title: Shrink the response
+      text: "Keep the fields that help answer the question. Rename cryptic ones, for example `stepNm` to `currentStep`. Limit lists to a small number and say when there are more."
+    - title: Translate errors
+      text: "Turn 404 into \"No such Change Request, or you have no access\" and 503 into \"The workflow service is unavailable\". The model can work with that."
+  deeper:
+    - title: Whose identity calls the API?
+      text: "If every tool uses one powerful service account, a normal user could read confidential data through the chat. Prefer passing on the user's own identity, for example with a user token. If only a service account is possible, your backend must check the user's rights before it calls."
+    - title: Generating tools from OpenAPI
+      text: "An OpenAPI file can be converted into tool definitions automatically. It is a fast start, but it copies every endpoint, including `DELETE`, with descriptions written for developers. Select a few and rewrite the descriptions by hand."
+diagram:
+  caption: The wrapper translates in both directions and keeps credentials away from the model.
+  nodes:
+    - { id: llm, label: LLM, note: "Asks for getWorkflowStatus with CR-102. Knows no URL and no token.", topic: llms }
+    - { id: wrap, label: Tool wrapper, note: "Validates input, builds the HTTP request, sets timeouts and shortens the response.", focus: true }
+    - { id: sec, label: Credentials, note: "Tokens from a secret store or the user's session. Added in the backend only.", topic: api-security }
+    - { id: api, label: Workflow REST API, note: "The existing API, unchanged. It still applies its own access rules.", topic: rest-api }
+    - { id: raw, label: Raw JSON response, note: "Perhaps 80 fields with internal ids and link objects.", topic: json-api }
+    - { id: small, label: Small tool result, note: "Three or four clear fields that answer the question.", focus: true }
+    - { id: ans, label: Answer, note: "The model explains the result to the engineer." }
+  edges:
+    - [llm, wrap, tool request]
+    - [sec, wrap, added here]
+    - [wrap, api, HTTPS GET]
+    - [api, raw]
+    - [raw, small, select and rename]
+    - [small, ans, via LLM]
+example:
+  title: Wrapping our workflow endpoint
+  text: >-
+    We assume our own endpoint `GET /api/workflows/{crNumber}`, which returns a large JSON document. The model needs three
+    facts. This wrapper uses Spring's `RestClient`, available since Spring Framework 6.1. Timeouts are set when the client
+    is built.
+  code:
+    lang: java
+    source: |
+      public class WorkflowStatusTool {
+        private final RestClient http;       // base URL and timeouts from configuration
+
+        public WorkflowStatusTool(RestClient http) { this.http = http; }
+
+        public record Status(String currentStep, long waitingDays, String assignee) {}
+
+        public Object run(String crNumber, String userToken) {
+          if (!crNumber.matches("CR-\\d{1,6}")) {
+            return Map.of("error", "crNumber must look like CR-102");
+          }
+          try {
+            WorkflowDto dto = http.get()
+                .uri("/api/workflows/{nr}", crNumber)
+                .header("Authorization", "Bearer " + userToken)
+                .retrieve()
+                .body(WorkflowDto.class);
+            long days = ChronoUnit.DAYS.between(dto.stepStarted(), Instant.now());
+            return new Status(dto.stepNm(), days, dto.assignee());
+          } catch (HttpClientErrorException.NotFound e) {
+            return Map.of("error", "No such CR, or no access to it");
+          } catch (RestClientException e) {
+            return Map.of("error", "Workflow service is unavailable");
+          }
+        }
+      }
+  explain:
+    - "`{nr}` is encoded by Spring, so the value cannot change the path."
+    - The wrapper calculates the waiting days. Date arithmetic belongs in Java, not in the model.
+    - "The user's token goes to the API, so the API's own access rules still apply."
+related:
+  - { topic: tool-calling, why: "The wrapper is what your code runs in the middle of the round trip." }
+  - { topic: rest-api, why: "Good resource design makes wrapping much easier." }
+  - { topic: mcp, why: "A standard way to publish such wrappers so that several AI applications can use them." }
+  - { topic: api-security, why: "Timeouts, least privilege and secret handling apply to every wrapped call." }
+pros:
+  - Existing systems stay unchanged.
+  - Smaller results mean lower cost and fewer wrong answers.
+  - Secrets and URLs stay in one controlled place.
+cons:
+  - Another layer to maintain when the API changes.
+  - The answer is only as fast and reliable as the slowest API behind it.
+  - A wrapper that uses a shared admin account can bypass access rules.
+useWhen: Wrap an API when users ask varied questions that need its live data.
+avoidWhen: Skip it when a normal page or scheduled report already calls the API and shows the result clearly.
+revision:
+  - The model asks for a tool. The wrapper makes the HTTP call.
+  - Design tools around questions, not around endpoints.
+  - Credentials and base URLs never pass through the model.
+  - Return a few clear fields instead of the raw response.
+  - Convert HTTP errors into short, honest messages.
+quiz:
+  - q: "A tool returns the full 80-field CR JSON. Answers are slow and sometimes mix up fields. What is the best fix?"
+    options:
+      - Ask the model in the prompt to ignore unneeded fields.
+      - Switch the endpoint from GET to POST.
+      - Return only the fields that are needed.
+      - Split the JSON across several chat messages.
+    answer: 2
+    why: Fewer fields cost fewer tokens and leave less to confuse. Asking the model to ignore data still sends and charges for it.
+  - q: Where should the API token be added?
+    options:
+      - In the system prompt, marked as confidential.
+      - In the tool description, so the model can use it.
+      - In the arguments the model generates.
+      - In the backend wrapper, just before the HTTP call.
+    answer: 3
+    why: Everything in the model's input can appear in an output or a log. The backend is the only safe place.
+  - q: "All tools use one admin service account. A user without access asks about confidential CR-104. What can go wrong?"
+    options:
+      - The API returns the data, because it sees only the admin account.
+      - The model refuses, because it knows the user's role.
+      - The call fails, because service accounts cannot read CRs.
+      - Nothing, because chat answers are never stored.
+    answer: 0
+    why: "The API cannot see the real user. Pass on the user's identity, or check the user's rights in your backend first."
+  - q: "You have an OpenAPI file with 60 endpoints. What is a sensible first step?"
+    options:
+      - Convert all 60, so the model has every option.
+      - Select a few read endpoints and rewrite their descriptions.
+      - Paste the file into the system prompt and allow any URL.
+      - Fine-tune a model on the file before you build any tool.
+    answer: 1
+    why: A small, well-described set is easier for the model to choose from and easier for you to secure.
+task:
+  title: Wrap one endpoint for a model
+  goal: Turn a large REST response into a small, useful tool result.
+  steps:
+    - "Pick any JSON endpoint you may call, such as your own `GET /api/change-requests/{number}`."
+    - Write down one question it should answer and the fields that question needs.
+    - Write the wrapper with argument validation, a timeout and error translation.
+    - Compare the size of the raw response and the tool result in characters.
+    - Stop the API and check which message the model would receive.
+  hint: "A rough estimate of four characters per token for English text is enough for this comparison."
+  done: The result has fewer than six fields, and a stopped API gives a short readable error.
+card:
+  meaning: Offering existing REST APIs to a model through small backend wrappers.
+  purpose: Gives the model live company data without exposing URLs, credentials or raw responses.
+  example: "`getWorkflowStatus` calls our workflow endpoint and returns step, waiting days and assignee."

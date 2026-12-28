@@ -1,0 +1,152 @@
+id: git-github
+intro: >-
+  Git is a version control system. It records snapshots of your project, so you can see what changed, when, by whom and why.
+  GitHub is a website that hosts Git repositories and adds teamwork features such as reviews and automated checks. Git works
+  completely on your own computer. GitHub is one of several places to share the result.
+why: >-
+  Without version control, teams work with folders called `src_final_v2_new`. Nobody knows which one is on the server, two people overwrite
+  each other's work, and going back to last week means searching for a backup. Git makes each state recoverable and gives each
+  change an author, a date and a reason.
+analogy:
+  title: A lab notebook with photographs
+  text: >-
+    You arrange things on the table, choose what belongs in the picture, take the photo and write a caption. The photo stays in your notebook,
+    and later you send copies to the shared archive. The table is the **working tree**, choosing is **staging**, the photo with its caption
+    is the **commit**, and sending copies to the archive is the **push** to GitHub.
+how:
+  steps:
+    - title: Edit files in the working tree
+      text: "These are your normal project files. `git status` shows what differs from the last commit."
+    - title: Stage what belongs together
+      text: "`git add` puts changes into the **staging area**. You can fix two things and still make two commits. `git add -p` even lets you choose parts of one file."
+    - title: Commit with a reason
+      text: "`git commit` saves a snapshot with a message, author, date and a link to its parent commit. The snapshot is identified by a hash computed from its content."
+    - title: Push to share
+      text: "`git push` uploads your commits to a **remote**, usually called `origin`. Until then, they exist only on your computer."
+    - title: Bring in the work of others
+      text: "`git fetch` downloads new commits without touching your files. `git pull` does a fetch and then joins them with your branch, by a merge or a rebase depending on settings."
+    - title: Discuss in a pull request
+      text: "On GitHub, a **pull request (PR)** asks to bring your branch into `main`. Colleagues comment on the lines, and tests run automatically before anyone merges."
+  deeper:
+    - title: A branch is only a pointer
+      text: "A commit knows its parent, so commits form a graph. A branch such as `main` is a small movable name for one commit. This is why creating a branch takes no noticeable time, even in a huge project."
+    - title: Undoing safely
+      text: "For a commit that is already shared, use `git revert`: it adds a new commit with the opposite change. `git reset --hard` moves your branch and discards uncommitted edits. If a commit seems lost, `git reflog` usually still finds it."
+    - title: A pushed secret is a leaked secret
+      text: "Deleting a password in the next commit does not remove it from history. Change the password first, then clean up. Keep secrets in environment variables and add files such as `.env` to `.gitignore`."
+diagram:
+  caption: The four places a change passes through. Only the last one is visible to your team.
+  nodes:
+    - { id: work, label: Working tree, note: "The files you edit in your IDE. Not saved in history yet." }
+    - { id: stage, label: Staging area, note: "The exact content of your next commit.", focus: true }
+    - { id: local, label: Local repository, note: "All commits, stored in the hidden .git folder. Works without a network.", focus: true }
+    - { id: remote, label: GitHub repository, note: "The shared copy, usually called origin.", focus: true }
+    - { id: pr, label: Pull request, note: "Review and discussion before the change enters main.", topic: branching-merging }
+    - { id: ci, label: Automated tests, note: "Run on each push and report the result in the pull request.", topic: testing }
+    - { id: main, label: main branch, note: "The agreed state of the project.", topic: branching-merging }
+  edges:
+    - [work, stage, git add]
+    - [stage, local, git commit]
+    - [local, remote, git push]
+    - [remote, pr, open PR]
+    - [pr, ci, triggers]
+    - [ci, main, "merge if green"]
+example:
+  title: Putting the Change Request API under version control
+  text: >-
+    The project from the earlier lessons already runs. We record it in two meaningful steps and share it. The remote address below
+    is a placeholder for your own empty repository.
+  code:
+    lang: bash
+    source: |
+      cd intelliplm
+      git init -b main
+
+      # Keep build output, IDE files and local secrets out of history
+      printf 'target/\n.idea/\n*.iml\n.env\n' > .gitignore
+
+      git add .gitignore pom.xml src/main
+      git status                     # read this before every commit
+      git commit -m "Add Change Request API with list and create"
+
+      git add src/test
+      git commit -m "Test that only OPEN requests can be submitted for review"
+
+      git remote add origin https://github.com/YOUR-USER/intelliplm.git
+      git push -u origin main
+
+      # Later: what happened to this file, and why?
+      git log --oneline -- src/main/java/com/example/intelliplm/ChangeRequest.java
+      git blame src/main/java/com/example/intelliplm/ChangeRequest.java
+  explain:
+    - "The messages say what the project gains, not 'changes' or 'fix'. You will read them during a bug hunt a year from now."
+    - "`-u` links your local `main` to the remote one, so later a plain `git push` is enough."
+    - "`git blame` shows the last commit for every line. Use it to find the reason, not a guilty person."
+related:
+  - { topic: branching-merging, why: "Shows how several people work in parallel in one repository." }
+  - { topic: testing, why: "Tests that run on every pull request keep `main` usable." }
+  - { topic: debugging, why: "`git bisect` finds the commit that introduced a bug." }
+  - { topic: sensitive-data, why: "Secrets in a repository are one of the most common leaks." }
+pros:
+  - Every committed state can be restored.
+  - Works offline, and most operations are very fast.
+  - Reviews and automated checks happen before a change reaches everyone.
+cons:
+  - The commands and their names take time to learn.
+  - Large binary files, such as CAD models, make a repository slow and cannot be merged.
+  - History records only what people choose to explain well.
+useWhen: Use it for all source code, scripts, configuration and text documents, even when you work alone.
+avoidWhen: Do not store build output, passwords, or large binary data. CAD files belong in a PLM system, or in Git LFS (Large File Storage) if they must live beside code.
+revision:
+  - Git is the tool; GitHub is a hosting service for it.
+  - "Path of a change: working tree, staging area, commit, push."
+  - A commit is a snapshot with a parent and a message.
+  - Use `git revert` for shared commits.
+  - Never commit secrets; if it happens, change them at once.
+quiz:
+  - q: "You committed your work but a colleague cannot see it on GitHub. What is missing?"
+    options:
+      - A push
+      - A second `git add`
+      - A new `.gitignore`
+      - An empty commit
+    answer: 0
+    why: A commit is stored only in your local repository until you push it to the remote.
+  - q: "A database password was pushed to a shared repository an hour ago. What should you do first?"
+    options:
+      - Delete the line and push a new commit.
+      - Add the file to `.gitignore`.
+      - Make the repository private again.
+      - Change the password in the database.
+    answer: 3
+    why: Someone may already have a copy, and the old commit still contains it. Only a new password makes the leaked one useless.
+  - q: "A faulty commit is on the shared `main` branch, and others have already pulled it. What is the safest way to undo it?"
+    options:
+      - "`git reset --hard` followed by a forced push"
+      - "`git revert` followed by a normal push"
+      - Delete the repository and clone it again
+      - Edit the hash of the faulty commit
+    answer: 1
+    why: Revert adds a new commit and leaves history intact. A forced push replaces history that your colleagues have already built on.
+  - q: "You fixed a bug and also reformatted another class. How does staging help you?"
+    options:
+      - It stores both changes on GitHub without a commit.
+      - It checks that both changes compile before saving.
+      - You can put each change into its own commit.
+      - It undoes the formatting before the commit is made.
+    answer: 2
+    why: You choose what enters each commit. The reviewer then sees the bug fix without formatting noise, and it can be reverted alone.
+task:
+  title: Give your project a readable history
+  goal: Have the Change Request API on GitHub with commits that explain themselves.
+  steps:
+    - "Create the `.gitignore`, then the first commit. Check with `git status` that `target/` is not listed."
+    - "Change two unrelated things and use `git add -p` to make two separate commits."
+    - Create an empty repository on GitHub, add it as a remote, and push.
+    - "Make a commit you do not want, then undo it with `git revert`. Look at `git log --oneline`."
+  hint: "If `target/` was committed already, `git rm -r --cached target` stops tracking it but keeps the files on disk."
+  done: A colleague could read your commit list and tell what the project can do, without opening a file.
+card:
+  meaning: Git records snapshots of a project; GitHub hosts them and adds reviews and automation.
+  purpose: Makes every change traceable, reversible and easy to share.
+  example: "`git add` → `git commit` → `git push` → pull request"

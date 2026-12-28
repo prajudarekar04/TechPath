@@ -1,0 +1,160 @@
+id: software-architecture
+intro: >-
+  Software architecture is the set of decisions that are expensive to change later: how a system is divided, how the parts
+  communicate, and where the data lives. It is not a drawing made once at the start. For the Change Request system the main question
+  is what should be one application and what should be separate.
+why: >-
+  Small programs need no plan. As a system grows without one, everything calls everything, and a change to notifications breaks
+  approvals. Nobody dares to touch it. Architecture sets **boundaries**, so that most changes stay inside one part. It also makes you
+  choose on purpose between goals that conflict, such as speed of development and independent scaling.
+analogy:
+  title: Planning a factory building
+  text: >-
+    You decide early where the walls, power lines and loading docks go, because moving them later is costly. Machines inside a hall can be moved
+    any weekend. Halls are modules or services, the conveyor between them is the API or message queue, and the machines are your classes. A
+    good plan has few conveyors, and a small workshop does not need five halls.
+how:
+  steps:
+    - title: Start with the qualities you need
+      text: "How many users? How long may it be down? Who may see which data? How big is the team? These **quality attributes** decide more than the feature list does."
+    - title: Divide by business ability
+      text: "Good parts match business words: change requests, workflow, documents, notifications. Each one owns its rules and its tables. Things that change together belong together."
+    - title: Choose how the parts are deployed
+      text: "In a **monolith** all parts run in one process. In a **modular monolith** they do too, but only through clear internal interfaces. With **microservices** each part is its own program with its own database."
+    - title: Choose how they talk
+      text: "A **synchronous** call waits for the answer, which is simple but passes on slowness and failure. An **asynchronous** message goes to a queue and is handled later, which absorbs failure but makes the result arrive with a delay."
+    - title: Plan for failure at each border
+      text: "Any network call can be slow, fail, or succeed without you hearing about it. Set timeouts, limit retries, and decide what the user sees when the other side is down."
+    - title: Write the decision down
+      text: "An **Architecture Decision Record (ADR)** is a short text: the situation, the choice, the reasons and the consequences. Two years later it answers 'why on earth did we do this?'"
+  deeper:
+    - title: Coupling and cohesion
+      text: "**Coupling** is how much one part depends on the details of another. **Cohesion** is how well the content of one part belongs together. Aim for low coupling and high cohesion. Two services that must always be released together are still one system, only slower."
+    - title: The price of separate databases
+      text: "Inside one database, a transaction can change a request and its task together. Across two services it cannot do so easily. You need messages, retries and steps that undo earlier work, and for a moment the data disagrees. This is called **eventual consistency**."
+    - title: Where the AI part belongs
+      text: "An AI call takes seconds and may fail, so keep it behind one interface such as `LlmClient`, outside database transactions. Creating and approving requests must still work when the AI service is down."
+diagram:
+  caption: A modular monolith for our project. Solid boundaries inside one application, and a queue only where work may happen later.
+  nodes:
+    - { id: ui, label: Web interface, note: "Talks to the backend over REST and never to the database.", topic: rest-api }
+    - { id: cr, label: Change request module, note: "Owns the request rules and the change_request table.", topic: layered-architecture, focus: true }
+    - { id: wf, label: Workflow module, note: "Owns review tasks. Used through a Java interface, not by reading its tables.", focus: true }
+    - { id: ai, label: AI assistant module, note: "Hides the AI provider behind our own LlmClient interface.", topic: ai-app-architecture, focus: true }
+    - { id: db, label: MySQL, note: "One database. Each module uses only its own tables.", topic: mysql }
+    - { id: q, label: Message queue, note: "Keeps messages until they are handled. Optional: a simple version can use a table." }
+    - { id: mail, label: Notification worker, note: "Sends mail later. If the mail server is down, approvals still work." }
+    - { id: llm, label: External LLM service, note: "Slow and outside our control. Needs a timeout and a fallback.", topic: llm-apis }
+  edges:
+    - [ui, cr, REST]
+    - [ui, ai, REST]
+    - [cr, wf, Java interface]
+    - [cr, db, SQL]
+    - [wf, db, SQL]
+    - [ai, llm, HTTP with timeout]
+    - [cr, q, message]
+    - [q, mail, handled later]
+example:
+  title: "A decision record for our project"
+  text: >-
+    A teammate suggests five microservices for the Change Request system. The team is three people with 200 internal users. The numbers are
+    fictional, but the reasoning is typical. This file is stored in Git next to the code.
+  code:
+    lang: markdown
+    source: |
+      # ADR-003: Build IntelliPLM as a modular monolith
+
+      Status: accepted
+
+      ## Situation
+      Three developers, about 200 internal users, one release every two weeks.
+      Submitting a request must update the request and its review task together.
+
+      ## Decision
+      One Spring Boot application with the modules `changerequest`, `workflow`, `assistant`.
+      Modules call each other only through public interfaces.
+      No module reads another module's tables.
+
+      ## Considered: five microservices
+      Independent scaling and releases, but five pipelines, network failures between
+      parts, and no shared transaction. We have no load problem that this would solve.
+
+      ## Consequences
+      + One database transaction covers the request and its task.
+      + One application to deploy, watch and debug.
+      - A memory leak in one module affects all of them.
+      Review again if a module needs its own team or very different scaling.
+  explain:
+    - "The record states a situation. With 40 developers in six teams, the same question could have a different answer."
+    - "The rejected option is described fairly. That saves the next discussion."
+    - "Clear modules keep the door open: a module with a clean interface can become a service later."
+related:
+  - { topic: layered-architecture, why: "Layers divide one module by technical job; architecture divides the system by business ability." }
+  - { topic: rest-api, why: "Synchronous communication between separate programs usually goes through an API." }
+  - { topic: ai-app-architecture, why: "Applies these ideas to a system with a language model inside." }
+  - { topic: deployment-basics, why: "Each separately deployed part needs its own build, configuration and monitoring." }
+  - { topic: caching, why: "A typical architecture trade-off: faster answers for the price of possibly old data." }
+pros:
+  - Changes stay local when the boundaries are right.
+  - Teams can work next to each other without constant coordination.
+  - Trade-offs are visible and can be discussed.
+cons:
+  - Decisions come early, when you know the least.
+  - Extra parts and layers cost money every day, even if never needed.
+  - Diagrams become outdated unless somebody maintains them.
+useWhen: Think about architecture explicitly when several people or systems are involved, or when a decision would take weeks to reverse.
+avoidWhen: For a small internal tool, one application and one database is a complete architecture. Do not copy the design of a company with a thousand times your traffic.
+revision:
+  - Architecture is about decisions that are expensive to change.
+  - Divide by business ability, not only by technical layer.
+  - A modular monolith is a strong default for a small team.
+  - Synchronous calls are simple; messages absorb failures but delay results.
+  - Record decisions together with their reasons.
+quiz:
+  - q: "Five services share one database and read each other's tables. A renamed column breaks three of them. What is the real problem?"
+    options:
+      - Five is too small a number of services.
+      - The services should use a faster network.
+      - The parts are separate only in deployment, not in data.
+      - Relational databases cannot serve more than one program.
+    answer: 2
+    why: The shared tables are a hidden interface that nobody controls. The team pays for distribution and does not get independence.
+  - q: "The mail server is down for ten minutes. Approving a request must still work, and the mail may arrive late. Which design fits?"
+    options:
+      - Queue a message and send the mail later.
+      - Call the mail server and wait up to ten minutes.
+      - Send the mail inside the database transaction.
+      - Let the browser send the mail after the approval.
+    answer: 0
+    why: The queue separates the two actions in time. The approval finishes at once, and the worker sends the mail when the server returns.
+  - q: "Three developers build an internal tool for 200 users. Which starting point is the most reasonable?"
+    options:
+      - One service per database table
+      - One application with clear modules
+      - One microservice for each developer
+      - One application without any inner structure
+    answer: 1
+    why: One application is easy to run, and modules keep it changeable. Separate services would solve problems this team does not have.
+  - q: "Which of these is an architecture decision rather than a detail?"
+    options:
+      - Whether a loop is written as a stream
+      - What the approval method is called
+      - How many lines a service class may have
+      - Which part owns the review task data
+    answer: 3
+    why: Data ownership shapes interfaces and transactions across the system and is costly to change. The others can be changed in an afternoon.
+task:
+  title: Write your first decision record
+  goal: Practise making a trade-off visible in one page.
+  steps:
+    - "Draw the parts of your Change Request system as boxes, and mark each arrow as 'waits for the answer' or 'happens later'."
+    - "For each arrow, write what the user sees if the other side is down for ten minutes."
+    - "Choose one open question, for example 'send notifications directly or through a queue?'"
+    - "Write an ADR of at most 20 lines with situation, decision, one fair alternative and consequences."
+    - "Commit it to your repository as `docs/adr/001-notifications.md`."
+  hint: "If you cannot name a disadvantage of your choice, you have not looked at the alternative closely enough."
+  done: Someone who disagrees with your decision can still understand from the text why you made it.
+card:
+  meaning: The hard-to-change decisions about how a system is divided and how its parts work together.
+  purpose: Keeps most future changes small and local.
+  example: "IntelliPLM starts as one Spring Boot application with three modules, not as five microservices."

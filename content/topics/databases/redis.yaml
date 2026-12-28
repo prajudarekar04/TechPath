@@ -1,0 +1,150 @@
+id: redis
+intro: >-
+  Redis is a data store that keeps its working data in memory. You save a value under a key and read it back, often in
+  well under a millisecond on the server. Most teams use it for **caching** and for short-lived data such as sessions and
+  counters. It usually sits beside the main database and does not replace it.
+why: >-
+  A dashboard opened by 300 people every morning may run the same heavy query 300 times. Each application server could keep
+  the result in its own memory, but then the servers disagree, and a restart loses everything. Redis gives all servers one
+  shared, very fast memory with automatic expiry.
+analogy:
+  title: The whiteboard next to the archive
+  text: >-
+    The archive holds every record, but walking there takes time. So the team writes today's most requested numbers on a
+    whiteboard, with a note such as "valid until 10:00". The archive is MySQL, the whiteboard is Redis, and the note is the
+    expiry time. If someone wipes the board, nothing is lost. You just walk to the archive again.
+how:
+  steps:
+    - title: Everything has a key
+      text: "Keys are strings with a naming habit, such as `cr:summary:CR-102`. You read by exact key. There are no joins and no SQL."
+    - title: Values have types
+      text: "A value can be a string, hash, list, set, sorted set or stream. A sorted set makes a ranking easy; a hash holds the fields of one object."
+    - title: Commands run in memory
+      text: "Data is served from memory, and commands are executed one after another in a main thread. A single command such as `INCR` is therefore atomic."
+    - title: Keys can expire
+      text: "`SET key value EX 300` removes the key after 300 seconds. This is called TTL (Time To Live)."
+    - title: Memory has a limit
+      text: "You set `maxmemory` and an **eviction policy**. With `allkeys-lru`, Redis removes keys that were not used recently when memory is full."
+  deeper:
+    - title: Persistence is optional
+      text: "Redis can write snapshots (RDB) or log each write (AOF, append-only file). Depending on the settings, the last moments before a crash can still be lost. For a pure cache you may switch persistence off."
+    - title: Slow commands block everyone
+      text: "Because commands run one by one, `KEYS *` on a large instance stops all other clients until it finishes. Use `SCAN` in production, and avoid giant values."
+    - title: Redis and Valkey
+      text: "Redis changed its licence in 2024. The community then created **Valkey**, an open-source fork with largely the same commands. Cloud providers may offer either, so check which one you get."
+diagram:
+  caption: Reading a Change Request summary through Redis. MySQL is asked only when the key is missing.
+  nodes:
+    - { id: ui, label: Dashboard, note: "Many users open the same page each morning." }
+    - { id: api, label: Spring Boot backend, note: "Checks the user's permission first, then looks in Redis.", topic: spring-boot }
+    - { id: redis, label: Redis, note: "Holds cr:summary:CR-102 for five minutes, shared by all backend servers.", focus: true }
+    - { id: hit, label: Key found, note: "The value is returned from memory. MySQL does no work.", topic: caching }
+    - { id: miss, label: Key missing, note: "It never existed, has expired or was evicted." }
+    - { id: sql, label: MySQL, note: "The source of truth. It runs the full query.", topic: mysql }
+    - { id: save, label: Save with TTL, note: "The backend stores the fresh value for the next reader." }
+  edges:
+    - [ui, api]
+    - [api, redis, GET key]
+    - [redis, hit, hit]
+    - [redis, miss, miss]
+    - [miss, sql, query]
+    - [sql, save, fresh result]
+example:
+  title: Caching a Change Request summary
+  text: >-
+    The summary combines several tables and is read far more often than it changes. The service tries Redis first, falls
+    back to MySQL, and stores the result for five minutes. The caller must already have passed the permission check.
+  code:
+    lang: java
+    source: |
+      private static final Duration TTL = Duration.ofMinutes(5);
+
+      public String getSummaryJson(String number) {
+          String key = "cr:summary:" + number;
+
+          String cached = redis.opsForValue().get(key); // StringRedisTemplate
+          if (cached != null) {
+              return cached;                            // hit
+          }
+          String fresh = summaryQuery.loadAsJson(number); // MySQL
+          redis.opsForValue().set(key, fresh, TTL);
+          return fresh;
+      }
+
+      // Call this after the update has been committed
+      public void forgetSummary(String number) {
+          redis.delete("cr:summary:" + number);
+      }
+  explain:
+    - "This pattern is called **cache-aside**: the application, not Redis, decides when to load and store."
+    - "The TTL is a safety net. Even if a delete is missed, the old value disappears after five minutes."
+    - "For real use, also decide what happens when Redis is down. Falling back to MySQL is usually right."
+database:
+  problem: "The same data is read very often, and calculating it from the main database each time is slow or wasteful."
+  data: "Cached summaries, login sessions, rate-limit counters, short-lived locks and simple queues."
+  why: "It is very fast, shared by all application servers, and removes old keys by itself."
+  vsSql: "SQL databases are built for lasting truth and flexible questions. Redis is built for speed by key. It has no joins, no foreign keys and weaker durability by default."
+  when: "You have measured a hot spot that is read often, or several servers must share short-lived data."
+  unnecessary: "With one application server, an in-memory library such as Caffeine is simpler. If a missing index is the real problem, fix the index first."
+  aiRole: "It can cache repeated embeddings or answers, count requests per user to control cost, and hold the recent messages of a chat."
+related:
+  - { topic: caching, why: "Redis is the tool, and caching is the technique with its own rules." }
+  - { topic: mysql, why: "It remains the source of truth behind the cache." }
+  - { topic: api-cost-latency, why: "Caching repeated work is one way to reduce LLM cost and waiting time." }
+  - { topic: indexing, why: "Check indexes before you hide a slow query behind a cache." }
+pros:
+  - Very fast reads and writes.
+  - Shared between all application servers.
+  - Built-in expiry and useful data types.
+cons:
+  - Memory is limited and costs more than disk.
+  - Cached values can be stale.
+  - One more system to secure, monitor and keep running.
+useWhen: Use it for hot, repeated reads and for temporary data shared by several servers.
+avoidWhen: Do not make it the only home of important business records. Do not add it before you have measured a real performance problem.
+revision:
+  - Redis keeps key-value data in memory.
+  - Values can be strings, hashes, lists, sets, sorted sets and more.
+  - "TTL removes keys automatically."
+  - Single commands are atomic, but slow commands block everyone.
+  - Redis normally supports the main database and does not replace it.
+quiz:
+  - q: "Redis restarts and loses all its cached summaries. What should a well-designed application do?"
+    options:
+      - Rebuild MySQL from the Redis log.
+      - Reject requests until the cache is full again.
+      - Load the values from MySQL and carry on.
+      - Return empty summaries for five minutes.
+    answer: 2
+    why: "A cache is a copy. Losing it makes the system slower for a moment, but no information is lost."
+  - q: "Why is running `KEYS *` on a busy production instance dangerous?"
+    options:
+      - It deletes keys without a TTL.
+      - It makes all clients wait.
+      - It writes all the keys to disk.
+      - It changes the eviction policy.
+    answer: 1
+    why: "Commands run one after another in the main thread. A long scan makes every client wait. `SCAN` works in small steps."
+  - q: "An application runs on a single server and needs to cache 200 small lookup values. What fits best?"
+    options:
+      - A Redis cluster with three nodes
+      - A new table with an expiry column
+      - A document database for the values
+      - An in-process Caffeine cache
+    answer: 3
+    why: "Nothing has to be shared between servers, so a library in the same process is faster and simpler."
+task:
+  title: Measure a cache hit
+  goal: See the speed difference and the staleness risk with your own eyes.
+  steps:
+    - "Start Redis locally, and set, read and expire a key with `redis-cli`."
+    - "Add the `getSummaryJson` method to IntelliPLM and log whether each call was a hit or a miss."
+    - "Call the endpoint twice and compare the response times."
+    - "Change the title of CR-102 directly in MySQL and call the endpoint again. Note the old title."
+    - "Call `forgetSummary` after each update and repeat the test."
+  hint: "`TTL cr:summary:CR-102` shows the remaining seconds. The value -2 means the key does not exist."
+  done: "Your log shows one miss followed by hits, and an update through the application is visible immediately."
+card:
+  meaning: "A very fast in-memory store for data that you look up by key."
+  purpose: "Takes repeated reads and short-lived data off the main database."
+  example: "`cr:summary:CR-102` cached for five minutes."

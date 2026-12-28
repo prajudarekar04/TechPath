@@ -1,0 +1,153 @@
+id: graph-databases
+intro: >-
+  A graph database stores **nodes** and the **relationships** between them. Both can carry properties. It is made for
+  questions that follow many connections: which products contain this bracket, at any level? Product structures are a
+  natural example, because parts use parts that use more parts. Neo4j is one well-known product.
+why: >-
+  In SQL, each step along a relationship is another join. Two or three steps are easy. When the number of steps is unknown,
+  you need recursive queries, and adding several relationship types makes them hard to read. Graph databases store the
+  connections directly, so walking from one item to the next is the basic operation.
+analogy:
+  title: A metro map
+  text: >-
+    On a metro map you find a route by following lines from station to station. You do not search a list of all station pairs
+    at each step. Stations are nodes, lines are relationships, travel times are properties, and planning a route is a graph
+    traversal. An alphabetical station list, like a table, is better for other questions.
+how:
+  steps:
+    - title: Nodes represent things
+      text: "Each node has a label such as `Part` or `ChangeRequest`, and properties such as `number`."
+    - title: Relationships have type and direction
+      text: "`(FAN-200)-[:USES {quantity: 4}]->(BRK-015)` says that the fan assembly uses four brackets."
+    - title: A query finds its starting point
+      text: "An index on `Part.number` locates BRK-015. This step is the same as in SQL."
+    - title: The engine walks the relationships
+      text: "From there it follows stored links. The cost depends on how much of the graph you visit, not on the total number of parts."
+    - title: You describe a pattern
+      text: "In the query language **Cypher** you draw the path: `(a)-[:USES*1..10]->(b)` means one to ten steps."
+  deeper:
+    - title: SQL can walk too
+      text: "A recursive CTE (Common Table Expression, `WITH RECURSIVE`) handles a normal BOM (Bill of Materials) very well in MySQL 8 and PostgreSQL. A graph database earns its place when paths mix several relationship types or go deep all day long."
+    - title: Nodes with too many links
+      text: "A standard screw may be used in 50,000 assemblies. A path through such a **supernode** explodes in size. Limit the depth, and filter by relationship type and direction."
+    - title: Standards
+      text: "GQL (Graph Query Language) became an ISO standard in 2024 and is close to Cypher. Products still differ in what they support."
+diagram:
+  caption: Where is bracket BRK-015 used? Start at the bracket and follow the links to the products.
+  nodes:
+    - { id: cr, label: "CR-101", note: "Change Request 'Replace bracket material'. It affects the bracket." }
+    - { id: br, label: "BRK-015 Bracket", note: "The starting node, found through an index.", focus: true }
+    - { id: fan, label: "FAN-200 Fan assembly", note: "Uses four brackets." }
+    - { id: pump, label: "PMP-310 Pump unit", note: "Uses two brackets." }
+    - { id: cool, label: "CLU-500 Cooling unit", note: "Uses the fan assembly and the pump unit." }
+    - { id: mach, label: "MCH-900 Machine", note: "The final product. It is three steps away from the bracket." }
+    - { id: sup, label: "SUP-7 Supplier", note: "Another kind of node, reached by another relationship type." }
+  edges:
+    - [cr, br, affects]
+    - [sup, br, supplies]
+    - [br, fan, used in]
+    - [br, pump, used in]
+    - [fan, cool, used in]
+    - [pump, cool, used in]
+    - [cool, mach, used in]
+example:
+  title: Impact of a bracket change
+  text: >-
+    For CR-101 we want every assembly that contains the bracket, at any level, up to ten steps. First in Cypher, then the
+    same question as recursive SQL on a simple `bom_link` table.
+  code:
+    lang: sql
+    source: |
+      // Cypher (graph database)
+      MATCH path = (a:Part)-[:USES*1..10]->(p:Part {number: 'BRK-015'})
+      RETURN a.number AS assembly, min(length(path)) AS steps
+      ORDER BY steps;
+
+      -- SQL (MySQL 8 or PostgreSQL)
+      WITH RECURSIVE where_used AS (
+        SELECT parent_number, 1 AS steps
+        FROM bom_link
+        WHERE child_number = 'BRK-015'
+        UNION ALL
+        SELECT b.parent_number, w.steps + 1
+        FROM bom_link b
+        JOIN where_used w ON b.child_number = w.parent_number
+        WHERE w.steps < 10
+      )
+      SELECT parent_number AS assembly, MIN(steps) AS steps
+      FROM where_used
+      GROUP BY parent_number
+      ORDER BY steps;
+  explain:
+    - "The Cypher pattern looks like the drawing: an assembly, some `USES` steps, the bracket."
+    - "The SQL version is longer, but it needs no new database. For a pure BOM question it is often good enough."
+    - "The limit of ten steps protects both queries if bad data contains a loop."
+database:
+  problem: "Questions follow many connections of different types, and the number of steps is not known in advance."
+  data: "Product relationships: assemblies, parts, suppliers, documents and Change Requests with the links between them."
+  why: "Relationships are stored directly, so deep paths are quick to follow and easy to write."
+  vsSql: "SQL is excellent for sets of rows and totals. A graph database is better at paths. SQL can walk hierarchies with recursive queries, which covers many simple cases."
+  when: "Multi-step relationship questions are a core feature, such as impact analysis, network analysis or fraud detection."
+  unnecessary: "If you only show a BOM or ask for direct neighbours, use a link table and a recursive query. Most business applications never need a graph database."
+  aiRole: "It can give an assistant exact, connected facts, for example all products affected by CR-101. Combining graphs with document retrieval is an advanced pattern that needs a well-kept graph."
+related:
+  - { topic: tables-joins, why: "Link tables and joins are the relational way to store the same connections." }
+  - { topic: relational-databases, why: "Usually remains the main store, with the graph as a derived copy." }
+  - { topic: indexing, why: "The starting node is still found through an index." }
+  - { topic: improving-retrieval, why: "Relationship data can add context that text search misses." }
+pros:
+  - Multi-step questions are short and readable.
+  - New relationship types are easy to add.
+  - Traversal cost depends on the visited part, not on total size.
+cons:
+  - Another system and query language to learn and operate.
+  - Not the best choice for large totals and reports.
+  - Data copied from the main system must be kept in sync.
+useWhen: Consider it when deep, mixed relationship questions are asked constantly and recursive SQL has become slow or unreadable.
+avoidWhen: Avoid it for ordinary lists, forms and reports, and do not add it only because your data has relationships. Nearly all data has.
+revision:
+  - A graph has nodes, typed relationships and properties.
+  - Queries describe a path pattern.
+  - The cost depends on the part of the graph you visit.
+  - "Recursive SQL can handle many BOM questions."
+  - Limit depth, and beware of nodes with a huge number of links.
+quiz:
+  - q: "A screen shows the direct children of one assembly from a MySQL link table. Should the team add a graph database for it?"
+    options:
+      - "Yes, because parts are related to parts."
+      - "Yes, because MySQL cannot store a BOM."
+      - "No, one join answers this question."
+      - "No, graph databases cannot store parts."
+    answer: 2
+    why: "One step is a plain join. A graph database pays off with deep or mixed paths."
+  - q: "Why put an upper limit such as `*1..10` on a path query?"
+    options:
+      - It keeps the search from exploding.
+      - It makes the engine use an index on every node.
+      - It sorts the results by number of steps.
+      - It is needed to return relationship properties.
+    answer: 0
+    why: "Loops and highly connected nodes can create an enormous number of paths."
+  - q: "Which question fits a graph database best?"
+    options:
+      - What is the average age of open requests per owner?
+      - Which user owns CR-103?
+      - How many requests were closed per month?
+      - Which products depend on SUP-7 at any level?
+    answer: 3
+    why: "It follows an unknown number of steps over different relationships. The others are simple lookups or totals."
+task:
+  title: Trace the impact of one part
+  goal: Compare recursive SQL and a graph query on the same product structure.
+  steps:
+    - "Create a `bom_link` table with parent, child and quantity, and enter about 15 links over four levels."
+    - "Write the recursive query that finds all assemblies using BRK-015."
+    - "Draw the same structure as nodes and arrows on paper."
+    - "If you like, load it into a local Neo4j and run the Cypher query."
+    - "Add suppliers and Change Requests to the question. Note which version stays readable."
+  hint: "To calculate total quantities, multiply the quantity at each step along a path, then add up the paths."
+  done: "Both approaches list the same assemblies, and you can say when you would stay with SQL."
+card:
+  meaning: "A database that stores things and their connections as a network."
+  purpose: "Makes questions over many relationship steps simple."
+  example: "Find every product that contains bracket BRK-015."

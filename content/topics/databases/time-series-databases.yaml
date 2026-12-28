@@ -1,0 +1,156 @@
+id: time-series-databases
+intro: >-
+  A time-series database stores measurements that arrive all the time, each with a timestamp. Examples are response time, CPU
+  (Central Processing Unit) load and memory use. You almost always ask about a time range, and usually want an average or a
+  maximum, not single points. Prometheus, InfluxDB and TimescaleDB are common examples.
+why: >-
+  Ten servers with 200 metrics each, measured every 15 seconds, produce over 11 million points per day. In a normal table the
+  data and its indexes grow without end, and deleting old rows is slow. Since this data is written in time order, rarely
+  changed, and less valuable with age, a specialised design can store it in far less space.
+analogy:
+  title: A hospital temperature chart
+  text: >-
+    A nurse adds one reading every hour and never edits old ones. The doctor looks at the curve of the last two days, not at
+    one number. Last year's chart is reduced to a short summary. The readings are data points, the patient's name is a label,
+    the curve is a range query, and the summary is downsampling.
+how:
+  steps:
+    - title: A measurement has four parts
+      text: "A metric name, a value, a timestamp and **labels** (also called tags), such as `server=ms-01`."
+    - title: Each label combination is one series
+      text: "`response_ms` on `ms-01` and on `ms-02` are two separate series."
+    - title: Data is collected
+      text: "Prometheus **pulls** values from an HTTP endpoint at regular intervals. Other systems let the application **push** them."
+    - title: Points are grouped by time and compressed
+      text: "Neighbouring points are similar, so storing only the small differences saves a lot of space. A query opens only the blocks for its time range."
+    - title: Old data is reduced or removed
+      text: "**Downsampling** keeps, for example, hourly averages. A **retention** rule drops old raw data in whole blocks, which is fast."
+  deeper:
+    - title: Cardinality is the main danger
+      text: "The number of series is the product of all label values. Adding `cr_number` or a user id as a label creates a new series for each value and can exhaust memory. Use labels with few possible values, and put details into logs."
+    - title: Averages hide pain
+      text: "If 90 requests take 100 ms and 10 take 10 seconds, the average is 1,090 ms, which describes nobody. Look at percentiles. **p95** is the value that 95 percent of requests stay at or below."
+    - title: Gauges and counters
+      text: "A **gauge** goes up and down, like memory use. A **counter** only increases, like the total number of requests. For counters you look at the rate of change, not at the raw number."
+diagram:
+  caption: From running servers to a chart and an alert. Raw data does not live forever.
+  nodes:
+    - { id: ms, label: MethodServer metrics, note: "Active threads, memory and queue length." }
+    - { id: sb, label: Spring Boot metrics, note: "Request count and duration, exposed by Spring Boot Actuator.", topic: metrics }
+    - { id: col, label: Collector, note: "Reads or receives the values at a fixed interval, for example every 15 seconds." }
+    - { id: ts, label: Time-series database, note: "Stores compressed points in blocks of time.", focus: true }
+    - { id: down, label: Downsample and expire, note: "Keeps hourly values longer and drops old raw points." }
+    - { id: dash, label: Dashboard, note: "Shows curves over time, for example in Grafana.", topic: observability }
+    - { id: alert, label: Alert rule, note: "Warns when p95 response time stays high for ten minutes.", topic: latency-monitoring }
+  edges:
+    - [ms, col]
+    - [sb, col]
+    - [col, ts, points]
+    - [ts, dash, range query]
+    - [ts, alert, check rule]
+    - [ts, down, by age]
+example:
+  title: Response times per five minutes
+  text: >-
+    We use TimescaleDB here, a PostgreSQL extension, because you can keep writing SQL. The table becomes a **hypertable**,
+    which means it is split into time chunks automatically.
+  code:
+    lang: sql
+    source: |
+      CREATE EXTENSION IF NOT EXISTS timescaledb;
+
+      CREATE TABLE api_timing (
+        ts          TIMESTAMPTZ NOT NULL,
+        server      TEXT        NOT NULL,
+        endpoint    TEXT        NOT NULL,
+        duration_ms DOUBLE PRECISION NOT NULL
+      );
+      SELECT create_hypertable('api_timing', 'ts');
+
+      -- Drop raw data after 30 days (Community edition feature)
+      SELECT add_retention_policy('api_timing', INTERVAL '30 days');
+
+      -- Average and p95 per five minutes for the last six hours
+      SELECT time_bucket('5 minutes', ts) AS period,
+             server,
+             avg(duration_ms) AS avg_ms,
+             percentile_cont(0.95)
+               WITHIN GROUP (ORDER BY duration_ms) AS p95_ms
+      FROM api_timing
+      WHERE ts > now() - INTERVAL '6 hours'
+        AND endpoint = '/api/change-requests'
+      GROUP BY period, server
+      ORDER BY period;
+  explain:
+    - "`time_bucket` rounds each timestamp down to its five-minute period, so you can group by it."
+    - "The `WHERE` on `ts` lets the database open only the chunks of the last six hours."
+    - "Prometheus solves the same task with its own query language, PromQL, and is a common choice for server metrics."
+database:
+  problem: "Measurements arrive without pause, and questions are about trends over time."
+  data: "System metrics such as response time, CPU, memory and queue length. Also machine sensor readings."
+  why: "Time-based blocks, strong compression and automatic retention keep storage small and range queries fast."
+  vsSql: "A normal table treats time as just another column. A time-series database organises storage around it, but gives up easy updates, and often joins and transactions. TimescaleDB keeps SQL and adds the time features."
+  when: "You monitor several servers continuously or collect sensor data at a high rate."
+  unnecessary: "For a few thousand points per day, an ordinary table with an index on the timestamp is fine. Many hosting platforms already include monitoring."
+  aiRole: "It records model latency, token use and error rates, so you can see cost and quality problems. An assistant may read selected metrics through a read-only tool."
+related:
+  - { topic: metrics, why: "Explains which measurements are worth collecting." }
+  - { topic: observability, why: "Metrics are one part of it, beside logs and traces." }
+  - { topic: elasticsearch, why: "Holds the detailed log lines behind a spike in a metric." }
+  - { topic: postgresql, why: "Can handle time series through an extension." }
+pros:
+  - Handles a constant stream of writes well.
+  - Compresses measurements strongly.
+  - Has built-in functions for time periods, rates and retention.
+cons:
+  - Too many label values can overload it.
+  - Not suited to records that are edited often.
+  - Another system to run, if you do not use an extension or a hosted service.
+useWhen: Use it for monitoring servers and applications, or for sensor data at a steady high rate.
+avoidWhen: Do not use it for business records or detailed event texts. The history of CR-102 belongs in MySQL, and error lines belong in logs.
+revision:
+  - A point has a metric name, labels, a value and a timestamp.
+  - Each combination of labels is its own series.
+  - "Queries ask for time ranges and summaries, not single rows."
+  - Retention and downsampling keep storage under control.
+  - "Never use ids with many values as labels."
+quiz:
+  - q: "A developer adds the Change Request number as a label on the request-duration metric. What is the risk?"
+    options:
+      - The timestamps lose their time zone.
+      - The number of series explodes.
+      - The collector can no longer reach the endpoint.
+      - Averages are replaced by percentiles.
+    answer: 1
+    why: "This is high cardinality. Use the endpoint pattern as the label, and write the number into the log line."
+  - q: "The average response time looks fine, but some users complain about very slow pages. What should you check?"
+    options:
+      - The total number of requests
+      - The average over a longer period
+      - The number of stored series
+      - The 95th or 99th percentile
+    answer: 3
+    why: "A few very slow requests barely move the average. Percentiles show what the unlucky users experience."
+  - q: "Why is deleting old data much cheaper here than in an ordinary table?"
+    options:
+      - Whole blocks of time are dropped at once.
+      - Old points have already lost their labels.
+      - Each point is deleted by the reader.
+      - The timestamps are kept in memory only.
+    answer: 0
+    why: "Data is stored in time blocks, so a retention rule removes a block and does not search for single rows."
+task:
+  title: Watch your API over time
+  goal: Collect a metric and read a trend from it.
+  steps:
+    - "Add Spring Boot Actuator and the Micrometer Prometheus registry to IntelliPLM."
+    - "Expose `/actuator/prometheus` for local use and read the raw text."
+    - "Run Prometheus locally and let it collect from your application every 15 seconds."
+    - "Send a few hundred requests, some to an endpoint with an artificial delay."
+    - "Chart the request rate and the p95 duration."
+  hint: "For p95 you need histogram buckets. Set `management.metrics.distribution.percentiles-histogram.http.server.requests=true`."
+  done: "Your chart shows the slow endpoint clearly in p95, while the average hides most of the problem."
+card:
+  meaning: "A database built for timestamped measurements that arrive constantly."
+  purpose: "Stores and summarises trends efficiently."
+  example: "p95 response time per server for the last six hours."

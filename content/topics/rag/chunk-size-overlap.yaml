@@ -1,0 +1,145 @@
+id: chunk-size-overlap
+intro: >-
+  Chunk size is how much text goes into one passage. Overlap is how much text is repeated between two neighbouring
+  passages. Both are normally counted in **tokens**, the small pieces of text a model reads. There is no perfect value
+  for all documents, so you choose a sensible start and then measure.
+why: >-
+  If chunks are too large, one embedding must represent many ideas and the right passage is harder to find. If they
+  are too small, you find the exact sentence but lose the steps around it. And wherever you cut, an important idea may sit
+  right on the border. Size balances the first two problems. Overlap reduces the third.
+analogy:
+  title: Photographing a long wall chart
+  text: >-
+    You take several photos of a chart that does not fit in one picture. From far away you see everything but cannot read
+    the text. Very close, each photo is sharp but shows only a few words. You also let neighbouring photos share an edge,
+    so no word is cut in half. Distance is the chunk size, and the shared edge is the overlap.
+how:
+  steps:
+    - title: "Start from how people ask"
+      text: "Short factual questions, such as the meaning of WF-2041, suit smaller chunks. Questions about a full procedure need larger ones."
+    - title: "Pick a starting size"
+      text: "A few hundred tokens, for example 300 to 500, is a common start for technical guides. Treat it as a first guess, not a rule."
+    - title: "Respect the hard limits"
+      text: "A chunk must fit the maximum input of the embedding model. Longer text is rejected or, with some tools, silently cut off."
+    - title: "Add a small overlap"
+      text: "Repeat roughly 10 to 20 percent when you cut inside a section, preferably whole sentences. Chunks that end at a real heading need little or no overlap."
+    - title: "Do the budget"
+      text: "Chunk size multiplied by the number of retrieved chunks is the space used in the prompt. Five chunks of 400 tokens need about 2,000 tokens."
+    - title: "Measure and adjust"
+      text: "Run the same test questions with two or three settings and compare how often the correct passage is found."
+  deeper:
+    - title: "What overlap costs"
+      text: "With size S and overlap O, each new chunk moves forward by only S minus O tokens. More overlap means more chunks, more embedding calls, more storage and near-duplicate search results. An overlap equal to the size would never move forward at all."
+    - title: "Compare settings fairly"
+      text: "Five large chunks contain more text than five small ones, so they may find more just because they are bigger. Compare settings with the same total number of tokens sent to the model."
+diagram:
+  caption: "The size decision pulls in two directions. Test questions, not opinions, should settle it."
+  nodes:
+    - { id: sec, label: "Long section", note: "For example, 1,200 tokens about stuck workflow tasks.", topic: document-chunking }
+    - { id: small, label: "Small chunks", note: "Precise search, but steps may be missing from the retrieved text.", focus: true }
+    - { id: big, label: "Large chunks", note: "Plenty of context, but the embedding mixes several ideas.", focus: true }
+    - { id: ov, label: "Overlap", note: "Repeats the last sentences so that an idea on the border stays complete.", focus: true }
+    - { id: idx, label: "Test index", note: "One index for each setting you want to compare.", topic: rag-vector-databases }
+    - { id: eval, label: "Test questions", note: "Real questions with the known correct section.", topic: ai-evaluation }
+    - { id: pick, label: "Chosen setting", note: "The setting that finds the right section most often within your token budget." }
+  edges:
+    - [sec, small]
+    - [sec, big]
+    - [small, ov]
+    - [big, ov]
+    - [ov, idx]
+    - [idx, eval]
+    - [eval, pick, "compare results"]
+example:
+  title: "A sliding window with overlap"
+  text: >-
+    This method works on a list of tokens or words. With 1,200 tokens, a size of 400 and an overlap of 60, each step moves
+    340 tokens forward. The result is 4 chunks. Without overlap it would be 3.
+  code:
+    lang: java
+    source: |
+      static List<List<String>> window(List<String> tokens,
+                                       int size, int overlap) {
+          if (overlap < 0 || overlap >= size) {
+              throw new IllegalArgumentException(
+                  "Overlap must be from 0 to size - 1");
+          }
+          List<List<String>> chunks = new ArrayList<>();
+          int step = size - overlap;
+
+          for (int start = 0; start < tokens.size(); start += step) {
+              int end = Math.min(start + size, tokens.size());
+              chunks.add(tokens.subList(start, end));
+              if (end == tokens.size()) {
+                  break;                 // the last window reached the end
+              }
+          }
+          return chunks;
+      }
+
+      // window(tokens, 400, 60) covers:
+      // 0-400, 340-740, 680-1080, 1020-1200
+  explain:
+    - "The guard is important. With an overlap equal to the size, the loop would never end."
+    - "Tokens 340 to 400 appear in both of the first two chunks, so an idea on that border is complete in one of them."
+    - "Use this only inside a long section. First split by headings."
+related:
+  - { topic: document-chunking, why: "It covers where to cut; this topic covers how much and how much to repeat." }
+  - { topic: tokens, why: "Size and overlap are measured in tokens, which are not the same as words." }
+  - { topic: improving-retrieval, why: "Chunk settings are among the first things to test when results are poor." }
+  - { topic: api-cost-latency, why: "Larger chunks mean more input tokens for every answer." }
+pros:
+  - "Good settings improve both search precision and answer completeness."
+  - "A small overlap protects ideas that fall on a border."
+  - "Two numbers are easy to test and compare."
+cons:
+  - "The best values depend on your documents and questions."
+  - "Every change requires re-chunking and re-embedding."
+  - "Overlap creates near-duplicate results and extra cost."
+useWhen: "Tune size and overlap when long sections must be split and you have test questions to compare the results."
+avoidWhen: "Do not tune numbers before you have checked extraction quality. Well-separated short sections may need no overlap at all."
+revision:
+  - "Too large gives blurred search; too small loses context."
+  - "Overlap protects ideas that fall on a cut."
+  - "A few hundred tokens is a starting point, not a law."
+  - "Step size equals chunk size minus overlap."
+  - "Choose with test questions and an equal token budget."
+quiz:
+  - q: "Search finds the correct section, but answers often miss the last steps of a procedure. What should you try first?"
+    options:
+      - "Use smaller chunks so the search is more exact."
+      - "Remove the headings to save a few tokens."
+      - "Use larger chunks or send the parent section."
+      - "Lower the number of retrieved chunks to one."
+    answer: 2
+    why: "The location is right but the context is incomplete. More surrounding text fixes that; the other options remove context."
+  - q: "Chunk size is 500 tokens and overlap is 100. How far does the start of each new chunk move?"
+    options:
+      - "400 tokens"
+      - "500 tokens"
+      - "600 tokens"
+      - "100 tokens"
+    answer: 0
+    why: "The step is size minus overlap: 500 - 100 = 400."
+  - q: "Someone suggests 80 percent overlap to be safe. What is the main drawback?"
+    options:
+      - "Sentences on a border are more likely to be cut."
+      - "The embedding model must be trained once more."
+      - "Page numbers can no longer be stored with the chunks."
+      - "Results fill up with near-copies of the same text."
+    answer: 3
+    why: "Neighbouring chunks become almost the same. They take up result places, and the number of vectors grows about five times."
+task:
+  title: "Compare two chunk settings"
+  goal: "Choose chunk settings from evidence."
+  steps:
+    - "Take a document of several pages and write eight questions. Note the correct section for each."
+    - "Create chunks with 200 and with 600 tokens, both with 10 percent overlap."
+    - "For each question, find the best chunks by embedding search. Use six small or two large chunks, so that both send 1,200 tokens."
+    - "Count how often the correct section is included, and note which answers look incomplete."
+  hint: "If you have no tokenizer yet, use words as a rough stand-in and keep the method the same for both settings."
+  done: "You have a small table with two scores and one sentence explaining your choice."
+card:
+  meaning: "How long each passage is, and how much neighbouring passages share."
+  purpose: "Balances precise search with enough context to answer."
+  example: "400-token chunks with 60 tokens repeated between neighbours."

@@ -1,0 +1,158 @@
+id: spring-boot
+intro: >-
+  Spring is a large Java framework for building applications. Spring Boot sits on top of it and makes the usual setup
+  decisions for you. You write one main class and your business code, and you get a running web application with its own
+  server inside. You can override each decision, but you do not have to make them all on the first day.
+why: >-
+  Setting up a classic Spring or Java EE project meant long XML files, matching the versions of dozens of libraries, and
+  installing a separate application server. Teams lost days before the first page worked, and each project did it
+  differently. Spring Boot replaced this with sensible defaults, tested version sets and a single runnable JAR.
+analogy:
+  title: A furnished flat
+  text: >-
+    You can rent an empty flat and buy each lamp and chair yourself, or move into a furnished one and only replace the chair you dislike.
+    The furniture packages are Spring Boot **starters**, the arrangement that is ready when you arrive is **auto-configuration**, and
+    your own chair is a bean or property you define. When you bring your own, the default steps aside.
+how:
+  steps:
+    - title: Starters bring matching libraries
+      text: "Adding `spring-boot-starter-web` to `pom.xml` brings Spring MVC, JSON support and an embedded Tomcat server. Spring Boot manages the versions, so you usually do not write version numbers."
+    - title: The main class starts everything
+      text: "`SpringApplication.run(...)` creates the **application context**, the container that holds all objects managed by Spring. Those objects are called **beans**."
+    - title: Component scanning finds your classes
+      text: "Spring looks in the package of the main class and below it for annotations such as `@RestController` and `@Service`, and creates one object of each."
+    - title: Auto-configuration fills the gaps
+      text: "Boot looks at the classpath and at your beans. If the MySQL driver, JPA (Jakarta Persistence API) and a database URL are present, it sets up a connection pool and the JPA infrastructure. If you define your own `DataSource`, it does not create one."
+    - title: Properties adapt it to each environment
+      text: "`application.yaml` holds settings such as the port and database URL. Environment variables override the file, so one JAR runs on test and production with different settings."
+    - title: The embedded server accepts requests
+      text: "`java -jar intelliplm.jar` starts Tomcat inside your process, on port 8080 by default. There is no separate server to install."
+  deeper:
+    - title: See what was configured and why
+      text: "Start with `--debug` to print the **condition evaluation report**. It lists each auto-configuration that matched or did not match, with the reason. Use it when Boot seems to do magic."
+    - title: Spring Boot 3 is a clean break from 2
+      text: "Version 3 needs Java 17 or later and uses `jakarta.*` packages. Older examples with `javax.persistence` or `javax.servlet` will not compile. Check which versions are currently supported before you start a project."
+    - title: Actuator
+      text: "The starter `spring-boot-starter-actuator` adds endpoints such as `/actuator/health` for monitoring. Expose only what you need, because some endpoints reveal internal details."
+diagram:
+  caption: What happens between starting the JAR and answering the first request.
+  nodes:
+    - { id: jar, label: "java -jar intelliplm.jar", note: "One file with your code, the libraries and the web server.", topic: deployment-basics }
+    - { id: main, label: "SpringApplication.run()", note: "Starts the framework from an ordinary main method.", focus: true }
+    - { id: scan, label: Component scan, note: "Finds your annotated classes below the main package." }
+    - { id: auto, label: Auto-configuration, note: "Adds defaults based on the classpath, properties and your own beans.", focus: true }
+    - { id: props, label: "application.yaml + env", note: "Port, database URL, log levels. Secrets come from environment variables." }
+    - { id: ctx, label: Application context, note: "Holds all beans and connects them to each other.", topic: dependency-injection, focus: true }
+    - { id: tomcat, label: Embedded Tomcat, note: "Listens on port 8080 and passes requests to Spring MVC." }
+    - { id: ctrl, label: Your controller, note: "Your own code starts here. Everything before was set up for you.", topic: layered-architecture }
+  edges:
+    - [jar, main]
+    - [main, scan]
+    - [main, auto]
+    - [props, auto, settings]
+    - [scan, ctx, your beans]
+    - [auto, ctx, default beans]
+    - [ctx, tomcat, starts]
+    - [tomcat, ctrl, HTTP request]
+example:
+  title: The first running version of our API
+  text: >-
+    We take the `ChangeRequestRegister` from the collections lesson and put it on the web. There is no database yet. The class
+    needs no Spring annotation, because we register it as a bean ourselves.
+  code:
+    lang: java
+    source: |
+      @SpringBootApplication
+      public class IntelliPlmApplication {
+          public static void main(String[] args) {
+              SpringApplication.run(IntelliPlmApplication.class, args);
+          }
+
+          @Bean
+          ChangeRequestRegister changeRequestRegister() {
+              var register = new ChangeRequestRegister();
+              register.add(new ChangeRequest("CR-102", "Update pump housing drawing", "ravi"));
+              register.add(new ChangeRequest("CR-103", "Correct BOM quantity for fan assembly", "meera"));
+              return register;
+          }
+      }
+
+      @RestController
+      class ChangeRequestController {
+          private final ChangeRequestRegister register;
+
+          ChangeRequestController(ChangeRequestRegister register) { this.register = register; }
+
+          @GetMapping("/api/change-requests")
+          List<RequestSummary> list() {
+              return register.all().stream()
+                      .map(r -> new RequestSummary(r.getNumber(), r.getTitle(), r.getOwner())).toList();
+          }
+      }
+  explain:
+    - "Open `http://localhost:8080/api/change-requests` and you get JSON. You configured neither the server nor the JSON conversion."
+    - "`@SpringBootApplication` combines configuration, auto-configuration and component scanning."
+    - "The controller asks for the register in its constructor and Spring passes it in. The next lesson explains how."
+related:
+  - { topic: dependency-injection, why: "It is the mechanism that connects all beans in the application context." }
+  - { topic: layered-architecture, why: "Shows how to organise the code you add to this empty application." }
+  - { topic: mysql, why: "Adding the driver and a URL is enough for Boot to configure the connection pool." }
+  - { topic: deployment-basics, why: "A single runnable JAR is easy to put in a container or on a server." }
+  - { topic: ai-app-architecture, why: "AI features in our project live inside this same Spring Boot backend." }
+pros:
+  - A working web service in minutes.
+  - Library versions that are tested together.
+  - The same JAR runs in every environment.
+  - Very common, so answers and skilled people are easy to find.
+cons:
+  - Hidden defaults can surprise you until you learn to inspect them.
+  - Start-up time and memory use are higher than in minimal frameworks.
+  - Major upgrades can require real work.
+useWhen: Choose it for Java web services and business backends that need databases, security and monitoring.
+avoidWhen: For a small command-line tool or a single scheduled script, plain Java is enough. Code that must run inside Windchill's own MethodServer follows that platform's rules, not Spring Boot's.
+revision:
+  - Starters bring libraries, auto-configuration sets them up.
+  - Your own bean or property wins over the default.
+  - The application context holds and connects all beans.
+  - Component scanning covers the main class's package and below.
+  - "Spring Boot 3 means Java 17+ and `jakarta.*`."
+quiz:
+  - q: "The main class is in `com.example.intelliplm`. A new `@Service` in `com.example.shared` is not found. Why?"
+    options:
+      - Services must be registered in a configuration file.
+      - Only one service is allowed for each package.
+      - It lies outside the scanned package tree.
+      - The class needs the `@SpringBootApplication` annotation too.
+    answer: 2
+    why: "Scanning starts at the main class's package and goes down. `com.example.shared` is a sibling, so move the class or widen the scan."
+  - q: "You define your own `DataSource` bean. What does auto-configuration do?"
+    options:
+      - It skips its default and uses yours.
+      - It replaces yours with the default pool.
+      - It stops with an error about two data sources.
+      - It ignores all other database settings and disables JPA.
+    answer: 0
+    why: Most auto-configurations apply only when you have not provided that bean. That is what lets you override one part and keep the rest.
+  - q: "`application.yaml` sets `server.port` to 8080, and the environment variable `SERVER_PORT` is 9090. Which port is used?"
+    options:
+      - 8080, because the file is packaged in the JAR
+      - 8080, because files are read after variables
+      - Neither, because the conflict stops the start
+      - 9090, because the variable has priority
+    answer: 3
+    why: Environment variables rank above the packaged file. This lets one JAR run with different settings per environment.
+task:
+  title: Get the first endpoint running
+  goal: Have a real Change Request endpoint on your machine and see what Boot configured for it.
+  steps:
+    - "Create a project at `start.spring.io` with Maven, Java 17 or later and the web dependency."
+    - "Add the classes from the earlier lessons and the code above, in package `com.example.intelliplm`."
+    - Start it and open the list in a browser.
+    - "Change the port with an environment variable, without touching any file."
+    - "Start with `--debug` and find the entry for the embedded Tomcat server."
+  hint: "If the page returns 404, check first that the controller sits below the package of the main class."
+  done: The browser shows CR-102 and CR-103 as JSON on the port you chose through the variable.
+card:
+  meaning: A framework that starts a complete Java web application from one main class, using sensible defaults.
+  purpose: Removes setup work so you can begin with business code.
+  example: "`java -jar intelliplm.jar` starts the API and its web server together."

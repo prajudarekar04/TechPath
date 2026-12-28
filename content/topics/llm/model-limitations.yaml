@@ -1,0 +1,159 @@
+id: model-limitations
+intro: >-
+  Large Language Models (LLMs) are strong with language and weak at several things that ordinary programs do
+  perfectly. They can miscount, miss a detail in long text, lack recent facts and give different answers to the
+  same question. This is not a reason to avoid them. It is a guide to dividing the work: language to the model,
+  exact work to code.
+why: >-
+  A good demo makes it tempting to give the model everything, including permission checks and totals. That works
+  in ten tries and fails in the eleventh, usually without an error message. Teams that know the limits design a
+  small, safe role for the model. Teams that do not know them find the limits through their users.
+analogy:
+  title: A brilliant writer in the accounts department
+  text: >-
+    You hire a writer who can explain any contract beautifully. Then you also ask them to do the payroll in
+    their head, remember last week's meeting they did not attend, and decide who gets a key to the safe. The
+    writer is the model. Payroll is calculation, the missed meeting is private or recent knowledge, and the key
+    is access control. The solution is not a better writer but a calculator, meeting notes and a security guard:
+    your code, your data and your permission checks.
+how:
+  steps:
+    - title: Break the feature into small jobs
+      text: "'Tell me about late requests' contains a permission check, a query, a date calculation and a summary."
+    - title: Ask what kind of job each one is
+      text: "Does it have exactly one right answer that code can calculate, or is it about wording and meaning?"
+    - title: Give exact jobs to code
+      text: "SQL counts and filters, Java calculates dates, Spring Security checks access."
+    - title: Give language jobs to the model
+      text: "It explains, summarises, rewrites and extracts information from messy text."
+    - title: Supply what it cannot know
+      text: "Private, current or changing facts are added to the prompt by the backend."
+    - title: Check the result
+      text: "Compare numbers and codes with your own data, and let a person confirm anything that has consequences."
+  deeper:
+    - title: The main limits in one list
+      text: "No knowledge of private or later events. Invented facts. Errors in arithmetic, counting and exact copying of long text. Missed details in long input. Output that varies. Bias from training data. Sensitivity to small changes in wording. No reliable knowledge of its own certainty."
+    - title: Tools move the limit
+      text: "A model can be connected to a calculator, a search or an API. It then proposes a call, and your backend runs it. The calculation becomes exact, but the model can still choose the wrong tool or pass wrong values."
+    - title: Models change
+      text: "Newer models do some of these things clearly better. Hosted models are also updated and retired. Keep a set of test cases, so that you know what your current model can do instead of trusting an old list, including this one."
+diagram:
+  caption: One user question, divided by type of work. The model gets only the language part.
+  nodes:
+    - { id: q, label: "Which requests are late?", note: "One question that contains several different jobs." }
+    - { id: be, label: Backend splits the work, note: "Ordinary Java decides which part does what.", topic: ai-app-architecture }
+    - { id: acl, label: Permission check, note: "Exact rule, always in code. CR-104 is removed for users without access.", topic: authorisation }
+    - { id: sql, label: SQL count and dates, note: "Exact numbers from the database.", topic: sql-revision }
+    - { id: llm, label: LLM writes summary, note: "Turns checked numbers into clear sentences. It does not calculate them.", focus: true }
+    - { id: chk, label: Compare with data, note: "Do the numbers and codes in the text match the query result?", topic: output-validation }
+    - { id: usr, label: Reader, note: "Gets a readable text and the exact table next to it." }
+  edges:
+    - [q, be]
+    - [be, acl]
+    - [acl, sql, "allowed data only"]
+    - [sql, llm, "exact facts"]
+    - [llm, chk]
+    - [sql, chk]
+    - [chk, usr]
+example:
+  title: Let SQL count and let the model write
+  text: >-
+    A manager wants a weekly text about waiting Change Requests. In the wrong design, all rows go to the model
+    with the request to count them. In the right design, the numbers are ready before the model starts.
+  code:
+    lang: java
+    source: |
+      record ReviewStats(int waiting, long oldestDays, String oldestNumber) {}
+
+      String weeklyText(User user) {
+          // Exact work: access, filter, count and dates
+          List<ChangeRequest> waiting =
+              service.findVisibleTo(user, State.UNDER_REVIEW);
+          if (waiting.isEmpty()) {
+              return "No Change Request is waiting for review.";
+          }
+          ChangeRequest oldest = waiting.stream()
+              .min(Comparator.comparing(ChangeRequest::getUpdatedAt))
+              .orElseThrow();
+          long days = ChronoUnit.DAYS.between(
+              oldest.getUpdatedAt().toLocalDate(), LocalDate.now(clock));
+          var stats = new ReviewStats(waiting.size(), days, oldest.getNumber());
+
+          // Language work: wording only
+          return llm.complete(
+              "Write two friendly sentences. Use the numbers exactly as given.",
+              stats.toString());
+      }
+  explain:
+    - "The simple case with no rows does not need a model at all."
+    - "Access is checked in the query, so a confidential request never enters the prompt."
+    - "Show the numbers from `stats` on the page as well. The text is an addition, not the source."
+related:
+  - { topic: hallucinations, why: "Invented facts are the limit that users notice least." }
+  - { topic: context-windows, why: "The limited window is the reason why models miss or never see information." }
+  - { topic: tools-functions, why: "Tools let the backend do the exact work the model asks for." }
+  - { topic: ai-evaluation, why: "Measuring is the only way to know the limits of the model you use." }
+pros:
+  - A clear division of work makes AI features more reliable.
+  - Exact parts stay cheap, fast and testable.
+  - The model gets a smaller and safer task.
+cons:
+  - The design needs more thought than one large prompt.
+  - Limits change with each model, so tests must be repeated.
+  - Some mistakes stay invisible without human review.
+useWhen: Go through the list of limits at the start of each feature and again when you change the model.
+avoidWhen: "Do not use an LLM alone for permissions, money, exact counts, approvals or anything where one silent mistake is unacceptable."
+revision:
+  - Models are strong in language and weak at guaranteed exactness.
+  - Code should count, calculate, filter and check access.
+  - Private and recent facts must be supplied.
+  - Output varies, so test with many cases.
+  - Tools help, but the model can still choose wrongly.
+quiz:
+  - q: "You give an LLM 600 Change Requests as text and ask how many are OPEN. It answers 143. What is the best view of this number?"
+    options:
+      - Correct, because the data was in the prompt
+      - Correct if the temperature was set to 0
+      - Unreliable, a SQL query should count
+      - Unreliable, because 600 rows can never fit
+    answer: 2
+    why: "Having the data does not mean counting it exactly. A query gives a guaranteed result faster and at lower cost."
+  - q: "Which part of 'summarise my overdue tasks' should the model do?"
+    options:
+      - Writing the summary from the checked list
+      - Deciding which tasks this user may see
+      - Calculating how many days each is overdue
+      - Loading the tasks from the workflow table
+    answer: 0
+    why: "Wording is language work. Access, dates and loading have exact rules and belong in the backend."
+  - q: "You connect a calculator tool. Which risk remains?"
+    options:
+      - The calculator rounds like a language model.
+      - The model's weights are changed by the results.
+      - The backend can no longer check permissions.
+      - The model may pass the wrong numbers to it.
+    answer: 3
+    why: "The calculation itself is now exact. Choosing the tool and its input is still a prediction, so validate the arguments."
+  - q: "A provider replaces your model with a newer version. What should you do first?"
+    options:
+      - Remove the checks, as new models need none
+      - Run your saved test cases on the new version
+      - Rewrite all prompts before testing anything
+      - Raise the output limit for every feature
+    answer: 1
+    why: "Newer models are often better overall but can behave differently in your case. Your own tests show what changed."
+task:
+  title: Divide one feature between code and model
+  goal: Practise giving the model only the work it is good at.
+  steps:
+    - "Choose a feature: 'Explain to the owner why CR-102 is not moving and what to do.'"
+    - List every small job inside it, from the login to the final sentence.
+    - "Mark each job as code or model, and give a reason in five words."
+    - "For every model job, write one possible mistake and one check."
+    - Draw the flow with at most eight boxes.
+  hint: "If you can write a unit test with one exact expected value, the job belongs in code."
+  done: "Permissions, dates and workflow status are marked as code, and each model job has a check."
+card:
+  meaning: The known weak points of LLMs, such as exact counting, private facts and guaranteed correctness.
+  purpose: Helps you decide what belongs to the model and what stays in code.
+  example: "SQL counts the late requests, and the model writes the sentence."

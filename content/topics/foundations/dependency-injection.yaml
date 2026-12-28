@@ -1,0 +1,158 @@
+id: dependency-injection
+intro: >-
+  A dependency is any object your class needs to do its work. Dependency Injection (DI) means the class does not create that
+  object. It says what it needs, usually in its constructor, and somebody else passes it in. In Spring, that somebody is the
+  application context. The idea is simple and also works in plain Java, without a framework.
+why: >-
+  If `ChangeRequestService` calls `new EmailReviewNotifier("mail.internal")`, it is tied to that class and that server. A unit test
+  would send real mail. Changing to chat messages means editing the service, and every class that creates notifiers must
+  know their settings. DI separates **using** an object from **building** it.
+analogy:
+  title: A surgeon and the instrument tray
+  text: >-
+    A surgeon does not leave the operation to buy a scalpel. The list of instruments is agreed beforehand, and an assistant has
+    them ready. For training, the assistant prepares practice tools and the surgeon works in the same way. The surgeon is your
+    service, the list is the constructor, the assistant is the Spring container, and the practice tools are test doubles.
+how:
+  steps:
+    - title: The class declares its needs
+      text: "`ChangeRequestService(ChangeRequestRepository repository, ReviewNotifier notifier)` is an honest list. Anyone reading the constructor sees all dependencies."
+    - title: Spring learns which beans exist
+      text: "Classes marked `@Component`, `@Service`, `@Repository` or `@RestController` become beans. For classes you cannot annotate, write a method marked `@Bean`."
+    - title: Spring works out the order
+      text: "To build the controller it needs the service, and the service needs the repository. The container creates them from the inside out."
+    - title: It matches by type
+      text: "For a `ReviewNotifier` parameter, Spring looks for a bean of that type. None found: the application refuses to start. Two found: you must say which one, for example with `@Primary` or `@Qualifier`."
+    - title: The finished objects are reused
+      text: "By default each bean is a **singleton**: one instance per application context, shared by all requests and threads."
+  deeper:
+    - title: Constructor, not field
+      text: "`@Autowired` on a private field works, but the field cannot be `final`, and a plain unit test cannot fill it easily. With one constructor you need no annotation at all. A constructor with nine parameters is also a useful warning that the class does too much."
+    - title: Singletons must not hold request data
+      text: "A field such as `private String currentUser` in a service is shared by all users at the same moment. Pass such values as method parameters, or you will show one user's data to another."
+    - title: Circular dependencies
+      text: "If A needs B and B needs A, Spring Boot refuses to start by default. Move the shared part into a third class instead of switching the check off."
+    - title: Inversion of Control
+      text: "DI is one form of **Inversion of Control (IoC)**: the framework calls and builds your code, not the other way round. That is why the Spring container is also called the IoC container."
+diagram:
+  caption: The container builds the objects and hands them over. The service never sees the word new.
+  nodes:
+    - { id: ctx, label: Spring container, note: "Reads the constructors, creates beans in the right order and passes them in.", topic: spring-boot, focus: true }
+    - { id: ctrl, label: ChangeRequestController, note: "Needs only the service.", topic: layered-architecture }
+    - { id: svc, label: ChangeRequestService, note: "Declares two needs in its constructor. Knows only their types.", focus: true }
+    - { id: repo, label: ChangeRequestRepository, note: "Database access. In a unit test this is a mock.", topic: layered-architecture }
+    - { id: notif, label: ReviewNotifier, note: "An interface. The service cannot tell which implementation it got." }
+    - { id: mail, label: EmailReviewNotifier, note: "Used in production." }
+    - { id: fake, label: Mock notifier, note: "Used in tests. Records calls and sends nothing.", topic: testing }
+  edges:
+    - [ctx, ctrl, creates]
+    - [ctx, svc, creates]
+    - [ctrl, svc, uses]
+    - [svc, repo, uses]
+    - [svc, notif, uses]
+    - [notif, mail, in production]
+    - [notif, fake, in tests]
+example:
+  title: Submitting a request for review
+  text: >-
+    The service loads a request, lets the domain object check the rule, and informs the reviewers. It gets the repository
+    and the notifier from outside, so it knows nothing about mail servers.
+  code:
+    lang: java
+    source: |
+      public interface ReviewNotifier {
+          void reviewRequested(String number, String title);
+      }
+
+      @Service
+      public class ChangeRequestService {
+          private final ChangeRequestRepository repository;
+          private final ReviewNotifier notifier;
+
+          // One constructor: no @Autowired needed
+          public ChangeRequestService(ChangeRequestRepository repository, ReviewNotifier notifier) {
+              this.repository = repository;
+              this.notifier = notifier;
+          }
+
+          @Transactional
+          public void submitForReview(String number) {
+              ChangeRequest request = repository.findByNumber(number)
+                      .orElseThrow(() -> new ChangeRequestNotFoundException(number));
+              request.submitForReview(); // the object checks its own rule
+              notifier.reviewRequested(request.getNumber(), request.getTitle());
+          }
+      }
+  explain:
+    - "Both fields are `final`, so the service can never exist half-built."
+    - "In a test you write `new ChangeRequestService(mockRepository, mockNotifier)`. Spring is not needed."
+    - "To replace mail by chat you add one class. This service does not change."
+related:
+  - { topic: oop, why: "DI is most useful when classes depend on interfaces at real boundaries." }
+  - { topic: spring-boot, why: "The application context that Boot starts is the object doing the injecting." }
+  - { topic: layered-architecture, why: "Controller, service and repository are joined by constructor injection." }
+  - { topic: testing, why: "Passing in mocks through the constructor is what makes fast unit tests possible." }
+  - { topic: llm-apis, why: "In our project the `LlmClient` is injected the same way, so the AI provider can be swapped or faked." }
+pros:
+  - Classes can be tested alone with fake dependencies.
+  - Implementations and settings change in one place.
+  - Missing parts are found when the application starts, not at the first request.
+cons:
+  - The wiring is not visible in the code that uses it.
+  - Start-up errors can be long and look frightening at first.
+  - Shared singletons need care with mutable fields.
+useWhen: Inject anything that talks to the outside world, has configuration, or has more than one implementation.
+avoidWhen: "Do not inject simple values or data objects. `new ArrayList<>()` and `new RequestSummary(...)` are perfectly fine."
+revision:
+  - A class says what it needs; it does not build it.
+  - Prefer constructor injection with final fields.
+  - Spring matches dependencies by type first.
+  - Beans are singletons by default, so keep request data out of their fields.
+  - DI works in plain Java too; Spring only automates it.
+quiz:
+  - q: "A service stores the logged-in user in a private field at the start of each request. What can go wrong?"
+    options:
+      - The field is cleared by the garbage collector.
+      - Spring creates a new service for each call, which is slow.
+      - Two parallel requests overwrite each other's user.
+      - Private fields are not visible to Spring at start-up.
+    answer: 2
+    why: A singleton service is shared by all request threads. One user can then act with, or see, another user's data.
+  - q: "Two classes implement `ReviewNotifier` and both are beans. The service asks for one `ReviewNotifier`. What does Spring do if you give no further hint and the parameter name matches neither bean?"
+    options:
+      - It injects the class that comes first alphabetically.
+      - It fails at start-up and names both candidates.
+      - It injects `null` and logs a warning.
+      - It calls both of them, one after the other.
+    answer: 1
+    why: "Spring does not guess. You resolve it with `@Primary`, with `@Qualifier`, or by injecting a `List<ReviewNotifier>` if you want both."
+  - q: Which is the strongest reason to prefer constructor injection over field injection?
+    options:
+      - The object can be built completely in a plain test.
+      - Constructor injection makes database queries faster.
+      - Field injection was removed in Spring Boot 3.
+      - It allows a bean to be created once per user session.
+    answer: 0
+    why: "You call the constructor and pass fakes. Field injection still works in Spring, but it needs reflection or a container to fill the fields."
+  - q: "A class calls `new EmailReviewNotifier(\"mail.internal\")` in its method. Which change applies DI?"
+    options:
+      - Move the `new` call into a static helper class.
+      - Read the server name from a constant in a shared class.
+      - Make the notifier a public static field.
+      - Take a `ReviewNotifier` as a constructor parameter.
+    answer: 3
+    why: The class then uses a notifier without knowing how it was built. The other options still leave it tied to one implementation.
+task:
+  title: Do it by hand, then let Spring do it
+  goal: See that DI is a design choice and that Spring only automates the wiring.
+  steps:
+    - "Write `ReviewNotifier` and a `ConsoleReviewNotifier` that prints a line."
+    - "In a `main` method without Spring, build an object that needs a notifier and pass it in yourself."
+    - "Mark the notifier with `@Component` in the Spring Boot project and let the container inject it."
+    - "Add a second implementation, read the start-up error, and fix it with `@Primary`."
+  hint: "The error text contains 'required a single bean, but 2 were found'. It names both classes."
+  done: "Changing which notifier is used takes one moved annotation and no edit in the service."
+card:
+  meaning: Giving an object its dependencies from outside instead of letting it create them.
+  purpose: Keeps classes replaceable and easy to test.
+  example: "`new ChangeRequestService(mockRepository, mockNotifier)` tests the service with no database and no mail."

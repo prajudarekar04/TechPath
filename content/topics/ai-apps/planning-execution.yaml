@@ -1,0 +1,149 @@
+id: planning-execution
+intro: >-
+  Planning means that a Large Language Model (LLM) first writes down the steps for a task. Execution means carrying them out one at a time with
+  tools. After a surprising result, the remaining plan is changed. This is called re-planning. The plan is only a list of
+  intentions. Your backend still checks and runs every step.
+why: >-
+  An agent that thinks only one step ahead can lose the goal, forget a check or repeat work. This happens more on longer
+  tasks. A written plan gives the model something to follow. It also gives you something to inspect: a person or a rule can
+  see what the agent intends to do **before** it does it.
+analogy:
+  title: A road trip with a map and roadworks
+  text: >-
+    Before driving you choose the route. On the way a road is closed, so you choose a new route from where you are, not from
+    your front door. The route is the plan, driving is execution, the closed road is an unexpected tool result, and choosing
+    the new route is re-planning. The fuel gauge is your step or cost limit.
+how:
+  steps:
+    - title: State the goal and the finish line
+      text: "For example: \"Find the cause of the delay of CR-102. Finished means cause, evidence and suggested action.\""
+    - title: The model drafts a plan
+      text: "It returns a short list as structured output. Each step has a purpose and, if known, the tool to use."
+    - title: The backend checks the plan
+      text: "Are all tools known and allowed for this user? Is the number of steps acceptable? Does a step change data and so need approval?"
+    - title: Execute step by step
+      text: "The backend runs one step, stores the result and marks the step as done. Status lives in your code or database, not only in the prompt."
+    - title: Compare the result with the plan
+      text: "If the result fits, continue. If not, send the goal, the finished steps and the surprise to the model and ask for new remaining steps."
+    - title: Stop deliberately
+      text: "Finish when the goal is met. Also stop when the maximum number of re-plans is reached, and report what is still open."
+  deeper:
+    - title: Plan first, or one step at a time?
+      text: "The well-known **ReAct** style (reasoning and acting) mixes thinking and tool use at every step, without a full plan. **Plan-and-execute** writes the plan first. The first adapts more easily; the second is easier to inspect and may need fewer calls to a large model. Many systems combine them: a short plan with freedom inside a step."
+    - title: Do modern models still need this?
+      text: "Some models do internal reasoning before they answer and plan reasonably well by themselves. An explicit plan is still useful when a person must review it, when a task can be paused and resumed, or when you want to show progress. For three-step tasks it is usually unnecessary."
+diagram:
+  caption: The plan is checked before anything runs, and only the remaining steps change after a surprise.
+  nodes:
+    - { id: goal, label: Goal, note: "Find the cause of the CR-102 delay, with evidence." }
+    - { id: plan, label: "LLM: plan", note: "Writes or rewrites the remaining steps as structured data.", focus: true }
+    - { id: chk, label: "Backend: check plan", note: "Known tools, allowed for this user, not too many steps.", topic: guardrails }
+    - { id: ex, label: "Backend: run one step", note: "Executes the tool and stores the result with the step.", focus: true, topic: tool-calling }
+    - { id: cmp, label: Expected result?, note: "Code rules or a model compare the outcome with the plan." }
+    - { id: rep, label: Report, note: "Cause, evidence, open points and suggested action." }
+  edges:
+    - [goal, plan]
+    - [plan, chk, step list]
+    - [chk, ex, accepted]
+    - [ex, cmp]
+    - [cmp, plan, surprise]
+    - [cmp, rep, goal met]
+example:
+  title: A plan that changes halfway
+  text: >-
+    The first plan assumes that the reviewer is simply late. The log result shows something else, so the last two steps are
+    replaced. Finished steps stay as they are.
+  code:
+    lang: json
+    source: |
+      {
+        "goal": "Find the cause of the delay of CR-102",
+        "revision": 2,
+        "steps": [
+          { "id": 1, "tool": "getChangeRequest",  "status": "DONE",
+            "result": "UNDER_REVIEW, owner ravi" },
+          { "id": 2, "tool": "getWorkflowStatus", "status": "DONE",
+            "result": "Technical Review, waiting 9 days" },
+          { "id": 3, "tool": "searchLogs",        "status": "DONE",
+            "result": "WF-2041: Task assignee is disabled" },
+          { "id": 4, "tool": "sendReminder",      "status": "DROPPED",
+            "reason": "A disabled user cannot react to a reminder" },
+          { "id": 5, "tool": "searchDocuments",   "status": "PENDING",
+            "purpose": "Find the approved fix for WF-2041" },
+          { "id": 6, "tool": "writeReport",       "status": "PENDING",
+            "purpose": "Cause, evidence and suggested reassignment" }
+        ]
+      }
+  explain:
+    - "Step 4 was planned in revision 1. The result of step 3 made it pointless."
+    - "`sendReminder` is an action, so the backend would have asked a person for approval anyway."
+    - "Dropped steps stay visible with a reason. That helps when you debug the run later."
+related:
+  - { topic: ai-agents, why: "Planning is one way to organise the agent loop." }
+  - { topic: multi-step-tasks, why: "Covers the state, retries and limits needed while the plan runs." }
+  - { topic: structured-output, why: "A plan must be parseable data if the backend is to check it." }
+  - { topic: human-approval, why: "A person can approve a plan before any step runs, but sensitive steps still need their own check." }
+pros:
+  - Intentions are visible before anything happens.
+  - Fewer forgotten steps on longer tasks.
+  - Progress can be shown, paused and resumed.
+cons:
+  - An extra model call before any useful work.
+  - A wrong plan can lead the whole run in the wrong direction.
+  - More code for states and re-planning.
+useWhen: Use an explicit plan for longer tasks, when a person should review the approach, or when work may pause and resume.
+avoidWhen: Skip it for tasks of two or three steps, or when the steps are always the same. Then the plan already exists as your code.
+revision:
+  - "Plan, check, execute, compare, and re-plan if needed."
+  - A plan is data. It gives no permission to run anything.
+  - Re-planning changes the remaining steps, not the finished ones.
+  - Store the step status outside the model.
+  - Limit the number of steps and re-plans.
+quiz:
+  - q: "A user approved a plan that contains \"reassign the task\". Later the agent reaches that step. What should the backend do?"
+    options:
+      - Check permission and confirm the exact change.
+      - Run it at once, because the plan was already approved.
+      - Ask the model whether the approval still applies.
+      - Skip it, because plans may only contain read steps.
+    answer: 0
+    why: "The plan was approved before the details were known. The backend checks the concrete action, its target and the current state."
+  - q: "Step 3 shows that the assignee is disabled. What is good re-planning?"
+    options:
+      - Start again at step 1 with a completely new plan.
+      - Continue with the reminder, because it was planned.
+      - Delete all results so that they do not cause confusion.
+      - Keep the finished steps and change only the rest.
+    answer: 3
+    why: The collected facts are still valid. Only the remaining steps depend on the new information.
+  - q: What is the strongest reason to ask for the plan as structured data?
+    options:
+      - Models can only plan in JSON format.
+      - Structured plans are always correct.
+      - Code can check it before it runs.
+      - It hides the plan from the user.
+    answer: 2
+    why: "Code can test a list of tool names against an allowed list. It cannot do that reliably with a paragraph of text."
+  - q: For which task is an explicit planning step least useful?
+    options:
+      - Investigating a fault that spans five systems.
+      - Returning the current state of CR-101.
+      - Preparing a migration that a lead must review.
+      - Collecting evidence over several hours with pauses.
+    answer: 1
+    why: One lookup answers it. A plan would add a model call and no benefit.
+task:
+  title: Validate a plan before it runs
+  goal: Treat a model's plan as untrusted data.
+  steps:
+    - "Define Java records `Plan` and `PlanStep` with id, tool, purpose and status."
+    - "Write a validator that rejects unknown tools, more than 8 steps and duplicate ids."
+    - "Mark steps that use an action tool as `NEEDS_APPROVAL`."
+    - Ask an LLM for a plan for CR-102, or write three plans yourself, one of them bad.
+    - "Simulate a surprise in step 3 and create revision 2 that keeps the finished steps."
+  hint: "Compare tool names with the same registry that executes them, so the two lists can never differ."
+  done: The bad plan is rejected with a clear reason, and revision 2 still contains the original results.
+card:
+  meaning: Writing the steps of a task first, then running them and adjusting the rest when results differ.
+  purpose: Keeps longer AI tasks on course and makes intentions reviewable.
+  example: "Drop \"send reminder\" for CR-102 after the log shows a disabled assignee."

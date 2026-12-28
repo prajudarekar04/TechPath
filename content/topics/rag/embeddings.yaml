@@ -1,0 +1,144 @@
+id: embeddings
+intro: >-
+  An embedding is a list of numbers that represents the meaning of a text. A special model, the **embedding model**,
+  creates it. Texts with similar meaning get similar lists, even when they use different words. This turns "find text
+  about the same thing" into a calculation a computer can do quickly.
+why: >-
+  An engineer writes "my approval is stuck because the reviewer left". TG-07 says "Disabled assignee: the task is assigned
+  to an inactive account". The two share almost no important words, so a plain keyword search can miss the match.
+  Embeddings were developed so that software can compare meaning instead of spelling.
+analogy:
+  title: Places on a map
+  text: >-
+    On a map, every town has coordinates. Towns in the same region have similar coordinates, although their names look
+    nothing alike. An embedding gives each text a position on a map of meaning. The town is the text, the coordinates are
+    the vector, and the mapmaker is the embedding model. Real embeddings use hundreds or thousands of coordinates, not two.
+how:
+  steps:
+    - title: "Send text to an embedding model"
+      text: "The model reads the text and returns one list of numbers. It does not write an answer. It is a different kind of model from a chat model and is usually much cheaper to call."
+    - title: "Receive a vector of fixed length"
+      text: "The length is called the number of **dimensions**, for example 384 or 1,536, depending on the model. A short sentence and a long paragraph give vectors of the same length."
+    - title: "Meaning sits in the whole pattern"
+      text: "You normally cannot say that number 17 means \"workflow\". Only the comparison between two vectors is useful."
+    - title: "Embed the chunks offline"
+      text: "Each chunk is embedded once and stored with its text. You need the text later, because it cannot be reliably rebuilt from the vector."
+    - title: "Embed the question online"
+      text: "The question must go through **the same embedding model**, in the same version. Vectors from two models are on two unrelated maps, even when their lengths match."
+  deeper:
+    - title: "Changing the embedding model"
+      text: "A new model means embedding every chunk again. Build a second index next to the old one, test it, then switch. Store the model name and version with the index so that nobody mixes them."
+    - title: "Question and document modes"
+      text: "Some models expect you to say whether a text is a question or a document, by a parameter or a short prefix. It is still one model with one map. Follow its documentation, because leaving this out can lower quality."
+    - title: "Vectors are not anonymous"
+      text: "Researchers have recovered parts of the original text from embeddings. Protect the vectors of a confidential document in the same way as the document."
+diagram:
+  caption: "Chunks and questions pass through the same embedding model, so their vectors can be compared."
+  nodes:
+    - { id: chunk, label: "Chunk from TG-07", note: "Offline: Disabled assignee, section 4.2.", topic: document-chunking }
+    - { id: q, label: "User question", note: "Online: My approval is stuck because the reviewer left." }
+    - { id: model, label: "Same embedding model", note: "Turns any text into a vector of fixed length. Used on both sides.", focus: true }
+    - { id: v1, label: "Chunk vector", note: "Calculated once and stored with the text.", topic: embeddings-storage }
+    - { id: v2, label: "Question vector", note: "Calculated for each question." }
+    - { id: cmp, label: "Compare vectors", note: "Close vectors suggest a similar meaning.", topic: semantic-similarity }
+    - { id: hit, label: "Matching passage", note: "Section 4.2 is found although the words are different.", topic: similarity-search }
+  edges:
+    - [chunk, model, "offline"]
+    - [q, model, "online"]
+    - [model, v1]
+    - [model, v2]
+    - [v1, cmp]
+    - [v2, cmp]
+    - [cmp, hit]
+example:
+  title: "Embedding a chunk and a question"
+  text: >-
+    Our own `EmbeddingClient` hides the vendor. One Spring bean is used by both the indexing job and the question service,
+    which guarantees that they share the same model. The JSON shape in the comment is generic.
+  code:
+    lang: java
+    source: |
+      public interface EmbeddingClient {
+          String modelId();              // stored with the index
+          float[] embed(String text);
+      }
+
+      // Generic HTTP exchange behind embed():
+      // request:  { "model": "${EMBEDDING_MODEL}", "input": "..." }
+      // response: { "embedding": [0.013, -0.094, 0.051, ...] }
+
+      public float[] embedQuestion(String question) {
+          String indexModel = indexInfo.embeddingModelId();
+          if (!indexModel.equals(embeddings.modelId())) {
+              throw new IllegalStateException(
+                  "Index was built with " + indexModel
+                  + ", but the client uses " + embeddings.modelId());
+          }
+          return embeddings.embed(question);
+      }
+  explain:
+    - "The result is only numbers. A person cannot read meaning from it directly."
+    - "The check stops a silent failure. Mixed models often raise no error and simply return poor results."
+    - "Never log or commit the API key that the real client needs. Read it from configuration."
+related:
+  - { topic: semantic-similarity, why: "It explains how two embeddings are compared." }
+  - { topic: embeddings-storage, why: "It shows what to save beside each vector." }
+  - { topic: document-chunking, why: "Each chunk gets one vector, so chunk quality limits embedding quality." }
+  - { topic: ml-vs-dl, why: "Embedding models are neural networks that learned from many examples of related text." }
+  - { topic: sensitive-data, why: "Embedding through an external API sends the text to that provider." }
+pros:
+  - "Finds related text even when the wording is different."
+  - "Many models also match across languages."
+  - "Each chunk needs to be embedded only once per model version."
+cons:
+  - "Exact codes and numbers may be matched poorly."
+  - "It is hard to explain why two vectors are close."
+  - "Changing the model means embedding everything again."
+useWhen: "Use embeddings when people describe the same thing in different words, as in support search, finding similar tickets or RAG."
+avoidWhen: "Skip them for exact lookups. Finding CR-102 or `WF-2041` is a job for SQL or keyword search."
+revision:
+  - "An embedding is a fixed-length list of numbers that represents meaning."
+  - "Similar meanings give vectors that are close together."
+  - "Documents and questions must use the same embedding model."
+  - "Store the original text; a vector does not replace it."
+  - "Changing the model requires re-embedding all chunks."
+quiz:
+  - q: "Chunks were embedded with model A. Later, questions are embedded with model B, which has the same number of dimensions. What happens?"
+    options:
+      - "Search works normally because the lengths are equal."
+      - "The database converts the vectors from B to A."
+      - "Search runs without an error, but results are poor."
+      - "Only questions with rare words are affected."
+    answer: 2
+    why: "Each model has its own map of meaning. Equal length allows the calculation but does not make the result useful."
+  - q: "Which search is the weakest fit for embeddings alone?"
+    options:
+      - "Find the entry for the code `WF-2041`"
+      - "Find guides about people who cannot sign in"
+      - "Find tickets that describe a similar problem"
+      - "Find text about approvals that never finish"
+    answer: 0
+    why: "A code is an exact string with little general meaning. Keyword search handles it better."
+  - q: "Why must you store the chunk text as well as its vector?"
+    options:
+      - "The vector expires after a certain number of searches."
+      - "The LLM needs readable text in the prompt."
+      - "The database calculates distances from the text."
+      - "The vector is only a compressed copy for backup."
+    answer: 1
+    why: "The vector is used to find the passage. The model and the user then need the actual words."
+task:
+  title: "Explore your own map of meaning"
+  goal: "Check that similar meanings really land close together."
+  steps:
+    - "Write ten short sentences: four about stuck workflows, three about login problems, and three about something unrelated."
+    - "Embed all ten with one embedding model. A small open model on your laptop is enough."
+    - "Embed the question \"The reviewer left and my task does not move\"."
+    - "Rank the ten sentences by cosine similarity to the question."
+    - "Repeat with the question `WF-2041` and note what changes."
+  hint: "Avoid shared words between question and sentences. Otherwise you cannot tell meaning from word matching."
+  done: "You can show the ranking and explain one result that surprised you."
+card:
+  meaning: "A list of numbers that represents the meaning of a text."
+  purpose: "Lets software compare meaning instead of exact words."
+  example: "\"Reviewer left\" and \"disabled assignee\" get nearby vectors."

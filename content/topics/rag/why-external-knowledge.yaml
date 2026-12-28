@@ -1,0 +1,144 @@
+id: why-external-knowledge
+intro: >-
+  A Large Language Model (LLM) learned from text that was collected before a certain date. It has never seen your
+  company's troubleshooting guides, and it does not know what changed yesterday. If you ask about them, it may
+  still produce a confident answer. External knowledge means giving the model the right facts together with the
+  question, so it does not have to rely on what it learned in training.
+why: >-
+  An engineer asks "How do I resolve this Windchill workflow error?" and pastes `WF-2041: Task assignee is disabled`.
+  The fix is written in your internal guide TG-07. A general model was never trained on TG-07, so it can only offer
+  general workflow advice or guess what WF-2041 means. Before retrieval techniques became common, teams either
+  accepted this or tried to train knowledge into a model, which is slow and hard to keep current.
+analogy:
+  title: A skilled consultant on the first day
+  text: >-
+    You hire an experienced consultant. She writes well and understands software, but on day one she knows nothing
+    about your company's procedures. You do not send her back to university. You hand her the right manual page
+    along with the question. The consultant is the LLM, her education is the training data, and the manual page is
+    the external knowledge you place in the prompt.
+how:
+  steps:
+    - title: "Training stops at a cutoff date"
+      text: "A model's internal knowledge is fixed when training ends. This is called the **knowledge cutoff**. Using the model does not teach it anything new; its parameters stay the same between requests."
+    - title: "Some knowledge was never public"
+      text: "TG-07, the CR Process Handbook and your internal error codes were not on the public internet. No newer general model will know them either."
+    - title: "Some knowledge changes all the time"
+      text: "The state of CR-102 can change this afternoon. That value belongs in a database and must be read live."
+    - title: "The model still answers"
+      text: "An LLM produces likely text. When the fact is missing, a likely-sounding wrong answer can come out. This is a **hallucination**."
+    - title: "The application supplies the missing facts"
+      text: "Your backend finds the relevant text or data, adds it to the prompt, and asks the model to answer from it. The model uses it for this request only."
+  deeper:
+    - title: "Four ways to add knowledge"
+      text: "**Paste** the text into the prompt when it is short and always the same. Use **retrieval** when there are many documents and only a few matter per question. Use a **tool or API call** for live data such as a workflow status. Use **fine-tuning** (extra training) mainly for style, format or a narrow skill; it is a weak way to store facts that change."
+    - title: "Why not send every document each time?"
+      text: "The context window is limited, input tokens cost money, and important details can be overlooked in a very long prompt. For a handful of short documents, sending all of them can still be the simplest good solution."
+diagram:
+  caption: "One question, two sources of knowledge. The backend adds what the model was never trained on."
+  nodes:
+    - { id: user, label: "Engineer's question", note: "How do I resolve WF-2041 in my workflow?", topic: user-prompts }
+    - { id: app, label: "IntelliPLM backend", note: "Decides what information this question needs and collects it.", topic: layered-architecture }
+    - { id: docs, label: "Internal documents", note: "TG-07 and the CR Process Handbook. Private, and not part of any general model's training.", topic: what-is-rag, focus: true }
+    - { id: live, label: "Live data", note: "The current workflow step of CR-102. It must be read at question time.", topic: connecting-apis, focus: true }
+    - { id: prompt, label: "Prompt with facts", note: "The question plus the selected facts, sent in one request.", topic: context-windows }
+    - { id: llm, label: "LLM", note: "Brings language skill and general knowledge. Its parameters do not change.", topic: llms }
+    - { id: ans, label: "Grounded answer", note: "Based on the supplied facts, so a person can compare it with them." }
+  edges:
+    - [user, app]
+    - [app, docs, "search"]
+    - [app, live, "read now"]
+    - [docs, prompt, "passages"]
+    - [live, prompt, "current values"]
+    - [prompt, llm]
+    - [llm, ans]
+example:
+  title: "The same question, without and with the guide"
+  text: >-
+    We ask the model twice. The first call has only the question. The second call includes one paragraph from
+    TG-07 section 4.2. `LlmClient` is our own small interface, so the example does not depend on a vendor.
+  code:
+    lang: java
+    source: |
+      String question = "How do I resolve WF-2041 on my Change Request?";
+
+      // 1. The model can only guess what our private error code means
+      String guess = llm.complete("You are a PLM support assistant.", question);
+
+      // 2. The same model, with the missing fact in the prompt
+      String passage = """
+          TG-07, section 4.2 Disabled assignee
+          WF-2041 means the workflow task is assigned to a user whose
+          account is disabled. An administrator must reassign the task
+          to an active user in the same role.
+          """;
+      String system = """
+          You are a PLM support assistant.
+          Answer only from the reference text.
+          If the text does not contain the answer, say so.
+          """;
+      String grounded = llm.complete(system,
+          "Reference text:\n" + passage + "\nQuestion: " + question);
+  explain:
+    - "The first answer may sound reasonable but has no real knowledge of WF-2041 behind it."
+    - "The second answer can name the cause and the fix, because both are in the prompt."
+    - "Here we chose the passage by hand. Retrieval automates that choice across many documents."
+related:
+  - { topic: hallucinations, why: "Missing knowledge is one of the main causes of confident wrong answers." }
+  - { topic: what-is-rag, why: "RAG is the standard pattern for finding and supplying document knowledge." }
+  - { topic: context-windows, why: "The context window limits how much knowledge fits in one request." }
+  - { topic: tool-calling, why: "Live values, such as a workflow status, are better read through a tool than from a document." }
+pros:
+  - "The model can answer about private and recent information."
+  - "Updating a document updates the answers, with no model training."
+  - "Answers can be compared with the text that was supplied."
+cons:
+  - "You must build and maintain a way to find the right information."
+  - "Every extra passage adds input tokens, cost and some delay."
+  - "Wrong or outdated documents lead to wrong answers."
+useWhen: "Use external knowledge when answers depend on private, recent, changing or checkable information."
+avoidWhen: "Skip it for tasks that need only the given text or general skill, such as rewriting an email, summarising pasted text or explaining a Java concept."
+revision:
+  - "A model's internal knowledge is fixed at its training cutoff."
+  - "Private documents are unknown to a general model, however new it is."
+  - "A model may guess fluently when a fact is missing."
+  - "Documents suit retrieval; live values suit an API or tool call."
+  - "Supplied facts help one request; they do not retrain the model."
+quiz:
+  - q: "Your team switches to a newer general model. Will it now know the fix for the internal code WF-2041?"
+    options:
+      - "Yes, because newer models have a much later training cutoff."
+      - "No, because the guide was never in public training data."
+      - "Yes, once a few users have asked about the code."
+      - "No, unless the temperature setting is raised first."
+    answer: 1
+    why: "A later cutoff adds more public knowledge. TG-07 is private, so your application must supply it."
+  - q: "An engineer asks, \"Which step is CR-102 waiting in right now?\" Where should the fact come from?"
+    options:
+      - "A model fine-tuned every month on old Change Requests"
+      - "The workflow section of the CR Process Handbook"
+      - "The model's own general knowledge about workflows"
+      - "A live read from the workflow system"
+    answer: 3
+    why: "The value changes at any time. Only a live read is current; the handbook explains steps in general."
+  - q: "You put a TG-07 passage in one request. The next user's request has no passage. What does the model know about TG-07 then?"
+    options:
+      - "Nothing from it, because prompts do not change the parameters."
+      - "The whole guide, because models save all the documents they read."
+      - "Only the section number, because short facts are kept."
+      - "The passage, for as long as the backend keeps running."
+    answer: 0
+    why: "Each request is independent. The application must supply the knowledge every time it is needed."
+task:
+  title: "Sort questions by the knowledge they need"
+  goal: "Learn to choose between the plain model, documents and live data."
+  steps:
+    - "Write down ten real questions a PLM engineer might ask an assistant."
+    - "Label each one as general knowledge, internal document, or live system data."
+    - "Ask an LLM one internal-document question without any context and save the answer. Use invented details, not company data."
+    - "Paste a short reference text that you wrote yourself, ask again and compare."
+  hint: "If the correct answer could change between morning and evening, it is probably live data."
+  done: "You have a labelled list, and one before-and-after pair that shows what the reference text changed."
+card:
+  meaning: "Facts from outside the model that your application adds to the prompt."
+  purpose: "Lets a general model answer about private, recent or changing information."
+  example: "Adding TG-07 section 4.2 so the model can explain WF-2041."

@@ -1,0 +1,153 @@
+id: sources-citations
+intro: >-
+  A **source** is the passage an answer was based on. A **citation** connects a specific claim in the answer to that
+  passage, for example "TG-07, section 4.2, page 12". Citations let a person check the answer quickly. They do not prove
+  that the answer is right, because the model can cite the wrong passage.
+why: >-
+  A Large Language Model (LLM) writes correct and incorrect sentences in the same confident tone. Without sources, an
+  engineer must either trust the answer blindly or search for the document again. In an engineering environment, nobody should
+  reassign a workflow task because "the AI said so". A visible source turns the answer into something that can be verified.
+analogy:
+  title: Footnotes in a report
+  text: >-
+    A good report has a footnote after each important claim. The reader can open the document and check it. But a footnote
+    can point to the wrong page, or to a page that says something else. The claim is a sentence in the answer, the
+    footnote is the citation, and opening the page is the check that you still have to make possible.
+how:
+  steps:
+    - title: "Keep the origin from the beginning"
+      text: "Document code, version, section and page are saved with each chunk during offline indexing. They cannot be added reliably later."
+    - title: "Give each passage a short id"
+      text: "Put labels such as `[S1]` and `[S2]` in the prompt. Short labels are easier for a model to copy correctly than long links."
+    - title: "Ask for ids after each claim"
+      text: "Tell the model to cite only the given labels, and to say when the passages do not contain the answer."
+    - title: "Check the ids in the backend"
+      text: "Compare every returned label with the list you sent. Remove or reject unknown ones."
+    - title: "Build the link yourself"
+      text: "The backend turns `S1` into title, version, page and link from its own metadata. Never show a link that the model wrote."
+    - title: "Let the reader see the passage"
+      text: "Show the original text beside the answer, so checking takes seconds."
+  deeper:
+    - title: "Three different checks"
+      text: "**Does the id exist?** Simple code can check this. **Does the passage support the claim?** This needs a person or a separate evaluation step. **Is the passage itself correct and current?** This is the job of the document owner. Passing the first check says nothing about the other two."
+    - title: "Ask for a quote"
+      text: "You can ask the model to return the exact sentence it used. Code can then check that this text really occurs in the passage. This catches invented quotes, but not a real quote that is misunderstood."
+diagram:
+  caption: "The model returns only short labels. The backend checks them and creates the real links."
+  nodes:
+    - { id: chunks, label: "Retrieved passages", note: "Each has a document, version, section and page.", topic: retrieval-pipeline }
+    - { id: label, label: "Label as S1, S2, S3", note: "The backend remembers which label belongs to which chunk." }
+    - { id: llm, label: "LLM", note: "Writes the answer and puts a label after each claim. It can choose a wrong one.", topic: hallucinations }
+    - { id: chk, label: "Check the labels", note: "Unknown labels are removed. This does not check the meaning.", topic: output-validation, focus: true }
+    - { id: link, label: "Build source links", note: "Title, page and link come from stored metadata, not from the model.", focus: true }
+    - { id: ui, label: "Answer with sources", note: "Reassign the task to an active user. Source: TG-07, section 4.2." }
+    - { id: person, label: "Reader verifies", note: "Opens the passage before acting on the answer.", topic: human-approval }
+  edges:
+    - [chunks, label]
+    - [label, llm, "labelled passages"]
+    - [llm, chk, "answer + labels"]
+    - [chk, link, "valid labels"]
+    - [link, ui]
+    - [ui, person]
+example:
+  title: "Checking labels before showing them"
+  text: >-
+    The model answered: "WF-2041 means the assignee's account is disabled [S1]. Ask an administrator to reassign the task
+    [S1][S4]." We sent only S1 to S3, so S4 is invented. The backend finds this.
+  code:
+    lang: java
+    source: |
+      private static final Pattern LABEL = Pattern.compile("\\[(S\\d+)]");
+
+      CheckedAnswer check(String answer, Map<String, Chunk> sent) {
+          Set<String> cited = new LinkedHashSet<>();
+          LABEL.matcher(answer).results()
+              .forEach(m -> cited.add(m.group(1)));
+
+          List<String> unknown = cited.stream()
+              .filter(id -> !sent.containsKey(id)).toList();
+
+          List<SourceLink> sources = cited.stream()
+              .filter(sent::containsKey)
+              .map(id -> SourceLink.from(id, sent.get(id)))
+              .toList();
+
+          if (!unknown.isEmpty()) {
+              log.warn("Model cited unknown sources {}", unknown);
+          }
+          boolean needsReview = sources.isEmpty() || !unknown.isEmpty();
+          return new CheckedAnswer(answer, sources, needsReview);
+      }
+  explain:
+    - "`sent` is the exact list of passages in this prompt, so S4 cannot pass."
+    - "`SourceLink.from` uses our metadata. The model never provides a page number or a link."
+    - "The check cannot see whether S1 really says what the answer claims. The reader needs the passage text for that."
+related:
+  - { topic: document-processing, why: "It records the version and page that a citation needs." }
+  - { topic: output-validation, why: "Checking labels is one form of output validation." }
+  - { topic: structured-output, why: "A fixed JSON shape makes claims and labels easier to check." }
+  - { topic: ai-evaluation, why: "It can measure how often citations really support the claims." }
+pros:
+  - "Readers can verify an answer in seconds."
+  - "Wrong or outdated documents are discovered faster."
+  - "Unsupported answers become easier to notice."
+cons:
+  - "A citation can point to a passage that does not support the claim."
+  - "Sources can create too much trust if nobody opens them."
+  - "Checking meaning takes extra work or an extra model call."
+useWhen: "Use citations whenever people act on the answer, and especially for procedures, rules and technical fixes."
+avoidWhen: "They add little when the text is provided by the user, as in rewriting an email, or when the feature is only a list of search results."
+revision:
+  - "A citation connects a claim to a passage."
+  - "Store the origin during indexing, not after generation."
+  - "The model returns labels; the backend creates the links."
+  - "An existing label does not prove that the claim is supported."
+  - "Show the passage so that people can check it."
+quiz:
+  - q: "The answer cites `[S2]`, and S2 was in the prompt. What do you know for certain?"
+    options:
+      - "S2 contains the claim that was made."
+      - "The document behind S2 is approved and up to date."
+      - "The model used nothing apart from S2."
+      - "The label belongs to a passage you sent."
+    answer: 3
+    why: "Matching labels only shows that the id is real. Support, correctness and currency need other checks."
+  - q: "How should the link to the source document be created?"
+    options:
+      - "The model writes it from the document title."
+      - "The backend builds it from stored metadata."
+      - "The user enters it together with the question."
+      - "The browser searches the web for the title."
+    answer: 1
+    why: "Models can invent realistic links. The backend already knows the correct one for each label."
+  - q: "Your chunks were stored without page numbers. What is the honest way to add pages to citations?"
+    options:
+      - "Extract the documents again and re-index them."
+      - "Ask the model to estimate the likely page."
+      - "Divide the chunk position by the document's page count."
+      - "Show page 1 until a user reports a mistake."
+    answer: 0
+    why: "The page was lost during extraction. Any estimate would look exact but be unreliable."
+  - q: "Which feature helps readers most to notice a wrong citation?"
+    options:
+      - "A percentage value for the model's own confidence"
+      - "A longer list of all the documents searched"
+      - "The cited passage displayed beside the answer"
+      - "A green check mark after each source label"
+    answer: 2
+    why: "Seeing claim and passage together makes a mismatch visible. A check mark or percentage only looks reassuring."
+task:
+  title: "Add checked citations to an answer"
+  goal: "Separate labels from the model and links from the backend."
+  steps:
+    - "Label three fictional passages S1 to S3 and ask a model to answer with a label after each claim."
+    - "Write the check that finds labels which were not sent."
+    - "Test it with an answer you wrote yourself that contains `[S9]`."
+    - "Show document, section and passage text for each valid label."
+    - "Read five answers and mark each citation as supporting or not supporting its claim."
+  hint: "Ask a question that the passages answer only partly. This is where wrong citations appear most often."
+  done: "Unknown labels are always flagged, and you have a count of citations that really support the claim."
+card:
+  meaning: "A link from a claim in the answer to the passage behind it."
+  purpose: "Lets a person check the answer before acting on it."
+  example: "\"Reassign the task\" [S1] leads to TG-07, section 4.2, page 12."

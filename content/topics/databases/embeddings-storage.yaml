@@ -1,0 +1,148 @@
+id: embeddings-storage
+intro: >-
+  An embedding is a list of numbers that represents the meaning of a text. By itself it is useless to a reader: you cannot
+  turn 1,024 numbers back into a reliable sentence. So you store more beside it: the text, its source, its version, the
+  model that made it and who may see it. This lesson is about designing that record well.
+why: >-
+  First prototypes often save only a vector and an id. Then questions arise. Which document was this? Is it still valid?
+  Which model made it? May this user read it? Without the answers, old guides appear in results, confidential text leaks,
+  and the only repair is to embed everything again.
+analogy:
+  title: Labels on frozen food
+  text: >-
+    A frozen box without a label is a problem: what is it, when was it made, who can eat it? A good label has the name, date
+    and allergens. The box is the vector, and the label is the metadata. The date is the document version, and the allergens
+    are the access rules. Food you cannot identify has to be thrown away.
+how:
+  steps:
+    - title: Split and identify
+      text: "A document is stored in smaller pieces called **chunks**. Give each one a stable id, such as document, section and chunk number."
+    - title: Store the text with the vector
+      text: "Search uses the vector, but people and models need the text. Keep both, or keep an exact reference to the text."
+    - title: Add filter and source fields
+      text: "Document number, section, version, language and access groups. Filters work only on fields that you saved."
+    - title: Record how the vector was made
+      text: "Save the embedding model name and its version. A search may only compare vectors made in the same way."
+    - title: Keep a content hash
+      text: "A **hash** is a short fingerprint of the text. If it has not changed, skip the embedding call and save time and money."
+    - title: Handle updates and deletions
+      text: "When TG-07 gets a new version, replace its chunks. When a document is withdrawn, delete them. This job is as important as the first import."
+  deeper:
+    - title: Estimate the size
+      text: "A vector of 1,024 four-byte numbers takes about 4 KB. One million chunks need about 4 GB for the vectors alone, plus text and index. Shorter vectors or lower precision save space but can reduce quality."
+    - title: Changing the embedding model
+      text: "Build a second column or table with the new model, compare results on test questions, then switch the application over. Never mix two models in one search."
+    - title: Same database or a separate one
+      text: "With pgvector, the chunk and its document row change in one transaction. With a separate vector database you must handle the case where one write succeeds and the other fails."
+diagram:
+  caption: What happens when a guide is published in a new version.
+  nodes:
+    - { id: doc, label: TG-07 new version, note: "The guide was revised. The PDF itself lives in object storage.", topic: object-storage }
+    - { id: chunk, label: Split into chunks, note: "Each piece gets a stable id: document, section, number.", topic: document-chunking }
+    - { id: hash, label: Compare content hash, note: "Is this text the same as what is already stored?" }
+    - { id: keep, label: Keep the old vector, note: "Text is unchanged, so only the version field is updated. No model call." }
+    - { id: emb, label: Embedding model, note: "Only new or changed chunks are sent to the model.", topic: embeddings }
+    - { id: store, label: Chunk record, note: "Vector, text, source, version, model name, access group and hash.", focus: true, topic: vector-databases }
+    - { id: del, label: Remove old chunks, note: "Deletes sections that no longer exist in the new version." }
+  edges:
+    - [doc, chunk]
+    - [chunk, hash]
+    - [hash, keep, unchanged]
+    - [hash, emb, new or changed]
+    - [emb, store, vector]
+    - [keep, store, new version]
+    - [doc, del, removed sections]
+    - [del, store]
+example:
+  title: A chunk table that survives real life
+  text: >-
+    The table holds everything needed to find, filter, show and refresh a chunk. The model name is a placeholder, and 1024
+    is only an example dimension.
+  code:
+    lang: sql
+    source: |
+      CREATE TABLE doc_chunk (
+        chunk_id        TEXT PRIMARY KEY,        -- 'TG-07/4.2/1'
+        doc_number      TEXT NOT NULL,           -- 'TG-07'
+        doc_version     TEXT NOT NULL,           -- 'C'
+        section         TEXT NOT NULL,           -- '4.2 Disabled assignee'
+        content         TEXT NOT NULL,
+        content_hash    CHAR(64) NOT NULL,       -- SHA-256 as hex
+        access_group    TEXT NOT NULL,           -- 'all' or 'cr-board'
+        embedding_model TEXT NOT NULL,           -- 'embed-model-v1'
+        embedding       vector(1024) NOT NULL,
+        indexed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      -- The backend supplies the values after it has checked the user
+      SELECT doc_number, doc_version, section, content
+      FROM doc_chunk
+      WHERE embedding_model = 'embed-model-v1'
+        AND access_group = ANY (:groups_of_user)
+      ORDER BY embedding <=> :question_vector
+      LIMIT 5;
+  explain:
+    - "`section` and `doc_version` let the answer say 'TG-07 version C, section 4.2', so a user can check it."
+    - "The access filter is part of the query. Forbidden text never leaves the database."
+    - "The stable `chunk_id` allows replacing a chunk instead of adding a duplicate."
+related:
+  - { topic: vector-databases, why: "The technology that stores and searches these records." }
+  - { topic: document-chunking, why: "Decides what one record contains." }
+  - { topic: metadata-filtering, why: "Uses the fields you save here to narrow a search." }
+  - { topic: sources-citations, why: "Showing a source is only possible if you stored it." }
+pros:
+  - Results can be filtered, explained and traced to a source.
+  - Only changed text has to be embedded again.
+  - Access rules can be applied inside the search.
+cons:
+  - More fields to fill and keep correct.
+  - Access rules copied from the source system can become outdated.
+  - Vectors and their index need noticeable storage.
+useWhen: Plan this record as soon as embeddings are used for more than a one-day experiment.
+avoidWhen: "For a small demo with fixed public texts, a file with text and vectors is enough. Leave out versions and hashes until the content changes."
+revision:
+  - Store the text and its source beside every vector.
+  - Save the name and version of the embedding model.
+  - Use stable ids so that updates replace old chunks.
+  - A content hash avoids needless embedding calls.
+  - Deleting outdated chunks is part of the job.
+quiz:
+  - q: "Users get instructions from an old version of TG-07, although the new version was imported. What was probably forgotten?"
+    options:
+      - Increasing the number of dimensions
+      - Deleting the old chunks
+      - Changing the distance measure
+      - Saving a hash of the user's question
+    answer: 1
+    why: "Both versions are still in the index, and the old text can be just as similar to the question."
+  - q: "Why store the embedding model name in each record?"
+    options:
+      - The database needs it to build the index.
+      - It allows the text to be rebuilt from the vector.
+      - It decides which users may see the text.
+      - Only vectors from the same model may be compared.
+    answer: 3
+    why: "During a model change you must know which records are old. Mixed vectors give meaningless distances."
+  - q: "A guide has 80 chunks, and one paragraph was corrected. How can you avoid 80 embedding calls?"
+    options:
+      - Embed only chunks with a new hash.
+      - Copy the vector of the neighbouring chunk.
+      - Skip the import until the next major version.
+      - Reduce the vector to fewer dimensions.
+    answer: 0
+    why: "An equal hash means equal text, so its stored vector is still correct for the same model."
+task:
+  title: Make an index that can be updated
+  goal: Import a document twice without duplicates or stale text.
+  steps:
+    - "Create the `doc_chunk` table with a dimension that fits your model."
+    - "Write a small import that splits a text by headings and calculates a SHA-256 hash per chunk."
+    - "Import a guide with five sections and log each embedding call."
+    - "Change one section, delete another, and import again as a new version."
+    - "Query the table and check the versions."
+  hint: "`INSERT ... ON CONFLICT (chunk_id) DO UPDATE` replaces an existing record in PostgreSQL."
+  done: "The second import makes exactly one embedding call, and the deleted section is gone."
+card:
+  meaning: "Saving vectors together with the text, source, version and access data they need."
+  purpose: "Keeps similarity search traceable, secure and up to date."
+  example: "Chunk `TG-07/4.2/1` with version C and group `all`."

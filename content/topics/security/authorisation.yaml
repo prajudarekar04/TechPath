@@ -1,0 +1,150 @@
+id: authorisation
+intro: >-
+  Authorisation decides what a known user is allowed to see or do. It runs after authentication. The check happens in the
+  backend, for each request and for each record. In an AI application it is the wall that still stands when the model has been fooled.
+why: >-
+  A login only tells us that the user is ravi. It does not tell us whether ravi may open CR-104, a confidential Change
+  Request owned by neha. If the backend checks only "is someone logged in?", any employee can change the number in the URL and read
+  any record. This mistake is one of the most common in web APIs. An AI assistant makes it easier to hit, because
+  users can now ask for anything in plain words.
+analogy:
+  title: A hotel key card
+  text: >-
+    Reception knows who you are and gives you a key card. The card opens your room and the gym, but not room 412. The lock on
+    each door decides, not the lift operator who took you to the floor. You are the user, the card is your verified identity,
+    each door lock is a backend permission check, and the lift operator is the AI model: it can take you to a door
+    but it cannot open it.
+how:
+  steps:
+    - title: Take the verified user
+      text: "The user comes from the server-side security context that authentication filled. A name in the request or in a tool argument is only text."
+    - title: Check the action
+      text: "Is this kind of user allowed to call this function at all? For example, only reviewers may approve. This is usually a role or permission check."
+    - title: Load the record and check it
+      text: "Is this user allowed to touch **this** record? For CR-104 that means: owner, team member or administrator. This is called object-level authorisation, and it is the check people forget."
+    - title: Filter lists in the query
+      text: "For lists and searches, put the rule in the `WHERE` clause. Loading everything and hiding rows later leaks counts and paging information, and is slow."
+    - title: Refuse in the right way
+      text: "Answer `403` when the user may know the thing exists but may not use it. Answer `404` when even its existence is confidential. Write the refusal to the security log."
+  deeper:
+    - title: "401, 403 or 404"
+      text: "`401` means we do not know who you are. `403` means we know, and the answer is no. For CR-104, a 403 would confirm that a confidential record with that number exists, so we return the same `404` as for a number that was never used."
+    - title: "Where the check lives"
+      text: "Put it in the service layer. Then the web page, the REST endpoint, a scheduled job and an AI tool all pass through the same rule. A check in the user interface is only a convenience."
+    - title: The confused deputy
+      text: "If the assistant connects to data with one powerful technical account, it can be talked into using that power for the wrong person. Run each tool with the rights of the logged-in user instead."
+diagram:
+  caption: ravi asks the assistant for CR-104. The model is persuaded, but the service still refuses.
+  nodes:
+    - { id: ravi, label: "ravi asks for CR-104", note: "Logged in and genuine, but not the owner of CR-104." }
+    - { id: llm, label: AI model, note: "May be fooled by clever text. It can only suggest a tool call; it has no permissions.", topic: tool-calling }
+    - { id: ctx, label: Security context, note: "Says the user is ravi, whatever the conversation claims.", topic: authentication }
+    - { id: svc, label: Authorisation check, note: "Compares the logged-in user with the owner and confidentiality of the record.", focus: true }
+    - { id: db, label: "change_request table", note: "CR-104 belongs to neha and is marked confidential.", topic: mysql }
+    - { id: ok, label: Return the record, note: "Only when the rule says yes, for example for neha." }
+    - { id: no, label: "404 and security log", note: "The reply is the same as for a number that does not exist. The attempt is recorded." }
+  edges:
+    - [ravi, llm, message]
+    - [llm, svc, "suggests get(CR-104)"]
+    - [ctx, svc, "user = ravi"]
+    - [db, svc, "owner = neha"]
+    - [svc, ok, allowed]
+    - [svc, no, "not allowed"]
+example:
+  title: One service method that protects CR-104 everywhere
+  text: >-
+    The REST controller and the assistant's tool both call this method. For this project we add a `confidential` flag to
+    the Change Request. The caller cannot pass a user name, because the method does not accept one.
+  code:
+    lang: java
+    source: |
+      @Service
+      public class ChangeRequestService {
+        private static final Logger log =
+            LoggerFactory.getLogger(ChangeRequestService.class);
+        private final ChangeRequestRepository repo;
+
+        ChangeRequestService(ChangeRequestRepository repo) { this.repo = repo; }
+
+        public ChangeRequest getVisible(String number) {
+          Authentication auth =
+              SecurityContextHolder.getContext().getAuthentication();
+          ChangeRequest cr = repo.findByNumber(number)
+              .orElseThrow(() -> new NotFoundException(number));
+
+          boolean admin = auth.getAuthorities().stream()
+              .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+          boolean owner = cr.getOwner().equals(auth.getName());
+
+          if (cr.isConfidential() && !owner && !admin) {
+            log.warn("access_denied user={} cr={}", auth.getName(), number);
+            throw new NotFoundException(number); // same as "no such CR"
+          }
+          return cr;
+        }
+      }
+  explain:
+    - "Our own `NotFoundException` is mapped to 404, so ravi cannot tell a hidden record from a missing one."
+    - "The model never sees CR-104, so no prompt can make it reveal the content."
+    - "The log keeps the real reason for the refusal, which the user does not get."
+related:
+  - { topic: authentication, why: "Provides the verified user that every rule needs." }
+  - { topic: rbac, why: "A simple, common way to organise the rules." }
+  - { topic: prompt-injection, why: "Authorisation is what limits the damage when an injection works." }
+  - { topic: metadata-filtering, why: "Document search needs the same rule: filter by permission before the text reaches the model." }
+pros:
+  - Protects data even when the model or the user interface is manipulated.
+  - One rule in the service covers every way of reaching the data.
+  - Refusals can be logged and investigated.
+cons:
+  - Object-level rules must be written and tested for every type of record.
+  - Rules spread over many classes are hard to review.
+  - Wrong rules can also block people from real work.
+useWhen: Always, when different users may see or do different things. Check the action and also the specific record.
+avoidWhen: Data that is public to everybody needs no per-record rule. Start with simple owner and role rules before buying a separate policy engine.
+revision:
+  - Authorisation runs after login and asks what this user may do.
+  - Check the specific record, not only the type of action.
+  - "Use `403` for a plain refusal, `404` when existence itself is confidential."
+  - Put the check in the service layer so an AI tool cannot go around it.
+  - The model can suggest a call; the backend decides.
+quiz:
+  - q: "Any logged-in user can read any Change Request by editing the number in the URL. Which check is missing?"
+    options:
+      - "Password strength at login"
+      - "Validation of the number format"
+      - "Encryption of the traffic between browser and API"
+      - "Permission on the individual record"
+    answer: 3
+    why: "Login works and the number is valid. What is missing is object-level authorisation: may this user see this record?"
+  - q: "Why does the example return 404 instead of 403 for CR-104?"
+    options:
+      - "403 can only be used before login"
+      - "A 403 would confirm that the record exists"
+      - "404 responses are not written to logs"
+      - "Browsers automatically repeat a request after a 403"
+    answer: 1
+    why: "Where existence is itself sensitive, the hidden record must look the same as a missing one."
+  - q: "The system prompt says: 'Never show confidential Change Requests.' The tool uses an administrator account without checks. What is the real protection?"
+    options:
+      - "None that is reliable, because the prompt can be bypassed"
+      - "Strong, because system prompts always outrank user messages"
+      - "Strong, provided the instruction is written in capitals"
+      - "None, unless the temperature is also set to zero"
+    answer: 0
+    why: "A prompt is guidance for a model, not a permission system. The tool must check the logged-in user."
+task:
+  title: Block a request for CR-104
+  goal: Enforce and test an object-level rule that also covers an AI tool.
+  steps:
+    - "Insert CR-102 (owner ravi) and CR-104 (owner neha, confidential) into your table."
+    - "Write `getVisible(number)` as shown, and call it from `GET /api/change-requests/{number}`."
+    - "Write a method that plays the role of an AI tool and calls the same service method."
+    - "Test with `@WithMockUser(username = \"ravi\")` and then with `neha`, for both ways in."
+    - "Compare ravi's response for CR-104 with his response for CR-999."
+  hint: "`@WithMockUser` comes from the `spring-security-test` dependency."
+  done: "neha gets CR-104. ravi gets the same 404 for CR-104 and CR-999, through the endpoint and through the tool."
+card:
+  meaning: Deciding what an identified user is allowed to see or do.
+  purpose: Keeps data and actions limited to the right people, even when a model is manipulated.
+  example: "ravi is logged in, but the service refuses to return neha's CR-104."

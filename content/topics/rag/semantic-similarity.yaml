@@ -1,0 +1,148 @@
+id: semantic-similarity
+intro: >-
+  Semantic similarity is a measure of how close two texts are in **meaning**. You turn both texts into embeddings and
+  calculate a score from the two lists of numbers. The most common score is **cosine similarity**. A higher score means
+  a closer meaning according to that embedding model.
+why: >-
+  Keyword comparison asks whether two texts share words. "Task is blocked by an inactive user" and "Disabled assignee"
+  share none, although they describe the same problem. The opposite also happens: "bank account" and "river bank" share a
+  word but not a meaning. A meaning-based score lets the application rank passages by how well they fit the question.
+analogy:
+  title: Two compass needles
+  text: >-
+    Imagine an arrow for each text. If two arrows point in almost the same direction, the texts are about the same thing.
+    If they are at right angles, they have little in common. The arrow is the embedding, the direction is the meaning, and
+    cosine similarity is a number that describes the angle between two arrows. The length of the arrows does not matter.
+how:
+  steps:
+    - title: "Embed both texts"
+      text: "Use the same embedding model for both. Otherwise the directions cannot be compared."
+    - title: "Multiply and add"
+      text: "Multiply the first numbers of both vectors, then the second numbers, and so on. The sum is the **dot product**."
+    - title: "Divide by the lengths"
+      text: "Dividing by both vector lengths removes the effect of length. Only the direction remains."
+    - title: "Read the score"
+      text: "Cosine similarity lies between -1 and 1. 1 means the same direction and 0 means unrelated directions. In practice, text scores often fall in a narrow part of this range."
+    - title: "Rank, then decide"
+      text: "Use the score mainly to order passages. It is not a probability. A score of 0.8 does not mean 80 percent correct."
+  deeper:
+    - title: "Dot product and Euclidean distance"
+      text: "If vectors are **normalised**, meaning their length is 1, the dot product equals cosine similarity. Euclidean (straight-line) distance then gives the same ranking as well. Many embedding models return normalised vectors, but check the documentation and use the measure it recommends."
+    - title: "Similarity or distance?"
+      text: "Some tools return a **distance**, where smaller is better. Cosine distance is usually 1 minus cosine similarity. Mixing the two up sorts your worst passages first."
+    - title: "Similar does not mean true or helpful"
+      text: "\"The administrator can reassign the task\" and \"The administrator cannot reassign the task\" are about the same topic and often score very close. Similarity finds candidates. It does not check facts."
+diagram:
+  caption: "A question is compared with three passages. The score gives an order, not a guarantee."
+  nodes:
+    - { id: q, label: "Question vector", note: "My review task is waiting for someone who left.", topic: embeddings }
+    - { id: a, label: "TG-07 4.2 vector", note: "Disabled assignee. Other words, same problem." }
+    - { id: b, label: "TG-03 vector", note: "Login and access. Partly related through user accounts." }
+    - { id: c, label: "Holiday calendar vector", note: "Not related to the question." }
+    - { id: cos, label: "Cosine similarity", note: "Compares the direction of the question with each passage.", focus: true }
+    - { id: rank, label: "Ranked passages", note: "TG-07 first, TG-03 second, calendar last.", topic: similarity-search }
+  edges:
+    - [q, cos]
+    - [a, cos]
+    - [b, cos]
+    - [c, cos]
+    - [cos, rank, "sort by score"]
+example:
+  title: "Cosine similarity in plain Java"
+  text: >-
+    Real vectors have hundreds of numbers. Here we use three invented ones so that you can check the result with a
+    calculator. In production, the vector database does this calculation for you.
+  code:
+    lang: java
+    source: |
+      static double cosine(float[] a, float[] b) {
+          if (a.length != b.length) {
+              throw new IllegalArgumentException("Different dimensions");
+          }
+          double dot = 0, lengthA = 0, lengthB = 0;
+          for (int i = 0; i < a.length; i++) {
+              dot += a[i] * b[i];
+              lengthA += a[i] * a[i];
+              lengthB += b[i] * b[i];
+          }
+          return dot / (Math.sqrt(lengthA) * Math.sqrt(lengthB));
+      }
+
+      float[] question = {0.9f, 0.1f, 0.2f};   // stuck review task
+      float[] tg07     = {0.8f, 0.2f, 0.1f};   // disabled assignee
+      float[] calendar = {0.1f, 0.9f, 0.3f};   // holiday calendar
+
+      cosine(question, tg07);      // about 0.99
+      cosine(question, calendar);  // about 0.27
+  explain:
+    - "The question is much closer to TG-07 than to the calendar, so TG-07 is ranked first."
+    - "The method checks the length but cannot detect that two different models were used. You must ensure that yourself."
+    - "A vector of only zeros would divide by zero, so real code should reject it."
+related:
+  - { topic: embeddings, why: "Similarity is calculated from embeddings, so it is only as good as the embedding model." }
+  - { topic: similarity-search, why: "It applies this comparison to a large library quickly." }
+  - { topic: full-text-search, why: "It ranks by shared words, which complements ranking by meaning." }
+  - { topic: vector-databases, why: "They have cosine, dot product and distance measures built in." }
+pros:
+  - "Recognises the same meaning in different words."
+  - "Gives a number that can be sorted."
+  - "Is simple mathematics and fast to compute."
+cons:
+  - "Scores from different embedding models cannot be compared."
+  - "Opposite statements about one topic may score as very similar."
+  - "There is no universal limit for \"similar enough\"."
+useWhen: "Use it to rank passages, find duplicate tickets or group texts by topic when the wording varies."
+avoidWhen: "Do not use it to check facts, compare numbers or versions, or match exact ids. Use rules, SQL or keyword search."
+revision:
+  - "Semantic similarity compares meaning, not spelling."
+  - "Cosine similarity compares the direction of two vectors."
+  - "Use scores to rank; they are not probabilities."
+  - "For a distance, smaller is better; for a similarity, larger is better."
+  - "Similar text can still be wrong or say the opposite."
+quiz:
+  - q: "A passage has a cosine similarity of 0.82 to the question. What can you conclude?"
+    options:
+      - "The passage is correct with a probability of 82 percent."
+      - "The passage and the question share 82 percent of words."
+      - "Little, until you compare it with other scores."
+      - "The model used 82 percent of its dimensions."
+    answer: 2
+    why: "Scores depend on the model and are useful for ranking. Only comparison and testing show what 0.82 means in your system."
+  - q: "The search code sorts by cosine distance, largest first. What will users see?"
+    options:
+      - "The least similar passages at the top"
+      - "The same order as with similarity"
+      - "An error message about negative distances"
+      - "Only passages with shared keywords"
+    answer: 0
+    why: "A large distance means far apart. Distances must be sorted from smallest to largest."
+  - q: "Why can \"Reassign the task\" and \"Do not reassign the task\" get a high similarity?"
+    options:
+      - "Cosine similarity ignores the word order completely."
+      - "Short texts are always given a score close to 1."
+      - "Negative words are deleted before the embedding."
+      - "Both are about the same topic and action."
+    answer: 3
+    why: "Embeddings capture the topic strongly and negation often weakly. The passage must still be read carefully."
+  - q: "Your embedding model returns vectors of length 1. Which statement is true?"
+    options:
+      - "Cosine similarity can no longer be calculated."
+      - "Dot product and cosine give the same value."
+      - "All texts now have the same meaning."
+      - "The vectors contain exactly one number."
+    answer: 1
+    why: "Cosine divides by both lengths. When both are 1, the division changes nothing."
+task:
+  title: "Find the limits of a similarity score"
+  goal: "Learn what the score can and cannot tell you."
+  steps:
+    - "Write the `cosine` method and test it with two equal vectors, which should give 1."
+    - "Choose eight sentence pairs: same meaning, same topic, opposite meaning and unrelated."
+    - "Before you calculate, write down your expected order from most to least similar."
+    - "Embed the pairs with one model and compare the scores with your expectation."
+  hint: "Include one pair with a negation and one pair with two different error codes."
+  done: "You have a table of eight scores and can name one case where a high score would mislead a user."
+card:
+  meaning: "A score for how close two texts are in meaning."
+  purpose: "Ranks passages by how well they fit a question."
+  example: "\"Reviewer left\" scores closer to \"disabled assignee\" than to a holiday calendar."

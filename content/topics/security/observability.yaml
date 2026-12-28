@@ -1,0 +1,145 @@
+id: observability
+intro: >-
+  Observability means you can understand what a running system is doing by looking at the data it sends out. The three
+  usual kinds of data are logs, metrics and traces. Together they answer: is something wrong, where is it, and why?
+  For AI applications this matters even more, because a bad answer usually causes no error at all.
+why: >-
+  In production you cannot attach a debugger. One question to the assistant passes through a controller, a search, a model provider and two tools.
+  A user says "it was slow and strange yesterday". Without prepared data, all you can do is guess. Classic monitoring tells you that
+  a known problem has appeared. Observability also lets you ask new questions about problems you did not expect.
+analogy:
+  title: Instruments, black box and flight path
+  text: >-
+    A pilot watches a few dials: speed, height, fuel. After an incident, experts read the recorded events, and the radar shows the path of one single flight. The dials are
+    metrics, the recorded events are logs, and the radar path of one flight is a trace. No one of them is enough alone. The dial shows that something is wrong,
+    the path shows where, and the recorder shows why.
+how:
+  steps:
+    - title: The application emits signals
+      text: "This is called **instrumentation**. Spring Boot with Actuator and Micrometer already measures HTTP requests, the JVM (Java Virtual Machine) and the database pool. You add your own points, such as model calls."
+    - title: Metrics show that something is wrong
+      text: "Numbers over time: requests, errors, duration. They are cheap to store and good for dashboards and alerts."
+    - title: Traces show where
+      text: "One trace is the path of one request, with the duration of each step: 0.2 s search, 6 s model, 0.1 s database."
+    - title: Logs show why
+      text: "Single events with details, for example `WF-2041: Task assignee is disabled`."
+    - title: A shared id connects them
+      text: "If each log line carries the **trace id**, you can go from an alert to a slow trace, and from there to exactly the right log lines."
+  deeper:
+    - title: OpenTelemetry
+      text: "**OpenTelemetry (OTel)** is an open standard with libraries for producing and sending logs, metrics and traces. It is not a dashboard or a database. You send its data to a tool of your choice, for example Prometheus for metrics or Jaeger for traces, and you can change that tool later."
+    - title: What is special about AI features
+      text: "The HTTP status is 200 and the answer is still wrong. So also record signals about quality: share of fallback answers, rejected outputs, answers without sources, refused tool calls, user ratings, and the prompt and model version."
+    - title: Which signals first?
+      text: "For services, many teams begin with **RED**: rate, errors, duration. For machines, look at usage and saturation, for example CPU and full connection pools."
+diagram:
+  caption: "From a symptom to the cause: metric, then trace, then log."
+  nodes:
+    - { id: app, label: IntelliPLM backend, note: "Emits signals through Micrometer, SLF4J and OpenTelemetry.", topic: ai-app-architecture }
+    - { id: met, label: Metrics, note: "How often, how fast, how many errors? Shows THAT something is wrong.", topic: metrics }
+    - { id: tra, label: Traces, note: "The path of one request with times. Shows WHERE.", topic: tracing }
+    - { id: log, label: Logs, note: "Single events with details. Show WHY.", topic: ai-logging }
+    - { id: col, label: Telemetry backend, note: "Stores the signals and joins them by trace id.", focus: true }
+    - { id: dash, label: Dashboard and alerts, note: "A few useful charts, and alerts that need a reaction." }
+    - { id: dev, label: Developer, note: "Follows the trace id from the alert to the cause.", topic: debugging }
+  edges:
+    - [app, met]
+    - [app, tra]
+    - [app, log]
+    - [met, col]
+    - [tra, col, "trace id"]
+    - [log, col, "same trace id"]
+    - [col, dash]
+    - [dash, dev, alert]
+example:
+  title: Finding out why the assistant became slow
+  text: >-
+    At 10:05 an alert says that chat answers take too long. With the settings below, IntelliPLM sends metrics and traces, and writes the trace id into each log line.
+  code:
+    lang: yaml
+    source: |
+      # application.yaml
+      # needs: spring-boot-starter-actuator,
+      #        micrometer-registry-prometheus,
+      #        micrometer-tracing-bridge-otel + an OTLP exporter
+      spring:
+        application:
+          name: intelliplm
+      management:
+        endpoints:
+          web:
+            exposure:
+              include: health,prometheus
+        tracing:
+          sampling:
+            probability: 0.2   # keep 20% of traces
+
+      # What the investigation then looks like:
+      #  metric : chat duration p95 rose from 4 s to 19 s at 10:05
+      #  trace  : getWorkflowStatus takes 14 s, the model takes 3 s
+      #  log    : "connection pool exhausted" with the same trace id
+  explain:
+    - "The team would have blamed the model. The trace shows that a tool was slow."
+    - "Open only the Actuator endpoints that you need, and protect them. Some can reveal internal data."
+    - "Sampling keeps cost low. The right share depends on your traffic."
+related:
+  - { topic: logging, why: "The first of the three signals, and the one you already know." }
+  - { topic: metrics, why: "Shows trends and triggers alerts." }
+  - { topic: tracing, why: "Shows the way of one request through all steps." }
+  - { topic: ai-logging, why: "Describes what to record for model calls and tools." }
+  - { topic: debugging, why: "Observability is what makes debugging in production possible." }
+pros:
+  - Problems are found by data instead of guessing.
+  - You see the effect of a release or a new prompt at once.
+  - An open standard avoids being tied to one tool vendor.
+cons:
+  - Storing signals costs money, and too much data hides the important parts.
+  - Instrumentation is code that needs care.
+  - Signals may contain sensitive data.
+useWhen: Use it for every system that others depend on. Start with good logs, a health check and a few metrics.
+avoidWhen: A small tool with one server does not need distributed tracing and a telemetry platform. Good logs and the Actuator endpoints are often enough.
+revision:
+  - "Metrics show that, traces show where, and logs show why."
+  - A shared trace id connects the three signals.
+  - OpenTelemetry produces and sends data. It does not store or display it.
+  - "An AI answer can be wrong with status 200, so measure quality signals too."
+  - Start small and add signals for questions you really have.
+quiz:
+  - q: "You know that some chat requests take 20 seconds. Which signal shows most directly which step is slow?"
+    options:
+      - "A counter of all requests"
+      - "A trace of a slow request"
+      - "The CPU chart of the server"
+      - "The number of log lines"
+    answer: 1
+    why: "A trace splits one request into its steps with times."
+  - q: "What does OpenTelemetry do?"
+    options:
+      - "It stores logs and metrics and draws the dashboards"
+      - "It repairs services after an alert"
+      - "It rates the quality of AI answers"
+      - "It standardises how signals are produced and sent"
+    answer: 3
+    why: "Storage and display are done by other tools, which you can choose freely."
+  - q: "All HTTP requests return 200, but users complain about useless answers. Which signal would have helped?"
+    options:
+      - "The share of fallback answers and poor ratings"
+      - "The number of open connections in the database pool"
+      - "The memory use of the JVM over time"
+      - "The count of 404 responses per hour"
+    answer: 0
+    why: "Technical health says nothing about usefulness. AI features need their own quality signals."
+task:
+  title: From symptom to cause in three steps
+  goal: Use all three signals to investigate one artificial problem.
+  steps:
+    - "Add Actuator to your Spring Boot project and open `/actuator/metrics/http.server.requests`."
+    - "Add the tracing dependencies and check that log lines contain a trace id."
+    - "Put a random `Thread.sleep` of up to 5 seconds into the workflow status method, together with a log line."
+    - "Call the endpoint 20 times. Find a slow request by its time, and then its log line by the trace id."
+  hint: "You can see trace ids in the log without installing a trace tool."
+  done: "For one slow request, you can show the number, the slow step and the log line that explains it."
+card:
+  meaning: The ability to understand a running system from the data it emits.
+  purpose: Finds the place and cause of problems in production without guessing.
+  example: "Alert about slow answers, trace shows a slow tool, log shows a full connection pool."

@@ -1,0 +1,159 @@
+id: api-security
+intro: >-
+  API security is the set of protections around your endpoints. An API (Application Programming Interface) is a door into your data,
+  and anyone who can reach it can send anything to it. No single measure is enough. You combine encryption, login, permission checks,
+  input checks, limits and careful error messages.
+why: >-
+  People often assume that requests come from their own web page. They do not have to. With `curl` or browser tools anyone can
+  change a number, repeat a call ten thousand times or send a 50 MB text. In AI applications the damage can also be a bill: each call
+  to a chat endpoint may cost money at the model provider.
+analogy:
+  title: An airport
+  text: >-
+    Your passport is checked, then your boarding pass, then your bag. There is a limit on what you may carry, and cameras record the
+    halls. If one check misses something, another may catch it. The passport check is authentication, the boarding pass is authorisation,
+    the bag scan is input validation, the baggage limit is rate and size limiting, and the cameras are your logs.
+how:
+  steps:
+    - title: Encrypt the connection
+      text: "Use HTTPS everywhere, also inside the company network. It uses TLS (Transport Layer Security) so that others cannot read or change the traffic."
+    - title: Check identity, then permission
+      text: "Require login by default and list the few public endpoints. Then check the role and the individual record in the service layer."
+    - title: Validate what comes in
+      text: "Check type, length, format and allowed values. Use parameterised SQL so that input is never treated as SQL code."
+    - title: Set limits
+      text: "Limit requests per user, body size, page size and execution time. Answer `429 Too Many Requests` when the limit is reached. A chat endpoint needs a much lower limit than a simple read."
+    - title: Return only what is needed
+      text: "Map entities to a response class with chosen fields. Do not send stack traces, SQL or internal server names to the client."
+    - title: Record and maintain
+      text: "Log refused and unusual requests. Keep secrets out of the code, and update libraries, because many attacks use known holes in old versions."
+  deeper:
+    - title: "CORS is not a lock"
+      text: "CORS (Cross-Origin Resource Sharing) tells **browsers** which other websites may read your responses. It does not stop `curl`, a script or another server. Never use it in place of authentication."
+    - title: "CSRF depends on cookies"
+      text: "In CSRF (Cross-Site Request Forgery), another website makes the user's browser send a request, and the browser adds the login cookie by itself. Keep Spring's protection on for cookie sessions. An API that only accepts a token in the `Authorization` header is not exposed in this way."
+    - title: "Model provider keys stay on the server"
+      text: "If the browser calls the model provider directly, everyone can read the key. The browser calls your backend, and the backend adds `${LLM_API_KEY}` from its environment or a secret store."
+diagram:
+  caption: Each layer removes one kind of problem. A request reaches the data only after passing all of them.
+  nodes:
+    - { id: client, label: Any client, note: "Your web app, a script or an attacker. The server cannot tell from the outside." }
+    - { id: tls, label: "HTTPS (TLS)", note: "Protects the traffic from being read or changed on the way." }
+    - { id: rate, label: Rate and size limits, note: "Stops floods and runaway cost, with 429 or 413. Before login it can only count per address; limits per user come after login.", focus: true }
+    - { id: authn, label: Authentication, note: "Finds out who is calling. Answers 401.", topic: authentication }
+    - { id: valid, label: Input validation, note: "Rejects badly formed data. Answers 400.", topic: input-validation }
+    - { id: authz, label: Authorisation, note: "Checks action and record. Answers 403 or 404.", topic: authorisation }
+    - { id: svc, label: Business service, note: "Runs only for requests that passed every layer.", topic: layered-architecture }
+    - { id: log, label: Security log, note: "Records refusals so that patterns become visible.", topic: logging }
+  edges:
+    - [client, tls]
+    - [tls, rate]
+    - [rate, authn]
+    - [authn, valid]
+    - [valid, authz]
+    - [authz, svc, "all checks passed"]
+    - [authz, log, refused]
+example:
+  title: Safe defaults for the assistant endpoint
+  text: >-
+    The assistant endpoint is the most expensive one in IntelliPLM. We allow only our own web page as a browser origin, keep everything else closed,
+    and limit each user before a model call is made. `RateLimiter` is our own small interface; it can be backed by Redis.
+  code:
+    lang: java
+    source: |
+      @Bean
+      SecurityFilterChain api(HttpSecurity http) throws Exception {
+        return http
+          .cors(Customizer.withDefaults()) // uses our CorsConfigurationSource
+          .authorizeHttpRequests(a -> a
+            .requestMatchers("/actuator/health").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/change-requests/**")
+              .hasAnyRole("ENGINEER", "REVIEWER")
+            .requestMatchers("/api/assistant/**").hasRole("ENGINEER")
+            .anyRequest().denyAll())
+          .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+          .csrf(c -> c.disable()) // bearer tokens only, no cookies
+          .build();
+      }
+
+      @PostMapping("/api/assistant/chat")
+      ChatReply chat(@Valid @RequestBody ChatInput in, Authentication auth) {
+        if (!rateLimiter.tryAcquire("chat:" + auth.getName())) {
+          throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        }
+        return assistant.reply(in.message(), auth.getName());
+      }
+  explain:
+    - "`denyAll()` at the end means an endpoint that nobody configured is closed."
+    - "The limit is counted per logged-in user, so one person cannot use up the budget for everyone."
+    - "Roles in a JWT are not picked up automatically: Spring maps scopes by default, so real code needs a small `JwtAuthenticationConverter`."
+related:
+  - { topic: authentication, why: "Without a known caller you cannot set fair limits or permissions." }
+  - { topic: authorisation, why: "Broken checks on single records are a leading API weakness." }
+  - { topic: input-validation, why: "The layer that rejects badly formed or oversized data." }
+  - { topic: token-cost-monitoring, why: "Shows whether your limits really protect the budget." }
+  - { topic: redis, why: "Holds shared counters when the API runs on several servers." }
+pros:
+  - One failed layer does not open the whole system.
+  - Limits protect both availability and cost.
+  - Safe defaults protect endpoints that are added later.
+cons:
+  - More configuration to understand and test.
+  - Limits that are too strict block real users.
+  - It is never finished, because libraries and attacks change.
+useWhen: Apply the basic layers to every API, including internal ones. Internal networks also contain mistakes and compromised machines.
+avoidWhen: Do not skip the basics. But a small internal tool rarely needs an API gateway or web application firewall product on the first day.
+revision:
+  - "Treat every request as if it did not come from your own user interface."
+  - "Combine HTTPS, login, permissions, validation and limits."
+  - "Close everything by default and open what you need."
+  - CORS is a browser rule, not access control.
+  - Provider keys stay on the server and out of the code.
+quiz:
+  - q: "A script from an unknown server calls your API successfully, although CORS allows only your web page. What does this show?"
+    options:
+      - "The CORS list is wrong, because it must also contain the API's address"
+      - "The script must have stolen the browser's cookies"
+      - "CORS restricts browsers and does not protect the API itself"
+      - "HTTPS was switched off for this one request"
+    answer: 2
+    why: "CORS is enforced by the browser. Other clients ignore it, so the API needs authentication."
+  - q: "One user sends 5,000 chat messages in an hour and the model bill jumps. Which measure addresses the cause most directly?"
+    options:
+      - "Per-user rate limiting"
+      - "A longer system prompt"
+      - "Longer session cookies"
+      - "Stricter CORS rules"
+    answer: 0
+    why: "The caller is logged in and allowed. What is missing is a limit on how often."
+  - q: "Why should a controller return a response class instead of the database entity?"
+    options:
+      - "Entities cannot be converted to JSON"
+      - "Entities stay locked in the database until sent"
+      - "Response classes are encrypted by Spring"
+      - "New internal columns would otherwise leak"
+    answer: 3
+    why: "If you serialise the entity, a field added later appears in the API without anyone deciding so."
+  - q: "Where should the key for the model provider be stored?"
+    options:
+      - "In the web page, hidden in a minified file"
+      - "In the backend environment or a secret store"
+      - "In the Git repository, if that is private"
+      - "In the system prompt, marked as confidential"
+    answer: 1
+    why: "Everything sent to the browser or a model can be read back, and Git keeps history. The server's secret store is the right place."
+task:
+  title: Attack your own API politely
+  goal: Check each protection layer of your local Change Request API.
+  steps:
+    - "Call an endpoint without a token, with an expired token and with the wrong role. Note the status codes."
+    - "Send a title with 100,000 characters and an unknown state value."
+    - "Call the chat endpoint 50 times in a loop."
+    - "Cause an error on purpose and read exactly what the client receives."
+    - "Fix the weakest result and repeat that test."
+  hint: "Test only systems you own or are allowed to test. In Spring Boot, check `server.error.include-stacktrace` and `server.error.include-message`."
+  done: "You see 401, 403, 400 and 429 where expected, and no response contains a stack trace or SQL."
+card:
+  meaning: Combined protections that keep an endpoint safe from misuse.
+  purpose: Ensures that one missed check does not expose data, actions or budget.
+  example: "The chat endpoint needs login, the right role, a valid message and a free place in the rate limit."

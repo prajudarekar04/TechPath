@@ -1,0 +1,141 @@
+id: sensitive-data
+intro: >-
+  Sensitive data is information that causes harm if the wrong person gets it: personal data, passwords, prices, unreleased designs. AI applications copy
+  text to more places than before, for example into prompts, to a model provider, into logs and into a vector database. Protecting it means knowing these places
+  and sending only what is needed.
+why: >-
+  In a classic application, a confidential Change Request lives in one database with one set of rules. When you add an assistant, the same text
+  may also be in a prompt, a provider's system, a chat history, a trace and an embedding index. Each copy needs protection
+  and must be deleted one day. It is easy to protect the database well and forget the copy in the log.
+analogy:
+  title: Photocopies of a confidential file
+  text: >-
+    The original is in a locked cabinet. Then someone makes copies for a meeting, leaves one at the printer and posts one to an external translator. The lock is still
+    perfect, but it no longer helps. The original is your database record, the copies are prompts, logs, caches and embeddings, and the translator
+    is the model provider. The best protection is to make fewer copies and to black out what the reader does not need.
+how:
+  steps:
+    - title: Classify the data
+      text: "Decide simple levels, such as public, internal and confidential, and mark records and documents. The code can only follow a rule if the level is stored."
+    - title: Check permission before building the prompt
+      text: "Load only what the logged-in user may see. If CR-104 is never loaded for ravi, it cannot appear in his answer."
+    - title: Send the minimum
+      text: "To explain a stuck workflow the model needs step, days and error code. It does not need the full record or the owner's email address."
+    - title: Mask what is not needed
+      text: "Replace personal values with placeholders such as `[EMAIL_1]`, and put the real values back afterwards if the answer needs them."
+    - title: Control the copies
+      text: "For logs, chat history, caches and vector indexes, decide who can read them, how long they stay and how one person's data can be deleted."
+  deeper:
+    - title: Questions for a model provider
+      text: "Are inputs used for training? How long are they stored? In which region are they processed? Who can look at them? The answers depend on the provider, product and contract, and they change. Read the current terms and involve your legal or data protection team."
+    - title: Embeddings are not anonymous
+      text: "An embedding is a list of numbers, but research has shown that parts of the original text can sometimes be recovered from it. Usually the chunk text is stored next to it as well. Protect a vector database like the documents themselves."
+    - title: Masking is not perfect
+      text: "Patterns find emails and phone numbers well. They miss names, or a description that fits only one person. Masking reduces risk. It is not proof of anonymity."
+diagram:
+  caption: One confidential record can end up in many places. Filters belong before the copies are made.
+  nodes:
+    - { id: db, label: Change Request data, note: "The original, with owner and confidentiality.", topic: mysql }
+    - { id: authz, label: Permission filter, note: "Loads only what this user may see.", topic: authorisation }
+    - { id: min, label: Minimise and mask, note: "Selects the needed fields and replaces personal values.", focus: true }
+    - { id: prov, label: Model provider, note: "Perhaps outside your company. Contract, region and storage time matter.", topic: llm-apis }
+    - { id: logs, label: Logs and traces, note: "A copy that many people can often read.", topic: ai-logging }
+    - { id: vec, label: Vector index, note: "Chunk text and embeddings. Needs permission data and deletion.", topic: embeddings-storage }
+    - { id: hist, label: Chat history, note: "Contains questions and answers. Needs a time limit.", topic: agent-memory }
+  edges:
+    - [db, authz]
+    - [authz, min, "only allowed records"]
+    - [min, prov, "only needed fields"]
+    - [min, logs, "ids, not contents"]
+    - [min, vec, "with access labels"]
+    - [min, hist, "with expiry date"]
+example:
+  title: Asking about CR-102 without sending everything
+  text: >-
+    Log lines and comments sometimes contain email addresses. We build the model input from selected fields and mask addresses in the free text.
+    The assistant still finds out why CR-102 is stuck.
+  code:
+    lang: java
+    source: |
+      private static final Pattern EMAIL =
+          Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
+
+      String buildContext(String number, String logLine) {
+        ChangeRequest cr = service.getVisible(number);   // permission first
+        WorkflowStatus wf = workflow.getStatus(number);
+
+        String safeLog = EMAIL.matcher(logLine).replaceAll("[EMAIL]");
+
+        // only the four facts that the question needs
+        return """
+            State: %s
+            Workflow step: %s
+            Waiting days: %d
+            Log: %s
+            """.formatted(cr.getState(), wf.step(), wf.waitingDays(), safeLog);
+      }
+  explain:
+    - "The owner, title and comments are not sent, because they do not help to answer the question."
+    - "'WF-2041: Task assignee is disabled' passes unchanged, and that is the useful part."
+    - "For CR-104 and user ravi, `getVisible` stops everything before a prompt exists."
+related:
+  - { topic: authorisation, why: "The first filter: what a user may not see must not be loaded." }
+  - { topic: ai-logging, why: "Logs are the copy most often forgotten." }
+  - { topic: cloud-vs-onprem, why: "Decides whether data leaves your own network." }
+  - { topic: metadata-filtering, why: "Keeps confidential chunks out of another user's search results." }
+pros:
+  - Less data in the prompt means less damage if something goes wrong.
+  - Shorter prompts are also cheaper and often clearer for the model.
+  - Clear rules make security and legal reviews easier.
+cons:
+  - Classification needs work from the people who own the data.
+  - Masking can remove a detail that the model needed.
+  - Deleting data from every copy is hard if you did not plan it.
+useWhen: Use it as soon as real company or personal data gets near a model, a log or an index. Do it before the first pilot with real users.
+avoidWhen: Public or invented practice data needs no masking. Do not build a masking system if choosing three harmless fields solves the problem.
+revision:
+  - AI features create new copies of data in prompts, logs and indexes.
+  - "Check permission before the prompt is built, not after the answer."
+  - Send only the fields that the question needs.
+  - Protect embeddings like the original text.
+  - "Set a storage time and a way to delete every copy."
+quiz:
+  - q: "The assistant loads all Change Requests and tells the model to 'mention only those that ravi may see'. What is wrong?"
+    options:
+      - "Models cannot read more than ten records"
+      - "The instruction should be in the user message"
+      - "Confidential data is already in the prompt"
+      - "The records should be sent as XML"
+    answer: 2
+    why: "The model now holds data ravi may not see, and an instruction cannot guarantee secrecy. Filter before building the prompt."
+  - q: "A colleague wants an open vector database, because 'embeddings are only numbers'. What is the best answer?"
+    options:
+      - "Agree, because numbers cannot contain text"
+      - "Disagree, because text can partly be recovered"
+      - "Agree, if the numbers are rounded first"
+      - "Disagree, because numbers are too large to share"
+    answer: 1
+    why: "Parts of a text can sometimes be reconstructed, and the original chunk is normally stored alongside."
+  - q: "Which measure reduces the risk most when explaining a stuck workflow?"
+    options:
+      - "Sending just the step, days and error code"
+      - "Sending the full record over HTTPS"
+      - "Asking the model to forget the data afterwards"
+      - "Sending the full record in two smaller parts"
+    answer: 0
+    why: "Data that was never sent cannot leak from the prompt, provider or log. HTTPS protects only the transport."
+task:
+  title: Follow one confidential text through your system
+  goal: Find every copy of a sensitive value.
+  steps:
+    - "Put a unique test word such as `ZEBRA-7731` into the description of a practice Change Request."
+    - "Ask the assistant a question that uses this record."
+    - "Search for the word in the log files, database tables, cache, vector index and browser storage."
+    - "For each place write down who can read it and when it is deleted."
+    - "Remove one copy that is not needed, and repeat the search."
+  hint: "Check debug logs of the HTTP client too. They often contain complete request bodies."
+  done: "You have a list of all copies with reader and lifetime, and at least one place fewer in the second search."
+card:
+  meaning: Protecting information that would cause harm in the wrong hands, in every place it is copied to.
+  purpose: Keeps confidential data out of prompts, logs and indexes that do not need it.
+  example: "For CR-102 the model gets state, step, days and error code, but not the owner's email."
