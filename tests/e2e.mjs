@@ -40,7 +40,7 @@ async function open(opts = {}) {
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`console ${m.type()} at ${page.url()}: ${m.text().slice(0, 200)}`) })
   page.on('pageerror', (e) => problems.push(`page error at ${page.url()}: ${e.message}`))
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`) })
-  page.go = async (h) => { await page.goto(`${base}#${h}`); await page.locator('main h1').waitFor() }
+  page.go = async (h) => { await page.goto(`${base}#${h}`); await page.locator('main h1').waitFor(); await page.getByText('Loading…').waitFor({ state: 'detached' }) }
   return page
 }
 const test = async (name, fn, opts) => {
@@ -194,7 +194,7 @@ const jobs = [
     await p.go('/labs/tasks'); await p.getByLabel('Subject').selectOption('rag'); ok((await p.locator('main ul > li').count()) === 17, 'exercise list')
   }],
   ['project, case studies, cards', async (p) => {
-    await p.go('/project'); const files = await p.locator('a[download]').evaluateAll((a) => a.map((x) => x.href)); ok(files.length === 6, 'sample files'); for (const f of files) ok((await p.request.get(f)).ok(), `missing ${f}`)
+    await p.go('/project'); const files = await p.locator('a[download]').evaluateAll((a) => a.map((x) => x.href)); ok(files.length === 6, 'sample files'); for (const f of files) ok(await p.evaluate(async (u) => (await fetch(u)).ok, f), `missing ${f}`)
     for (const c of cases) { await p.go(`/case-studies/${c.id}`); while (await p.getByRole('button', { name: /^Show the reasoning/ }).count()) await p.getByRole('button', { name: /^Show the reasoning/ }).first().click(); ok(await p.getByText(c.result.slice(0, 40)).isVisible(), `${c.id}: no result`) }
     await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText('2 of 107').isVisible(), 'flip card does not advance')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
