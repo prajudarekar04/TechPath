@@ -10,7 +10,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 3. `src/lib/content.ts` holds the lesson types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
 4. `src/lib/reference.ts` holds the Quick Reference entries and categories.
 5. `src/lib/search.ts` builds the search index in the browser when search is first opened. Hits contain the typed words. "Related" results come from the links between references, lessons, case studies and project steps.
-6. `src/lib/session.ts` is the only file that stores anything: quiz scores, wrong answers and solved exercises of this tab.
+6. `src/lib/session.ts` keeps quiz scores, wrong answers and solved exercises of this tab. `src/lib/theme.ts` remembers the theme choice. Nothing else is stored.
 7. `src/components/FlowDiagram.tsx` draws every lesson diagram from the `nodes` and `edges` in its YAML file.
 8. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
 9. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.

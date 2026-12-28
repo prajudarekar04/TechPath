@@ -16,7 +16,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
   useEffect(() => { document.getElementById(`hit-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [active])
   const pick = (h?: Hit) => { if (h) { onClose(); go(h.href) } }
   const Row = (h: Hit, i: number) => (
-    <div key={h.kind + h.href + h.title} id={`hit-${i}`} role="option" aria-selected={i === active} onClick={() => pick(h)} onPointerMove={() => setActive(i)} className={`s-${h.hue} flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2 ${i === active ? 'bg-[#eef0f6]' : ''}`}>
+    <div key={h.kind + h.href + h.title} id={`hit-${i}`} role="option" aria-selected={i === active} onClick={() => pick(h)} onPointerMove={() => setActive(i)} className={`s-${h.hue} flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2 ${i === active ? 'bg-hover' : ''}`}>
       <span className="min-w-0 flex-1"><span className="block font-semibold">{h.title}</span><span className="line-clamp-1 text-sm text-muted">{h.sub.replace(/[`*]/g, '')}</span></span><span className="chip mt-0.5 shrink-0">{h.kind}</span>
     </div>
   )

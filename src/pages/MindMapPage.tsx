@@ -26,7 +26,7 @@ function MNode({ data: d }: NodeProps<Node<D>>) {
 function PrereqEdge({ sourceX: x, sourceY: y, targetX: u, targetY: v, sourcePosition, markerEnd, data }: EdgeProps) {
   const out = (sourcePosition === Position.Right ? 1 : -1) * (24 + Math.min(70, Math.abs(v - y) * 0.16))
   const d = data?.cross ? `M${x},${y} C${(x + u) / 2},${y} ${(x + u) / 2},${v} ${u},${v}` : `M${x},${y} C${x + out},${y} ${u + out},${v} ${u},${v}`
-  return <BaseEdge path={d} markerEnd={markerEnd} style={{ stroke: '#2b3252', strokeWidth: 1.4, strokeDasharray: '5 4', opacity: data?.cross ? 0.45 : 0.9 }} />
+  return <BaseEdge path={d} markerEnd={markerEnd} style={{ stroke: 'var(--color-accent)', strokeWidth: 1.4, strokeDasharray: '5 4', opacity: data?.cross ? 0.45 : 0.9 }} />
 }
 const edgeTypes = { prereq: PrereqEdge }
 const nodeTypes = { m: MNode }
@@ -43,7 +43,7 @@ function build(m: MindMap, folded: Set<string>, prereq: boolean, go: (h: string)
     let y = -total / 2
     for (const i of idx) {
       const b = m.branches[i], n = size(i), h = n * (LH + GAP) - GAP, hue = `s-${branchHue(b, i)}`, id = `b${i}`, open = !folded.has(b.label)
-      nodes.push({ id, type: 'm', width: BW, height: 44, position: { x: side === 1 ? 190 : -190 - BW, y: y + h / 2 - 22 }, data: { label: b.label, side, open, cls: `${hue} !bg-[var(--strong)] !text-white !border-[var(--strong)]`, title: b.topic ? `Open ${topicById(b.topic)!.title}` : `Fold or unfold ${b.label}`, onPick: () => (b.topic ? go(topicHref(b.topic)) : fold(b.label)), onFold: b.children?.length ? () => fold(b.label) : undefined } })
+      nodes.push({ id, type: 'm', width: BW, height: 44, position: { x: side === 1 ? 190 : -190 - BW, y: y + h / 2 - 22 }, data: { label: b.label, side, open, cls: `${hue} !bg-[var(--strong)] !text-on-strong !border-[var(--strong)]`, title: b.topic ? `Open ${topicById(b.topic)!.title}` : `Fold or unfold ${b.label}`, onPick: () => (b.topic ? go(topicHref(b.topic)) : fold(b.label)), onFold: b.children?.length ? () => fold(b.label) : undefined } })
       edges.push({ id: `c${i}`, source: 'center', sourceHandle: side === 1 ? 'r' : 'l', target: id, targetHandle: 'in', className: hue, style: { stroke: 'var(--mid)', strokeWidth: 3 } })
       if (open) b.children?.forEach((c, k) => {
         const cid = `t-${c.topic}`
@@ -60,7 +60,7 @@ function build(m: MindMap, folded: Set<string>, prereq: boolean, go: (h: string)
     on.forEach((n, id) => topicById(id.slice(2))!.pre.forEach((p) => {
       const src = on.get(`t-${p}`)
       const cross = !!src && src.data.side !== n.data.side
-      if (src) edges.push({ id: `p-${p}-${id}`, source: src.id, sourceHandle: cross ? 'pout' : 'out', target: id, targetHandle: cross ? 'in' : 'pin', type: 'prereq', data: { cross }, zIndex: cross ? 0 : 2, markerEnd: { type: MarkerType.ArrowClosed, color: '#2b3252' } })
+      if (src) edges.push({ id: `p-${p}-${id}`, source: src.id, sourceHandle: cross ? 'pout' : 'out', target: id, targetHandle: cross ? 'in' : 'pin', type: 'prereq', data: { cross }, zIndex: cross ? 0 : 2, markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-accent)' } })
     }))
   }
   return { nodes, edges }
@@ -71,7 +71,7 @@ function Camera({ sig, wide }: { sig: string; wide: boolean }) {
   const flow = useReactFlow()
   useEffect(() => { const t = setTimeout(() => flow.fitView({ padding: pad, maxZoom: 1.1 }), 40); return () => clearTimeout(t) }, [sig, wide, flow]) // eslint-disable-line
   return (
-    <div className="absolute bottom-3 left-3 z-10 flex gap-1 rounded-xl border border-line bg-white p-1">
+    <div className="absolute bottom-3 left-3 z-10 flex gap-1 rounded-xl border border-line bg-surface p-1">
       <button type="button" className="icon-btn" aria-label="Zoom in" onClick={() => flow.zoomIn()}><Plus size={18} aria-hidden /></button>
       <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => flow.zoomOut()}><Minus size={18} aria-hidden /></button>
       <button type="button" className="btn" onClick={() => flow.fitView({ padding: pad })}>Fit</button>

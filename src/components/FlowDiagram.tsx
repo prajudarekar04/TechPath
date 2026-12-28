@@ -67,13 +67,13 @@ export default function FlowDiagram({ diagram, self }: { diagram: Diagram; self?
   })
   const edges: Edge[] = diagram.edges.map(([source, target, label], i) => {
     const on = picked === source || picked === target
-    return { id: `${i}`, source, target, label, labelBgPadding: [4, 2], labelBgStyle: { fill: '#fff' }, labelStyle: { fill: '#5b6380' }, style: { stroke: on ? '#2b3252' : '#a3abc0', strokeWidth: on ? 2 : 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? '#2b3252' : '#a3abc0' } }
+    return { id: `${i}`, source, target, label, labelBgPadding: [4, 2], labelBgStyle: { fill: 'var(--color-surface)' }, labelStyle: { fill: 'var(--color-muted)' }, style: { stroke: on ? 'var(--color-accent)' : 'var(--color-edge-strong)', strokeWidth: on ? 2 : 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? 'var(--color-accent)' : 'var(--color-edge-strong)' } }
   })
   const node = diagram.nodes.find((n) => n.id === picked)
   const topic = node?.topic !== self ? topicById(node?.topic) : undefined
   return (
     <figure>
-      <div ref={ref} className="overflow-hidden rounded-2xl border border-line bg-white" style={{ height: width ? Math.max(120, l.height * scale + 18) : 260 }}>
+      <div ref={ref} className="overflow-hidden rounded-2xl border border-line bg-surface" style={{ height: width ? Math.max(120, l.height * scale + 18) : 260 }}>
         {width > 0 && (
           <ReactFlowProvider>
             <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} minZoom={0.3} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} preventScrolling={false}

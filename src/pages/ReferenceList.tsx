@@ -19,7 +19,7 @@ export default function ReferenceList() {
         <aside>
           <select className="field w-full lg:hidden" aria-label="Category" value={cat?.id ?? ''} onChange={(e) => choose(e.target.value)}><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
           <nav aria-label="Categories" className="sticky top-20 hidden lg:block">
-            <ul>{[{ id: '', title: 'All categories' }, ...categories].map((c) => <li key={c.id}><Link to={c.id ? `/reference?c=${c.id}` : '/reference'} aria-current={(cat?.id ?? '') === c.id ? 'true' : undefined} className={`flex min-h-9 items-center rounded-lg px-2.5 text-[0.95rem] ${(cat?.id ?? '') === c.id ? 'bg-[#e4e7f0] font-bold' : 'hover:bg-[#e9ecf3]'}`}>{c.title}</Link></li>)}</ul>
+            <ul>{[{ id: '', title: 'All categories' }, ...categories].map((c) => <li key={c.id}><Link to={c.id ? `/reference?c=${c.id}` : '/reference'} aria-current={(cat?.id ?? '') === c.id ? 'true' : undefined} className={`flex min-h-9 items-center rounded-lg px-2.5 text-[0.95rem] ${(cat?.id ?? '') === c.id ? 'bg-hover font-bold' : 'hover:bg-hover'}`}>{c.title}</Link></li>)}</ul>
           </nav>
         </aside>
         <div className="min-w-0">

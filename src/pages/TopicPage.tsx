@@ -81,7 +81,7 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
       {Sec('how', 'How it works', `${l.how.steps.length} steps`, <>
         <ol className="space-y-4">{l.how.steps.map((x, i) => <li key={i} className="flex gap-3.5"><span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--strong)]">{i + 1}</span><div><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div></li>)}</ol>
         {l.database && <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-line pt-5 md:grid-cols-2">{DB.map(([k, q]) => <div key={k}><dt className="font-bold">{q}</dt><dd className="text-[0.95rem]"><Rich>{l.database![k]}</Rich></dd></div>)}</dl>}
-        {l.how.deeper && <><button type="button" className="btn mt-5" aria-expanded={deep} onClick={() => setDeep(!deep)}>{deep ? 'Hide technical details' : 'Show technical details'}</button>{deep && <div className="mt-4 space-y-4 rounded-2xl bg-[#f3f4f9] p-5">{l.how.deeper.map((x) => <div key={x.title}><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div>)}</div>}</>}
+        {l.how.deeper && <><button type="button" className="btn mt-5" aria-expanded={deep} onClick={() => setDeep(!deep)}>{deep ? 'Hide technical details' : 'Show technical details'}</button>{deep && <div className="mt-4 space-y-4 rounded-2xl bg-code p-5">{l.how.deeper.map((x) => <div key={x.title}><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div>)}</div>}</>}
       </>)}
       {Sec('diagram', 'See it in a system', 'Interactive diagram', <>
         {seen.has('diagram') && <Suspense fallback={<Loading />}><FlowDiagram diagram={l.diagram} self={t.id} /></Suspense>}

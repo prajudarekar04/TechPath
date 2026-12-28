@@ -33,7 +33,7 @@ function Camera({ sig, focus, width }: { sig: string; focus?: string; width: num
 function Tools() {
   const flow = useReactFlow()
   return (
-    <div className="absolute left-3 top-3 z-10 flex gap-1 rounded-xl border border-line bg-white p-1">
+    <div className="absolute left-3 top-3 z-10 flex gap-1 rounded-xl border border-line bg-surface p-1">
       <button type="button" className="icon-btn" aria-label="Zoom in" onClick={() => flow.zoomIn()}><Plus size={18} aria-hidden /></button>
       <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => flow.zoomOut()}><Minus size={18} aria-hidden /></button>
       <button type="button" className="icon-btn" aria-label="Show whole diagram" onClick={() => flow.fitView({ padding: '14px' })}><Maximize size={18} aria-hidden /></button>
@@ -68,7 +68,7 @@ export default function Architecture() {
     })
     const flowEdges: Edge[] = edges.filter((e) => !e.guard).map((e, i) => {
       const on = e.from === active || e.to === active
-      return { id: `${view}${i}`, source: e.from, target: e.to, label: on || view === 'simple' ? e.label : undefined, labelBgPadding: [4, 2], labelBgStyle: { fill: '#fff' }, labelStyle: { fill: '#5b6380' }, zIndex: on ? 1 : 0, style: { stroke: on ? '#2b3252' : '#b4bbcd', strokeWidth: on ? 2.2 : 1.3 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? '#2b3252' : '#b4bbcd' } }
+      return { id: `${view}${i}`, source: e.from, target: e.to, label: on || view === 'simple' ? e.label : undefined, labelBgPadding: [4, 2], labelBgStyle: { fill: 'var(--color-surface)' }, labelStyle: { fill: 'var(--color-muted)' }, zIndex: on ? 1 : 0, style: { stroke: on ? 'var(--color-accent)' : 'var(--color-edge)', strokeWidth: on ? 2.2 : 1.3 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? 'var(--color-accent)' : 'var(--color-edge)' } }
     })
     return { nodes, flowEdges }
     // eslint-disable-next-line react-hooks/exhaustive-deps

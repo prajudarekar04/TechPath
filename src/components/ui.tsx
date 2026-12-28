@@ -60,7 +60,7 @@ export function Code({ source, lang }: { source: string; lang?: string }) {
     <div className="my-3 min-w-0">
       <div className="mb-1 flex items-center justify-between text-xs text-muted">
         <span className="font-mono">{lang}</span>
-        <button type="button" className="flex min-h-8 items-center gap-1 rounded-lg px-2 font-semibold hover:bg-[#e9ecf3]" onClick={copy}>
+        <button type="button" className="flex min-h-8 items-center gap-1 rounded-lg px-2 font-semibold hover:bg-hover" onClick={copy}>
           {state === 'ok' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
           <span aria-live="polite">{state === 'ok' ? 'Copied' : state === 'fail' ? 'Copy blocked by browser' : 'Copy'}</span>
         </button>

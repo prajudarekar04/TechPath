@@ -49,6 +49,29 @@ const test = async (name, fn, opts) => {
   console.log(`${name} (${Date.now() - t} ms)`); await page.context().close()
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+/** Lists visible texts whose contrast with their background is below WCAG AA, in both themes. */
+const contrast = async (p, where) => {
+  for (const colorScheme of ['light', 'dark']) {
+    await p.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    const low = await p.evaluate(() => {
+      const rgb = (s) => (s.match(/[\d.]+/g) ?? []).map(Number), found = new Set()
+      const lum = (c) => c.slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      while (walk.nextNode()) {
+        const el = walk.currentNode.parentElement, text = walk.currentNode.data.trim()
+        if (!text || el.closest('[aria-hidden="true"],:disabled,script,noscript,.sr-only') || !el.checkVisibility({ visibilityProperty: true })) continue
+        let bg, faded = false
+        for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (+s.opacity < 1) faded = true; const b = rgb(s.backgroundColor); if (!bg && (b.length === 3 || b[3] === 1)) bg = b }
+        if (faded || !bg) continue
+        const st = getComputedStyle(el), svg = el.closest('svg'), size = parseFloat(st.fontSize), big = size >= 24 || (size >= 18.66 && +st.fontWeight >= 700)
+        const a = lum(rgb(svg ? st.fill : st.color)), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+        if (ratio < (big ? 3 : 4.5)) found.add(`"${text.slice(0, 30)}" ${ratio.toFixed(1)}`)
+      }
+      return [...found].slice(0, 4)
+    })
+    ok(!low.length, `${where}, ${colorScheme}: low contrast ${low.join(', ')}`)
+  }
+}
 const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
@@ -62,6 +85,7 @@ const jobs = [
       await p.go(r); await p.waitForTimeout(120); await collect(p)
       ok((await overflow(p)) <= 0, `${r} scrolls sideways on ${size} by ${await overflow(p)}px`)
       ok(!(await p.getByText('This page does not exist').count()), `${r} not found`)
+      if (size === 'desktop') await contrast(p, r)
     }
   }, opts])),
   ...[0, 1, 2].map((k) => [`every lesson, part ${k + 1}`, async (p) => {
@@ -73,6 +97,7 @@ const jobs = [
       await p.waitForTimeout(80)
       const n = await p.locator('.react-flow__node').count(), e = await p.locator('.react-flow__edge').count()
       ok(n >= 4 && e >= 3, `${t.id}: diagram has ${n} nodes, ${e} edges`)
+      await contrast(p, t.id)
       ok((await overflow(p)) <= 0, `${t.id}: page scrolls sideways`)
       const cut = await p.locator('.node').evaluateAll((a) => a.filter((x) => x.scrollHeight > x.clientHeight + 2 || x.scrollWidth > x.clientWidth + 2).map((x) => x.innerText))
       ok(!cut.length, `${t.id}: diagram text cut: ${cut}`)
@@ -117,9 +142,22 @@ const jobs = [
   }],
   ['works without storage', async (p) => {
     await p.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new Error('blocked') } }) })
+    await p.go('/'); await p.getByRole('button', { name: 'Theme' }).click(); await p.getByRole('radio', { name: 'Dark' }).check(); ok(await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme) === 'dark', 'theme needs storage')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
     ok(await p.getByText('You scored 10 out of 10').isVisible(), 'quiz needs storage')
   }],
+  ...[['light', 'Dark'], ['dark', 'Light']].map(([system, choice]) => [`theme: ${choice} on a ${system} system`, async (p) => {
+    const look = (page = p) => page.evaluate(() => [document.body, document.querySelector('.react-flow [data-id^="t-"] .node')].map((e) => { if (!e) return ''; let x = e, c; do { c = getComputedStyle(x).backgroundColor; x = x.parentElement } while (x && c === 'rgba(0, 0, 0, 0)'); return c.match(/\d+/g).slice(0, 3).reduce((a, v) => a + +v, 0) > 382 ? 'light' : 'dark' }).join())
+    const want = choice.toLowerCase(), pick = async (n) => { await p.getByRole('button', { name: 'Theme' }).click(); await p.getByRole('radio', { name: n }).check(); await p.keyboard.press('Escape'); await p.waitForTimeout(250) }
+    await p.go('/mindmaps/databases'); ok(await look() === `${system},${system}`, `does not follow a ${system} system: ${await look()}`)
+    const other = await p.context().newPage(); await other.goto(`${base}#/`); await other.locator('main h1').waitFor()
+    await pick(choice); ok(await look() === `${want},${want}`, `${choice} not applied: ${await look()}`)
+    await other.waitForTimeout(250); ok((await look(other)).startsWith(want), 'other tab does not follow')
+    await p.reload(); await p.locator('.react-flow__node').first().waitFor(); ok(await look() === `${want},${want}`, `${choice} lost on reload`)
+    await p.emulateMedia({ media: 'print' }); ok(await look() === 'light,light', 'print is not light'); await p.emulateMedia({ media: 'screen' })
+    await pick('System'); ok(await look() === `${system},${system}` && (await p.evaluate(() => localStorage.length)) === 0, 'System does not restore the default')
+    await p.getByRole('button', { name: 'Theme' }).focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); await p.keyboard.press('ArrowDown'); ok(await p.getByRole('radio', { name: 'Light' }).isChecked(), 'keyboard cannot change the theme')
+  }, { colorScheme: system }]),
   ['old addresses', async (p) => { for (const [from, to] of [['/roadmap', '/paths'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url().endsWith(`#${to}`), `${from} leads to ${p.url()}`) }
     await p.go('/nonsense'); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
   ['quick reference', async (p) => {

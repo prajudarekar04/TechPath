@@ -22,6 +22,7 @@ A new subject also needs colours in `src/index.css`, a loader in `src/bundles/` 
 
 - The navigation is one list in `src/lib/nav.ts`. A new page also needs a route in `src/App.tsx`.
 - `src/components/FlowDiagram.tsx`, `Quiz.tsx`, `ui.tsx` and `Layout.tsx` are used by many pages. Run `npm run test:e2e` after changing them.
+- Use the colour names from `src/index.css` (such as `bg-surface`, `text-muted`), never a fixed colour. Each name has a light and a dark value.
 - Keep the site static. Please discuss a new dependency in an issue first.
 - Do not store personal data or permanent progress. Session results belong in `src/lib/session.ts`.
 

@@ -22,6 +22,9 @@ Search (Ctrl K) covers all five areas and also suggests related pages.
 
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 
+The site follows the light or dark setting of your device. The button in the header lets you choose Light, Dark or System.
+Only this choice is remembered in the browser (`localStorage`).
+
 ## Run it locally
 
 You need Node.js 22 or later.

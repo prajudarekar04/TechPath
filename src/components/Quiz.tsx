@@ -64,7 +64,7 @@ export default function Quiz({ items, id, showTopic, onExit, onNew }: { items: Q
           const right = answered && o === q.answer, bad = answered && o === chosen && o !== q.answer
           return (
             <button key={o} type="button" aria-disabled={answered} data-correct={o === q.answer || undefined} onClick={() => answer(o)}
-              className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-4 py-2.5 text-left ${right ? 'border-good bg-good-soft' : bad ? 'border-bad bg-bad-soft' : answered ? 'border-line opacity-70' : 'border-line bg-white hover:border-[#8d97b8]'}`}>
+              className={`flex min-h-12 items-center gap-3 rounded-xl border-2 px-4 py-2.5 text-left ${right ? 'border-good bg-good-soft' : bad ? 'border-bad bg-bad-soft' : answered ? 'border-line opacity-70' : 'border-line bg-surface hover:border-edge-strong'}`}>
               <span className="min-w-0 flex-1"><Rich>{q.options[o]}</Rich></span>
               {right && <Check size={20} className="shrink-0 text-good" aria-label="Correct answer" />}{bad && <X size={20} className="shrink-0 text-bad" aria-label="Your answer" />}
             </button>

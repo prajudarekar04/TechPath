@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A free, open-source technology learning and reference platform: quick references, visual explanations, practice and projects for students and developers." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Applies the saved theme before the first paint, so the page does not flash in the other colours.
+      try { const t = localStorage.getItem('techpath:theme'); if (t) document.querySelector('meta[name="color-scheme"]').content = t } catch {}
+    </script>
     <meta name="theme-color" content="#f6f7f9" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>TechPath</title>

@@ -3,25 +3,43 @@
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --color-canvas: #f6f7f9;
-  --color-ink: #232a45;
-  --color-muted: #5b6380;
-  --color-line: #e2e5ec;
-  --color-brand: #2b3252;
-  --color-good: #1f6b3f;
-  --color-good-soft: #e6f4ea;
-  --color-bad: #a12c4b;
-  --color-bad-soft: #fce8ec;
+  /* Every colour is light-dark(light value, dark value). Use these names in components, never a fixed colour. */
+  --color-canvas: light-dark(#f6f7f9, #131726);
+  --color-surface: light-dark(#fff, #1d2236);
+  --color-hover: light-dark(#e9ecf3, #2c334e);
+  --color-ink: light-dark(#232a45, #e6e9f4);
+  --color-muted: light-dark(#5b6380, #a9b1ca);
+  --color-line: light-dark(#e2e5ec, #343b57);
+  --color-edge: light-dark(#b9c0d1, #56608a);
+  --color-edge-strong: light-dark(#8d97b8, #7e89b3);
+  --color-brand: light-dark(#2b3252, #5360a8);
+  --color-brand-hover: light-dark(#3d4670, #5e6bb5);
+  --color-accent: light-dark(#2b3252, #b4bffa);
+  --color-code: light-dark(#f3f4f9, #161a2c);
+  --color-code-inline: light-dark(#eef0f6, #2c334e);
+  --color-link: light-dark(#3f51b0, #a9b6ff);
+  --color-on-strong: light-dark(#fff, #131726);
+  --color-good: light-dark(#1f6b3f, #8fd6a8);
+  --color-good-soft: light-dark(#e6f4ea, #1b3a2a);
+  --color-bad: light-dark(#a12c4b, #f7a6b8);
+  --color-bad-soft: light-dark(#fce8ec, #452430);
 }
 
+/* The theme menu changes the meta element in index.html. Without a choice the system setting is used.
+   React Flow sets its own color-scheme, so diagrams are named here too. */
+:root { color-scheme: light dark; accent-color: var(--color-link); }
+:root:has(> head > meta[name='color-scheme'][content='light']), :root:has(> head > meta[name='color-scheme'][content='light']) .react-flow { color-scheme: light; }
+:root:has(> head > meta[name='color-scheme'][content='dark']), :root:has(> head > meta[name='color-scheme'][content='dark']) .react-flow { color-scheme: dark; }
+@media print { :root, .react-flow { color-scheme: light !important; } }
+
 /* One colour family per subject: soft background, mid border, strong text. */
-:root, .s-none { --soft: #eceef4; --mid: #c6cbdb; --strong: #3b4467; }
-.s-foundations { --soft: #e6f4ea; --mid: #a9d8b8; --strong: #1f6b3f; }
-.s-databases { --soft: #e4f0fb; --mid: #a3cbef; --strong: #1d5a92; }
-.s-llm { --soft: #eeeafb; --mid: #c2b5f0; --strong: #5a41ae; }
-.s-rag { --soft: #fdf1dc; --mid: #f0ce8e; --strong: #855000; }
-.s-ai-apps { --soft: #fce8ec; --mid: #f2b3c1; --strong: #a12c4b; }
-.s-security { --soft: #e0f3f3; --mid: #97d3d2; --strong: #176466; }
+:root, .s-none { --soft: light-dark(#eceef4, #2a304a); --mid: light-dark(#c6cbdb, #535d85); --strong: light-dark(#3b4467, #c9d0e8); }
+.s-foundations { --soft: light-dark(#e6f4ea, #1b3a2a); --mid: light-dark(#a9d8b8, #3a7a55); --strong: light-dark(#1f6b3f, #9adbb1); }
+.s-databases { --soft: light-dark(#e4f0fb, #1a3350); --mid: light-dark(#a3cbef, #3a6b9c); --strong: light-dark(#1d5a92, #a3cdf5); }
+.s-llm { --soft: light-dark(#eeeafb, #2f2954); --mid: light-dark(#c2b5f0, #6858ab); --strong: light-dark(#5a41ae, #cabffa); }
+.s-rag { --soft: light-dark(#fdf1dc, #40301a); --mid: light-dark(#f0ce8e, #8c6a2e); --strong: light-dark(#855000, #f3cf8c); }
+.s-ai-apps { --soft: light-dark(#fce8ec, #452430); --mid: light-dark(#f2b3c1, #97475c); --strong: light-dark(#a12c4b, #f9b1c1); }
+.s-security { --soft: light-dark(#e0f3f3, #17393b); --mid: light-dark(#97d3d2, #347577); --strong: light-dark(#176466, #93d8d7); }
 
 @layer base {
   html { background: var(--color-canvas); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
@@ -30,26 +48,26 @@
   button, summary, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid #7c8fe0; outline-offset: 2px; border-radius: 6px; }
-  dialog::backdrop { background: rgb(35 42 69 / 0.4); }
+  dialog::backdrop { background: light-dark(rgb(35 42 69 / 0.4), rgb(5 7 14 / 0.65)); }
 }
 
 @layer components {
-  .card { background: #fff; border: 1px solid var(--color-line); border-radius: 18px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 40px; padding: 0.45rem 1rem; border-radius: 12px; font-weight: 600; font-size: 0.925rem; border: 1px solid var(--color-line); background: #fff; transition: background-color 0.15s, border-color 0.15s; }
-  .btn:hover:not(:disabled, .btn-primary, [aria-pressed='true']) { background: #f0f2f7; border-color: #cdd2de; }
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 18px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 40px; padding: 0.45rem 1rem; border-radius: 12px; font-weight: 600; font-size: 0.925rem; border: 1px solid var(--color-line); background: var(--color-surface); transition: background-color 0.15s, border-color 0.15s; }
+  .btn:hover:not(:disabled, .btn-primary, [aria-pressed='true']) { background: var(--color-hover); border-color: var(--color-edge); }
   .btn:disabled { opacity: 0.45; }
   .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: #3d4670; border-color: #3d4670; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-brand-hover); border-color: var(--color-brand-hover); }
   .btn[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
   .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--color-muted); transition: background-color 0.15s; flex-shrink: 0; }
-  .icon-btn:hover:not(:disabled) { background: #e9ecf3; color: var(--color-ink); }
+  .icon-btn:hover:not(:disabled) { background: var(--color-hover); color: var(--color-ink); }
   .icon-btn:disabled { opacity: 0.35; }
   .chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.6rem; border-radius: 99px; font-size: 0.8rem; font-weight: 600; background: var(--soft); color: var(--strong); white-space: nowrap; }
-  .field { min-height: 40px; border: 1px solid #c9cedb; border-radius: 12px; background: #fff; padding: 0.4rem 0.75rem; font-size: 0.925rem; }
-  .link { color: #3f51b0; font-weight: 600; text-underline-offset: 3px; }
+  .field { min-height: 40px; border: 1px solid var(--color-edge); border-radius: 12px; background: var(--color-surface); padding: 0.4rem 0.75rem; font-size: 0.925rem; }
+  .link { color: var(--color-link); font-weight: 600; text-underline-offset: 3px; }
   .link:hover { text-decoration: underline; }
-  .code-inline { font-family: var(--font-mono); font-size: 0.86em; background: #eef0f6; border-radius: 5px; padding: 0.1em 0.35em; overflow-wrap: anywhere; }
-  .code-block { font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; background: #f3f4f9; border: 1px solid var(--color-line); border-radius: 14px; padding: 1rem 1.1rem; overflow-x: auto; tab-size: 2; }
+  .code-inline { font-family: var(--font-mono); font-size: 0.86em; background: var(--color-code-inline); border-radius: 5px; padding: 0.1em 0.35em; overflow-wrap: anywhere; }
+  .code-block { font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; background: var(--color-code); border: 1px solid var(--color-line); border-radius: 14px; padding: 1rem 1.1rem; overflow-x: auto; tab-size: 2; }
   .prose-tp { max-width: 68ch; }
   .node { border: 1.5px solid var(--mid); background: var(--soft); color: var(--strong); border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; padding: 8px 10px; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; transition: box-shadow 0.15s, opacity 0.2s; }
   .node:hover { box-shadow: 0 0 0 3px var(--mid); }
@@ -57,11 +75,15 @@
   .node.is-dim { opacity: 0.35; }
 }
 
-.react-flow { --xy-edge-label-background-color: #fff; --xy-edge-label-color: #5b6380; font-family: inherit; }
+/* The popover opens below the button, which is always at the right end of the header. */
+.theme-menu { position: fixed; inset: 3.75rem max(1rem, calc((100vw - 1240px) / 2 + 2rem)) auto auto; margin: 0; min-width: 170px; padding: 0.375rem; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); color: var(--color-ink); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+
+.react-flow { --xy-background-color: transparent; --xy-attribution-background-color: transparent; --xy-edge-label-background-color: var(--color-surface); --xy-edge-label-color: var(--color-muted); font-family: inherit; }
 .react-flow__node { cursor: pointer; }
 /* React Flow disables the mouse on nodes that cannot be selected; our boxes are real buttons. */
 .react-flow__node .node { pointer-events: auto; }
 .react-flow__handle { opacity: 0; pointer-events: none; }
+.react-flow__attribution a { color: var(--color-muted); }
 .react-flow__edge-text { font-size: 11px; font-weight: 500; }
 
 /* Collapsible lesson sections */

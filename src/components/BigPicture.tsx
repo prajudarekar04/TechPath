@@ -19,7 +19,7 @@ export function BigPicture() {
     <ol className="flex flex-col items-stretch gap-1 lg:flex-row lg:items-center">
       {STATIONS.map((s, i) => (
         <Fragment key={s.id}>
-          {i > 0 && <li aria-hidden className="grid place-items-center text-[#8d97b8]"><ArrowRight size={16} className="hidden lg:block" /><ArrowDown size={16} className="lg:hidden" /></li>}
+          {i > 0 && <li aria-hidden className="grid place-items-center text-edge-strong"><ArrowRight size={16} className="hidden lg:block" /><ArrowDown size={16} className="lg:hidden" /></li>}
           <li className={`s-${s.subject} min-w-0 flex-1`}>
             <Link to={topicHref(s.topic)} className="flex h-full items-center gap-3 rounded-2xl border-2 border-[var(--mid)] bg-[var(--soft)] px-3 py-2.5 text-[var(--strong)] hover:border-[var(--strong)] lg:min-h-32 lg:flex-col lg:justify-center lg:gap-1.5 lg:px-1.5 lg:text-center">
               <s.icon size={22} aria-hidden className="shrink-0" />
@@ -50,7 +50,7 @@ export function YouAreHere({ layer, subject }: { layer: Layer; subject: string }
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-xs font-semibold" aria-label="Where this topic fits">
         {STATIONS.map((s, i) => {
           const on = w.on.includes(s.id)
-          return <Fragment key={s.id}>{i > 0 && <li aria-hidden className="text-[#a3abc0]">›</li>}<li aria-current={on ? 'location' : undefined} className={`rounded-full border px-2.5 py-0.5 ${on ? 'border-[var(--strong)] bg-[var(--soft)] text-[var(--strong)]' : 'border-line text-[#6b7391]'}`}>{s.label}</li></Fragment>
+          return <Fragment key={s.id}>{i > 0 && <li aria-hidden className="text-edge-strong">›</li>}<li aria-current={on ? 'location' : undefined} className={`rounded-full border px-2.5 py-0.5 ${on ? 'border-[var(--strong)] bg-[var(--soft)] text-[var(--strong)]' : 'border-line text-muted'}`}>{s.label}</li></Fragment>
         })}
       </ol>
       <p className="mt-1.5 text-sm text-muted">{w.text}</p>

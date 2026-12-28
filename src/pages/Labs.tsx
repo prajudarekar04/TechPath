@@ -34,7 +34,7 @@ function Walkthrough({ w }: { w: Walk }) {
         <ol>{w.steps.map((x, n) => { const [a, h] = ACTOR[x.actor]; return (
           <li key={n} className={`s-${h}`}>
             {x.phase && x.phase !== w.steps[n - 1]?.phase && <p className="pb-1 pt-3 text-sm font-bold">{x.phase}</p>}
-            <button type="button" aria-current={n === i ? 'step' : undefined} onClick={() => setI(n)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 px-2.5 text-left text-[0.95rem] ${n === i ? 'border-[var(--strong)] bg-white font-semibold' : 'border-transparent hover:bg-white'} ${n > i ? 'text-muted' : ''}`}>
+            <button type="button" aria-current={n === i ? 'step' : undefined} onClick={() => setI(n)} className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 px-2.5 text-left text-[0.95rem] ${n === i ? 'border-[var(--strong)] bg-surface font-semibold' : 'border-transparent hover:bg-surface'} ${n > i ? 'text-muted' : ''}`}>
               <span className="chip w-[82px] justify-center">{a}</span><span>{x.title}</span></button>
           </li>) })}</ol>
         <div className="card min-w-0 self-start p-6" aria-live="polite">
@@ -70,8 +70,8 @@ function MatchGame({ m }: { m: Match }) {
     <div data-testid="match">
       <h2 className="text-xl font-bold">{m.title}</h2><p className="mb-4 mt-1 text-muted">Select a term, then the purpose that fits it.</p>
       <div className="grid grid-cols-[2fr_3fr] gap-3 sm:gap-6">
-        <ul className="space-y-2" aria-label="Terms">{m.pairs.map((p) => { const ok = solved.includes(p.term); return <li key={p.term}><button type="button" aria-pressed={term === p.term} aria-disabled={ok} onClick={() => { if (!ok) { setTerm(p.term); setBad(undefined) } }} className={`${cls} font-semibold ${ok ? 'border-good bg-good-soft' : term === p.term ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:border-[#8d97b8]'}`}>{p.term}{ok && <Check size={16} className="ml-auto text-good" aria-label="matched" />}</button></li> })}</ul>
-        <ul className="space-y-2" aria-label="Purposes">{right.map((x) => { const p = m.pairs.find((y) => y.purpose === x)!, ok = solved.includes(p.term); return <li key={x}><button type="button" aria-disabled={ok || !term} onClick={() => !ok && tryIt(x)} className={`${cls} ${ok ? 'border-good bg-good-soft' : bad === x ? 'border-bad bg-bad-soft' : 'border-line bg-white hover:border-[#8d97b8]'}`}><span>{ok && <strong>{p.term}: </strong>}{x}</span>{bad === x && <X size={16} className="ml-auto shrink-0 text-bad" aria-hidden />}</button></li> })}</ul>
+        <ul className="space-y-2" aria-label="Terms">{m.pairs.map((p) => { const ok = solved.includes(p.term); return <li key={p.term}><button type="button" aria-pressed={term === p.term} aria-disabled={ok} onClick={() => { if (!ok) { setTerm(p.term); setBad(undefined) } }} className={`${cls} font-semibold ${ok ? 'border-good bg-good-soft' : term === p.term ? 'border-brand bg-brand text-white' : 'border-line bg-surface hover:border-edge-strong'}`}>{p.term}{ok && <Check size={16} className="ml-auto text-good" aria-label="matched" />}</button></li> })}</ul>
+        <ul className="space-y-2" aria-label="Purposes">{right.map((x) => { const p = m.pairs.find((y) => y.purpose === x)!, ok = solved.includes(p.term); return <li key={x}><button type="button" aria-disabled={ok || !term} onClick={() => !ok && tryIt(x)} className={`${cls} ${ok ? 'border-good bg-good-soft' : bad === x ? 'border-bad bg-bad-soft' : 'border-line bg-surface hover:border-edge-strong'}`}><span>{ok && <strong>{p.term}: </strong>}{x}</span>{bad === x && <X size={16} className="ml-auto shrink-0 text-bad" aria-hidden />}</button></li> })}</ul>
       </div>
       <p role="status" className="mt-4 min-h-6 font-semibold">{all ? (misses ? `All matched, with ${misses} wrong ${misses === 1 ? 'try' : 'tries'}.` : 'All matched on the first try.') : bad ? `That is not what ${term} is for. Try another one.` : term ? `Now choose the purpose of ${term}.` : ''}</p>
       {all && <button type="button" className="btn mt-2" onClick={() => { setSeed(seed + 1); setSolved([]); setMisses(0) }}>Play again</button>}
@@ -94,7 +94,7 @@ function ArrangeGame({ a }: { a: Arrange }) {
       <ol className="max-w-2xl space-y-2">
         {order.map((s, i) => { const ok = checked && s === a.steps[i], no = checked && !ok; return (
           <li key={s} draggable onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', s) }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (drag !== undefined) move(drag, i); setDrag(undefined) }} onDragEnd={() => setDrag(undefined)}
-            className={`flex cursor-grab items-center gap-3 rounded-xl border-2 py-1 pl-4 pr-1 ${ok ? 'border-good bg-good-soft' : no ? 'border-bad bg-bad-soft' : 'border-line bg-white'} ${drag === i ? 'opacity-50' : ''}`}>
+            className={`flex cursor-grab items-center gap-3 rounded-xl border-2 py-1 pl-4 pr-1 ${ok ? 'border-good bg-good-soft' : no ? 'border-bad bg-bad-soft' : 'border-line bg-surface'} ${drag === i ? 'opacity-50' : ''}`}>
             <span className="w-5 font-bold tabular-nums text-muted">{i + 1}</span><span className="flex-1" data-step>{s}{checked && <span className="sr-only">{ok ? ', correct position' : ', wrong position'}</span>}</span>
             <button type="button" className="icon-btn" disabled={i === 0} aria-label={`Move up: ${s}`} onClick={() => move(i, i - 1)}><ArrowUp size={18} aria-hidden /></button>
             <button type="button" className="icon-btn" disabled={i === order.length - 1} aria-label={`Move down: ${s}`} onClick={() => move(i, i + 1)}><ArrowDown size={18} aria-hidden /></button>
@@ -127,7 +127,7 @@ function Scenarios() {
       <p className="text-sm text-muted">Situation {i + 1} of {labs.scenarios.length}. Solved in this session: {solved}</p>
       <h2 className="mt-2 text-xl font-semibold leading-snug">{x.situation}</h2>
       <p className="mb-3 mt-3 font-semibold">What would you choose?</p>
-      <div className="grid gap-2">{order.map((n) => <button key={n} type="button" data-correct={n === x.answer || undefined} aria-disabled={done} onClick={() => { if (!done) { choose(n); if (n === x.answer) recordSolved(`scenario:${x.id}`) } }} className={`min-h-12 rounded-xl border-2 px-4 py-2.5 text-left ${done && n === x.answer ? 'border-good bg-good-soft' : done && n === chosen ? 'border-bad bg-bad-soft' : 'border-line bg-white hover:border-[#8d97b8]'}`}>{x.options[n]}</button>)}</div>
+      <div className="grid gap-2">{order.map((n) => <button key={n} type="button" data-correct={n === x.answer || undefined} aria-disabled={done} onClick={() => { if (!done) { choose(n); if (n === x.answer) recordSolved(`scenario:${x.id}`) } }} className={`min-h-12 rounded-xl border-2 px-4 py-2.5 text-left ${done && n === x.answer ? 'border-good bg-good-soft' : done && n === chosen ? 'border-bad bg-bad-soft' : 'border-line bg-surface hover:border-edge-strong'}`}>{x.options[n]}</button>)}</div>
       <div aria-live="polite" className="mt-4 min-h-24">{done && <><p><strong>{chosen === x.answer ? 'Good choice. ' : 'There is a better choice. '}</strong>{x.why}</p><p className="mt-2 text-muted"><strong>Tip: </strong>{x.tip}</p><Link className="link mt-2 inline-block" to={topicHref(x.topic)}>Learn: {topicById(x.topic)!.title}</Link></>}</div>
       <div className="mt-4 flex gap-2"><button type="button" className="btn" disabled={i === 0} onClick={() => go(i - 1)}>Previous</button><button type="button" className="btn btn-primary" onClick={() => go((i + 1) % labs.scenarios.length)}>{i === labs.scenarios.length - 1 ? 'Back to the first' : 'Next situation'}</button></div>
     </div>
@@ -140,7 +140,7 @@ function Compare() {
   const cols: [string, keyof typeof cmp.rows[number]][] = [['Stores', 'shape'], ['Good question for it', 'asks'], ['Typical use', 'example'], ['Strength', 'strength'], ['Not needed when', 'skip']]
   return (
     <>
-      <p className="prose-tp mb-4 rounded-xl bg-[#e4f0fb] px-4 py-3">{cmp.note}</p>
+      <p className="prose-tp mb-4 rounded-xl s-databases bg-[var(--soft)] px-4 py-3">{cmp.note}</p>
       <div className="mb-5 flex flex-wrap items-center gap-2"><label htmlFor="need" className="font-semibold">I need to store</label><select id="need" className="field max-w-full" value={need} onChange={(e) => setNeed(e.target.value)}><option value="">choose your data…</option>{cmp.questions.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}</select></div>
       <div className="space-y-3" data-testid="compare">
         {cmp.rows.map((r) => { const hit = pick.includes(r.topic); return (
