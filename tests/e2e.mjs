@@ -64,7 +64,7 @@ const contrast = async (p, where) => {
         if (!text || el.closest('[aria-hidden="true"],:disabled,script,noscript,.sr-only') || !el.checkVisibility({ visibilityProperty: true })) continue
         let bg, faded = false
         for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (+s.opacity < 1) faded = true; const b = rgb(s.backgroundColor); if (!bg && (b.length === 3 || b[3] === 1)) bg = b }
-        const shape = el.closest('.ba-svg') && el.parentElement.querySelector('rect, circle')
+        const shape = el.parentElement.tagName === 'g' && el.closest('.ba-svg, .figure') && el.parentElement.querySelector(':scope > rect, :scope > circle')
         if (shape) bg = rgb(getComputedStyle(shape).fill)
         if (faded || !bg) continue
         const st = getComputedStyle(el), svg = el.closest('svg'), size = parseFloat(st.fontSize), big = size >= 24 || (size >= 18.66 && +st.fontWeight >= 700)
@@ -176,6 +176,21 @@ const jobs = [
     }
     await p.go('/topics/branching-merging?open=change'); ok(/commit M after C2 and F1 \(new\)/.test(await p.locator('.ba-svg').nth(1).getAttribute('aria-label')), 'merge commit is not described')
     await p.go('/reference/sql-write'); ok(await p.locator('.ba-row-changed').count() === 2 && await p.locator('.ba-row-new, .ba-row-removed').count() === 0, 'changed row is not recognised')
+  }, { viewport: { width, height: 800 } }]),
+  ...[['desktop', 1280], ['phone', 360]].map(([size, width]) => [`figures, ${size}`, async (p) => {
+    for (const l of lessons.filter((x) => x.figure)) {
+      await p.go(`/topics/${l.id}?open=how`); await p.locator('.figure svg').waitFor()
+      const bad = await p.locator('.figure svg').evaluate((s) => {
+        const texts = [...s.querySelectorAll('text')].map((x) => [x.textContent, x.getBBox()]), box = s.viewBox.baseVal, out = []
+        texts.forEach(([t, r], i) => {
+          if (r.x < 0 || r.y < 0 || r.x + r.width > box.width || r.y + r.height > box.height) out.push(`"${t}" is cut off`)
+          texts.slice(i + 1).forEach(([u, q]) => { if (Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x) > 1 && Math.min(r.y + r.height, q.y + q.height) - Math.max(r.y, q.y) > 5) out.push(`"${t}" covers "${u}"`) })
+        })
+        return out
+      })
+      ok(!bad.length, `figure ${l.figure.file}: ${bad.slice(0, 3).join(', ')}`); ok((await overflow(p)) <= 0, `${l.id}: figure scrolls sideways on ${size}`)
+      if (size === 'desktop') await contrast(p, l.id)
+    }
   }, { viewport: { width, height: 800 } }]),
   ...[1280, 1024, 375, 320].map((width) => [`GitHub links at ${width}px`, async (p) => {
     await p.go('/reference')

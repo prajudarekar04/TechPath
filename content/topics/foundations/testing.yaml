@@ -13,6 +13,10 @@ analogy:
     Each seal and bearing is checked alone on a small bench. That is fast and shows exactly which part is bad. Then the assembled pump runs with
     real water, because perfect parts can still be assembled badly. The bench check is the unit test, the run with
     water is the integration test, and the bench motor that replaces the real one is a **mock**.
+figure:
+  file: test-pyramid
+  caption: "The test pyramid: how many tests of each kind are usual."
+  alt: "A pyramid with many fast unit tests at the bottom, some integration tests in the middle and few end-to-end tests at the top."
 how:
   steps:
     - title: Arrange, act, assert

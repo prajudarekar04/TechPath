@@ -13,6 +13,10 @@ analogy:
     On a map, every town has coordinates. Towns in the same region have similar coordinates, although their names look
     nothing alike. An embedding gives each text a position on a map of meaning. The town is the text, the coordinates are
     the vector, and the mapmaker is the embedding model. Real embeddings use hundreds or thousands of coordinates, not two.
+figure:
+  file: embedding-map
+  caption: "A simplified map of meaning. The question lands near texts about login, although it shares no words with them."
+  alt: "Points on a map. The question “cannot sign in” lies close to “I forgot my login” and “reset password”, and far from texts about invoices and page layout."
 how:
   steps:
     - title: "Send text to an embedding model"

@@ -13,6 +13,10 @@ analogy:
     Imagine an arrow for each text. If two arrows point in almost the same direction, the texts are about the same thing.
     If they are at right angles, they have little in common. The arrow is the embedding, the direction is the meaning, and
     cosine similarity is a number that describes the angle between two arrows. The length of the arrows does not matter.
+figure:
+  file: similarity-angle
+  caption: "Cosine similarity compares the direction of two vectors."
+  alt: "Two pairs of arrows. Sign in and log in are 20 degrees apart with a cosine of 0.94. Sign in and invoice are 70 degrees apart with a cosine of 0.34."
 how:
   steps:
     - title: "Embed both texts"

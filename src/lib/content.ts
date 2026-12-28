@@ -21,7 +21,7 @@ export interface Change { title: string; before: ChangeState; action: string; af
 export interface Lesson {
   id: string; intro: string; why: string; analogy: TitledText
   how: { steps: TitledText[]; deeper?: TitledText[] }
-  change?: Change
+  figure?: { file: string; caption: string; alt: string }; change?: Change
   diagram: Diagram
   example: TitledText & { code?: { lang: string; source: string }; explain: string[] }
   database?: Record<'problem' | 'data' | 'why' | 'vsSql' | 'when' | 'unnecessary' | 'aiRole', string>

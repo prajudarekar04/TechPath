@@ -65,6 +65,7 @@ See `content/topics/databases/indexing.yaml` for a complete example.
 | `why` | B Why does it exist? | the problem before this existed, 2–5 sentences |
 | `analogy` | C Analogy | `title`, `text`; ends by mapping the analogy back to the real parts |
 | `how` | D Technical explanation | `steps` (3–7 of `title`,`text`) and optional `deeper` (list of `title`,`text`) for advanced detail |
+| `figure` | Drawing in “How it works” (optional) | see [Figures](#figures) |
 | `change` | Before and after (optional) | see [Before-and-after views](#before-and-after-views) |
 | `diagram` | E Visual | `caption`, `nodes` (4–9), `edges`. Node: `id`, `label` (≤ 28 chars), `note` (what it does; shown on click), optional `topic` (link to another topic id), `focus: true` on the node(s) this lesson is about. Edge: `[from, to]` or `[from, to, label]` (label ≤ 22 chars). Mostly a forward flow; avoid cycles except one clear return edge |
 | `example` | F Practical example | `title`, `text`, optional `code` (`lang`, `source`), `explain` (list of 2–4 takeaways) |
@@ -141,6 +142,23 @@ Both states use the same kind:
 | `boxes` | `[id, label, column, row]` with a column from 0 to 1, and `links` as `[from, to, label]` |
 
 Keep both states small: up to 6 rows, boxes or commits, and about 10 lines of code.
+
+# Figures
+
+A lesson can have one drawing. Add it only when a picture explains more than a sentence; no photos and no decoration.
+
+```yaml
+figure:
+  file: index-tree                 # content/figures/index-tree.svg
+  caption: An index is a sorted tree. Each step rules out most of the values.
+  alt: "What the drawing shows, for people who cannot see it."
+```
+
+- Draw an SVG with `viewBox="0 0 380 …"` and text of 12 to 15 units, so that it is readable on a phone.
+- Use the colour names from `src/index.css`, such as `fill="var(--color-ink)"`, or `class="s-rag"` with `var(--soft)`,
+  `var(--mid)` and `var(--strong)`. Fixed colours do not work in the dark theme.
+- Make your own drawing. Do not copy images from other websites.
+- Label invented numbers as an example.
 
 # Learning paths and case studies
 

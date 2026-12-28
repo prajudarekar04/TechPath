@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 262">
+<text x="95" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">It fits</text>
+<text x="285" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Too much</text>
+<g class="s-security">
+<rect class="s-security" x="6" y="30" width="178" height="21" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="95" y="45.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">System prompt</text>
+</g>
+<g class="s-none">
+<rect class="s-none" x="6" y="54" width="178" height="55" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="95" y="86.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">Older messages</text>
+</g>
+<g class="s-rag">
+<rect class="s-rag" x="6" y="112" width="178" height="49" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="95" y="141.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">Documents</text>
+</g>
+<g class="s-databases">
+<rect class="s-databases" x="6" y="164" width="178" height="21" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="95" y="179.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">New question</text>
+</g>
+<g class="s-llm">
+<rect class="s-llm" x="6" y="188" width="178" height="41" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="95" y="213.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">Room for the answer</text>
+</g>
+<rect class="s-none" x="2" y="26" width="186" height="207" rx="10" fill="none" stroke="var(--color-accent)" stroke-width="2.5"/>
+<rect class="s-none" x="192" y="26" width="186" height="207" rx="10" fill="none" stroke="var(--color-accent)" stroke-width="2.5"/>
+<g class="s-security">
+<rect class="s-security" x="196" y="30" width="178" height="21" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="285" y="45.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">System prompt</text>
+</g>
+<g class="s-none">
+<rect class="s-none" x="196" y="54" width="178" height="73" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="285" y="95.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">Older messages</text>
+</g>
+<g class="s-rag">
+<rect class="s-rag" x="196" y="130" width="178" height="75" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="285" y="172.05" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">Documents</text>
+</g>
+<g class="s-databases">
+<rect class="s-databases" x="196" y="208" width="178" height="18" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="285" y="221.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">New question</text>
+</g>
+<text x="285" y="251" text-anchor="middle" font-size="13" font-weight="700" fill="var(--color-bad)">No room for the answer</text>
+<text x="95" y="251" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">frame = context window</text>
+</svg>

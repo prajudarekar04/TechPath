@@ -13,6 +13,10 @@ analogy:
     To find "lifecycle" in an 800-page manual, you do not read 800 pages. You open the index, find the word
     in alphabetical order, and go to page 412. The manual is the table, the back index is the database index,
     and the page number is the pointer to the row. When a new page is added, the index must be updated too.
+figure:
+  file: index-tree
+  caption: "An index is a sorted tree. Each step rules out most of the values."
+  alt: "A tree with three levels. From the root, the path goes to the left branch, then to the leaf with TCK-101 and TCK-102, and from there to the table row."
 how:
   steps:
     - title: You create an index on a column

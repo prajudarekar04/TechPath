@@ -16,6 +16,10 @@ analogy:
     old printouts makes the right page harder to find. When it is full, something must be removed. The desk is
     the context window, the papers are your prompt and history, and the empty corner you need for writing is
     the space for the answer. The archive next door is your database: nothing from it helps until you fetch it.
+figure:
+  file: context-window
+  caption: "Everything shares one limited space, including the answer."
+  alt: "Two frames of equal size. In the first, the system prompt, older messages, documents and question leave room for the answer. In the second, they fill the frame."
 how:
   steps:
     - title: The backend collects the parts

@@ -14,6 +14,10 @@ analogy:
     If he crosses out the address on his slip and writes another one, your slip does not change. The house is the object, the slip
     is the reference, and a method call copies the slip. Comparing two slips asks "is it the same house?" (`==`).
     Comparing what is inside asks "are the houses alike?" (`equals`).
+figure:
+  file: stack-heap
+  caption: "What a variable really holds."
+  alt: "Three variables on the stack. The int holds its value. Two Ticket variables a and b both point to the same object on the heap."
 how:
   steps:
     - title: The compiler produces bytecode

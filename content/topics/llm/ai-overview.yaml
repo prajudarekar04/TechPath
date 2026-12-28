@@ -16,6 +16,10 @@ analogy:
     moved. In the same way, AI is the category, machine learning is one family inside it, and an LLM is one
     specific machine. The load you must move is your task, and it decides which vehicle makes sense, or
     whether walking (plain code) is enough.
+figure:
+  file: ai-nested
+  caption: "The words are often mixed up, but each one is a part of the one before."
+  alt: "Four nested boxes: artificial intelligence contains machine learning, which contains deep learning, which contains generative AI."
 how:
   steps:
     - title: Start from the task

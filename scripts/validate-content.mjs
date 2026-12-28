@@ -91,6 +91,13 @@ function checkLesson(file, id, t) {
   if (l.diagram?.nodes?.length < 4 || l.diagram?.nodes?.length > 9) E('diagram needs 4-9 nodes')
   if (!l.diagram?.nodes?.some((n) => n.focus)) E('diagram needs a focus node')
   checkDiagram(id, l.diagram, E)
+  if (l.figure) {
+    str(l.figure, ['file', 'caption', 'alt'], 'figure.')
+    const file = path.join(root, `figures/${l.figure.file}.svg`)
+    figures.add(`${l.figure.file}.svg`)
+    if (!fs.existsSync(file)) E(`missing figures/${l.figure.file}.svg`)
+    else if (/<script|<foreignObject|\son\w+=|href=|#[0-9a-f]{3,6}\b(?!\))/i.test(fs.readFileSync(file, 'utf8'))) E(`figures/${l.figure.file}.svg: no scripts, links or fixed colours, use the names from src/index.css`)
+  }
   if (l.change) { checkChange(l.change, E); changes++ }
   str(l.example, ['title', 'text'], 'example.')
   if (l.example?.code) str(l.example.code, ['lang', 'source'], 'example.code.')
@@ -145,6 +152,7 @@ function checkReferences() {
   return all
 }
 
+const figures = new Set()
 let changes = 0, count = 0, refCount = 0
 for (const [id, t] of topics) {
   if (only && t.subject !== only) continue
@@ -154,6 +162,7 @@ for (const [id, t] of topics) {
 }
 
 if (!only) {
+  for (const f of fs.readdirSync(path.join(root, 'figures'))) if (!figures.has(f)) errors.push(`figures/${f} is not used`)
   const ref = (where, id) => { if (id && !topics.has(id)) errors.push(`${where}: unknown topic ${id}`) }
   const arch = read('architecture.yaml')
   const archIds = new Set(arch?.nodes.map((n) => n.id))
@@ -183,4 +192,4 @@ if (!only) {
 }
 
 if (errors.length) { console.error(`✗ ${errors.length} content problem(s)\n` + errors.map((e) => '  - ' + e).join('\n')); process.exit(1) }
-console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references, ${changes} before-and-after views`}`)
+console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references, ${changes} before-and-after views, ${figures.size} figures`}`)

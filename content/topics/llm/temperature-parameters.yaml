@@ -15,6 +15,10 @@ analogy:
     your top five. In a wild mood you try anything. The menu with your preferences is the list of likely next
     tokens, your mood is the temperature, and "only from the top five" is a sampling limit such as top-k. The
     mood does not improve the kitchen: if the restaurant cooks badly, no temperature setting will help.
+figure:
+  file: temperature
+  caption: "The same example scores for the next word, turned into chances with two temperatures."
+  alt: "Bar charts. At temperature 0.3 the word open has about 89 percent. At temperature 1.5 open has about 45 percent, closed 28, waiting 21 and blue 6."
 how:
   steps:
     - title: The model rates the next tokens

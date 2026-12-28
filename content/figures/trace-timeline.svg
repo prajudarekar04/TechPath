@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 256">
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">One request, 2.4 seconds</text>
+<text x="6" y="50" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">whole request</text>
+<rect class="s-none" x="126" y="36" width="210" height="20" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-none" x="126" y="36" width="210" height="20" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="374" y="50" text-anchor="end" font-size="12" font-weight="600" fill="var(--color-ink)">2.4 s</text>
+<text x="6" y="86" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">check access</text>
+<rect class="s-none" x="126" y="72" width="210" height="20" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-security" x="127.75" y="72" width="4" height="20" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="374" y="86" text-anchor="end" font-size="12" font-weight="600" fill="var(--color-ink)">0.04 s</text>
+<text x="6" y="122" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">search documents</text>
+<rect class="s-none" x="126" y="108" width="210" height="20" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-rag" x="132.125" y="108" width="27.125" height="20" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="374" y="122" text-anchor="end" font-size="12" font-weight="600" fill="var(--color-ink)">0.31 s</text>
+<text x="6" y="158" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">call the model</text>
+<rect class="s-none" x="126" y="144" width="210" height="20" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="160.125" y="144" width="166.25" height="20" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="374" y="158" text-anchor="end" font-size="12" font-weight="600" fill="var(--color-ink)">1.9 s</text>
+<text x="6" y="194" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">check the answer</text>
+<rect class="s-none" x="126" y="180" width="210" height="20" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-security" x="327.25" y="180" width="5.25" height="20" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="374" y="194" text-anchor="end" font-size="12" font-weight="600" fill="var(--color-ink)">0.06 s</text>
+<text x="6" y="232" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">The longest bar shows where time is lost.</text>
+<text x="6" y="250" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">A faster database would not help here.</text>
+</svg>

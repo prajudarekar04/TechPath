@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 232">
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">One request, part by part</text>
+<rect class="s-none" x="2" y="28" width="376" height="44" rx="10" fill="var(--color-code)" stroke="var(--color-line)" stroke-width="1.5"/>
+<text class="s-security" x="14" y="55" font-size="13" font-weight="600" fill="var(--strong)" font-family="var(--font-mono)">GET</text>
+<text class="s-foundations" x="50" y="55" font-size="13" font-weight="600" fill="var(--strong)" font-family="var(--font-mono)">/api/tickets</text>
+<text class="s-databases" x="150" y="55" font-size="13" font-weight="600" fill="var(--strong)" font-family="var(--font-mono)">/TCK-102</text>
+<text class="s-rag" x="212" y="55" font-size="12" font-weight="600" fill="var(--strong)" font-family="var(--font-mono)">?fields=title,state</text>
+<line x1="26" y1="62" x2="26" y2="184" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-security">
+<text x="14" y="198" text-anchor="start" font-size="13" font-weight="700" fill="var(--strong)">Method</text>
+</g>
+<text x="68" y="198" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">read, do not change</text>
+<line x1="98" y1="62" x2="98" y2="152" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-foundations">
+<text x="86" y="166" text-anchor="start" font-size="13" font-weight="700" fill="var(--strong)">Collection</text>
+</g>
+<text x="160" y="166" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">all tickets</text>
+<line x1="181" y1="62" x2="181" y2="120" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-databases">
+<text x="169" y="134" text-anchor="start" font-size="13" font-weight="700" fill="var(--strong)">Resource</text>
+</g>
+<text x="235" y="134" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">exactly one ticket</text>
+<line x1="281" y1="62" x2="281" y2="88" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-rag">
+<text x="269" y="102" text-anchor="start" font-size="13" font-weight="700" fill="var(--strong)">Query</text>
+</g>
+<text x="315" y="102" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">options</text>
+<text x="6" y="226" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">The method is the verb. The address names the thing.</text>
+</svg>

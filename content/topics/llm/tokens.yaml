@@ -14,6 +14,10 @@ analogy:
     bricks. An unusual shape needs many small ones, but you can build anything. The set is the model's
     vocabulary, each brick is a token, a common word is one large brick, and an error code is built from
     several small ones. You pay per brick, not per building.
+figure:
+  file: tokens
+  caption: "A model reads pieces of text, not words. Each model family splits text in its own way."
+  alt: "The sentence “The certificate has expired.” is split into six tokens: The, certific, ate, has, expired and the full stop."
 how:
   steps:
     - title: A vocabulary is fixed

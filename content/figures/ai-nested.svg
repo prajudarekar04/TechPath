@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 256">
+<rect class="s-none" x="4" y="4" width="372" height="220" rx="14" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-none">
+<text x="18" y="25" text-anchor="start" font-size="14" font-weight="700" fill="var(--strong)">Artificial intelligence</text>
+</g>
+<text x="18" y="43" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">any system that does a task needing thought</text>
+<rect class="s-databases" x="17" y="54" width="346" height="166" rx="14" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-databases">
+<text x="31" y="75" text-anchor="start" font-size="14" font-weight="700" fill="var(--strong)">Machine learning</text>
+</g>
+<text x="31" y="93" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">learns patterns from data</text>
+<rect class="s-foundations" x="30" y="104" width="320" height="112" rx="14" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-foundations">
+<text x="44" y="125" text-anchor="start" font-size="14" font-weight="700" fill="var(--strong)">Deep learning</text>
+</g>
+<text x="44" y="143" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">large neural networks</text>
+<rect class="s-llm" x="43" y="154" width="294" height="58" rx="14" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-llm">
+<text x="57" y="175" text-anchor="start" font-size="14" font-weight="700" fill="var(--strong)">Generative AI</text>
+</g>
+<text x="57" y="193" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">creates text, images, code</text>
+<text x="190" y="248" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Each inner box is one part of the box around it.</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 244">
+<defs><marker id="fig-similarity-angle-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-accent)"/></marker><marker id="fig-similarity-angle-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-good)"/></marker><marker id="fig-similarity-angle-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-bad)"/></marker></defs>
+<text x="90" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Similar</text>
+<text x="285" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Not similar</text>
+<line x1="20" y1="170" x2="83.5903" y2="68.2342" stroke="var(--color-accent)" stroke-width="3" marker-end="url(#fig-similarity-angle-accent)"/>
+<text x="83.5903" y="60.2342" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-ink)">sign in</text>
+<line x1="20" y1="170" x2="122.441" y2="89.964" stroke="var(--color-good)" stroke-width="3" marker-end="url(#fig-similarity-angle-good)"/>
+<text x="128.441" y="93.964" text-anchor="start" font-size="13" font-weight="600" fill="var(--color-ink)">log in</text>
+<line x1="215" y1="170" x2="239.949" y2="52.6223" stroke="var(--color-accent)" stroke-width="3" marker-end="url(#fig-similarity-angle-accent)"/>
+<text x="239.949" y="44.6223" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-ink)">sign in</text>
+<line x1="215" y1="170" x2="333.832" y2="153.299" stroke="var(--color-bad)" stroke-width="3" marker-end="url(#fig-similarity-angle-bad)"/>
+<text x="333.832" y="143.299" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-ink)">invoice</text>
+<path d="M54.7,142.9 A44,44 0 0 0 43.3,132.7" fill="none" stroke="var(--color-edge-strong)" stroke-width="2"/>
+<path d="M258.6,163.9 A44,44 0 0 0 224.1,127.0" fill="none" stroke="var(--color-edge-strong)" stroke-width="2"/>
+<text x="90" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-ink)">angle 20°, cosine 0.94</text>
+<text x="285" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-ink)">angle 70°, cosine 0.34</text>
+<text x="190" y="234" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Real vectors have hundreds of directions, not two.</text>
+</svg>

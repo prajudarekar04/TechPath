@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 250">
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">100 requests</text>
+<rect class="s-databases" x="31.4" y="106" width="10" height="90" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="42.6" y="66" width="10" height="130" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="53.8" y="86" width="10" height="110" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="65" y="126" width="10" height="70" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="76.2" y="156" width="10" height="40" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="87.4" y="176" width="10" height="20" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="244.2" y="186" width="10" height="10" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="289" y="181" width="10" height="15" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<rect class="s-databases" x="333.8" y="181" width="10" height="15" rx="2" fill="var(--mid)" stroke="none" stroke-width="0"/>
+<line x1="10" y1="196" x2="374" y2="196" stroke="var(--color-edge-strong)" stroke-width="1.5"/>
+<text x="14" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">0 s</text>
+<text x="70" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">1 s</text>
+<text x="126" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">2 s</text>
+<text x="182" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">3 s</text>
+<text x="238" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">4 s</text>
+<text x="294" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">5 s</text>
+<text x="350" y="214" text-anchor="middle" font-size="12" font-weight="400" fill="var(--color-muted)">6 s</text>
+<line x1="75.824" y1="52" x2="75.824" y2="196" stroke="var(--color-accent)" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="81.824" y="62" text-anchor="start" font-size="13" font-weight="700" fill="var(--color-accent)">average 1.1 s</text>
+<line x1="294" y1="120" x2="294" y2="196" stroke="var(--color-bad)" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="294" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--color-bad)">p95: 5.0 s</text>
+<text x="190" y="242" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">The average hides the few people who wait very long.</text>
+</svg>

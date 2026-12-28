@@ -141,3 +141,7 @@
 .ba-line-new > .ba-sign { color: var(--color-good); }
 .ba-line-removed { background: var(--color-bad-soft); }
 .ba-line-removed > .ba-sign { color: var(--color-bad); }
+
+/* Drawings from content/figures: the frame keeps its size while the file loads */
+.figure { min-height: 180px; padding: 0.75rem; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }
+.figure svg { display: block; width: 100%; height: auto; }

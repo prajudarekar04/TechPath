@@ -13,6 +13,10 @@ analogy:
     On a metro map you find a route by following lines from station to station. You do not search a list of all station pairs
     at each step. Stations are nodes, lines are relationships, travel times are properties, and planning a route is a graph
     traversal. An alphabetical station list, like a table, is better for other questions.
+figure:
+  file: graph-vs-table
+  caption: "The same four relationships as rows and as a graph."
+  alt: "Left, a table lists which library is used in which. Right, a graph shows tls-utils linked to mail-client and http-client, and both linked to orders."
 how:
   steps:
     - title: Nodes represent things

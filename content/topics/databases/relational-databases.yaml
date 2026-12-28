@@ -13,6 +13,10 @@ analogy:
     Imagine an office with one cabinet for employees and one for change forms. A change form does not repeat the owner's
     phone number; it only writes the employee ID. The clerk rejects a form with an unknown ID. The cabinets are tables,
     the employee ID is a foreign key, and the strict clerk is the database checking constraints.
+figure:
+  file: table-anatomy
+  caption: "How two tables are connected."
+  alt: "The owner column of the ticket table is a foreign key. It points to the username column of app_user, which is the primary key."
 how:
   steps:
     - title: You define a schema

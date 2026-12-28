@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 250">
+<defs><marker id="fig-graph-vs-table-edge-strong" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-edge-strong)"/></marker></defs>
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">As a table</text>
+<rect class="s-none" x="6" y="28" width="150" height="150" rx="10" fill="var(--color-surface)" stroke="var(--color-line)" stroke-width="1.5"/>
+<text x="18" y="50" text-anchor="start" font-size="13" font-weight="700" fill="var(--color-muted)">library</text>
+<text x="92" y="50" text-anchor="start" font-size="13" font-weight="700" fill="var(--color-muted)">used in</text>
+<line x1="6" y1="60" x2="156" y2="60" stroke="var(--color-line)" stroke-width="1"/>
+<text x="18" y="80" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">tls-utils</text>
+<text x="92" y="80" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">mail-client</text>
+<line x1="6" y1="90" x2="156" y2="90" stroke="var(--color-line)" stroke-width="1"/>
+<text x="18" y="110" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">tls-utils</text>
+<text x="92" y="110" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">http-client</text>
+<line x1="6" y1="120" x2="156" y2="120" stroke="var(--color-line)" stroke-width="1"/>
+<text x="18" y="140" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">mail-client</text>
+<text x="92" y="140" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">orders</text>
+<line x1="6" y1="150" x2="156" y2="150" stroke="var(--color-line)" stroke-width="1"/>
+<text x="18" y="170" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">http-client</text>
+<text x="92" y="170" text-anchor="start" font-size="12" font-weight="400" fill="var(--color-ink)">orders</text>
+<text x="200" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">As a graph</text>
+<line x1="284" y1="62" x2="238" y2="104" stroke="var(--color-edge-strong)" stroke-width="2" marker-end="url(#fig-graph-vs-table-edge-strong)"/>
+<line x1="296" y1="62" x2="338" y2="104" stroke="var(--color-edge-strong)" stroke-width="2" marker-end="url(#fig-graph-vs-table-edge-strong)"/>
+<line x1="238" y1="138" x2="284" y2="180" stroke="var(--color-edge-strong)" stroke-width="2" marker-end="url(#fig-graph-vs-table-edge-strong)"/>
+<line x1="338" y1="138" x2="296" y2="180" stroke="var(--color-edge-strong)" stroke-width="2" marker-end="url(#fig-graph-vs-table-edge-strong)"/>
+<g class="s-databases">
+<rect class="s-databases" x="240" y="30" width="100" height="32" rx="9" fill="var(--soft)" stroke="var(--strong)" stroke-width="2.5"/>
+<text x="290" y="50.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">tls-utils</text>
+</g>
+<g class="s-none">
+<rect class="s-none" x="196" y="106" width="84" height="32" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="238" y="126.375" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--strong)">mail-client</text>
+</g>
+<g class="s-none">
+<rect class="s-none" x="292" y="106" width="84" height="32" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="334" y="126.375" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--strong)">http-client</text>
+</g>
+<g class="s-none">
+<rect class="s-none" x="240" y="182" width="100" height="32" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="290" y="202.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">orders</text>
+</g>
+<text x="190" y="240" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Same facts. The graph shows the paths directly.</text>
+</svg>

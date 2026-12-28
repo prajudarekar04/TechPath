@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300">
+<defs><marker id="fig-index-tree-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-accent)"/></marker></defs>
+<text x="190" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Looking for TCK-102</text>
+<g class="s-databases">
+<rect class="s-databases" x="120" y="32" width="140" height="38" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="190" y="55.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">TCK-300 | TCK-600</text>
+</g>
+<line x1="190" y1="70" x2="62" y2="112" stroke="var(--color-accent)" stroke-width="2.5" marker-end="url(#fig-index-tree-accent)"/>
+<g class="s-databases">
+<rect class="s-databases" x="6" y="114" width="112" height="38" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="62" y="137.025" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--strong)">TCK-101 | TCK-200</text>
+</g>
+<line x1="190" y1="70" x2="190" y2="112" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-none">
+<rect class="s-none" x="134" y="114" width="112" height="38" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="190" y="137.025" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--strong)">TCK-300 | …</text>
+</g>
+<line x1="190" y1="70" x2="318" y2="112" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-none">
+<rect class="s-none" x="262" y="114" width="112" height="38" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="318" y="137.025" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--strong)">TCK-600 | …</text>
+</g>
+<line x1="62" y1="152" x2="62" y2="194" stroke="var(--color-accent)" stroke-width="2.5" marker-end="url(#fig-index-tree-accent)"/>
+<g class="s-databases">
+<rect class="s-databases" x="6" y="196" width="112" height="48" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="62" y="216.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">TCK-101</text>
+<text x="62" y="232.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">TCK-102</text>
+</g>
+<line x1="62" y1="152" x2="190" y2="194" stroke="var(--color-edge)" stroke-width="1.5"/>
+<g class="s-none">
+<rect class="s-none" x="134" y="196" width="112" height="48" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="190" y="216.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">TCK-200</text>
+<text x="190" y="232.55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">TCK-201</text>
+</g>
+<line x1="62" y1="244" x2="62" y2="268" stroke="var(--color-accent)" stroke-width="2.5" marker-end="url(#fig-index-tree-accent)"/>
+<text x="6" y="288" text-anchor="start" font-size="13" font-weight="600" fill="var(--color-ink)">the table row</text>
+<text x="262" y="206" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">3 steps instead of</text>
+<text x="262" y="224" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">reading every row</text>
+</svg>

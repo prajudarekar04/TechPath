@@ -10,6 +10,10 @@ analogy:
   text: >-
     A parcel gets a tracking number. It is scanned at each station: received, sorted, loaded, delivered. Later you see the whole way and where it lay for two days. The parcel is the request, the tracking
     number is the trace id, each stop at a station is a span, and the two days in the depot are the slow step you were looking for.
+figure:
+  file: trace-timeline
+  caption: "A trace shows every step of one request on the same time line."
+  alt: "Horizontal bars on a time line. Checking access takes 0.04 seconds, searching documents 0.31, calling the model 1.9 and checking the answer 0.06 of 2.4 seconds in total."
 how:
   steps:
     - title: A trace begins

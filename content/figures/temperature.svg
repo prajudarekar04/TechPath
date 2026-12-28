@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 250">
+<text x="190" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Next word after “The ticket is …”</text>
+<text x="6" y="46" text-anchor="start" font-size="14" font-weight="600" fill="var(--color-accent)">Temperature 0.3</text>
+<text x="6" y="73" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">open</text>
+<text x="182" y="73" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">89%</text>
+<rect class="s-none" x="6" y="78" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="6" y="78" width="156.782" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="6" y="115" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">closed</text>
+<text x="182" y="115" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">9%</text>
+<rect class="s-none" x="6" y="120" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="6" y="120" width="15.2034" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="6" y="157" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">waiting</text>
+<text x="182" y="157" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">2%</text>
+<rect class="s-none" x="6" y="162" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="6" y="162" width="4.00758" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="6" y="199" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">blue</text>
+<text x="182" y="199" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">&lt; 1%</text>
+<rect class="s-none" x="6" y="204" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="6" y="204" width="4" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="198" y="46" text-anchor="start" font-size="14" font-weight="600" fill="var(--color-accent)">Temperature 1.5</text>
+<text x="198" y="73" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">open</text>
+<text x="374" y="73" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">45%</text>
+<rect class="s-none" x="198" y="78" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="198" y="78" width="78.4758" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="198" y="115" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">closed</text>
+<text x="374" y="115" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">28%</text>
+<rect class="s-none" x="198" y="120" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="198" y="120" width="49.2113" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="198" y="157" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">waiting</text>
+<text x="374" y="157" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">21%</text>
+<rect class="s-none" x="198" y="162" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="198" y="162" width="37.6923" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="198" y="199" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-ink)">blue</text>
+<text x="374" y="199" text-anchor="end" font-size="13" font-weight="600" fill="var(--color-ink)">6%</text>
+<rect class="s-none" x="198" y="204" width="176" height="12" rx="6" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-llm" x="198" y="204" width="10.6205" height="12" rx="6" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<text x="190" y="242" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Low: nearly always the same word. High: more variety.</text>
+</svg>

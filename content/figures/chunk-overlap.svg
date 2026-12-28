@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 236">
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">1,200 tokens, chunk size 400, overlap 60</text>
+<rect class="s-none" x="6" y="28" width="368" height="18" rx="5" fill="var(--color-hover)" stroke="none" stroke-width="0"/>
+<rect class="s-rag" x="6" y="60" width="122.667" height="26" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-rag">
+<text x="67.3333" y="77" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">chunk 1</text>
+</g>
+<rect class="s-rag" x="110.267" y="94" width="122.667" height="26" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-rag">
+<text x="180.8" y="111" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">chunk 2</text>
+</g>
+<rect class="s-rag" x="110.267" y="94" width="18.4" height="26" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<line x1="119.467" y1="46" x2="119.467" y2="94" stroke="var(--color-edge)" stroke-width="1" stroke-dasharray="3 3"/>
+<rect class="s-rag" x="214.533" y="128" width="122.667" height="26" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-rag">
+<text x="285.067" y="145" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">chunk 3</text>
+</g>
+<rect class="s-rag" x="214.533" y="128" width="18.4" height="26" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<line x1="223.733" y1="46" x2="223.733" y2="128" stroke="var(--color-edge)" stroke-width="1" stroke-dasharray="3 3"/>
+<rect class="s-rag" x="318.8" y="162" width="55.2" height="26" rx="6" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<g class="s-rag">
+<text x="355.6" y="179" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">4</text>
+</g>
+<rect class="s-rag" x="318.8" y="162" width="18.4" height="26" rx="4" fill="var(--strong)" stroke="none" stroke-width="0"/>
+<line x1="328" y1="46" x2="328" y2="162" stroke="var(--color-edge)" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="6" y="212" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">Filled parts repeat the end of the chunk before.</text>
+<text x="6" y="230" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">Each chunk starts 340 tokens after the last one.</text>
+</svg>

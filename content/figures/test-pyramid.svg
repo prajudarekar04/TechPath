@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 240">
+<path class="s-ai-apps" d="M150.0,8 L150.0,8 L196.0,64 L104.0,64 z" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="s-ai-apps">
+</g>
+<path class="s-rag" d="M104.0,68 L196.0,68 L242.0,124 L58.0,124 z" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="s-rag">
+<text x="150" y="101" text-anchor="middle" font-size="14" font-weight="700" fill="var(--strong)">Integration</text>
+</g>
+<path class="s-foundations" d="M58.0,128 L242.0,128 L290.0,184 L10.0,184 z" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="s-foundations">
+<text x="150" y="161" text-anchor="middle" font-size="14" font-weight="700" fill="var(--strong)">Unit tests</text>
+</g>
+<text x="206" y="30" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">End-to-end tests</text>
+<text x="206" y="48" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">few, slow, whole system</text>
+<text x="250" y="100" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">some, with a real</text>
+<text x="250" y="117" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">database</text>
+<text x="297" y="158" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">many, fast,</text>
+<text x="297" y="175" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">one class</text>
+<text x="190" y="224" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Most mistakes should be found at the bottom.</text>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 210">
+<defs><marker id="fig-tokens-edge-strong" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--color-edge-strong)"/></marker></defs>
+<text x="6" y="18" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">Text</text>
+<rect class="s-none" x="6" y="28" width="368" height="36" rx="9" fill="var(--color-surface)" stroke="var(--color-line)" stroke-width="1.5"/>
+<text x="18" y="51" text-anchor="start" font-size="15" font-weight="400" fill="var(--color-ink)">The certificate has expired.</text>
+<line x1="190" y1="68" x2="190" y2="90" stroke="var(--color-edge-strong)" stroke-width="2" marker-end="url(#fig-tokens-edge-strong)"/>
+<text x="6" y="104" text-anchor="start" font-size="14" font-weight="700" fill="var(--color-ink)">Tokens (one possible split)</text>
+<g class="s-llm">
+<rect class="s-llm" x="6" y="114" width="44" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="28" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">The</text>
+</g>
+<text x="28" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">1</text>
+<g class="s-rag">
+<rect class="s-rag" x="56" y="114" width="80" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="96" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">␣certific</text>
+</g>
+<text x="96" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">2</text>
+<g class="s-databases">
+<rect class="s-databases" x="142" y="114" width="42" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="163" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">ate</text>
+</g>
+<text x="163" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">3</text>
+<g class="s-foundations">
+<rect class="s-foundations" x="190" y="114" width="48" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="214" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">␣has</text>
+</g>
+<text x="214" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">4</text>
+<g class="s-ai-apps">
+<rect class="s-ai-apps" x="244" y="114" width="76" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="282" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">␣expired</text>
+</g>
+<text x="282" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">5</text>
+<g class="s-security">
+<rect class="s-security" x="326" y="114" width="26" height="36" rx="9" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="339" y="136.9" text-anchor="middle" font-size="14" font-weight="600" fill="var(--strong)">.</text>
+</g>
+<text x="339" y="170" text-anchor="middle" font-size="13" font-weight="600" fill="var(--color-muted)">6</text>
+<text x="6" y="200" text-anchor="start" font-size="13" font-weight="400" fill="var(--color-muted)">4 words, 6 tokens. ␣ stands for a space.</text>
+</svg>

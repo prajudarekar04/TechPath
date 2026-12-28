@@ -13,6 +13,10 @@ analogy:
     Each book has a shelf mark. You ask to see it, add a new one, or replace a page, and you always fill in the same few forms. The librarian does
     not remember your last visit, so you show your card each time. The shelf mark is the URL, the forms are the HTTP
     methods, and showing the card each time is **statelessness**.
+figure:
+  file: request-anatomy
+  caption: "What each part of a REST request says."
+  alt: "The request GET /api/tickets/TCK-102?fields=title,state is split into method, collection, resource and query options."
 how:
   steps:
     - title: Name the things, not the actions

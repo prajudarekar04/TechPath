@@ -59,6 +59,7 @@ content/              All content (YAML)
   subjects.yaml       Subjects, topics, order and prerequisites
   topics/<subject>/   One file per lesson
   reference/          One file per Quick Reference category
+  figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
   walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
 src/

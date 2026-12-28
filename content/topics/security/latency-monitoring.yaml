@@ -10,6 +10,10 @@ analogy:
   text: >-
     Guests judge two waiting times: when the first drink arrives, and when the meal is complete. An owner who only knows the average "25 minutes" does not see the table that waited 70. The first drink is the time to first token,
     the complete meal is the total duration, and the table with 70 minutes is the tail that percentiles show. A quick first drink makes a long wait easier, but it does not cook the meal faster.
+figure:
+  file: latency
+  caption: "Example data: 100 requests by response time."
+  alt: "A bar chart with 92 requests below 1.5 seconds and 8 requests between 4 and 6 seconds. The average is about 1 second, but the 95th percentile is 5 seconds."
 how:
   steps:
     - title: Measure what the user feels

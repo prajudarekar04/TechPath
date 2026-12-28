@@ -18,3 +18,4 @@
 | Light, Dark and System theme | System is the default. One list of colour names with two values each, so no page needs special dark rules. |
 | The theme choice is the only thing in `localStorage` | It is a display setting, not user activity. It is removed when System is chosen. |
 | Before-and-after views as data, not images | They stay readable in both themes and on phones, can be checked, and the marks cannot be wrong because they are calculated. |
+| Figures are our own SVG drawings | No license questions, sharp at every size, small, and they follow the light and dark theme. |

@@ -13,6 +13,10 @@ analogy:
     You take several photos of a chart that does not fit in one picture. From far away you see everything but cannot read
     the text. Very close, each photo is sharp but shows only a few words. You also let neighbouring photos share an edge,
     so no word is cut in half. Distance is the chunk size, and the shared edge is the overlap.
+figure:
+  file: chunk-overlap
+  caption: "Four chunks from 1,200 tokens. The next example uses the same numbers."
+  alt: "Four bars: tokens 0 to 400, 340 to 740, 680 to 1,080, and 1,020 to 1,200. Each bar repeats the last 60 tokens of the one before."
 how:
   steps:
     - title: "Start from how people ask"

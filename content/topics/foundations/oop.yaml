@@ -13,6 +13,10 @@ analogy:
     You press a button and pay. You cannot reach inside and take a can, and the machine will not release one before payment.
     The buttons are the public methods, the locked case is encapsulation, and the payment check is the business rule. A class
     with a public setter for everything is a vending machine with its door open: the rule exists, but nobody has to follow it.
+figure:
+  file: class-objects
+  caption: "One class, many objects."
+  alt: "The class Ticket lists number, state, approve and close. Three objects TCK-101, TCK-102 and TCK-103 are created from it, each with its own state."
 how:
   steps:
     - title: Give the object its rules

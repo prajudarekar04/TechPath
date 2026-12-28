@@ -13,7 +13,8 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 6. `src/lib/session.ts` keeps quiz scores, wrong answers and solved exercises of this tab. `src/lib/theme.ts` remembers the theme choice. Nothing else is stored.
 7. `src/components/FlowDiagram.tsx` draws every lesson diagram from the `nodes` and `edges` in its YAML file.
 8. `src/components/BeforeAfter.tsx` draws the optional `change` of a lesson or reference. It compares the two states itself to find what is new, changed or removed.
-9. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
-10. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
+9. `src/components/Figure.tsx` loads a drawing from `content/figures/` when its section opens, and places it as SVG in the page so that it follows the theme.
+10. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
+11. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.
