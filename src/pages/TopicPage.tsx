@@ -10,7 +10,7 @@ import Collapse from '../components/Collapse'
 import NotFound from '../components/NotFound'
 import Quiz from '../components/Quiz'
 import Figure from '../components/Figure'
-import { Code, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
+import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
 const FlowDiagram = lazy(() => import('../components/FlowDiagram'))
 const SECTIONS = ['intro', 'why', 'analogy', 'how', 'change', 'diagram', 'example', 'related', 'proscons', 'revision', 'quiz', 'task', 'next']
@@ -40,6 +40,7 @@ function Topic_({ t }: { t: Topic }) {
       <div className="mb-3 flex flex-wrap items-center gap-2"><SubjectChip id={t.subject} /><TierChip topic={t} /><span className="text-sm text-muted">Topic {t.index + 1} of {subject.topics.length}</span></div>
       <h1 className="text-3xl font-bold sm:text-4xl">{t.title}</h1>
       <p className="prose-tp mt-2 text-lg text-muted">{t.summary}</p>
+      <WrittenFor versions={t.versions} />
       <div className="mt-6"><YouAreHere layer={t.layer} subject={t.subject} /></div>
       <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0">
@@ -91,7 +92,7 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
       {Sec('diagram', 'See it in a system', 'Interactive diagram', <>
         {seen.has('diagram') && <Suspense fallback={<Loading />}><FlowDiagram diagram={l.diagram} self={t.id} /></Suspense>}
       </>)}
-      {Sec('example', 'Practical example', l.example.title, <><h3 className="mb-1 font-bold">{l.example.title}</h3><P>{l.example.text}</P>{l.example.code && <Code {...l.example.code} />}<h4 className="mb-1 mt-4 font-semibold">What to notice</h4><ul className="prose-tp list-disc space-y-1 pl-5">{l.example.explain.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ul></>)}
+      {Sec('example', 'Practical example', l.example.title, <><h3 className="mb-1 font-bold">{l.example.title}</h3><P>{l.example.text}</P>{l.example.code && <><Code lang={l.example.code.lang} source={l.example.code.source} /><Output text={l.example.code.output} /></>}<h4 className="mb-1 mt-4 font-semibold">What to notice</h4><ul className="prose-tp list-disc space-y-1 pl-5">{l.example.explain.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ul></>)}
       {Sec('related', 'Related technologies', '', <ul className="space-y-3">{l.related.map((r) => { const x = topicById(r.topic)!; return <li key={r.topic}><Link className="link" to={topicHref(x.id)}>{x.title}</Link><p className="prose-tp"><Rich>{r.why}</Rich></p></li> })}</ul>)}
       {Sec('proscons', 'Advantages and limitations', 'When to use it, and when not', <>
         <div className="grid gap-6 md:grid-cols-2">

@@ -1,0 +1,158 @@
+id: vbnet-ado-net
+intro: >-
+  ADO.NET is the basic way for .NET programs to work with a relational database. You open a connection, send a command with
+  parameters and read the rows. Other tools, such as Dapper and Entity Framework Core, are built on top of it.
+why: >-
+  A VB.NET program needs data from SQL Server, and other databases have similar libraries. ADO.NET gives all of them the **same
+  pattern**: connection, command, reader. If you know it, you can read the data code of almost every older VB.NET application.
+analogy:
+  title: A phone call to a warehouse
+  text: >-
+    You dial (open the connection), ask for something in a fixed form (command with parameters), write down the answer line by
+    line (reader) and hang up (close). If you forget to hang up, the line stays busy, and at some point nobody can call any more.
+how:
+  steps:
+    - title: Add the provider
+      text: "For SQL Server, install the package `Microsoft.Data.SqlClient`. Older code uses `System.Data.SqlClient`; Microsoft recommends the new package for new development."
+    - title: Open a connection in `Using`
+      text: "`Using connection = New SqlConnection(text)` closes it in every case. Open late and close early."
+    - title: Create a command with parameters
+      text: "Write `@owner` in the SQL text and add the value with `Parameters.Add`. **Never** join user input into the SQL text."
+    - title: Execute it
+      text: "`ExecuteReader` returns rows, `ExecuteScalar` returns one value, and `ExecuteNonQuery` returns the number of changed rows."
+    - title: Read the rows
+      text: "`While reader.Read()` moves to the next row. Read a column by its type: `reader.GetString(0)`."
+  deeper:
+    - title: Closing is cheap
+      text: "A closed connection goes back to a **pool** and is used again. This is why a connection for each operation is right, and one global open connection is not."
+    - title: Missing values
+      text: "An empty database field is `DBNull.Value`, not `Nothing`. Test it with `reader.IsDBNull(2)` before you read it. To store \"no value\", pass `DBNull.Value`."
+    - title: DataSet and DataAdapter
+      text: "Older programs load whole tables into a `DataSet` in memory and write changes back later. This still works. For new code, a reader and your own classes are easier to follow."
+    - title: Encrypted by default
+      text: "Since version 4.0, `Microsoft.Data.SqlClient` encrypts connections by default. After a change from the old package, a server without a trusted certificate can refuse to connect. Install a proper certificate instead of switching the check off."
+change:
+  title: From joined text to parameters
+  before:
+    code: |
+      Dim sql = "SELECT number FROM ticket" &
+                " WHERE owner = '" & OwnerBox.Text & "'"
+      Dim command As New SqlCommand(sql, connection)
+  action: "use a parameter"
+  after:
+    code: |
+      Dim sql = "SELECT number FROM ticket" &
+                " WHERE owner = @owner"
+      Dim command As New SqlCommand(sql, connection)
+      command.Parameters.Add("@owner", SqlDbType.NVarChar, 50).Value = OwnerBox.Text
+  why: "Before, a user could type `' OR '1'='1` and see every ticket, and a name such as O'Brien broke the query. Now the database receives the input only as a value, never as SQL."
+diagram:
+  caption: The objects you need for one query, in the order you create them.
+  nodes:
+    - { id: repo, label: TicketRepository, note: "Your class. The only place with SQL.", focus: true }
+    - { id: con, label: SqlConnection, note: "The line to the database. It comes from the pool and goes back to it." }
+    - { id: cmd, label: SqlCommand, note: "The SQL text with placeholders such as @owner." }
+    - { id: par, label: Parameters, note: "The values, sent separately from the SQL text.", focus: true, topic: input-validation }
+    - { id: rd, label: SqlDataReader, note: "Gives one row after the other." }
+    - { id: list, label: List(Of Ticket), note: "Ordinary objects. The rest of the program does not see ADO.NET.", topic: vbnet-collections-linq }
+  edges:
+    - [repo, con, opens]
+    - [con, cmd]
+    - [par, cmd, added to]
+    - [cmd, rd, ExecuteReader]
+    - [rd, list, row by row]
+example:
+  title: Load the open tickets of one person
+  text: The repository gets the connection string from outside, for example from a configuration file.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System.Data
+      Imports Microsoft.Data.SqlClient
+
+      Public Class TicketRepository
+          Private ReadOnly _connectionString As String
+
+          Public Sub New(connectionString As String)
+              _connectionString = connectionString
+          End Sub
+
+          Public Function OpenNumbers(owner As String) As List(Of String)
+              Dim result As New List(Of String)
+              Const sql = "SELECT number FROM ticket WHERE owner = @owner AND state = 'OPEN' ORDER BY number"
+
+              Using connection = New SqlConnection(_connectionString),
+                    command = New SqlCommand(sql, connection)
+                  command.Parameters.Add("@owner", SqlDbType.NVarChar, 50).Value = owner
+                  connection.Open()
+                  Using reader = command.ExecuteReader()
+                      While reader.Read()
+                          result.Add(reader.GetString(0))
+                      End While
+                  End Using
+              End Using
+              Return result
+          End Function
+      End Class
+  explain:
+    - "One `Using` can open several resources. They are closed in reverse order."
+    - "The parameter has a type and a length that match the column. This helps the database to use its index."
+    - "No password is in the code. The connection string comes from outside."
+related:
+  - { topic: sql-revision, why: "The SQL that you send with a command." }
+  - { topic: transactions, why: "Use `BeginTransaction` when several commands belong together." }
+  - { topic: input-validation, why: "SQL injection and other attacks through input, in general." }
+  - { topic: vbnet-errors, why: "Why `Using` is so important for connections." }
+  - { topic: sensitive-data, why: "Where a connection string with a password belongs." }
+pros:
+  - Full control over the SQL and good performance.
+  - The same pattern for every relational database.
+  - Works on .NET Framework and on modern .NET.
+cons:
+  - Much repeated code for simple tables.
+  - Spelling mistakes in SQL appear only at run time.
+useWhen: "You need exact SQL, maintain existing data code, or load large amounts of data."
+avoidWhen: "An application mostly saves and loads simple objects. Dapper removes much of the repeated code. Check first how well a tool supports VB.NET."
+revision:
+  - "The pattern: connection, command, parameters, reader."
+  - User input always goes into parameters.
+  - Put connection, command and reader into `Using`.
+  - An empty field is `DBNull`, not `Nothing`.
+  - "`Microsoft.Data.SqlClient` is the package for new code."
+quiz:
+  - q: "After some hours, a program reports a timeout while getting a connection from the pool. What is the most likely reason?"
+    options:
+      - Connections are opened in some code paths but never closed.
+      - The SQL text is too long.
+      - The table has no primary key.
+      - Too many parameters are used.
+    answer: 0
+    why: "Each lost connection stays busy. When the pool is full, the next caller waits until the timeout. `Using` prevents this."
+  - q: "Which method fits `UPDATE ticket SET state = 'CLOSED' WHERE number = @number`?"
+    options: ["`ExecuteReader`", "`ExecuteScalar`", "`ExecuteNonQuery`", "`Read`"]
+    answer: 2
+    why: "It returns the number of changed rows. If it is 0, the ticket did not exist."
+  - q: "Why do parameters protect against SQL injection?"
+    options:
+      - They remove dangerous words from the input.
+      - They encrypt the input.
+      - They limit the input to 50 characters.
+      - They send the value separately, so it is never read as SQL.
+    answer: 3
+    why: "The database already knows the command. The value cannot change its meaning."
+task:
+  title: Find unsafe data code
+  goal: Read existing code with the eyes of a reviewer.
+  steps:
+    - "Take the *before* code from this lesson."
+    - "Write down the complete SQL text for the input `asha` and for `' OR '1'='1`."
+    - "Rewrite it with `Using` and a parameter."
+    - "Add a method `CloseTicket(number)` that uses `ExecuteNonQuery` and returns whether a row was changed."
+    - "In a VB.NET project you may work on, search for `\" & ` near `SELECT`, `UPDATE` and `DELETE`."
+  hint: "`Return command.ExecuteNonQuery() = 1` gives a `Boolean`."
+  done: No value is joined into an SQL text, and every connection is inside a `Using` block.
+card:
+  meaning: The basic .NET classes for talking to a relational database.
+  purpose: "You can read and write data safely, and understand the data code of older applications."
+  example: "`command.Parameters.Add(\"@owner\", SqlDbType.NVarChar, 50).Value = owner`"

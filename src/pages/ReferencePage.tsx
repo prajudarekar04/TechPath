@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import NotFound from '../components/NotFound'
 import BeforeAfter from '../components/BeforeAfter'
-import { Code, Rich, TopicLink, usePageTitle } from '../components/ui'
+import { Code, Output, Rich, TopicLink, WrittenFor, usePageTitle } from '../components/ui'
 import { subjectById, topicById } from '../lib/content'
 import { categoryById, referenceById, references } from '../lib/reference'
 
@@ -20,6 +20,7 @@ export default function ReferencePage() {
       <p className="mb-2 text-sm"><Link className="link" to="/reference">Quick Reference</Link> <span aria-hidden>/</span> <Link className="link" to={`/reference?c=${cat.id}`}>{cat.title}</Link></p>
       <h1 className="text-3xl font-bold">{r.title}</h1>
       <p className="prose-tp mt-2 text-lg"><Rich>{r.summary}</Rich></p>
+      <WrittenFor versions={subject.versions} />
       <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_270px]">
         <div className="min-w-0 space-y-7">
           {r.table && (
@@ -29,7 +30,7 @@ export default function ReferencePage() {
             </div>
           )}
           {r.syntax && <Block title="Syntax"><Code {...r.syntax} /></Block>}
-          {r.example && <Block title={r.example.title ? `Example: ${r.example.title}` : 'Example'}><Code lang={r.example.lang} source={r.example.source} />{r.example.output && <><h3 className="text-sm font-bold">Output</h3><pre className="code-block mt-1" tabIndex={0}><code>{r.example.output.trimEnd()}</code></pre></>}</Block>}
+          {r.example && <Block title={r.example.title ? `Example: ${r.example.title}` : 'Example'}><Code lang={r.example.lang} source={r.example.source} /><Output text={r.example.output} /></Block>}
           {r.change && <Block title={`Before and after: ${r.change.title}`}><BeforeAfter change={r.change} /></Block>}
           {r.tip && <p className="prose-tp rounded-xl bg-[var(--soft)] px-5 py-4"><strong>Good to know: </strong><Rich>{r.tip}</Rich></p>}
           <Block title="Common uses"><ul className="list-disc space-y-1 pl-5">{r.uses.map((u) => <li key={u}><Rich>{u}</Rich></li>)}</ul></Block>

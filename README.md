@@ -15,8 +15,8 @@ practical knowledge, all in one place.
 
 | Area | Content |
 |---|---|
-| **Learn** | 107 lessons in 6 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment) and 6 suggested learning paths. Where something changes, a before-and-after view shows it |
-| **Quick Reference** | 115 short entries in 13 categories, such as Java, Python, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons |
+| **Learn** | 121 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 7 suggested learning paths. Where something changes, a before-and-after view shows it |
+| **Quick Reference** | 126 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons |
 | **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
 | **Practice** | Quizzes, matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 3 case studies |
@@ -59,6 +59,7 @@ content/              All content (YAML)
   subjects.yaml       Subjects, topics, order and prerequisites
   topics/<subject>/   One file per lesson
   reference/          One file per Quick Reference category
+  versions.yaml       Versions named in the VB.NET content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
   walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
@@ -82,7 +83,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 | `npm run build` | Validates, checks types and builds into `dist/` |
 | `npm run preview` | Serves the built site |
 | `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
-| `npm run test:examples` | Runs the reference examples and compares their output. Needs the languages installed; SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
+| `npm run test:examples` | Runs the reference and VB.NET examples and compares their output. Needs the languages installed (for VB.NET the .NET SDK); SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
 
 ## Deploy
 

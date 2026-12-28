@@ -19,3 +19,6 @@
 | The theme choice is the only thing in `localStorage` | It is a display setting, not user activity. It is removed when System is chosen. |
 | Before-and-after views as data, not images | They stay readable in both themes and on phones, can be checked, and the marks cannot be wrong because they are calculated. |
 | Figures are our own SVG drawings | No license questions, sharp at every size, small, and they follow the light and dark theme. |
+| VB.NET is its own subject and links to the general lessons | Object orientation, SQL and debugging are explained once. The VB.NET lessons show only what is different there. |
+| VB.NET versions are in one file, `content/versions.yaml` | A later change of the version is one edit, and the examples are tested against it. |
+| The VB.NET lessons use .NET 10 and not .NET 11 | .NET 10 is the long-term support release. Both end on 14 November 2028. |

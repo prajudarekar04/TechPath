@@ -2,7 +2,7 @@ import { BookOpen, Hammer, Library, ListChecks, Waypoints } from 'lucide-react'
 
 /** The five areas of the site. The header, the area pages, the homepage and search all use this list. */
 export const AREAS = [
-  { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons in six subjects, with suggested learning paths.', links: [
+  { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons in seven subjects, with suggested learning paths.', links: [
     ['/subjects', 'Subjects', 'All lessons by subject, with filters.'],
     ['/paths', 'Learning paths', 'A suggested order of lessons for a goal.'],
   ] },

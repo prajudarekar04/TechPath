@@ -1,0 +1,11 @@
+# Versions named in the VB.NET lessons and references. Change them HERE, in one place.
+# A name in double curly brackets in a content file, such as {{dotnet}}, is replaced by the value below when the site is built.
+#
+# After a change, run:  npm run validate && npm run test:examples   (the VB.NET examples run on the .NET version below)
+# Then read the lessons "VB.NET and .NET today" and "Moving to modern .NET" once: a new version can also change facts.
+vb: "17.13"                    # Visual Basic language version
+dotnet: "10"                   # .NET version the lessons use (a long-term support release)
+dotnet_end: "November 2028"    # end of support of that .NET version
+visual_studio: "2026"
+framework: "4.8.1"             # last version of .NET Framework
+checked: "December 2026"       # when these facts were last compared with Microsoft's documentation

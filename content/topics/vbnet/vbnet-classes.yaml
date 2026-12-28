@@ -1,0 +1,165 @@
+id: vbnet-classes
+intro: >-
+  A class describes what an object knows and what it can do. In VB.NET, data is offered through a `Property`, setup happens in
+  `Sub New`, and actions are `Sub` or `Function`. This lesson shows the VB.NET way to write them. The general ideas are in the
+  lesson about object-oriented programming.
+why: >-
+  In many older VB.NET programs, forms contain all the code and pass loose values around. The same check then exists in five
+  button handlers. A class puts data and **its rules** in one place, and every form uses that place.
+analogy:
+  title: A form with a clerk
+  text: >-
+    A public field is a paper form on an open desk: anyone can write anything on it. A property is a form behind a counter.
+    You ask the clerk to change a value, and the clerk checks it first.
+how:
+  steps:
+    - title: Define the class
+      text: "`Public Class Ticket … End Class`. One file for each class is the usual style."
+    - title: Offer data through properties
+      text: "`Public Property Title As String` is enough for simple data. `Public ReadOnly Property Number As String` can only be set in the constructor."
+    - title: Set it up in `Sub New`
+      text: "The constructor is always called `New`. Ask for everything that a valid object needs."
+    - title: Protect the changes
+      text: "`Private Set` lets everyone read a property, but only the class can change it. Changes go through a method with a clear name, such as `Close()`."
+    - title: Create and use objects
+      text: "`Dim t As New Ticket(\"TCK-101\")` creates an object. `New Ticket(\"TCK-101\") With {.Title = \"Printer\"}` also sets properties."
+  deeper:
+    - title: "`Shared` and `Module`"
+      text: "`Shared` members belong to the class, not to one object, like `static` in Java and C#. A `Module` is a container in which everything is shared. Use it for the program start and small helpers, not for data that changes."
+    - title: Comparing objects
+      text: "`a Is b` asks whether both variables refer to the same object. `=` compares values, and only works for types that define it, such as `String` or `Integer`."
+    - title: Structure or class
+      text: "A `Structure` is copied on assignment, a `Class` is not. Use a structure only for small values that do not change, such as a point or an amount."
+diagram:
+  caption: Forms can only use the public part. The rule protects the private part.
+  nodes:
+    - { id: form, label: TicketForm, note: "Shows data and reacts to buttons. It has no business rules.", topic: vbnet-windows-forms }
+    - { id: ctor, label: Sub New(number), note: "Creates only valid objects." }
+    - { id: close, label: Sub Close(), note: "Checks the state first, then changes it.", focus: true }
+    - { id: prop, label: State (Private Set), note: "Everyone can read it. Only the class can change it.", focus: true }
+    - { id: err, label: InvalidOperationException, note: "Tells the caller that this step is not allowed now.", topic: vbnet-errors }
+  edges:
+    - [form, ctor, creates]
+    - [form, close, calls]
+    - [form, prop, reads]
+    - [close, prop, changes]
+    - [close, err, not allowed]
+example:
+  title: A ticket that protects its state
+  text: The class refuses to close a ticket twice, no matter which form asks for it.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Public Class Ticket
+          Private _title As String = ""
+          Private _state As String = "OPEN"
+
+          Public ReadOnly Property Number As String
+
+          Public Property Title As String
+              Get
+                  Return _title
+              End Get
+              Set(value As String)
+                  If String.IsNullOrWhiteSpace(value) Then Throw New ArgumentException("A title is needed.")
+                  _title = value.Trim()
+              End Set
+          End Property
+
+          Public Property State As String
+              Get
+                  Return _state
+              End Get
+              Private Set(value As String)
+                  _state = value
+              End Set
+          End Property
+
+          Public Sub New(number As String, title As String)
+              Me.Number = number
+              Me.Title = title
+          End Sub
+
+          Public Sub Close()
+              If State <> "OPEN" Then Throw New InvalidOperationException($"{Number} is already closed.")
+              State = "CLOSED"
+          End Sub
+      End Class
+
+      Module Program
+          Sub Main()
+              Dim t As New Ticket("TCK-101", "  Certificate expired ")
+              t.Close()
+              Console.WriteLine($"{t.Number}: {t.Title}, {t.State}")
+              Try
+                  t.Close()
+              Catch ex As InvalidOperationException
+                  Console.WriteLine(ex.Message)
+              End Try
+          End Sub
+      End Module
+    output: |
+      TCK-101: Certificate expired, CLOSED
+      TCK-101 is already closed.
+  explain:
+    - "`Title` checks and cleans every new value, also the one from the constructor."
+    - "`State` can be read by everyone, but `t.State = \"OPEN\"` outside the class does not compile."
+    - "`Me` is the current object, like `this` in Java and C#."
+related:
+  - { topic: oop, why: "Explains encapsulation, abstraction and polymorphism in general." }
+  - { topic: vbnet-inheritance, why: "The next step: several classes that share a contract." }
+  - { topic: vbnet-errors, why: "How the caller handles a refused step." }
+  - { topic: testing, why: "A class without a form can be tested automatically." }
+pros:
+  - Rules exist once, and every form uses them.
+  - Simple properties need only one line.
+  - Read-only properties make objects predictable.
+cons:
+  - Full properties with `Get` and `Set` need many lines.
+  - No short record type as in C# or Java.
+useWhen: Data has rules, or the same values travel together through several procedures.
+avoidWhen: "A small script with a few values. Local variables and one function are enough."
+revision:
+  - The constructor is called `Sub New`.
+  - Use properties, not public fields.
+  - "`Private Set` allows reading but protects changes."
+  - "`Shared` means one for the class, not one for each object."
+  - "`Is` compares references; `=` compares values."
+quiz:
+  - q: "Every form in an application checks by itself whether a ticket may be closed. Where should the check be?"
+    options:
+      - In a `Close` method of the `Ticket` class
+      - In a shared public field
+      - In the button's `Click` handler, but copied carefully
+      - In a `Module` with a global ticket variable
+    answer: 0
+    why: "Then no form can forget the rule, and it changes in one place."
+  - q: "What does `Public ReadOnly Property Number As String` allow?"
+    options:
+      - Every class can change it, but only once.
+      - It can be set in the constructor and then only be read.
+      - It can only be read inside the class.
+      - It is the same for all objects.
+    answer: 1
+    why: "An automatic read-only property gets its value at its declaration or in `Sub New`."
+  - q: "You want to know whether two variables refer to the same `Ticket` object. What do you write?"
+    options: ["`a = b`", "`a.Number & b.Number`", "`a <> b`", "`a Is b`"]
+    answer: 3
+    why: "`Is` compares the references. `=` is not defined for your own class unless you write it yourself."
+task:
+  title: Add an owner with a rule
+  goal: Extend the class without giving up its protection.
+  steps:
+    - "Add a property `Owner` with `Private Set`."
+    - "Add `Sub AssignTo(user As String)` that refuses an empty name and a closed ticket."
+    - "Call it for an open ticket and for a closed one, and print both results."
+    - "Try to set `Owner` directly from `Sub Main` and read the compiler error."
+  hint: "Write the checks first and the change last. Then a refused step leaves the object as it was."
+  done: The owner can only change through `AssignTo`, and both refused cases give a clear message.
+card:
+  meaning: A type with properties, a constructor and methods that belong together.
+  purpose: "Moves rules out of button handlers into one protected place."
+  example: "`Dim t As New Ticket(\"TCK-101\", \"Printer\")`"

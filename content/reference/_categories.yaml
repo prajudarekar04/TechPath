@@ -3,6 +3,7 @@
 - { id: java, title: Java and OOP, subject: foundations, text: "Types, collections, streams and object-oriented basics." }
 - { id: python, title: Python, subject: foundations, text: "Data types, functions, files and classes." }
 - { id: c-cpp, title: C and C++, subject: foundations, text: "Pointers, memory, structs and the standard library." }
+- { id: vbnet, title: VB.NET, subject: vbnet, text: "Types, operators, loops, LINQ, errors and project commands." }
 - { id: web, title: "HTML, CSS and JavaScript", subject: foundations, text: "Page structure, layout, events and requests." }
 - { id: sql, title: SQL and databases, subject: databases, text: "Queries, joins, indexes and transactions." }
 - { id: http, title: HTTP and REST APIs, subject: foundations, text: "Methods, status codes, headers and testing." }

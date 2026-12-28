@@ -1,16 +1,19 @@
-// Runs every Quick Reference example that declares an `output` and compares the result.
+// Runs every Quick Reference example, and every VB.NET lesson example, that declares an `output` and compares the result.
 // Usage: npm run test:examples [reference-id]     Needs: java 21+, python3, node, gcc, g++, git, bash.
+// VB.NET examples also need the .NET SDK named in content/versions.yaml and are skipped without it.
 // SQL examples run only when PG_URL points to an EMPTY throwaway PostgreSQL database.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
-import { parse } from 'yaml'
+import { execFile, spawnSync } from 'node:child_process'
+import { parseContent as parse } from './yaml.mjs'
 
 const dir = path.resolve(import.meta.dirname, '../content/reference')
 const only = process.argv[2]
 const refs = fs.readdirSync(dir).filter((f) => !f.startsWith('_')).flatMap((f) => parse(fs.readFileSync(path.join(dir, f), 'utf8')))
-const env = { ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com' }
+const vbDir = path.resolve(import.meta.dirname, '../content/topics/vbnet')
+refs.push(...fs.readdirSync(vbDir).map((f) => parse(fs.readFileSync(path.join(vbDir, f), 'utf8'))).filter((l) => l.example.code).map((l) => ({ id: l.id, example: l.example.code })))
+const env = { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com' }
 
 const javaClass = (src) => `import java.math.*; import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.*; import java.util.function.*; import java.util.stream.*;
 public class Main { public static void main(String[] args) throws Exception {
@@ -33,12 +36,17 @@ const run = {
   bash: ['main.sh', (s) => s, 'bash -e main.sh'],
   sql: ['main.sql', (s) => `\\set QUIET on\n${sqlSetup}\n${s}`, `psql "$PG_URL" -X -q -v ON_ERROR_STOP=1 -At -F ' | ' -f main.sql 2>/dev/null`],
 }
+const dotnet = parse('v: "{{dotnet}}"').v
+const hasDotnet = spawnSync('dotnet', ['--list-sdks'], { encoding: 'utf8' }).stdout?.split('\n').some((l) => l.startsWith(`${dotnet}.`))
+const vbproj = `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net${dotnet}.0</TargetFramework>
+<OptionStrict>On</OptionStrict><InvariantGlobalization>true</InvariantGlobalization><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>`
 const tidy = (s) => s.split('\n').map((l) => l.trimEnd()).join('\n').trim()
 let ok = 0, skipped = 0
-const bad = []
+const bad = [], vb = []
 for (const r of refs) {
   const e = r.example
   if (!e?.output || (only && only !== r.id)) continue
+  if (e.lang === 'vb') { if (hasDotnet) vb.push(r); else skipped++; continue }
   if (!run[e.lang]) { bad.push(`${r.id}: cannot run ${e.lang}`); continue }
   if (e.lang === 'sql' && !process.env.PG_URL) { skipped++; continue }
   const [file, wrap, cmd] = run[e.lang]
@@ -49,6 +57,17 @@ for (const r of refs) {
   else bad.push(`${r.id}: expected\n${tidy(e.output)}\n  got (exit ${p.status})\n${tidy(p.stdout)}\n${p.stderr.split('\n').filter((l) => !l.startsWith('Picked up')).slice(0, 6).join('\n')}`)
   fs.rmSync(tmp, { recursive: true, force: true })
 }
-console.log(`${ok} examples give the documented output, ${bad.length} do not, ${skipped} skipped (no PG_URL)`)
+// Each VB.NET example is its own small project. Four are built at the same time.
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let r; (r = vb.shift());) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techpath-'))
+    fs.writeFileSync(path.join(tmp, 'app.vbproj'), vbproj); fs.writeFileSync(path.join(tmp, 'Program.vb'), r.example.source)
+    const [code, out] = await new Promise((done) => execFile('dotnet', ['run'], { cwd: tmp, env, timeout: 120_000 }, (e, stdout) => done([e?.code ?? 0, stdout])))
+    if (code === 0 && tidy(out) === tidy(r.example.output)) ok++
+    else bad.push(`${r.id}: expected\n${tidy(r.example.output)}\n  got (exit ${code})\n${tidy(out).slice(0, 1500)}`)
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}))
+console.log(`${ok} examples give the documented output, ${bad.length} do not, ${skipped} skipped (no PG_URL or .NET SDK)`)
 for (const b of bad) console.log('\n✗ ' + b)
 process.exit(bad.length ? 1 : 0)

@@ -41,6 +41,7 @@
 .s-llm { --soft: light-dark(#eeeafb, #2f2954); --mid: light-dark(#c2b5f0, #6858ab); --strong: light-dark(#5a41ae, #cabffa); }
 .s-rag { --soft: light-dark(#fdf1dc, #40301a); --mid: light-dark(#f0ce8e, #8c6a2e); --strong: light-dark(#855000, #f3cf8c); }
 .s-ai-apps { --soft: light-dark(#fce8ec, #452430); --mid: light-dark(#f2b3c1, #97475c); --strong: light-dark(#a12c4b, #f9b1c1); }
+.s-vbnet { --soft: light-dark(#eef2d6, #2e3418); --mid: light-dark(#c5d08c, #727d3c); --strong: light-dark(#55610f, #d2de91); }
 .s-security { --soft: light-dark(#e0f3f3, #17393b); --mid: light-dark(#97d3d2, #347577); --strong: light-dark(#176466, #93d8d7); }
 
 @layer base {

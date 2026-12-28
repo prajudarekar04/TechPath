@@ -1,0 +1,175 @@
+id: vbnet-errors
+intro: >-
+  When something fails, .NET throws an exception. `Try … Catch … Finally` handles it, and `Using` makes sure that files and
+  connections are closed in every case. Older VB.NET code may still use `On Error GoTo`, which comes from Visual Basic 6.
+why: >-
+  In VB 6, an error jumped to a label, or `On Error Resume Next` simply ignored it. The program went on with **wrong data and no
+  message**. Structured error handling shows which lines may fail, which error is expected and what is always cleaned up.
+analogy:
+  title: Borrowing a meeting room
+  text: >-
+    You take the key, hold your meeting and give the key back. If the fire alarm rings, you still give it back on the way out.
+    `Using` is this rule: whatever happens inside, the resource is returned at the end.
+how:
+  steps:
+    - title: Try only what can fail
+      text: "Put the risky lines into `Try`. Keep the block short, so that it is clear where an error comes from."
+    - title: Catch the specific error
+      text: "`Catch ex As FileNotFoundException` handles one situation. The first matching `Catch` runs, so write special types before general ones."
+    - title: Clean up with `Using`
+      text: "`Using reader = New StreamReader(path) … End Using` closes the file, also if an exception or a `Return` leaves the block."
+    - title: Let the rest go up
+      text: "Do not catch what you cannot handle. One handler at the edge of the program writes a log entry and shows a friendly message."
+    - title: Throw with a clear message
+      text: "`Throw New InvalidOperationException(\"TCK-101 is already closed.\")` names the object and the problem."
+  deeper:
+    - title: "`Throw` or `Throw ex`"
+      text: "Inside `Catch`, a plain `Throw` passes the same exception on and keeps the original stack trace. `Throw ex` starts the trace again at this line, so the real place is lost."
+    - title: Filters with `When`
+      text: "`Catch ex As IOException When attempt < 3` catches only if the condition is true. VB.NET had this long before C#."
+    - title: What `On Error Resume Next` hides
+      text: "It skips every failing line in the rest of the procedure. Variables keep their old values. If you find it in old code, replace it one procedure at a time, and test each one."
+change:
+  title: From jumping to structured handling
+  before:
+    code: |
+      Dim file As Integer = FreeFile()
+      On Error Resume Next
+      FileOpen(file, path, OpenMode.Input)
+      line = LineInput(file)
+      FileClose(file)
+  action: "`Try` and `Using`"
+  after:
+    code: |
+      Try
+          Using reader = New StreamReader(path)
+              line = reader.ReadLine()
+          End Using
+      Catch ex As FileNotFoundException
+          Log($"Missing file: {path}")
+          Throw
+      End Try
+  why: "Before, a missing file gave an empty text and no message. Now the problem is written down and passed on, and the file is closed in every case."
+diagram:
+  caption: An error travels up until someone can really handle it.
+  nodes:
+    - { id: ui, label: Program edge, note: "Main or the form. Logs the error and shows a friendly message.", topic: logging }
+    - { id: svc, label: Import service, note: "Knows what to do if a file is missing. Everything else goes up." }
+    - { id: use, label: Using block, note: "Opens the file and closes it in every case.", focus: true }
+    - { id: file, label: File, note: "May be missing or locked." }
+    - { id: ex, label: Exception, note: "Holds the type, the message and the stack trace.", focus: true }
+  edges:
+    - [ui, svc, calls]
+    - [svc, use]
+    - [use, file, opens]
+    - [file, ex, fails]
+    - [ex, svc, expected type]
+    - [ex, ui, all others]
+example:
+  title: Read a file that may not exist
+  text: A missing file is a normal situation here, so it gets its own `Catch`. The small class shows when `Using` cleans up.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.IO
+
+      Public Class Connection
+          Implements IDisposable
+
+          Public Sub Dispose() Implements IDisposable.Dispose
+              Console.WriteLine("Connection closed")
+          End Sub
+      End Class
+
+      Module Program
+          Function ReadFirstLine(path As String) As String
+              Try
+                  Using reader = New StreamReader(path)
+                      Return reader.ReadLine()
+                  End Using
+              Catch ex As FileNotFoundException
+                  Return "(no file)"
+              End Try
+          End Function
+
+          Sub Main()
+              Console.WriteLine(ReadFirstLine("missing.txt"))
+
+              Try
+                  Using c = New Connection()
+                      Throw New InvalidOperationException("Import failed")
+                  End Using
+              Catch ex As InvalidOperationException When ex.Message.Contains("failed")
+                  Console.WriteLine("Handled: " & ex.Message)
+              Finally
+                  Console.WriteLine("Finished")
+              End Try
+          End Sub
+      End Module
+    output: |
+      (no file)
+      Connection closed
+      Handled: Import failed
+      Finished
+  explain:
+    - "The connection is closed **before** the `Catch` block runs."
+    - "Only `FileNotFoundException` is handled. A locked file still reports its error."
+    - "`Using` works with every class that implements `IDisposable`."
+related:
+  - { topic: collections-exceptions, why: "The same ideas in Java, with try-with-resources instead of `Using`." }
+  - { topic: vbnet-ado-net, why: "Database connections are the most important use of `Using`." }
+  - { topic: logging, why: "What to write down when an error reaches the edge." }
+  - { topic: vbnet-debugging, why: "How to find the line that threw the exception." }
+pros:
+  - Expected and unexpected errors are clearly separated.
+  - Resources are released in every case.
+  - Filters avoid nested `If` blocks.
+cons:
+  - Careless `Catch ex As Exception` hides errors as well as the old style did.
+  - Exceptions are slow if they are used for normal decisions.
+useWhen: "Files, networks, databases and other things outside your control are involved."
+avoidWhen: "A simple check is enough. Use `TryParse` or `If`, not an exception, for a wrong number in a form."
+revision:
+  - Catch the specific type, and only if you can handle it.
+  - "`Using` closes files and connections in every case."
+  - "`Throw` keeps the stack trace; `Throw ex` loses it."
+  - "`On Error Resume Next` hides errors. Replace it step by step."
+  - Log once, at the edge of the program.
+quiz:
+  - q: "In a `Catch ex As Exception` block you log the error and want to pass it on with its original stack trace. What do you write?"
+    options: ["`Throw ex`", "`Return`", "`Throw`", "`Throw New Exception(ex.Message)`"]
+    answer: 2
+    why: "A plain `Throw` keeps the trace. The other forms lose the original place or the error itself."
+  - q: "An old procedure starts with `On Error Resume Next`. Reports sometimes contain yesterday's total. What is a likely reason?"
+    options:
+      - A failing line was skipped, and the variable kept its old value.
+      - The report was printed twice.
+      - "`Resume Next` repeats the failing line."
+      - Exceptions are slower than labels.
+    answer: 0
+    why: "The program goes on after each error as if nothing had happened."
+  - q: "Inside a `Using` block, the code runs `Return`. Is the file closed?"
+    options:
+      - No, you need `Finally` as well.
+      - Only if the file was read to the end.
+      - Only in debug mode.
+      - Yes, `Using` cleans up on every way out.
+    answer: 3
+    why: "The compiler turns `Using` into a `Try … Finally` that calls `Dispose`."
+task:
+  title: Make an import robust
+  goal: Handle one expected error and let the others through.
+  steps:
+    - "Write a function that reads all lines of a text file and returns the number of lines."
+    - "Return 0 with a message if the file does not exist."
+    - "Do not catch any other type inside this function."
+    - "In `Sub Main`, catch everything else, print the type and the message, and end the program."
+    - "Test with a missing file, a normal file and a folder name instead of a file."
+  hint: "`ex.GetType().Name` prints the type of the exception."
+  done: The missing file is handled inside, the folder name is reported at the edge, and the normal file is counted.
+card:
+  meaning: "`Try`, `Catch`, `Finally` and `Using`: controlled handling of errors and resources."
+  purpose: "Errors become visible, and files and connections are always closed."
+  example: "`Using reader = New StreamReader(path)`"

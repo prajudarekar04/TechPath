@@ -1,0 +1,134 @@
+id: vbnet-framework
+intro: >-
+  Most VB.NET applications in companies were written for the **.NET Framework**, the original platform that is part of Windows.
+  Its last version is {{framework}}. Today's platform is simply called .NET. This lesson helps you recognize older applications
+  and maintain them safely.
+why: >-
+  "It is a .NET program" is not enough information. A library for modern .NET cannot be used in a .NET Framework program, some
+  tutorials do not apply, and the project files look different. If you know **which platform you have**, you avoid hours of
+  searching in the wrong place.
+analogy:
+  title: An old house
+  text: >-
+    The house is solid and people live in it. But the sockets have an older standard, and new devices do not fit everywhere. You
+    can live there for a long time if you do repairs carefully. Before you rebuild, you make a list of what depends on what.
+how:
+  steps:
+    - title: Look into the project file
+      text: "`<TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>` means .NET Framework. `<TargetFramework>net{{dotnet}}.0</TargetFramework>` means modern .NET."
+    - title: Look at the files around it
+      text: "`App.config`, `packages.config` and `My Project\\AssemblyInfo.vb` are typical for older projects."
+    - title: Name the application type
+      text: "Windows Forms, WPF, a Windows service, ASP.NET Web Forms (`.aspx` files) or a WCF service (`.svc` files). The type decides how hard a later move will be."
+    - title: Secure what exists
+      text: "Make sure that you can build the source, that the build equals the installed version, and that everything is in Git."
+    - title: Change in small steps
+      text: "Before you change old code, write a test or at least note inputs and results. Then change one thing and compare."
+  deeper:
+    - title: How long is it supported?
+      text: "Microsoft supports .NET Framework 4.8 and 4.8.1 as a part of Windows, as long as the Windows version is supported. It gets security and reliability fixes, but new features go into modern .NET. Versions 4.5.2, 4.6 and 4.6.1 have been out of support since April 2022."
+    - title: Sharing code between both
+      text: "A class library for **.NET Standard 2.0** can be used from .NET Framework (4.7.2 or later is recommended) and from modern .NET. This is a good place for business rules during a move."
+    - title: Typical older parts
+      text: "`On Error GoTo`, `ArrayList`, `DataSet`, `System.Data.SqlClient`, `BackgroundWorker` and COM components with `CreateObject`. They still work on .NET Framework. Improve them when you change that code anyway."
+    - title: The My namespace
+      text: "`My.Settings`, `My.Computer` and `My.Application` are shortcuts that only VB.NET offers. Note where they are used, because some parts behave differently, or are missing, in modern project types."
+diagram:
+  caption: How to find out what you have.
+  nodes:
+    - { id: proj, label: .vbproj file, note: "The first place to look.", focus: true }
+    - { id: fw, label: .NET Framework, note: "TargetFrameworkVersion v4.x. Windows only.", focus: true }
+    - { id: net, label: Modern .NET, note: "TargetFramework net{{dotnet}}.0 or similar." }
+    - { id: type, label: Application type, note: "Windows Forms, WPF, Web Forms, WCF, service or library." }
+    - { id: dep, label: Dependencies, note: "Packages, COM components, reports, database drivers." }
+    - { id: plan, label: Maintain or move, note: "A decision with facts instead of feelings.", topic: vbnet-modernization }
+  edges:
+    - [proj, fw, v4.x]
+    - [proj, net, net…]
+    - [fw, type]
+    - [type, dep]
+    - [dep, plan, list]
+example:
+  title: Read an older project file
+  text: "This is a shortened `.vbproj` file. Four lines tell you most of what you need to know."
+  code:
+    lang: xml
+    source: |
+      <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+        <PropertyGroup>
+          <OutputType>WinExe</OutputType>
+          <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+          <OptionStrict>Off</OptionStrict>
+        </PropertyGroup>
+        <ItemGroup>
+          <Reference Include="System.Data" />
+          <Reference Include="Newtonsoft.Json">
+            <HintPath>..\packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
+          </Reference>
+          <Compile Include="TicketForm.vb"><SubType>Form</SubType></Compile>
+        </ItemGroup>
+      </Project>
+  explain:
+    - "`v4.7.2` says .NET Framework, and `WinExe` together with a `Form` says Windows Forms."
+    - "`HintPath` with `..\\packages` shows the older package style with `packages.config`."
+    - "`OptionStrict` is off, so you should expect hidden conversions in the code."
+related:
+  - { topic: vbnet-modernization, why: "The next step, if maintaining is no longer enough." }
+  - { topic: vbnet-errors, why: "Replace `On Error Resume Next` step by step." }
+  - { topic: git-github, why: "The first safety net for every old project." }
+  - { topic: testing, why: "Tests around old code make changes less risky." }
+pros:
+  - Stable, well known and part of Windows.
+  - Existing applications continue to run with little work.
+cons:
+  - New .NET features and many new packages are not available.
+  - Runs only on Windows.
+  - Knowledge of old technologies becomes rare in the team.
+useWhen: "The application works, changes little, and depends on technologies that modern .NET does not have."
+avoidWhen: "You start something new. Use modern .NET."
+revision:
+  - "`TargetFrameworkVersion v4.x` means .NET Framework."
+  - "{{framework}} is the last version of .NET Framework."
+  - .NET Standard 2.0 libraries work on both platforms.
+  - Make the build repeatable before you change anything.
+  - Older does not mean broken. Decide with facts.
+quiz:
+  - q: "A project file contains `<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>`. What do you know?"
+    options:
+      - It runs on Linux and Windows.
+      - It uses .NET Framework and runs only on Windows.
+      - It is a Visual Basic 6 project.
+      - It is a web application.
+    answer: 1
+    why: "Modern projects use `TargetFramework` with a value such as `net{{dotnet}}.0`."
+  - q: "A .NET Framework 4.8 application and a new .NET application need the same price rules. What is the best target for the shared library?"
+    options:
+      - .NET Framework 4.5
+      - The newest .NET version
+      - .NET Standard 2.0
+      - Two copies, one for each
+    answer: 2
+    why: "Both platforms can use a .NET Standard 2.0 library. The rules exist only once."
+  - q: "You take over an old application without documentation. What do you do first?"
+    options:
+      - Check that you can build it and that the source matches the installed version
+      - Convert everything to C#
+      - Turn on Option Strict for the whole solution
+      - Delete code that seems unused
+    answer: 0
+    why: "Without a repeatable build, you cannot know whether a later problem comes from your change."
+task:
+  title: Write a one-page fact sheet
+  goal: Describe an older application so that a colleague can take it over.
+  steps:
+    - "Choose a VB.NET project that you may look at, or use the project file from the example."
+    - "Write down the platform and its version, and the application type."
+    - "List packages, COM components and databases."
+    - "Note `Option Strict`, `On Error` and `CreateObject`, with the number of places."
+    - "Write one sentence: maintain, move or replace, and why."
+  hint: "A text search over all `.vb` files is enough for the numbers. Do not include passwords from `App.config`."
+  done: A colleague can say after two minutes what the application is and what makes a change difficult.
+card:
+  meaning: The original, Windows-only .NET platform on which most older VB.NET programs run.
+  purpose: "You recognize what you have, and can maintain it safely."
+  example: "`<TargetFrameworkVersion>v4.8.1</TargetFrameworkVersion>`"

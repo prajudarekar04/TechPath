@@ -35,3 +35,9 @@
   outcome: You can protect an API, watch it in production and release it repeatably.
   subject: security
   topics: [authentication, authorisation, api-security, input-validation, sensitive-data, prompt-injection, logging, observability, metrics, deployment-basics]
+- id: vbnet
+  title: Maintain and modernize VB.NET
+  for: You work with an existing VB.NET application, or will soon.
+  outcome: You can read and safely change a VB.NET desktop program, and plan its move to modern .NET.
+  subject: vbnet
+  topics: [vbnet-today, vbnet-syntax, vbnet-control-flow, vbnet-classes, vbnet-events, vbnet-errors, vbnet-windows-forms, vbnet-ado-net, vbnet-debugging, vbnet-framework, vbnet-modernization]

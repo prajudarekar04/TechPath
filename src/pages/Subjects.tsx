@@ -21,7 +21,7 @@ export default function Subjects() {
   )
   return (
     <>
-      <PageHeader title="Subjects" lead={`Six subjects, ${topics.length} topics. Open any lesson directly. No order is required.`} />
+      <PageHeader title="Subjects" lead={`${subjects.length} subjects, ${topics.length} topics. Open any lesson directly. No order is required.`} />
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {subjects.map((x) => (
           <li key={x.id} className={`s-${x.id}`}>

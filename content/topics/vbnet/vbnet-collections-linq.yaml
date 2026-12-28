@@ -1,0 +1,154 @@
+id: vbnet-collections-linq
+intro: >-
+  A `List(Of T)` holds items in order, and a `Dictionary(Of K, V)` finds a value by its key. LINQ (Language Integrated Query)
+  asks questions about such collections in a form that looks like SQL, directly in your VB.NET code.
+why: >-
+  Filtering, sorting and grouping with loops needs temporary lists, counters and many lines. The reader has to run the loop in
+  their head to understand it. LINQ says **what you want**, not how to collect it, so the purpose is visible at first sight.
+analogy:
+  title: Asking a librarian
+  text: >-
+    You can walk along every shelf and take notes yourself. Or you tell the librarian: "books about Java, newest first, only
+    the titles". LINQ is that sentence. One detail matters: the librarian starts walking only when you ask for the first book.
+how:
+  steps:
+    - title: Choose the collection
+      text: "`List(Of String)` for ordered items, `Dictionary(Of String, Ticket)` for a fast search by key, `HashSet(Of String)` for unique values. `Of` names the type inside."
+    - title: Fill it
+      text: "`New List(Of String) From {\"a\", \"b\"}` creates and fills a list. Read one item with round brackets: `names(0)`."
+    - title: Write a query
+      text: "`From t In tickets Where t.IsOpen Order By t.Hours Descending Select t.Number` filters, sorts and picks one value."
+    - title: Or use methods
+      text: "The same query as a chain: `tickets.Where(Function(t) t.IsOpen).Select(Function(t) t.Number)`. `Function(t) …` is a small function without a name, called a **lambda**."
+    - title: Get the result
+      text: "`ToList()` runs the query and stores the result. `Count()`, `Sum()`, `Any()` and `FirstOrDefault()` run it and return one value."
+  deeper:
+    - title: Queries run late
+      text: "A query is only a description until you loop over it or call a method such as `ToList()`. If you use it twice, it runs twice. If the list changes in between, the results differ."
+    - title: Missing keys
+      text: "`stock(\"SKU-999\")` throws a `KeyNotFoundException`. `stock.TryGetValue(key, amount)` returns `False` instead."
+    - title: Old collections
+      text: "Older code uses `ArrayList` and `Hashtable`. They store everything as `Object`, so a wrong type is found only at run time. Replace them with `List(Of T)` and `Dictionary(Of K, V)`."
+diagram:
+  caption: A query is a chain of small steps. Nothing happens until the last step asks for data.
+  nodes:
+    - { id: src, label: List(Of Ticket), note: "The source. It is not changed by the query." }
+    - { id: wh, label: Where, note: "Keeps only the items that match.", focus: true }
+    - { id: ord, label: Order By, note: "Sorts the remaining items." }
+    - { id: sel, label: Select, note: "Chooses what each result contains." }
+    - { id: tl, label: ToList(), note: "Starts the work and stores the result.", focus: true }
+    - { id: sql, label: SQL query, note: "The same words with the same meaning, but executed by a database.", topic: sql-revision }
+  edges:
+    - [src, wh]
+    - [wh, ord]
+    - [ord, sel]
+    - [sel, tl]
+    - [sql, wh, same idea]
+example:
+  title: Open work for each person
+  text: Two queries answer two questions about the same list.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Collections.Generic
+      Imports System.Linq
+
+      Module Program
+          Sub Main()
+              Dim tickets = {
+                  New With {.Number = "TCK-101", .Owner = "asha", .Hours = 6, .IsOpen = True},
+                  New With {.Number = "TCK-102", .Owner = "ravi", .Hours = 20, .IsOpen = True},
+                  New With {.Number = "TCK-103", .Owner = "asha", .Hours = 3, .IsOpen = False},
+                  New With {.Number = "TCK-104", .Owner = "asha", .Hours = 9, .IsOpen = True}
+              }.ToList()
+
+              Dim longest = From t In tickets
+                            Where t.IsOpen
+                            Order By t.Hours Descending
+                            Select t.Number
+              Console.WriteLine(String.Join(", ", longest))
+
+              Dim perOwner = From t In tickets
+                             Where t.IsOpen
+                             Group By t.Owner Into Total = Sum(t.Hours)
+                             Order By Owner
+              For Each row In perOwner
+                  Console.WriteLine($"{row.Owner}: {row.Total} h")
+              Next
+
+              Dim limits As New Dictionary(Of String, Integer) From {{"asha", 12}}
+              Dim limit As Integer
+              Console.WriteLine(If(limits.TryGetValue("ravi", limit), $"Limit {limit}", "No limit set"))
+          End Sub
+      End Module
+    output: |
+      TCK-102, TCK-104, TCK-101
+      asha: 15 h
+      ravi: 20 h
+      No limit set
+  explain:
+    - "`New With {…}` creates an object without a named class. It is practical inside one procedure."
+    - "`Group By … Into Total = Sum(…)` is VB.NET's own form. C# writes this differently."
+    - "The query over closed tickets needs no `If` and no counter."
+related:
+  - { topic: java-streams, why: "Java streams use the same steps: filter, sort, map, collect." }
+  - { topic: collections-exceptions, why: "How lists, sets and maps work, explained in general." }
+  - { topic: sql-revision, why: "Filter large tables in the database, not in a list in memory." }
+  - { topic: vbnet-classes, why: "Replace the nameless objects with a real `Ticket` class." }
+pros:
+  - Short queries that read like the question.
+  - The compiler checks types inside the query.
+  - Works on lists, arrays, dictionaries, XML and more.
+cons:
+  - Late execution surprises beginners.
+  - Long chains are hard to debug step by step.
+useWhen: You filter, sort, group or convert a collection that is already in memory.
+avoidWhen: "The data is a large database table. Let SQL filter it, and load only the rows you need."
+revision:
+  - "`List(Of T)` for order, `Dictionary(Of K, V)` for search by key."
+  - LINQ describes the result, not the steps.
+  - A query runs when you loop over it or call `ToList()`.
+  - "`TryGetValue` is safe for keys that may be missing."
+  - Replace `ArrayList` and `Hashtable` in old code.
+quiz:
+  - q: "You define a LINQ query, then add an item to the list, then loop over the query. Is the new item included?"
+    options:
+      - No, the query made a copy.
+      - Yes, because the query runs only when you loop over it.
+      - No, the program throws an exception.
+      - Only if the list is sorted.
+    answer: 1
+    why: "The query is a description. Call `ToList()` right away if you need the state of that moment."
+  - q: "Which collection is best for finding a customer by number thousands of times?"
+    options:
+      - "`List(Of Customer)` with a loop"
+      - "`ArrayList`"
+      - "`Dictionary(Of String, Customer)`"
+      - "An array that is sorted by name"
+    answer: 2
+    why: "A dictionary goes nearly straight to the entry. A list has to be searched from the start each time."
+  - q: "A program loads 500,000 rows and then uses `Where` in memory to keep 20. What is the best improvement?"
+    options:
+      - Use method syntax instead of query syntax
+      - Call `ToList()` twice
+      - Replace the list with a `HashSet`
+      - Put the condition into the SQL query
+    answer: 3
+    why: "The database can use an index and send 20 rows. Memory and network are not filled with unused data."
+task:
+  title: Build a small report
+  goal: Answer three questions about a list of tickets with LINQ.
+  steps:
+    - "Copy the example and add four more tickets."
+    - "Print the number of closed tickets with `Count`."
+    - "Print the average hours of open tickets with `Average`."
+    - "Print the owners who have more than one open ticket."
+    - "Test what happens if there are no open tickets at all."
+  hint: "`Average` throws an exception for an empty collection. Ask `Any()` first."
+  done: The report is right for your data and does not crash when the list is empty.
+card:
+  meaning: Typed containers, plus a query language for them inside VB.NET.
+  purpose: "Filtering and grouping data takes a few readable lines instead of long loops."
+  example: "`From t In tickets Where t.IsOpen Select t.Number`"

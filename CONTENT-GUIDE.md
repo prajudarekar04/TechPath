@@ -109,7 +109,7 @@ Categories are in `content/reference/_categories.yaml`; the entries are in one f
 
 - `table` (`head`, `rows`) can be used with or instead of `syntax` when a list of commands or values is clearer.
 - Keep it short. The summary answers the question; the linked lesson explains it. Do not copy lesson text.
-- Give an `output` wherever the example can run by itself. `npm run test:examples` runs it and compares the result.
+- Give an `output` wherever the example can run by itself. `npm run test:examples` runs it and compares the result. VB.NET lessons can also have an `output` in `example.code`.
 - To add a category, add it to `_categories.yaml` and create the file with the same name.
 
 # Before-and-after views
@@ -159,6 +159,24 @@ figure:
   `var(--mid)` and `var(--strong)`. Fixed colours do not work in the dark theme.
 - Make your own drawing. Do not copy images from other websites.
 - Label invented numbers as an example.
+
+# Versions in VB.NET content
+
+`content/versions.yaml` holds every version that the VB.NET lessons and references name. Write `{{dotnet}}`, not `10`:
+
+```yaml
+text: "Install the .NET {{dotnet}} SDK."
+```
+
+To move the content to another version:
+
+1. Change the value in `content/versions.yaml`, and the date in `checked`.
+2. Run `npm run validate`, then `npm run test:examples` with that .NET SDK installed. The examples run on that version.
+3. Read *VB.NET and .NET today*, *.NET Framework and older VB.NET applications* and *Moving VB.NET to modern .NET* once.
+   Statements such as "long-term support release" or "deprecated" may need new words.
+
+The line "Written for: …" comes from `versions` of the subject in `subjects.yaml`. A lesson can have its own `versions`.
+Do not use the names for facts of the past, such as "Versions 4.5.2, 4.6 and 4.6.1 have been out of support since April 2022".
 
 # Learning paths and case studies
 

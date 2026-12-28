@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { parse } from 'yaml'
+import { VERSIONS_FILE, parseContent as parse } from '../scripts/yaml.mjs'
 const require = createRequire(import.meta.url)
 let pw; try { pw = require('playwright') } catch { console.error('Install Playwright first: npm i -D playwright && npx playwright install chromium'); process.exit(1) }
 
@@ -177,6 +177,16 @@ const jobs = [
     await p.go('/topics/branching-merging?open=change'); ok(/commit M after C2 and F1 \(new\)/.test(await p.locator('.ba-svg').nth(1).getAttribute('aria-label')), 'merge commit is not described')
     await p.go('/reference/sql-write'); ok(await p.locator('.ba-row-changed').count() === 2 && await p.locator('.ba-row-new, .ba-row-removed').count() === 0, 'changed row is not recognised')
   }, { viewport: { width, height: 800 } }]),
+  ['versions', async (p) => {
+    const v = parse(fs.readFileSync(VERSIONS_FILE, 'utf8')), vb = subjects.find((s) => s.id === 'vbnet')
+    for (const [to, wanted] of [['/subjects/vbnet', `Visual Basic ${v.vb}, .NET ${v.dotnet}`], ['/reference/vb-cli', `.NET ${v.dotnet}`], ['/topics/vbnet-framework', `.NET Framework ${v.framework}`], ...vb.topics.map((t) => [`/topics/${t.id}`, t.versions ?? vb.versions])]) {
+      await p.go(to); ok((await p.locator('.written-for').textContent()).includes(wanted), `${to} does not say: ${wanted}`)
+      if (to.startsWith('/topics')) { await p.getByRole('button', { name: 'Open all sections' }).click(); await p.getByRole('button', { name: 'Show technical details' }).click() }
+      ok(!/\{\{[a-z_]+\}\}/.test(await p.locator('main').textContent()), `${to} shows an unfilled version name`)
+    }
+    await p.go('/topics/vbnet-syntax?open=example'); ok(await p.getByText('318.50').isVisible(), 'lesson does not show the output of its example')
+    await p.go('/topics/core-java'); ok(await p.locator('.written-for').count() === 0, 'versions appear on an unrelated lesson')
+  }],
   ...[['desktop', 1280], ['phone', 360]].map(([size, width]) => [`figures, ${size}`, async (p) => {
     for (const l of lessons.filter((x) => x.figure)) {
       await p.go(`/topics/${l.id}?open=how`); await p.locator('.figure svg').waitFor()
@@ -250,6 +260,7 @@ const jobs = [
       await p.getByRole('button', { name: 'Show what comes first' }).click(); await p.waitForTimeout(100); ok((await c.locator('.react-flow__edge').count()) > e, `${m.id}: no prerequisites`)
       const cut = await c.locator('.node').evaluateAll((a) => a.filter((x) => x.scrollHeight > x.clientHeight + 2).map((x) => x.innerText)); ok(!cut.length, `${m.id}: text cut ${cut}`)
     }
+    await p.go('/mindmaps/ai-application'); await p.getByTestId('mindmap').locator('.react-flow__node').first().waitFor()
     await p.getByRole('button', { name: 'Whole map on one screen' }).click(); await p.waitForTimeout(300)
     const out = await p.getByTestId('mindmap').evaluate((c) => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll('.node')].filter((n) => { const b = n.getBoundingClientRect(); return b.left < r.left || b.right > r.right || b.top < r.top || b.bottom > r.bottom }).length })
     ok(out === 0, `full map: ${out} nodes off screen`); await p.keyboard.press('Escape')
@@ -270,14 +281,14 @@ const jobs = [
     const g = p.getByTestId('arrange'); const before = await g.locator('[data-step]').first().innerText(); await g.locator('li').first().dragTo(g.locator('li').nth(2)); ok((await g.locator('[data-step]').first().innerText()) !== before, 'dragging does nothing')
     await p.go('/labs/scenarios'); for (const _ of labs.scenarios) { await p.getByTestId('scenario').locator('button[data-correct]').click(); ok(await p.getByText('Good choice').isVisible(), 'scenario feedback'); await p.getByRole('button', { name: /Next situation|Back to the first/ }).click() }
     ok(await p.getByText(`Solved in this session: ${labs.scenarios.length}`).isVisible(), 'scenario count')
-    for (const w of ['create-ticket', 'where-data-lives', 'explain-error', 'rag-flow', 'investigate-ticket', 'blocked-access']) { await p.go(`/labs/walkthroughs/${w}`); const n = p.getByRole('button', { name: 'Next step' }); while (await n.count()) await n.click(); ok(await p.getByText('Remember:').isVisible(), `${w}: no ending`) }
+    for (const w of ['create-ticket', 'where-data-lives', 'explain-error', 'rag-flow', 'investigate-ticket', 'blocked-access', 'desktop-load']) { await p.go(`/labs/walkthroughs/${w}`); const n = p.getByRole('button', { name: 'Next step' }); while (await n.count()) await n.click(); ok(await p.getByText('Remember:').isVisible(), `${w}: no ending`) }
     await p.go('/labs/databases'); await p.getByLabel('I need to store').selectOption('files'); ok((await p.getByText('Good fit').count()) === 1, 'database chooser')
     await p.go('/labs/tasks'); await p.getByLabel('Subject').selectOption('rag'); ok((await p.locator('main ul > li').count()) === 17, 'exercise list')
   }],
   ['project, case studies, cards', async (p) => {
     await p.go('/project'); const files = await p.locator('a[download]').evaluateAll((a) => a.map((x) => x.href)); ok(files.length === 6, 'sample files'); for (const f of files) ok(await p.evaluate(async (u) => (await fetch(u)).ok, f), `missing ${f}`)
     for (const c of cases) { await p.go(`/case-studies/${c.id}`); while (await p.getByRole('button', { name: /^Show the reasoning/ }).count()) await p.getByRole('button', { name: /^Show the reasoning/ }).first().click(); ok(await p.getByText(c.result.slice(0, 40)).isVisible(), `${c.id}: no result`) }
-    await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText('2 of 107').isVisible(), 'flip card does not advance')
+    await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText(`2 of ${topics.length}`).isVisible(), 'flip card does not advance')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
     ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/quizzes'); ok(await p.getByText('This session: 10 of 10').isVisible(), 'session score missing')
   }],

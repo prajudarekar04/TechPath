@@ -4,8 +4,8 @@ import subjectsRaw from '../../content/subjects.yaml'
 export type Tier = 'essential' | 'optional' | 'advanced'
 export type Layer = 'practice' | 'frontend' | 'backend' | 'ai' | 'knowledge' | 'tools' | 'data' | 'guard'
 
-export interface Topic { id: string; title: string; tier: Tier; layer: Layer; pre: string[]; summary: string; subject: string; index: number }
-export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; topics: Topic[] }
+export interface Topic { id: string; title: string; tier: Tier; layer: Layer; pre: string[]; summary: string; versions?: string; subject: string; index: number }
+export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; versions?: string; topics: Topic[] }
 export interface TitledText { title: string; text: string }
 export interface DiagramNode { id: string; label: string; note: string; topic?: string; focus?: boolean }
 export interface Diagram { caption: string; nodes: DiagramNode[]; edges: [string, string, string?][] }
@@ -23,7 +23,7 @@ export interface Lesson {
   how: { steps: TitledText[]; deeper?: TitledText[] }
   figure?: { file: string; caption: string; alt: string }; change?: Change
   diagram: Diagram
-  example: TitledText & { code?: { lang: string; source: string }; explain: string[] }
+  example: TitledText & { code?: { lang: string; source: string; output?: string }; explain: string[] }
   database?: Record<'problem' | 'data' | 'why' | 'vsSql' | 'when' | 'unnecessary' | 'aiRole', string>
   related: { topic: string; why: string }[]
   pros: string[]; cons: string[]; useWhen: string; avoidWhen: string
@@ -33,7 +33,7 @@ export interface Lesson {
 }
 
 export const subjects: Subject[] = (subjectsRaw as Subject[]).map((s) => ({
-  ...s, topics: s.topics.map((t, index) => ({ ...t, subject: s.id, index })),
+  ...s, topics: s.topics.map((t, index) => ({ versions: s.versions, ...t, subject: s.id, index })),
 }))
 export const topics: Topic[] = subjects.flatMap((s) => s.topics)
 const topicMap = new Map(topics.map((t) => [t.id, t]))
@@ -53,6 +53,7 @@ const loaders: Record<string, () => Promise<Bundle>> = {
   llm: () => import('../bundles/llm'),
   rag: () => import('../bundles/rag'),
   'ai-apps': () => import('../bundles/ai-apps'),
+  vbnet: () => import('../bundles/vbnet'),
   security: () => import('../bundles/security'),
 }
 const cache = new Map<string, Promise<Map<string, Lesson>>>()

@@ -83,3 +83,17 @@
     - { title: The tool returns nothing useful, actor: tool, text: "The model receives 'not found'. The title, the owner and even the existence of the record stay hidden.", data: "{ \"error\": \"NOT_FOUND\" }" }
     - { title: A harmless answer, actor: llm, text: "The model has nothing to reveal, so it can only say that the record was not found.", data: "\"I could not find TCK-104 among the records you can access.\"" }
     - { title: The attempt is visible, actor: backend, text: "The refusal is logged with the user and the record number, without confidential content. Repeated attempts can raise an alert.", data: "WARN access_denied user=ravi resource=TCK-104 via=assistant" }
+- id: desktop-load
+  subject: vbnet
+  title: Load tickets in a desktop program
+  question: Ravi clicks Load in a Windows Forms program. How do the rows get into the table without freezing the window?
+  takeaway: The form shows, the repository knows the SQL, and Await keeps the window free in between.
+  steps:
+    - { title: The user clicks a button, actor: user, text: "Ravi clicks Load. Windows puts the click into the queue of the program.", data: "LoadButton.Click" }
+    - { title: The handler starts, actor: frontend, text: "The UI thread runs the handler. It first turns the button off, so that a second click does nothing.", data: "Private Async Sub LoadButton_Click(…) Handles LoadButton.Click\n    LoadButton.Enabled = False" }
+    - { title: The repository is called, actor: frontend, text: "The form contains no SQL. It asks a class for the data and pauses at Await.", data: "TicketGrid.DataSource = Await _repository.LoadAsync(\"ravi\")" }
+    - { title: The command is prepared, actor: backend, text: "The repository opens a connection from the pool and adds the user name as a parameter.", data: "SELECT number, title FROM ticket\nWHERE owner = @owner AND state = 'OPEN'\n\n@owner = ravi" }
+    - { title: The window stays usable, actor: frontend, text: "No thread waits. Ravi can move the window or open another ticket.", data: "UI thread: free" }
+    - { title: The database answers, actor: database, text: "It finds the rows and sends them back.", data: "TCK-102 | Checkout page is slow" }
+    - { title: Rows become objects, actor: backend, text: "The reader goes through the rows. Using closes the connection, also after an error.", data: "While Await reader.ReadAsync()\n    result.Add(New Ticket(reader.GetString(0), …))\nEnd While" }
+    - { title: The handler continues, actor: frontend, text: "The code after Await runs on the UI thread again. The grid shows the list, and Finally turns the button on.", data: "Finally\n    LoadButton.Enabled = True" }

@@ -1,0 +1,148 @@
+id: vbnet-events
+intro: >-
+  An event is a message from an object: "something happened". Other code can listen and react. A click on a button is an event,
+  and so is "the import has finished". VB.NET has its own short way to connect the two: `WithEvents` and `Handles`.
+why: >-
+  An import class should not know the window that shows its progress. Otherwise you cannot use it in a console program or a test.
+  With an event, the class only **announces** its progress. Who listens, and how many, is not its business.
+analogy:
+  title: A doorbell
+  text: >-
+    The visitor presses the bell and does not know who will open. One person, five or nobody may be listening. The bell is the
+    event, pressing it is `RaiseEvent`, and the people who react are the handlers.
+how:
+  steps:
+    - title: Declare the event
+      text: "`Public Event Progress As EventHandler(Of Integer)` says that the class can announce progress, and that a number comes with it."
+    - title: Raise it
+      text: "`RaiseEvent Progress(Me, 50)` calls all handlers, one after the other. If nobody listens, nothing happens. You do not need to check for `Nothing`."
+    - title: Listen with `Handles`
+      text: "Declare the object with `WithEvents`, then write `Sub OnProgress(…) Handles importer.Progress`. The form designer in Visual Studio uses this style."
+    - title: Or listen with `AddHandler`
+      text: "`AddHandler importer.Progress, AddressOf OnProgress` connects while the program runs. Use it for objects that you create in a loop. `RemoveHandler` disconnects."
+  deeper:
+    - title: Delegates are the base
+      text: "A **delegate** is a type for a reference to a procedure. An event is a protected list of delegates: others can add or remove themselves, but only the class can raise it. `Action(Of T)` and `Func(Of T, TResult)` are ready-made delegates."
+    - title: Handlers keep objects alive
+      text: "While a handler is connected, the object that raises the event keeps the listener in memory. If a long-lived service has handlers of closed windows, these windows are never freed. Call `RemoveHandler` when a window closes."
+    - title: Handlers run on the caller's thread
+      text: "If the class raises the event on a background thread, the handler runs there too. It must not touch the window directly."
+diagram:
+  caption: The importer does not know its listeners. It only raises the event.
+  nodes:
+    - { id: imp, label: TicketImporter, note: "Does the work and announces its progress." }
+    - { id: raise, label: RaiseEvent Progress, note: "Calls every connected handler, one after the other.", focus: true }
+    - { id: form, label: ImportForm handler, note: "Moves a progress bar.", topic: vbnet-windows-forms }
+    - { id: log, label: Log handler, note: "Writes a line to the log.", topic: logging }
+    - { id: test, label: Test handler, note: "Counts the calls, so that a test can check them.", topic: testing }
+  edges:
+    - [imp, raise]
+    - [raise, form, percent]
+    - [raise, log, percent]
+    - [raise, test, percent]
+example:
+  title: An importer that reports its progress
+  text: One handler is connected with `Handles`, a second one with `AddHandler`. Both receive the same message.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Public Class TicketImporter
+          Public Event Progress As EventHandler(Of Integer)
+
+          Public Sub Run(count As Integer)
+              For i = 1 To count
+                  ' ... import one ticket here ...
+                  RaiseEvent Progress(Me, i * 100 \ count)
+              Next
+          End Sub
+      End Class
+
+      Module Program
+          Private WithEvents Importer As New TicketImporter()
+
+          Private Sub ShowProgress(sender As Object, percent As Integer) Handles Importer.Progress
+              Console.WriteLine($"Imported {percent} %")
+          End Sub
+
+          Private Sub SayDone(sender As Object, percent As Integer)
+              If percent = 100 Then Console.WriteLine("Done")
+          End Sub
+
+          Sub Main()
+              AddHandler Importer.Progress, AddressOf SayDone
+              Importer.Run(2)
+
+              RemoveHandler Importer.Progress, AddressOf SayDone
+              Importer.Run(1)
+          End Sub
+      End Module
+    output: |
+      Imported 50 %
+      Imported 100 %
+      Done
+      Imported 100 %
+  explain:
+    - "`TicketImporter` contains no `Console.WriteLine`. It could also work behind a window."
+    - "The first two parameters of a handler are usually the sender and the data."
+    - "After `RemoveHandler`, the word Done no longer appears."
+related:
+  - { topic: vbnet-windows-forms, why: "Every button click arrives as an event." }
+  - { topic: vbnet-async, why: "Reporting progress from work that runs in the background." }
+  - { topic: vbnet-inheritance, why: "The other way to separate a class from the code that uses it." }
+pros:
+  - The class that raises the event stays independent.
+  - Several listeners can react to one event.
+  - "`Handles` shows at the procedure what it reacts to."
+cons:
+  - The order of actions is harder to see than with direct calls.
+  - Forgotten handlers can keep objects in memory.
+useWhen: "A class should report something without knowing who is interested, for example progress or a change of state."
+avoidWhen: "The caller simply needs an answer. Then use a `Function` and return the value."
+revision:
+  - An event announces; handlers react.
+  - "`RaiseEvent` is safe if nobody listens."
+  - "`WithEvents` and `Handles` connect at design time."
+  - "`AddHandler` and `RemoveHandler` connect while the program runs."
+  - Disconnect handlers from objects that live longer than the listener.
+quiz:
+  - q: "You create 20 buttons in a loop. How do you connect them to one click procedure?"
+    options:
+      - With 20 `Handles` clauses
+      - "With `AddHandler` inside the loop"
+      - "With `RaiseEvent` inside the loop"
+      - Buttons made in a loop cannot have events
+    answer: 1
+    why: "`Handles` needs a variable that is declared with `WithEvents`. For objects made at run time, `AddHandler` is the right tool."
+  - q: "A service that lives as long as the program raises an event. Closed windows are never freed from memory. What is the likely reason?"
+    options:
+      - The event was raised too often.
+      - The windows were declared with `Dim`.
+      - The service uses `EventHandler(Of T)`.
+      - The windows did not remove their handlers.
+    answer: 3
+    why: "The service still has a reference to each handler, and with it to the window."
+  - q: "What happens with `RaiseEvent Progress(Me, 10)` if there is no handler?"
+    options:
+      - Nothing. The program continues.
+      - A `NullReferenceException` is thrown.
+      - The compiler reports an error.
+      - The event waits for the first handler.
+    answer: 0
+    why: "VB.NET checks this for you. In C#, you write `Progress?.Invoke(…)`."
+task:
+  title: Announce failures too
+  goal: Give the importer a second event.
+  steps:
+    - "Add `Public Event Failed As EventHandler(Of String)`."
+    - "Raise it for ticket number 2 with a short reason, and continue with the next ticket."
+    - "Write one handler that prints the reason, and one that counts failures."
+    - "Print the number of failures at the end."
+  hint: "Both handlers can use `Handles Importer.Failed`."
+  done: The importer finishes all tickets, and the program prints one reason and the count 1.
+card:
+  meaning: A message from an object that other code can listen to.
+  purpose: "Lets a class report what happens without knowing windows, logs or tests."
+  example: "`RaiseEvent Progress(Me, 50)`"

@@ -1,0 +1,137 @@
+id: vbnet-debugging
+intro: >-
+  The debugger in Visual Studio stops a running program at a line you choose. You can look at every variable, continue line by
+  line and see who called the procedure. This lesson covers the tools for VB.NET. The general method is in the lesson about debugging.
+why: >-
+  Many people search for errors with `MsgBox` or `Console.WriteLine`. Every new question needs another line and another start, and
+  forgotten boxes reach the customer. With a **breakpoint**, you can ask as many questions as you like without changing the code.
+analogy:
+  title: Pausing a sports video
+  text: >-
+    At full speed you only see that the goal was scored. The referee pauses the video, moves one picture at a time and changes the
+    camera. A breakpoint is the pause button, stepping is the next picture, and the Call Stack shows how the ball got there.
+how:
+  steps:
+    - title: Set a breakpoint
+      text: "Click in the left margin or press `F9`. Start with `F5`. The program stops **before** the marked line runs."
+    - title: Step through the code
+      text: "`F10` runs the line, `F11` goes into the called procedure, and `Shift+F11` runs to the end of the current one and returns."
+    - title: Look at the values
+      text: "Hold the mouse over a variable, or use the *Locals* and *Watch* windows."
+    - title: Ask questions
+      text: "In the *Immediate Window*, type `? ticket.Owner` to print a value, or `ticket.Owner = \"ravi\"` to change it for this run."
+    - title: Follow the way back
+      text: "The *Call Stack* window lists the callers. Double-click on one to see its variables."
+  deeper:
+    - title: Stop only in the interesting case
+      text: "Right-click on a breakpoint and choose *Conditions*, for example `ticket.Number = \"TCK-103\"`. You do not need to continue 200 times by hand."
+    - title: Stop where the exception is thrown
+      text: "In *Debug > Windows > Exception Settings*, select *Common Language Runtime Exceptions*. The program then also stops at exceptions that a `Catch` hides later."
+    - title: Debug and Release
+      text: "The Release build is optimized, so lines and variables may not match exactly. Debug with the Debug build. Send the Release build to users and keep its `.pdb` files, because they translate stack traces into line numbers."
+    - title: Read a stack trace
+      text: "The first line with your own class name is usually the best place to start. Lines that begin with `System.` or `Microsoft.` belong to libraries."
+diagram:
+  caption: From an error message to its cause.
+  nodes:
+    - { id: rep, label: Error report, note: "What did the user do, and what was the exact message?" }
+    - { id: trace, label: Stack trace, note: "Shows the procedure and often the line." }
+    - { id: bp, label: Breakpoint, note: "Set it a few lines before the failing line.", focus: true }
+    - { id: loc, label: Locals and Watch, note: "Which value is not what you expected?", focus: true }
+    - { id: stack, label: Call Stack, note: "Where did the wrong value come from?" }
+    - { id: test, label: Unit test, note: "Repeats the case, so that it cannot come back unseen.", topic: testing }
+  edges:
+    - [rep, trace, contains]
+    - [trace, bp, tells where]
+    - [bp, loc, program stops]
+    - [loc, stack, wrong value]
+    - [stack, test, cause found]
+example:
+  title: Find a wrong average
+  text: >-
+    This program prints 5 instead of 5.5. Set a breakpoint on the line with `Return`, start with `F5` and look at the *Locals*
+    window. Then type `? total / count` in the Immediate Window.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Diagnostics
+
+      Module Program
+          Function AverageHours(hours() As Integer) As Double
+              Dim total = 0
+              For Each h In hours
+                  total += h
+              Next
+              Dim count = hours.Length
+              Debug.Assert(count > 0, "The list must not be empty.")
+              Return total \ count
+          End Function
+
+          Sub Main()
+              Console.WriteLine(AverageHours({4, 7}))
+          End Sub
+      End Module
+    output: |
+      5
+  explain:
+    - "The values `total = 11` and `count = 2` are right, so the mistake is in the last step: `\\` drops the rest. The fix is `/`."
+    - "`Option Strict` does not help here, because the conversion from `Integer` to `Double` is allowed."
+    - "`Debug.Assert` checks an assumption during development. It is not part of the Release build."
+related:
+  - { topic: debugging, why: "The general method: repeat, narrow down, explain, fix, test." }
+  - { topic: vbnet-errors, why: "Good exceptions make the first step much shorter." }
+  - { topic: logging, why: "For errors at the customer, where no debugger is available." }
+  - { topic: testing, why: "A test repeats the failing case in a second." }
+pros:
+  - You see real values instead of guessing.
+  - The program does not need to be changed.
+  - Conditions find rare cases quickly.
+cons:
+  - Stopping changes the timing, so errors in parallel code can disappear.
+  - It is rarely possible on production computers.
+useWhen: "You can repeat the error, but the reason is not clear from the code."
+avoidWhen: "The error happens only at the customer. Improve the logging and collect facts first."
+revision:
+  - "`F9` sets a breakpoint, `F5` starts, `F10` steps over, `F11` steps in."
+  - The program stops before the marked line runs.
+  - Conditions stop only in the interesting case.
+  - The Call Stack shows where a wrong value came from.
+  - Turn on exception settings to find hidden exceptions.
+quiz:
+  - q: "A loop handles 500 tickets, and only TCK-103 gives a wrong result. What is the fastest way?"
+    options:
+      - Press `F5` until TCK-103 appears
+      - Add a `MsgBox` for every ticket
+      - "Use a breakpoint with a condition on the ticket number"
+      - Delete the other tickets
+    answer: 2
+    why: "The debugger stops exactly once, and you do not change the code or the data."
+  - q: "A `Catch` block hides an exception, and you do not know where it is thrown. What helps?"
+    options:
+      - Let the debugger stop when exceptions are thrown, in Exception Settings
+      - Switch to the Release build
+      - Put `On Error Resume Next` at the beginning
+      - Restart Visual Studio
+    answer: 0
+    why: "The debugger then stops at the moment of the throw, before any `Catch` runs."
+  - q: "You are on a line that calls `Save(ticket)`. You know that `Save` is correct. Which key do you press?"
+    options: ["`F11`", "`F10`", "`F9`", "`Shift+F5`"]
+    answer: 1
+    why: "`F10` runs the call completely and stops at the next line."
+task:
+  title: Solve the case without print lines
+  goal: Use the debugger to find and prove the cause.
+  steps:
+    - "Enter the example in Visual Studio {{visual_studio}} and start it with a breakpoint on `Return`."
+    - "Write down `total` and `count` from the Locals window."
+    - "Compare `? total \\ count` with `? total / count` in the Immediate Window."
+    - "Fix the line and run the program again."
+    - "Call the function with an empty array and see what happens."
+  hint: "With `/`, an empty array gives `NaN`, not an exception. Decide what the function should do in this case."
+  done: The program prints 5.5, and you have a clear answer for the empty list.
+card:
+  meaning: Stopping a program and looking at its values, step by step.
+  purpose: "You find the real cause of an error instead of guessing."
+  example: "Breakpoint condition: `ticket.Number = \"TCK-103\"`"

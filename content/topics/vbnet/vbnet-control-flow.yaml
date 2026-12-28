@@ -1,0 +1,144 @@
+id: vbnet-control-flow
+intro: >-
+  Programs decide, repeat and call procedures. VB.NET has `If`, `Select Case`, four kinds of loops, and two kinds of
+  procedures: a `Sub` does something, and a `Function` gives a value back.
+why: >-
+  Business code is full of rules such as "a ticket with high priority must be answered in four hours". If each rule is
+  repeated in long blocks of `If`, nobody dares to change it. Small functions with a **clear name and one result** keep the
+  rules readable and testable.
+analogy:
+  title: A reception desk
+  text: >-
+    The receptionist looks at each visitor and decides where to send them: that is `Select Case`. They repeat it until the
+    queue is empty: a loop. For a badge they call a colleague who returns one: a `Function`. For cleaning they call someone
+    who returns nothing: a `Sub`.
+how:
+  steps:
+    - title: Decide with `If` and `Select Case`
+      text: "`Select Case` compares one value with several cases. A case can be a list (`Case 1, 2`), a range (`Case 3 To 5`) or a comparison (`Case Is > 5`). Only the first matching case runs, so no `break` is needed."
+    - title: Repeat with a loop
+      text: "`For Each` visits every item, `For i = 1 To 5` counts, and `Do While` repeats as long as a condition is true."
+    - title: Leave early
+      text: "`Exit For` ends a loop and `Continue For` jumps to the next item. In a procedure, `Return` ends it at once."
+    - title: Split work into procedures
+      text: "Use a `Function` when the caller needs an answer, and a `Sub` when something should happen."
+    - title: Pass parameters
+      text: "Parameters are `ByVal` by default. The procedure gets its own copy of the variable. With `ByRef` it can replace the caller's variable, which surprises readers, so use it rarely."
+  deeper:
+    - title: The end value belongs to the loop
+      text: "`For i = 0 To 3` runs four times: 0, 1, 2 and 3. For a list, count to `items.Count - 1`, or use `For Each`."
+    - title: Array sizes
+      text: "`Dim a(2) As Integer` creates **three** elements, 0 to 2. The number is the last index, not the length. This is a frequent source of errors for Java and C# developers."
+    - title: ByVal and objects
+      text: "If a variable holds an object, `ByVal` copies the reference, not the object. The procedure can still change the object's properties, and the caller sees that."
+    - title: If as an expression
+      text: "`If(condition, a, b)` returns one of two values and evaluates only that one. The older function `IIf` evaluates both."
+diagram:
+  caption: How one ticket passes through the program.
+  nodes:
+    - { id: loop, label: For Each ticket, note: "Takes the next ticket from the list." }
+    - { id: fn, label: Function HoursAllowed, note: "Receives a priority and returns a number of hours.", focus: true }
+    - { id: sel, label: Select Case priority, note: "Chooses exactly one branch." }
+    - { id: ret, label: Return value, note: "Goes back to the place that called the function." }
+    - { id: sub, label: Sub PrintLate, note: "Prints a line. It returns nothing." }
+  edges:
+    - [loop, fn, calls]
+    - [fn, sel]
+    - [sel, ret, one result]
+    - [ret, loop]
+    - [loop, sub, if late]
+example:
+  title: Which tickets are late?
+  text: The rule for the allowed time is one function. The loop only uses its answer.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Module Program
+          Function HoursAllowed(priority As Integer) As Integer
+              Select Case priority
+                  Case 1 : Return 4
+                  Case 2, 3 : Return 24
+                  Case Is > 3 : Return 72
+                  Case Else : Throw New ArgumentOutOfRangeException(NameOf(priority))
+              End Select
+          End Function
+
+          Sub PrintLate(number As String, hoursOpen As Integer, Optional note As String = "late")
+              Console.WriteLine($"{number}: {hoursOpen} h, {note}")
+          End Sub
+
+          Sub Main()
+              Dim numbers() As String = {"TCK-101", "TCK-102", "TCK-103"}
+              Dim priorities() As Integer = {1, 2, 4}
+              Dim hoursOpen() As Integer = {6, 20, 80}
+
+              For i = 0 To numbers.Length - 1
+                  If hoursOpen(i) <= HoursAllowed(priorities(i)) Then Continue For
+                  PrintLate(numbers(i), hoursOpen(i))
+              Next
+          End Sub
+      End Module
+    output: |
+      TCK-101: 6 h, late
+      TCK-103: 80 h, late
+  explain:
+    - "Array elements use round brackets: `hoursOpen(i)`, not square ones."
+    - "`Case Else` reports an unknown priority instead of guessing."
+    - "Three arrays that belong together are a warning sign. The lesson about classes replaces them with one `Ticket` type."
+related:
+  - { topic: vbnet-collections-linq, why: "LINQ replaces many loops with a short query." }
+  - { topic: vbnet-classes, why: "Procedures that belong to the same data move into a class." }
+  - { topic: testing, why: "A function without side effects is the easiest thing to test." }
+pros:
+  - "`Select Case` with ranges is short and readable."
+  - Sub and Function make the purpose of a procedure visible.
+  - Each block says what it closes, such as `End Select` or `Next`.
+cons:
+  - "Array declarations use the last index, which is easy to misread."
+  - Long nested blocks need many closing lines.
+useWhen: Use `Select Case` when one value has several outcomes, and a `Function` for every rule that has a name.
+avoidWhen: "If the same `Select Case` appears in many places, let classes do the work instead."
+revision:
+  - A Function returns a value; a Sub does not.
+  - "`Select Case` runs only the first matching case."
+  - "`For i = 0 To 3` runs four times."
+  - "`Dim a(2)` has three elements."
+  - "`ByVal` is the default. `ByRef` can replace the caller's variable."
+quiz:
+  - q: "How many elements does `Dim scores(5) As Integer` create?"
+    options: ["4", "5", "The size is not fixed", "6"]
+    answer: 3
+    why: "The number is the last index. The elements are 0, 1, 2, 3, 4 and 5."
+  - q: "A procedure gets a `Ticket` object `ByVal` and sets `ticket.State = \"CLOSED\"`. What does the caller see?"
+    options:
+      - The state is unchanged, because the object was copied.
+      - The state is CLOSED, because both variables refer to the same object.
+      - The program does not compile without `ByRef`.
+      - The caller's variable is `Nothing`.
+    answer: 1
+    why: "`ByVal` copies the reference. There is still only one object."
+  - q: "In `Select Case n`, the cases are `Case Is > 0` and then `Case Is > 10`. What happens for 20?"
+    options:
+      - Only the first case runs.
+      - Both cases run.
+      - Only the second case runs.
+      - The compiler reports an error.
+    answer: 0
+    why: "The first matching case wins. Put the stricter condition first."
+task:
+  title: Add a warning before a ticket is late
+  goal: Extend the example with a second rule.
+  steps:
+    - "Write a `Function State(hoursOpen As Integer, allowed As Integer) As String`."
+    - "Return `late`, `soon` (at least 75 percent used) or `ok`."
+    - "Use it in the loop and print the state for every ticket."
+    - "Try values that are exactly on the limit."
+  hint: "Check for `late` first. `hoursOpen * 4 >= allowed * 3` tests 75 percent without decimal numbers."
+  done: Every ticket prints exactly one state, and you can say what happens at exactly 100 percent.
+card:
+  meaning: Decisions, loops and procedures that control what a program does next.
+  purpose: "Small named functions keep business rules in one readable place."
+  example: "`Case 2, 3 : Return 24`"

@@ -1,0 +1,178 @@
+id: vbnet-async
+intro: >-
+  `Async` and `Await` let a program wait for a database, a file or a web service without blocking. In a desktop program, the
+  window stays usable while data is loading. The code still reads from top to bottom like normal code.
+why: >-
+  A Windows Forms program has one thread for the window. If it waits five seconds for a server, Windows shows "Not responding"
+  and users click again or end the program. Earlier solutions with threads or `BackgroundWorker` split one task into several
+  procedures. `Await` keeps it **in one place**.
+analogy:
+  title: Ordering at a café
+  text: >-
+    Blocking means that you stand at the counter until the coffee is ready, and nobody behind you can order. `Await` is a
+    pager: you sit down, the counter serves others, and you continue when it beeps.
+figure:
+  file: ui-thread
+  caption: The same load operation. Only with `Await` is the UI thread free while it waits.
+  alt: "Two time lines of the UI thread. Without Await, the thread is blocked while the database works, and a click has to wait until the end. With Await, the thread is free in the middle and handles the click at once."
+how:
+  steps:
+    - title: Mark the procedure
+      text: "`Async Function LoadAsync() As Task(Of List(Of Ticket))` can use `Await`. By convention, the name ends with `Async`."
+    - title: Wait without blocking
+      text: "`Dim items = Await repository.LoadAsync()` gives the thread back until the result arrives. Then the procedure continues at this line."
+    - title: Return a `Task`
+      text: "Use `Task(Of T)` with a result, and `Task` without one. The caller can then wait and see errors."
+    - title: Use `Async Sub` only for event handlers
+      text: "Handlers have no return value, so `Async Sub` is needed there. Catch errors inside, because no caller can do it."
+    - title: Update the window
+      text: "After `Await` in a form, you are back on the UI thread. You can change controls directly."
+  deeper:
+    - title: The classic deadlock
+      text: "`LoadAsync().Result` in a form blocks the UI thread. `LoadAsync` needs the same thread to continue, so both wait forever. Use `Await` all the way up."
+    - title: Waiting is not calculating
+      text: "`Await` helps with waiting for other systems. For a long calculation, use `Await Task.Run(Function() Calculate())`, which moves it to another thread. That code must not touch controls."
+    - title: Starting in a console program
+      text: "VB.NET does not allow `Main` to be async. Call `MainAsync().GetAwaiter().GetResult()` from `Sub Main`. This is safe there, because a console program has no UI thread."
+    - title: Cancelling
+      text: "Pass a `CancellationToken` to long operations. A Cancel button calls `Cancel()` on its `CancellationTokenSource`, and the operation ends with an `OperationCanceledException`."
+change:
+  title: A Load button that does not freeze the window
+  before:
+    code: |
+      Private Sub LoadButton_Click(sender As Object, e As EventArgs) Handles LoadButton.Click
+          TicketGrid.DataSource = _repository.Load()
+      End Sub
+  action: "`Async` and `Await`"
+  after:
+    code: |
+      Private Async Sub LoadButton_Click(sender As Object, e As EventArgs) Handles LoadButton.Click
+          LoadButton.Enabled = False
+          Try
+              TicketGrid.DataSource = Await _repository.LoadAsync()
+          Catch ex As Exception
+              MessageBox.Show("Loading failed. Please try again.")
+          Finally
+              LoadButton.Enabled = True
+          End Try
+      End Sub
+  why: "The window can be moved and used while the database works. The button is off during that time, because users could now click it twice."
+diagram:
+  caption: What happens at an Await in a button handler.
+  nodes:
+    - { id: click, label: Button click, note: "Starts the handler on the UI thread.", topic: vbnet-events }
+    - { id: call, label: LoadAsync(), note: "Sends the query and returns a Task at once." }
+    - { id: await, label: Await, note: "The handler pauses here.", focus: true }
+    - { id: ui, label: UI thread is free, note: "Other clicks, moving and drawing work normally.", focus: true }
+    - { id: db, label: Database, note: "Works on the query. No thread of the program waits.", topic: vbnet-ado-net }
+    - { id: rest, label: Rest of the handler, note: "Shows the result, again on the UI thread." }
+  edges:
+    - [click, call]
+    - [call, db, query]
+    - [call, await, Task]
+    - [await, ui, gives thread back]
+    - [db, rest, result arrives]
+    - [ui, rest, continues]
+example:
+  title: Load two sources at the same time
+  text: "`Task.Delay` stands for a slow server. Both requests start before the first `Await`, so they run side by side."
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Diagnostics
+      Imports System.Threading.Tasks
+
+      Module Program
+          Async Function LoadCountAsync(source As String, ms As Integer, count As Integer) As Task(Of Integer)
+              Await Task.Delay(ms)
+              Console.WriteLine($"{source} finished")
+              Return count
+          End Function
+
+          Async Function MainAsync() As Task
+              Dim watch = Stopwatch.StartNew()
+
+              Dim open = LoadCountAsync("Tickets", 300, 3)
+              Dim people = LoadCountAsync("Users", 500, 4)
+              Console.WriteLine("Both are running")
+
+              Dim counts = Await Task.WhenAll(open, people)
+              Console.WriteLine($"{counts(0)} tickets, {counts(1)} users")
+              Console.WriteLine($"Less than 750 ms: {watch.ElapsedMilliseconds < 750}")
+          End Function
+
+          Sub Main()
+              MainAsync().GetAwaiter().GetResult()
+          End Sub
+      End Module
+    output: |
+      Both are running
+      Tickets finished
+      Users finished
+      3 tickets, 4 users
+      Less than 750 ms: True
+  explain:
+    - "The waits of 300 and 500 ms take about 500 ms together, not 800 ms."
+    - "With real servers, the two \"finished\" lines can appear in either order."
+    - "`Await Task.WhenAll(…)` continues when both are done, and returns the results in the order of the tasks."
+related:
+  - { topic: vbnet-windows-forms, why: "Explains the UI thread and event handlers." }
+  - { topic: vbnet-ado-net, why: "ADO.NET has `OpenAsync`, `ExecuteReaderAsync` and `ReadAsync`." }
+  - { topic: llm-apis, why: "Calls to a language model take seconds and should always be awaited." }
+  - { topic: vbnet-errors, why: "Exceptions in awaited tasks arrive in a normal `Try … Catch`." }
+pros:
+  - The window stays usable while the program waits.
+  - The code keeps its natural order, with normal error handling.
+  - Independent requests can run side by side.
+cons:
+  - It spreads upwards, because every caller should await as well.
+  - Users can now click during the work, so buttons need protection.
+useWhen: "The program waits for a database, a file, a web service or a language model."
+avoidWhen: "The work takes a few milliseconds, or a small console script does one thing after the other."
+revision:
+  - "`Await` waits without blocking the thread."
+  - "Return `Task` or `Task(Of T)`; use `Async Sub` only for event handlers."
+  - "Never use `.Result` or `.Wait()` on the UI thread."
+  - Use `Task.Run` for long calculations.
+  - Disable the button while the operation runs.
+quiz:
+  - q: "A form calls `Dim x = LoadAsync().Result` and freezes forever. Why?"
+    options:
+      - "`Result` starts the query twice."
+      - The UI thread waits for the task, and the task waits for the UI thread.
+      - "`LoadAsync` must be an `Async Sub`."
+      - The database does not support async.
+    answer: 1
+    why: "This is a deadlock. `Dim x = Await LoadAsync()` in an `Async` handler solves it."
+  - q: "Why should a normal procedure be `Async Function … As Task` and not `Async Sub`?"
+    options:
+      - "`Async Sub` is slower."
+      - "`Async Sub` cannot contain `Await`."
+      - "`Async Sub` works only in console programs."
+      - With a `Task`, the caller can wait for the end and catch errors.
+    answer: 3
+    why: "An exception in an `Async Sub` reaches no caller and can end the program."
+  - q: "A handler calculates a report for ten seconds without waiting for anything. What keeps the window usable?"
+    options:
+      - "`Await Task.Run(Function() Calculate())`"
+      - "Writing `Async` before `Sub`"
+      - "`Await Task.Delay(10000)` before the calculation"
+      - A larger window
+    answer: 0
+    why: "A calculation needs a thread. `Task.Run` gives it another one, and `Await` keeps the UI thread free."
+task:
+  title: Measure the difference
+  goal: See the effect of starting tasks before you wait.
+  steps:
+    - "Run the example and note the time by printing `watch.ElapsedMilliseconds`."
+    - "Change it so that each call is awaited before the next one starts."
+    - "Compare both times and explain the difference."
+    - "Let one of the two functions throw an exception, and catch it in `MainAsync`."
+  hint: "The slow version is `Dim a = Await LoadCountAsync(…)`, followed by a second line of the same form."
+  done: You measured about 500 ms and about 800 ms, and your program prints a message for the failed call.
+card:
+  meaning: Waiting for slow work without blocking the thread.
+  purpose: "Desktop windows stay usable, and independent requests can run at the same time."
+  example: "`Dim items = Await repository.LoadAsync()`"

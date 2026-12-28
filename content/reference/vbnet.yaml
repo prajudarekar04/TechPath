@@ -1,0 +1,390 @@
+- id: vb-types
+  title: VB.NET types and conversions
+  summary: "The everyday data types and how to convert between them. `Nothing` gives a number its default value, 0."
+  keywords: [vb, visual basic, dim, integer, string, decimal, nullable, option strict, cint, tryparse]
+  table:
+    head: [Type, Example, Use it for]
+    rows:
+      - ["`Integer`", "`Dim n As Integer = 3`", "Whole numbers up to about 2 billion"]
+      - ["`Long`", "`Dim n = 3L`", "Very large whole numbers"]
+      - ["`Decimal`", "`Dim price = 19.99D`", "Money"]
+      - ["`Double`", "`Dim length = 1.5`", "Measurements"]
+      - ["`String`", "`Dim name = \"Asha\"`", "Text"]
+      - ["`Boolean`", "`Dim open = True`", "Yes or no"]
+      - ["`Date`", "`Dim d = #2026-03-06#`", "Date and time"]
+      - ["`Integer?`", "`Dim n As Integer? = Nothing`", "A number that may be missing"]
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Module Program
+          Sub Main()
+              Dim amount As Integer
+              Console.WriteLine(Integer.TryParse("12a", amount))
+              Console.WriteLine($"{CInt(2.5)} {CInt(3.5)} {Math.Floor(2.9)}")
+
+              Dim hours As Integer? = Nothing
+              Console.WriteLine(If(hours, -1))
+          End Sub
+      End Module
+    output: |
+      False
+      2 4 2
+      -1
+  uses: [Reading form fields, Calculating prices, Optional database values]
+  tip: "`CInt` rounds exact halves to the nearest even number. Use `Math.Round(x, MidpointRounding.AwayFromZero)` if 2.5 must become 3."
+  related: [vb-operators, vb-strings, vb-compare]
+  lessons: [vbnet-syntax]
+- id: vb-operators
+  title: VB.NET operators
+  summary: Operators for calculating, comparing and combining conditions. Several look different from C# and Java.
+  keywords: [andalso, orelse, mod, integer division, not equal, isnot, like, concatenate]
+  table:
+    head: [Operator, Meaning, Example]
+    rows:
+      - ["`&`", "Join texts", "`\"TCK-\" & 101`"]
+      - ["`/`", "Division with decimals", "`7 / 2` is 3.5"]
+      - ["`\\`", "Division of whole numbers", "`7 \\ 2` is 3"]
+      - ["`Mod`", "Rest of a division", "`7 Mod 2` is 1"]
+      - ["`^`", "Power", "`2 ^ 3` is 8"]
+      - ["`=` and `<>`", "Equal and not equal", "`state <> \"OPEN\"`"]
+      - ["`Is` and `IsNot`", "Same object or not", "`owner IsNot Nothing`"]
+      - ["`AndAlso`, `OrElse`", "And, or; stop early", "`t IsNot Nothing AndAlso t.IsOpen`"]
+      - ["`If(a, b)`", "`a`, or `b` if `a` is Nothing", "`If(name, \"unknown\")`"]
+      - ["`Like`", "Simple text pattern", "`number Like \"TCK-###\"`"]
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Module Program
+          Sub Main()
+              Console.WriteLine($"{7 / 2} {7 \ 2} {7 Mod 2} {2 ^ 3}")
+              Console.WriteLine("TCK-101" Like "TCK-###")
+              Dim owner As String = Nothing
+              Console.WriteLine(If(owner, "unknown"))
+          End Sub
+      End Module
+    output: |
+      3.5 3 1 8
+      True
+      unknown
+  uses: [Conditions, Calculations, Checking simple formats]
+  tip: "`And` and `Or` always evaluate both sides. In conditions, prefer `AndAlso` and `OrElse`."
+  related: [vb-types, vb-control, vb-compare]
+  lessons: [vbnet-syntax]
+- id: vb-control
+  title: VB.NET conditions and loops
+  summary: "`If`, `Select Case` and the loop types, with the words that leave a loop early."
+  keywords: [if, select case, for each, for next, do while, exit for, continue for, step]
+  syntax:
+    lang: vb
+    source: |
+      If hours > 24 Then
+          ' ...
+      ElseIf hours > 4 Then
+          ' ...
+      Else
+          ' ...
+      End If
+
+      Select Case priority
+          Case 1 : ' exactly 1
+          Case 2, 3 : ' a list
+          Case 4 To 6 : ' a range
+          Case Is > 6 : ' a comparison
+          Case Else : ' everything else
+      End Select
+
+      For i = 0 To 10 Step 5        ' 0, 5, 10
+      Next
+      For Each t In tickets
+      Next
+      Do While waiting
+      Loop
+  example:
+    lang: vb
+    source: |
+      Imports System
+
+      Module Program
+          Sub Main()
+              For i = 10 To 1 Step -1
+                  If i Mod 2 = 1 Then Continue For
+                  If i < 5 Then Exit For
+                  Console.Write($"{i} ")
+              Next
+              Console.WriteLine()
+          End Sub
+      End Module
+    output: |
+      10 8 6
+  uses: [Business rules, Going through lists, Repeating until something is ready]
+  tip: "The end value is included: `For i = 0 To items.Count - 1`."
+  related: [vb-operators, vb-linq, vb-procedures]
+  lessons: [vbnet-control-flow]
+- id: vb-procedures
+  title: "VB.NET Sub, Function and parameters"
+  summary: "A `Sub` does something, a `Function` returns a value. Parameters are passed `ByVal` unless you say otherwise."
+  keywords: [sub, function, byval, byref, optional, paramarray, return, lambda, addressof]
+  syntax:
+    lang: vb
+    source: |
+      Sub Save(number As String, Optional note As String = "")
+      End Sub
+
+      Function Total(price As Decimal, count As Integer) As Decimal
+          Return price * count
+      End Function
+
+      Save("TCK-101", note:="urgent")                      ' named argument
+      Dim twice = Function(x As Integer) x * 2             ' lambda with a value
+      Dim show = Sub(x As Integer) Console.WriteLine(x)    ' lambda without a value
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Linq
+
+      Module Program
+          Function Sum(ParamArray values() As Integer) As Integer
+              Return values.Sum()
+          End Function
+
+          Sub Reset(ByRef counter As Integer)
+              counter = 0
+          End Sub
+
+          Sub Main()
+              Dim n = Sum(1, 2, 3)
+              Console.WriteLine(n)
+              Reset(n)
+              Console.WriteLine(n)
+          End Sub
+      End Module
+    output: |
+      6
+      0
+  uses: [Naming a business rule, Splitting long code, Passing code to LINQ]
+  tip: "Prefer a returned value to `ByRef`. The reader of the call sees at once what changes."
+  related: [vb-control, vb-linq, vb-classes]
+  lessons: [vbnet-control-flow, vbnet-events]
+- id: vb-strings
+  title: VB.NET strings
+  summary: Joining, formatting, searching and splitting text. A string never changes; each method returns a new one.
+  keywords: [string interpolation, format, substring, split, join, stringbuilder, contains, trim]
+  syntax:
+    lang: vb
+    source: |
+      $"{name} has {count} tickets"        ' interpolation
+      $"{price:0.00}  {day:yyyy-MM-dd}"    ' with a format
+      text.Trim().ToUpper()
+      text.Split(","c)                     ' "c" makes a single character
+      String.Join(", ", names)
+      "first line" & vbCrLf & "second line"
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Module Program
+          Sub Main()
+              Dim line = " TCK-102 ; ravi ;7.5 "
+              Dim parts = line.Split(";"c)
+              Dim number = parts(0).Trim()
+
+              Console.WriteLine($"[{number}] {number.Length} {number.Substring(4)}")
+              Console.WriteLine("Ravi".Equals(parts(1).Trim(), StringComparison.OrdinalIgnoreCase))
+              Console.WriteLine($"{1234.5:N2} ""quoted""")
+          End Sub
+      End Module
+    output: |
+      [TCK-102] 7 102
+      True
+      1,234.50 "quoted"
+  uses: [Messages, Reading simple text files, Comparing input]
+  tip: "Two double quotes inside a string give one quote. Use `StringBuilder` if you join text in a large loop."
+  related: [vb-types, vb-control, py-strings]
+  lessons: [vbnet-syntax]
+- id: vb-linq
+  title: VB.NET collections and LINQ
+  summary: Lists and dictionaries, and the most used queries in both writing styles.
+  keywords: [list of, dictionary, where, select, order by, group by, tolist, any, firstordefault, lambda]
+  table:
+    head: [Task, Query, With methods]
+    rows:
+      - ["Filter", "`From t In list Where t.IsOpen`", "`list.Where(Function(t) t.IsOpen)`"]
+      - ["Pick a value", "`From t In list Select t.Number`", "`list.Select(Function(t) t.Number)`"]
+      - ["Sort", "`Order By t.Hours Descending`", "`.OrderByDescending(Function(t) t.Hours)`"]
+      - ["First or Nothing", "", "`.FirstOrDefault()`"]
+      - ["Is there one?", "", "`.Any(Function(t) t.IsOpen)`"]
+      - ["Add up", "`Aggregate t In list Into Sum(t.Hours)`", "`.Sum(Function(t) t.Hours)`"]
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Collections.Generic
+      Imports System.Linq
+
+      Module Program
+          Sub Main()
+              Dim hours As New Dictionary(Of String, Integer) From {{"TCK-101", 6}, {"TCK-102", 20}, {"TCK-103", 9}}
+              hours("TCK-104") = 2
+
+              Dim longOnes = From p In hours Where p.Value > 5 Order By p.Value Select p.Key
+              Console.WriteLine(String.Join(" ", longOnes))
+              Console.WriteLine(hours.Values.Sum())
+              Console.WriteLine(hours.ContainsKey("TCK-999"))
+          End Sub
+      End Module
+    output: |
+      TCK-101 TCK-103 TCK-102
+      37
+      False
+  uses: [Reports, Filtering lists for a grid, Fast search by key]
+  tip: "A query runs each time you use it. Call `ToList()` once if you need the result several times."
+  related: [vb-procedures, vb-control, java-streams-ref]
+  lessons: [vbnet-collections-linq]
+- id: vb-classes
+  title: VB.NET classes and interfaces
+  summary: The words for defining classes, properties, inheritance and contracts.
+  keywords: [class, property, sub new, inherits, implements, overridable, mustinherit, shared, readonly, me, mybase]
+  syntax:
+    lang: vb
+    source: |
+      Public Interface IHasNumber
+          ReadOnly Property Number As String
+      End Interface
+
+      Public MustInherit Class Entry
+          Implements IHasNumber
+          Public ReadOnly Property Number As String Implements IHasNumber.Number
+          Protected Sub New(number As String)
+              Me.Number = number
+          End Sub
+          Public Overridable Function Describe() As String
+              Return Number
+          End Function
+      End Class
+
+      Public Class Ticket
+          Inherits Entry
+          Public Property Title As String = ""
+          Public Sub New(number As String)
+              MyBase.New(number)
+          End Sub
+          Public Overrides Function Describe() As String
+              Return $"{MyBase.Describe()}: {Title}"
+          End Function
+      End Class
+
+      Dim t As New Ticket("TCK-101") With {.Title = "Printer"}
+  uses: [Modelling business objects, Replacing a service in tests, Sharing code between forms]
+  tip: "`MyBase.New(…)` has to be the first statement in the constructor."
+  related: [vb-compare, vb-procedures, java-types]
+  lessons: [vbnet-classes, vbnet-inheritance]
+- id: vb-errors
+  title: "VB.NET Try, Catch and Using"
+  summary: Handle an expected error, clean up in every case and pass on everything else.
+  keywords: [exception, try catch, finally, using, dispose, throw, when, on error]
+  syntax:
+    lang: vb
+    source: |
+      Try
+          Using reader = New IO.StreamReader(path)   ' closed in every case
+              text = reader.ReadToEnd()
+          End Using
+      Catch ex As IO.FileNotFoundException           ' special types first
+          text = ""
+      Catch ex As IO.IOException When attempt < 3    ' only if the condition is true
+          attempt += 1
+      Catch ex As Exception
+          Log(ex.ToString())
+          Throw                                      ' keeps the stack trace
+      Finally
+          Cursor = Cursors.Default                   ' always runs
+      End Try
+  uses: [Reading files, Database access, Calling web services]
+  tip: "`Throw ex` starts a new stack trace. A plain `Throw` keeps the original one."
+  related: [vb-async, vb-procedures, java-exceptions]
+  lessons: [vbnet-errors]
+- id: vb-async
+  title: VB.NET Async and Await
+  summary: Wait for slow work without blocking the window. Return a `Task`, and use `Async Sub` only for event handlers.
+  keywords: [async, await, task, whenall, task.run, deadlock, ui thread, responsive]
+  table:
+    head: [You want to, Write]
+    rows:
+      - ["Wait for one result", "`Dim items = Await LoadAsync()`"]
+      - ["Return a result", "`Async Function LoadAsync() As Task(Of Integer)`"]
+      - ["Return nothing", "`Async Function SaveAsync() As Task`"]
+      - ["Handle a click", "`Private Async Sub Save_Click(…) Handles Save.Click`"]
+      - ["Wait for several", "`Await Task.WhenAll(a, b)`"]
+      - ["Move a calculation away", "`Await Task.Run(Function() Calculate())`"]
+      - ["Start from `Sub Main`", "`MainAsync().GetAwaiter().GetResult()`"]
+  uses: [Loading data in a form, Calling web services, Running requests side by side]
+  tip: "`.Result` and `.Wait()` on the UI thread can block a program forever."
+  related: [vb-errors, vb-procedures]
+  lessons: [vbnet-async, vbnet-windows-forms]
+- id: vb-cli
+  title: VB.NET projects on the command line
+  summary: "Create, run, test and publish VB.NET projects with the `dotnet` command. Shown for .NET {{dotnet}}."
+  keywords: [dotnet, sdk, vbproj, new, build, run, test, publish, nuget, target framework]
+  table:
+    head: [Command, What it does]
+    rows:
+      - ["`dotnet new console -lang VB -o app`", "New console project in the folder `app`"]
+      - ["`dotnet new classlib -lang VB -o rules`", "New library"]
+      - ["`dotnet new winforms -lang VB -o desk`", "New Windows Forms project"]
+      - ["`dotnet new list --language VB`", "Shows all VB.NET templates"]
+      - ["`dotnet add package Microsoft.Data.SqlClient`", "Adds a package"]
+      - ["`dotnet add reference ../rules`", "Uses another project"]
+      - ["`dotnet run`", "Builds and starts the program"]
+      - ["`dotnet test`", "Runs the tests"]
+      - ["`dotnet publish -c Release`", "Creates the files for users"]
+  syntax:
+    lang: xml
+    source: |
+      <Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <OutputType>Exe</OutputType>
+          <TargetFramework>net{{dotnet}}.0</TargetFramework>
+          <OptionStrict>On</OptionStrict>
+        </PropertyGroup>
+      </Project>
+  uses: [Starting a project without Visual Studio, Automatic builds, Checking which version is used]
+  tip: "`<OptionStrict>On</OptionStrict>` in the project file is valid for all its files."
+  related: [vb-types, vb-compare, git-daily]
+  lessons: [vbnet-today, vbnet-modernization]
+- id: vb-compare
+  title: "VB.NET, C# and Java compared"
+  summary: The same ideas with three names. Useful for reading examples in another language.
+  keywords: [csharp, c#, java, translate, convert, difference, virtual, sealed, abstract, static, "null"]
+  table:
+    head: [VB.NET, "C#", Java]
+    rows:
+      - ["`Dim n = 3`", "`var n = 3;`", "`var n = 3;`"]
+      - ["`Nothing`", "`null` or `default`", "`null`"]
+      - ["`a Is b`", "`ReferenceEquals(a, b)`", "`a == b`"]
+      - ["`AndAlso`, `OrElse`", "`&&`, `||`", "`&&`, `||`"]
+      - ["`List(Of String)`", "`List<string>`", "`List<String>`"]
+      - ["`Function(x) x * 2`", "`x => x * 2`", "`x -> x * 2`"]
+      - ["`Me`, `MyBase`", "`this`, `base`", "`this`, `super`"]
+      - ["`Shared`", "`static`", "`static`"]
+      - ["`MustInherit`", "`abstract`", "`abstract`"]
+      - ["`NotInheritable`", "`sealed`", "`final`"]
+      - ["`Overridable`", "`virtual`", "normal method"]
+      - ["`Friend`", "`internal`", "about the same: no modifier"]
+      - ["`Dim a(2) As Integer` (3 elements)", "`new int[3]`", "`new int[3]`"]
+      - ["`Using`", "`using`", "try-with-resources"]
+      - ["`Imports`", "`using`", "`import`"]
+  uses: ["Reading C# examples", Working in mixed teams, Preparing a conversion]
+  tip: "VB.NET ignores upper and lower case in names. C# and Java do not."
+  related: [vb-types, vb-classes, java-types]
+  lessons: [vbnet-today, vbnet-syntax]

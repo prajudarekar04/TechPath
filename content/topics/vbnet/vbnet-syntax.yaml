@@ -1,0 +1,158 @@
+id: vbnet-syntax
+intro: >-
+  A VB.NET statement is one line that reads almost like a sentence: `Dim count As Integer = 3`. This lesson covers variables,
+  the most used types, operators that surprise people from other languages, and one compiler setting that prevents many mistakes.
+why: >-
+  VB.NET accepts a lot by default. With the original settings, a text can be put into a number variable with a warning at most,
+  and the program fails later at the customer. **`Option Strict On`** makes the compiler refuse such code. You find the
+  mistake while typing, not in production.
+analogy:
+  title: Labelled boxes with a strict packer
+  text: >-
+    A variable is a box with a label that says what may go in. `Option Strict On` is a packer who reads the label and
+    refuses the wrong item. With `Option Strict Off`, the packer pushes everything in and hopes that it fits.
+how:
+  steps:
+    - title: Declare variables with `Dim`
+      text: "`Dim title As String = \"Printer\"` declares a variable. You can leave out the type if the value makes it clear: `Dim count = 3` is an `Integer`."
+    - title: Know the everyday types
+      text: "`Integer` for whole numbers, `Decimal` for money, `Double` for measurements, `String`, `Boolean` and `Date`. For very large whole numbers use `Long`."
+    - title: Convert on purpose
+      text: "`CInt(x)`, `CDec(x)` and `CStr(x)` convert a value. For text typed by a user, use `Integer.TryParse`, which returns `False` instead of failing."
+    - title: Use the right operator
+      text: "`&` joins texts. `/` gives a `Double`, `\\` divides whole numbers and `Mod` gives the rest. `<>` means \"not equal\". One `=` both assigns and compares."
+    - title: Use `AndAlso` and `OrElse`
+      text: "They stop as soon as the result is clear. The older `And` and `Or` always evaluate both sides, which fails when the second side needs the first."
+  deeper:
+    - title: "`Nothing` is not only null"
+      text: "For classes, `Nothing` means \"no object\". For an `Integer` or `Date` it means the default value, such as 0. If a number may really be missing, use a nullable type: `Dim hours As Integer? = Nothing`, then test `hours.HasValue`."
+    - title: Rounding and overflow
+      text: "`CInt(2.5)` is 2, and `CInt(3.5)` is 4: exact halves are rounded to the nearest even number. If a whole number becomes too large, VB.NET throws an `OverflowException` by default, whereas C# silently continues with a wrong value unless you turn checks on."
+    - title: Names ignore upper and lower case
+      text: "`ticketCount` and `TicketCount` are the same name in VB.NET. Avoid public names in a library that differ only in case, because C# treats them as different."
+change:
+  title: Turning Option Strict on
+  before:
+    code: |
+      Option Strict Off
+
+      Dim hours As Integer = "eight"
+      Dim price As Integer = 19.99
+  action: "`Option Strict On`"
+  after:
+    code: |
+      Option Strict On
+
+      Dim hours As Integer
+      If Not Integer.TryParse("eight", hours) Then
+          Console.WriteLine("Please enter a number.")
+      End If
+      Dim price As Decimal = 19.99D
+  why: "Before, the first line fails while the program runs and the second stores 20. With the setting on, the compiler rejects both lines, so you must decide what should happen."
+diagram:
+  caption: The same mistake is found at different times, depending on one setting.
+  nodes:
+    - { id: src, label: Your source code, note: "Contains a text that is assigned to a number." }
+    - { id: opt, label: Option Strict, note: "A setting per file or for the whole project.", focus: true }
+    - { id: err, label: Compiler error, note: "Shown in the editor within seconds. Cheap to fix." }
+    - { id: run, label: Running program, note: "The conversion is tried at run time." }
+    - { id: ex, label: InvalidCastException, note: "The user sees the error. Expensive to find.", topic: vbnet-errors }
+  edges:
+    - [src, opt]
+    - [opt, err, "On"]
+    - [opt, run, "Off"]
+    - [run, ex, bad value]
+example:
+  title: Calculate support costs
+  text: The program reads the hours as text, as they would arrive from a form, and checks them before calculating.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Module Program
+          Sub Main()
+              Dim typed As String = "7"
+              Dim hours As Integer
+
+              If Not Integer.TryParse(typed, hours) Then
+                  Console.WriteLine("Please enter a whole number.")
+                  Return
+              End If
+
+              Dim rate As Decimal = 45.5D
+              Console.WriteLine("Total: " & (hours * rate).ToString("0.00"))
+              Console.WriteLine($"{hours / 2}  {hours \ 2}  {hours Mod 2}")
+
+              Dim owner As String = Nothing
+              If owner IsNot Nothing AndAlso owner.Length > 0 Then
+                  Console.WriteLine(owner)
+              Else
+                  Console.WriteLine("No owner yet")
+              End If
+          End Sub
+      End Module
+    output: |
+      Total: 318.50
+      3.5  3  1
+      No owner yet
+  explain:
+    - "`45.5D` is a `Decimal`. Without `D` it would be a `Double`, which cannot store every amount of money exactly."
+    - "`/`, `\\` and `Mod` give three different answers for the same numbers."
+    - "With `And` instead of `AndAlso`, `owner.Length` would also run for `Nothing` and throw a `NullReferenceException`."
+related:
+  - { topic: vbnet-control-flow, why: "Conditions and loops use these types and operators." }
+  - { topic: input-validation, why: "`TryParse` checks the form of a value. You still check whether it makes sense." }
+  - { topic: core-java, why: "Compare value types, references and `null` with Java." }
+pros:
+  - Declarations are easy to read aloud.
+  - Overflow in whole numbers is found instead of hidden.
+  - Option Strict gives early and clear errors.
+cons:
+  - Option Strict is off in new projects unless you change it.
+  - One `=` for two jobs confuses beginners.
+useWhen: Turn on `Option Strict` in every new project, and use `Decimal` for money.
+avoidWhen: "Do not switch it on for a large old project in one step, because hundreds of errors can appear. Start with single files."
+revision:
+  - "`Option Strict On` turns hidden conversions into compiler errors."
+  - "`&` joins text; `/` and `\\` are different divisions."
+  - Prefer `AndAlso` and `OrElse` to `And` and `Or` in conditions.
+  - "`Nothing` in a number variable means 0, not missing. Use `Integer?` for missing."
+  - Use `TryParse` for text from users and files.
+quiz:
+  - q: "What is the value of `7 \\ 2` in VB.NET?"
+    options: ["3.5", "3", "1", "4"]
+    answer: 1
+    why: "The backslash divides whole numbers and drops the rest. `7 / 2` is 3.5, and `7 Mod 2` is 1."
+  - q: "`If t Is Nothing Or t.IsClosed Then` crashes when `t` is `Nothing`. Why?"
+    options:
+      - "`Is Nothing` does not work with objects."
+      - "`Or` has a lower priority than `Is`."
+      - "`IsClosed` must be compared with `True`."
+      - "`Or` evaluates both sides, so `t.IsClosed` also runs."
+    answer: 3
+    why: "`OrElse` stops after the first `True`. That is why it is the normal choice in conditions."
+  - q: "A discount field can be empty. Which type shows the difference between \"empty\" and \"0\"?"
+    options:
+      - "`Decimal?`"
+      - "`Decimal`, set to `Nothing`"
+      - "`Integer`"
+      - "`Double`, set to -1"
+    answer: 0
+    why: "A `Decimal` that is set to `Nothing` simply contains 0. Only the nullable type can be without a value."
+task:
+  title: Make a calculation safe
+  goal: Write a small program that never crashes on bad input.
+  steps:
+    - "Put `Option Strict On` in the first line of the file."
+    - "Read a number of hours with `Console.ReadLine()`."
+    - "Use `Decimal.TryParse`, and print a friendly message for a wrong value."
+    - "Print the price for a rate of 45.50 with two decimals."
+    - "Try `7`, `7.5`, `abc` and an empty line."
+  hint: "`TryParse` uses the number format of the computer. In some countries 7,5 is correct and 7.5 is not."
+  done: All four inputs give a sensible answer and none of them ends the program with an exception.
+card:
+  meaning: "The basic words of VB.NET: `Dim`, types, conversions and operators."
+  purpose: "Correct types and `Option Strict On` move many errors from production into the editor."
+  example: "`Dim rate As Decimal = 45.5D`"

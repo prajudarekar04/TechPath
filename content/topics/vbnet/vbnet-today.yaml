@@ -1,0 +1,138 @@
+id: vbnet-today
+intro: >-
+  Visual Basic .NET (VB.NET) is a programming language for the .NET platform. Its keywords are close to English: `If … Then`,
+  `For Each`, `End Sub`. It compiles to the same kind of program as C# and uses the same libraries. Many business
+  applications on Windows are written in it, so developers often meet it when they maintain or modernize existing software.
+why: >-
+  Classic Visual Basic 6 made Windows programs quick to build, but it had limited object orientation and its own runtime.
+  In 2002 Microsoft released Visual Basic .NET: a **new language with familiar words** on the .NET platform. VB 6 code does
+  not simply compile as VB.NET. When people say "Visual Basic", first find out which of the two they mean.
+analogy:
+  title: Two languages, one factory
+  text: >-
+    Two engineers write instructions, one in English and one in French. A translator turns both into the same drawing, and the
+    factory only reads the drawing. VB.NET and C# are the two languages, the compiler is the translator, and the .NET runtime
+    is the factory. It does not know which language you used.
+figure:
+  file: vbnet-compile
+  caption: "VB.NET and C# meet in the middle: both become the same intermediate language."
+  alt: "A VB.NET file and a C# file each go through their own compiler. Both produce intermediate language in a DLL file. The .NET runtime turns that into machine code."
+how:
+  steps:
+    - title: You write source files
+      text: "Code lives in `.vb` files. A project file, `.vbproj`, says which .NET version to use and which packages are needed."
+    - title: The compiler checks and translates
+      text: "The Visual Basic compiler checks types and creates **intermediate language** (IL) in a `.dll` file. The C# compiler creates the same kind of file."
+    - title: The runtime executes it
+      text: "The .NET runtime turns IL into machine code while the program runs, and frees memory that is no longer used."
+    - title: Projects can be mixed
+      text: "One solution can contain VB.NET and C# projects that call each other. One project uses one language."
+  deeper:
+    - title: "What \"stable\" means for VB.NET"
+      text: "Microsoft's published strategy says Visual Basic keeps a **stable design** and generally follows a **consumption-only approach**: VB.NET code can use new .NET features, but the language rarely gets new syntax of its own. New C# features such as records and pattern matching have no VB.NET syntax."
+    - title: Which application types are supported
+      text: "The .NET SDK has VB.NET templates for console programs, class libraries, Windows Forms, WPF and test projects. There are none for web applications. For a new web front end or Web API, use C# and call your VB.NET libraries from it."
+    - title: Version numbers
+      text: "These lessons use Visual Basic {{vb}} on .NET {{dotnet}}. That .NET version is a long-term support release with updates until {{dotnet_end}}. .NET Framework {{framework}} is the older, Windows-only platform. Facts were checked in {{checked}}."
+diagram:
+  caption: A typical company setup. The VB.NET library is used by an old desktop program and by a new C# web API.
+  nodes:
+    - { id: desk, label: Desktop app (VB.NET), note: "A Windows Forms program that employees use every day.", topic: vbnet-windows-forms }
+    - { id: api, label: Web API (C#), note: "New web projects use C#, because VB.NET has no web templates on modern .NET.", topic: rest-api }
+    - { id: lib, label: Business library (VB.NET), note: "Rules and calculations. Both applications call the same DLL.", focus: true }
+    - { id: bcl, label: .NET libraries, note: "Collections, files, HTTP and more. The same for every .NET language." }
+    - { id: rt, label: .NET runtime, note: "Runs the compiled code and manages memory." }
+    - { id: db, label: SQL database, note: "Reached with ADO.NET.", topic: vbnet-ado-net }
+  edges:
+    - [desk, lib, calls]
+    - [api, lib, calls]
+    - [lib, bcl, uses]
+    - [bcl, rt, runs on]
+    - [lib, db, reads and writes]
+example:
+  title: The smallest useful program
+  text: >-
+    Create a folder, run `dotnet new console -lang VB`, replace the content of `Program.vb` with this code and start it with
+    `dotnet run`. It works on Windows, Linux and macOS.
+  code:
+    lang: vb
+    source: |
+      Imports System
+
+      Module Program
+          Sub Main()
+              Dim openTickets As Integer = 3
+              Console.WriteLine($"SmartDesk has {openTickets} open tickets.")
+
+              If openTickets > 0 Then
+                  Console.WriteLine("Please assign them.")
+              End If
+          End Sub
+      End Module
+    output: |
+      SmartDesk has 3 open tickets.
+      Please assign them.
+  explain:
+    - "Blocks end with words such as `End If` and `End Sub`, not with braces. There are no semicolons."
+    - "`Sub Main` in a `Module` is the start of a console program."
+    - "`$\"…{name}…\"` puts a value into a text. C# has the same feature."
+related:
+  - { topic: vbnet-syntax, why: "The next step: variables, types and the safe compiler settings." }
+  - { topic: vbnet-framework, why: "Most existing VB.NET code still runs on the older .NET Framework." }
+  - { topic: core-java, why: "The Java compiler and JVM follow the same idea of an intermediate language." }
+  - { topic: software-architecture, why: "Mixing languages works best with clear borders between projects." }
+pros:
+  - Easy to read, also for people who do not program every day.
+  - Full access to the .NET libraries and to C# projects.
+  - Stable language, so old code keeps its style and meaning.
+cons:
+  - Few new language features, and most new .NET examples are written in C#.
+  - No web project templates on modern .NET.
+  - Fewer developers and learning resources than C#.
+useWhen: You maintain or extend VB.NET applications, or your team knows VB.NET well and builds Windows desktop tools or libraries.
+avoidWhen: You start a new web application, or a new team without VB.NET experience. C# is the better choice there.
+revision:
+  - VB.NET is not VB 6. It is a .NET language with similar words.
+  - VB.NET and C# compile to the same intermediate language.
+  - The language is stable. New .NET features are used, not defined, in VB.NET.
+  - Desktop, console, library and test projects have VB.NET templates; web projects do not.
+  - VB.NET and C# projects can work together in one solution.
+quiz:
+  - q: "A VB.NET desktop application must share its price calculation with a new web API. What is a sensible plan?"
+    options:
+      - Rewrite the whole desktop application in C# first
+      - Copy the calculation into the API and keep both in step
+      - Move the calculation into a class library that both projects use
+      - Mix VB.NET and C# files in one web project
+    answer: 2
+    why: "Both languages compile to the same format, so a C# project can use a VB.NET library. The rule stays in one place."
+  - q: "What does the \"consumption-only approach\" mean?"
+    options:
+      - VB.NET programs can only read data.
+      - VB.NET can use new .NET features but rarely gets new syntax to define them.
+      - VB.NET is no longer supported by Microsoft.
+      - VB.NET projects must be converted to C#.
+    answer: 1
+    why: "Microsoft keeps the language stable and supported, but does not copy every C# feature into it."
+  - q: "Someone gives you a `.vbp` project from 1999 and asks you to open it in VB.NET. What is true?"
+    options:
+      - It is a Visual Basic 6 project, which is a different language and platform.
+      - It opens directly, because VB.NET is only a newer version.
+      - It only needs a new file extension.
+      - It runs if the .NET runtime is installed.
+    answer: 0
+    why: "VB 6 and VB.NET share many words, but the libraries, runtime and many rules differ. Moving such code is a rewrite project."
+task:
+  title: Run your first VB.NET program
+  goal: Build and change a small console program.
+  steps:
+    - "Install the .NET {{dotnet}} SDK and check it with `dotnet --version`."
+    - "Run `dotnet new console -lang VB -o hello` and open `Program.vb`."
+    - "Type in the example, run it with `dotnet run`, then change the number to 0 and run it again."
+    - "Run `dotnet new list --language VB` and note which project types exist."
+  hint: "If `dotnet` is not found, open a new terminal after the installation."
+  done: You can start the program, and you can name two project types that have no VB.NET template.
+card:
+  meaning: A readable, stable programming language that runs on the .NET platform, next to C#.
+  purpose: "Many business applications use it. You need it to maintain, extend or modernize them."
+  example: "A Windows Forms ticket tool in VB.NET uses the same library as a C# web API."

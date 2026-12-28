@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { parse } from 'yaml'
+import { VERSIONS_FILE, parseContent } from './scripts/yaml.mjs'
 
 /** Turns every content/*.yaml file into a plain JavaScript module at build time. */
 const yaml = (): Plugin => ({
@@ -9,7 +9,8 @@ const yaml = (): Plugin => ({
   enforce: 'pre',
   transform(code, id) {
     if (!id.endsWith('.yaml')) return
-    return { code: `export default ${JSON.stringify(parse(code))}`, map: null, moduleType: 'js' }
+    if (code.includes('{{')) this.addWatchFile(VERSIONS_FILE)
+    return { code: `export default ${JSON.stringify(parseContent(code))}`, map: null, moduleType: 'js' }
   },
 })
 

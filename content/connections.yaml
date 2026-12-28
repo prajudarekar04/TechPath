@@ -25,3 +25,7 @@
 - { from: observability, verb: monitors, to: ai-app-architecture, why: "It covers the complete system: backend, model calls, tools and retrieval." }
 - { from: transactions, verb: keep consistent, to: action-tools, why: "An approved action must finish completely or not happen at all." }
 - { from: caching, verb: lowers, to: api-cost-latency, why: "Repeated identical questions do not always need a new model call." }
+- { from: vbnet-windows-forms, verb: reacts to, to: vbnet-events, why: "Every click arrives as an event, and a handler answers it." }
+- { from: vbnet-async, verb: keeps usable, to: vbnet-windows-forms, why: "While a handler awaits, the window can still draw and react." }
+- { from: vbnet-ado-net, verb: sends, to: sql-revision, why: "A command carries SQL text and parameters to the database." }
+- { from: vbnet-modernization, verb: moves forward from, to: vbnet-framework, why: "First find out what the old platform is used for, then move library by library." }

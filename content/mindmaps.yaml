@@ -210,6 +210,40 @@
       children:
         - { label: Deployment basics, topic: deployment-basics }
         - { label: Cloud vs On-premise, topic: cloud-vs-onprem }
+- id: vbnet
+  title: VB.NET development
+  center: VB.NET
+  subject: vbnet
+  description: From the language to desktop programs, and from older applications to modern .NET.
+  branches:
+    - label: Language
+      children:
+        - { label: VB.NET and .NET today, topic: vbnet-today }
+        - { label: Syntax and types, topic: vbnet-syntax, key: true }
+        - { label: Conditions and loops, topic: vbnet-control-flow }
+        - { label: Collections and LINQ, topic: vbnet-collections-linq }
+    - label: Objects
+      children:
+        - { label: Classes and properties, topic: vbnet-classes, key: true }
+        - { label: Inheritance and interfaces, topic: vbnet-inheritance }
+        - { label: Events and delegates, topic: vbnet-events }
+        - { label: OOP in general, topic: oop }
+    - label: Desktop applications
+      children:
+        - { label: Windows Forms, topic: vbnet-windows-forms, key: true }
+        - { label: Async and await, topic: vbnet-async }
+    - label: Data
+      children:
+        - { label: ADO.NET, topic: vbnet-ado-net, key: true }
+        - { label: SQL, topic: sql-revision }
+    - label: Finding errors
+      children:
+        - { label: Try and Using, topic: vbnet-errors }
+        - { label: Visual Studio debugger, topic: vbnet-debugging }
+    - label: Older applications
+      children:
+        - { label: .NET Framework, topic: vbnet-framework }
+        - { label: Moving to modern .NET, topic: vbnet-modernization, key: true }
 - id: ai-application
   title: Complete AI-powered application
   center: SmartDesk

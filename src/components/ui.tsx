@@ -75,3 +75,9 @@ export const Loading = ({ error }: { error?: boolean }) => error
   : <p className="p-5 text-muted" role="status">Loading…</p>
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="card p-6 text-muted">{children}</div>
+
+/** What a program prints. */
+export const Output = ({ text }: { text?: string }) => (text ? <><h3 className="text-sm font-bold">Output</h3><pre className="code-block mt-1" tabIndex={0}><code>{text.trimEnd()}</code></pre></> : null)
+
+/** The versions a page was written for. They come from content/versions.yaml. */
+export const WrittenFor = ({ versions }: { versions?: string }) => (versions ? <p className="written-for mt-2 text-[0.95rem] text-muted"><strong>Written for:</strong> {versions}</p> : null)

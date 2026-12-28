@@ -1,0 +1,182 @@
+id: vbnet-modernization
+intro: >-
+  Modernization means moving an application from .NET Framework to modern .NET, in steps that you can test. For many VB.NET
+  class libraries and Windows Forms programs this is realistic, without a change of language. For Web Forms it is a rewrite.
+why: >-
+  Modern .NET is faster, gets new features and new packages, and does not have to be installed as a part of Windows. But a move
+  has a price and a risk. "Everything new at once" often fails, because for a year there is **no working version**. Small steps
+  keep the program usable all the time.
+analogy:
+  title: Renovating while you live there
+  text: >-
+    You do not tear down the house. You make a plan, start with the cellar that carries everything, and move from room to room.
+    After each room the water still runs. If a wall is worse than expected, you stop there and not in the middle of everything.
+how:
+  steps:
+    - title: Decide whether it is worth it
+      text: "Good reasons are missing security updates in packages, needed features or slow development. \"It is old\" alone is not a reason."
+    - title: Make a list
+      text: "Write down project types, packages, COM components and used .NET Framework features. Check for each one whether modern .NET has it or a replacement."
+    - title: Prepare on the old platform
+      text: "Update to .NET Framework 4.7.2 or later, replace `packages.config` with `PackageReference`, and add tests for important results. The program stays in use."
+    - title: Move the libraries first
+      text: "Start with the project that depends on no other. Convert the project file to the new format and target .NET Standard 2.0 or both platforms."
+    - title: Move the application last
+      text: "Change the Windows Forms project to `net{{dotnet}}.0-windows`. Test forms, reports, printing and number formats with real users."
+  deeper:
+    - title: What does not come along
+      text: "ASP.NET Web Forms, WCF servers, .NET Remoting, application domains and Workflow Foundation are not part of modern .NET. For WCF servers there is the community project CoreWCF. Web Forms pages need a new user interface, and the VB.NET libraries behind them can often stay."
+    - title: Tools
+      text: "The .NET Upgrade Assistant is deprecated. Microsoft now recommends the GitHub Copilot modernization agent in Visual Studio, which also supports Visual Basic projects. Treat its changes like those of a new colleague: read them, build and test."
+    - title: Which version
+      text: "This lesson uses .NET {{dotnet}}, a long-term support release with updates until {{dotnet_end}}. Every .NET version has an end date, so plan a small update every two or three years. .NET Framework did not need that."
+    - title: Stay with VB.NET or change to C#?
+      text: "They are two separate decisions. Move the platform first and keep the language. Write new web parts in C#. Convert old code to C# only if the team really wants to work in C#, because a conversion alone gives users nothing."
+change:
+  title: The project file before and after
+  before:
+    code: |
+      <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+        <PropertyGroup>
+          <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+        </PropertyGroup>
+        <ItemGroup>
+          <Compile Include="Ticket.vb" />
+          <Compile Include="TicketRules.vb" />
+          <Reference Include="System" />
+        </ItemGroup>
+        <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
+      </Project>
+  action: "convert a library to the SDK style"
+  after:
+    code: |
+      <Project Sdk="Microsoft.NET.Sdk">
+        <PropertyGroup>
+          <TargetFrameworks>net48;net{{dotnet}}.0</TargetFrameworks>
+          <OptionStrict>On</OptionStrict>
+        </PropertyGroup>
+      </Project>
+  why: "The new format finds all `.vb` files by itself. With two targets, the old program and the new one can use the same library during the move."
+diagram:
+  caption: A safe order. The application works after every step.
+  nodes:
+    - { id: inv, label: List of dependencies, note: "Decides whether a move is possible at all.", topic: vbnet-framework }
+    - { id: test, label: Tests for key results, note: "Prove that nothing has changed.", topic: testing }
+    - { id: lib, label: Business library, note: "First: no windows, few dependencies. Built for both platforms.", focus: true }
+    - { id: data, label: Data library, note: "Second: change to Microsoft.Data.SqlClient.", topic: vbnet-ado-net }
+    - { id: app, label: Windows Forms app, note: "Last: move to modern .NET and test with users.", focus: true }
+    - { id: web, label: New web part (C#), note: "Optional. Uses the same VB.NET library.", topic: rest-api }
+  edges:
+    - [inv, test]
+    - [test, lib, protects]
+    - [lib, data, then]
+    - [data, app, then]
+    - [lib, web, used by]
+example:
+  title: One library for the old and the new program
+  text: >-
+    This rule moved out of a form into a library with two targets. The code is the same on both platforms. If a line must differ,
+    `#If NETFRAMEWORK Then` separates it.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Public Module TicketRules
+          Public Function DueDate(created As Date, priority As Integer) As Date
+              Dim days = If(priority = 1, 1, 3)
+              Dim due = created
+              While days > 0
+                  due = due.AddDays(1)
+                  If due.DayOfWeek <> DayOfWeek.Saturday AndAlso due.DayOfWeek <> DayOfWeek.Sunday Then days -= 1
+              End While
+              Return due
+          End Function
+
+          Public Function Platform() As String
+      #If NETFRAMEWORK Then
+              Return ".NET Framework"
+      #Else
+              Return "modern .NET"
+      #End If
+          End Function
+      End Module
+
+      Module Program
+          Sub Main()
+              Dim friday = #2026-03-06#
+              Console.WriteLine(TicketRules.DueDate(friday, 1).ToString("yyyy-MM-dd"))
+              Console.WriteLine(TicketRules.DueDate(friday, 2).ToString("yyyy-MM-dd"))
+              Console.WriteLine(TicketRules.Platform())
+          End Sub
+      End Module
+    output: |
+      2026-03-09
+      2026-03-11
+      modern .NET
+  explain:
+    - "The two dates are a simple before-and-after test: they must be equal on both platforms."
+    - "`NETFRAMEWORK` is set automatically when the project is built for `net48`."
+    - "The rule has no window and no database, so it is the easiest part to move first."
+related:
+  - { topic: vbnet-framework, why: "Find out what you have before you plan a move." }
+  - { topic: testing, why: "Without tests, you cannot prove that the results are the same." }
+  - { topic: deployment-basics, why: "Deliver the new version step by step, with a way back." }
+  - { topic: software-architecture, why: "Clear borders decide how small your steps can be." }
+pros:
+  - Security updates, speed and current packages.
+  - The VB.NET code and the knowledge of the team stay useful.
+  - Every step can be tested and taken back.
+cons:
+  - Some old technologies need a rewrite.
+  - Regular updates to new .NET versions become part of the work.
+  - Two platforms at the same time are more work for a while.
+useWhen: "The application will be used and changed for years, and its dependencies exist on modern .NET."
+avoidWhen: "The application will soon be replaced or hardly changes. Then keep it safe on .NET Framework {{framework}}."
+revision:
+  - Make a list first, then decide.
+  - Libraries first, application last.
+  - Web Forms and WCF servers have no direct way to modern .NET.
+  - Changing the platform and changing the language are two decisions.
+  - After every step, there is a working program.
+quiz:
+  - q: "In which order do you move a solution with a form project, a data library and a rules library?"
+    options:
+      - Rules library, data library, form project
+      - Form project, data library, rules library
+      - All at once, to avoid two platforms
+      - The order does not matter
+    answer: 0
+    why: "Start with the part that depends on nothing. It can be built for both platforms, so the old program continues to work."
+  - q: "An ASP.NET Web Forms application in VB.NET should run on modern .NET. What is realistic?"
+    options:
+      - Change the target version in the project file
+      - Rename the `.aspx` files to `.html`
+      - Install the .NET Framework on Linux
+      - Build the pages new, and keep using VB.NET libraries where possible
+    answer: 3
+    why: "Web Forms does not exist on modern .NET. The rules in separate libraries can still be used."
+  - q: "A manager wants to change platform and language in the same project. What is the best answer?"
+    options:
+      - That is the fastest way, because everything is touched once.
+      - VB.NET does not run on modern .NET, so it is necessary.
+      - Move the platform first, because two changes at once make errors hard to find.
+      - Change the language first, because C# needs no tests.
+    answer: 2
+    why: "If a result differs, you want to know which change caused it. After the move, the language can be decided calmly."
+task:
+  title: Plan a move on one page
+  goal: Write a plan that somebody else could follow.
+  steps:
+    - "Use the fact sheet from the lesson about .NET Framework, or invent a solution with three projects."
+    - "Mark every dependency as *available*, *replacement* or *missing*."
+    - "Write the order of the projects, and one test for each step."
+    - "Say how you go back if a step fails."
+    - "Name the first step that you could finish in one week."
+  hint: "If the list contains *missing* items, solve or test these first. They decide whether the plan works."
+  done: Every step ends with a working program, and the biggest risk is tested first.
+card:
+  meaning: Moving a .NET Framework application to modern .NET in small, tested steps.
+  purpose: "Keeps a useful application safe and changeable without starting again from zero."
+  example: "`<TargetFrameworks>net48;net{{dotnet}}.0</TargetFrameworks>`"

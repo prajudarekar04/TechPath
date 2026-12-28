@@ -1,0 +1,156 @@
+id: vbnet-inheritance
+intro: >-
+  Inheritance lets one class build on another. An interface is a contract that several classes can fulfil. VB.NET uses full
+  words for both: `Inherits`, `Implements`, `Overridable`, `MustInherit`. This lesson explains these words and when to choose which.
+why: >-
+  Suppose a program sends messages by email and by chat. Without a common contract, every place needs an `If` to find out which
+  one is used. A third way means changing all those places. With an interface, new ways can be added **without touching the callers**.
+analogy:
+  title: A power socket
+  text: >-
+    A lamp and a radio are different devices, but both have the same plug. The socket is the interface: it does not care what is
+    connected. Inheritance is different. It is like building a new radio from the plans of an old one: you get every part,
+    including the ones that you did not want.
+how:
+  steps:
+    - title: Define a contract
+      text: "`Public Interface INotifier` lists procedures without a body. By convention, the name starts with `I`."
+    - title: Fulfil it
+      text: "A class writes `Implements INotifier` below its name, **and** on every procedure that fulfils a part of the contract. VB.NET asks for both."
+    - title: Share code with a base class
+      text: "`Inherits BaseClass` takes over its members. A class can have one base class, but many interfaces."
+    - title: Allow and make changes
+      text: "A procedure can be replaced only if the base class marks it as `Overridable`. The child class then uses `Overrides`. `MyBase` calls the original."
+    - title: Force or forbid it
+      text: "`MustInherit` is a class that exists only as a base. `MustOverride` is a procedure that every child has to write. `NotInheritable` closes a class."
+  deeper:
+    - title: The words in C# and Java
+      text: "`MustInherit` is `abstract`, `NotInheritable` is `sealed` in C# and `final` in Java, `Overridable` is `virtual` in C#. In Java, methods can be overridden unless they are `final`. In VB.NET and C#, it is the other way round."
+    - title: "Shadows is a trap"
+      text: "If you forget `Overrides`, the compiler warns that your procedure *shadows* the base one. Then the type of the variable, not the object, decides which one runs. Read this warning and fix it."
+    - title: Names can differ
+      text: "In VB.NET, the procedure may have another name than the interface member: `Sub SendMail(…) Implements INotifier.Send`. It is allowed, but use the same name to help the reader."
+diagram:
+  caption: The service knows only the contract. The base class holds the shared code.
+  nodes:
+    - { id: svc, label: TicketService, note: "Calls Send and does not know how the message travels." }
+    - { id: inf, label: INotifier, note: "The contract with one procedure: Send.", focus: true }
+    - { id: base, label: NotifierBase (MustInherit), note: "Adds the ticket number to every message. It cannot be created directly." }
+    - { id: mail, label: MailNotifier, note: "Inherits the base class and writes its own delivery." }
+    - { id: chat, label: ChatNotifier, note: "A second way. Nothing changed in the service." }
+    - { id: di, label: Program start, note: "Chooses the class to use and passes it to the service.", topic: dependency-injection }
+  edges:
+    - [di, svc, creates]
+    - [svc, inf, uses]
+    - [inf, base, implemented by]
+    - [base, mail, inherited by]
+    - [base, chat, inherited by]
+example:
+  title: Two ways to send one message
+  text: The base class builds the text once. Each child class only delivers it.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+
+      Public Interface INotifier
+          Sub Send(number As String, text As String)
+      End Interface
+
+      Public MustInherit Class NotifierBase
+          Implements INotifier
+
+          Public Sub Send(number As String, text As String) Implements INotifier.Send
+              Deliver($"[{number}] {text}")
+          End Sub
+
+          Protected MustOverride Sub Deliver(message As String)
+      End Class
+
+      Public Class MailNotifier
+          Inherits NotifierBase
+
+          Protected Overrides Sub Deliver(message As String)
+              Console.WriteLine("Mail: " & message)
+          End Sub
+      End Class
+
+      Public NotInheritable Class ChatNotifier
+          Inherits NotifierBase
+
+          Protected Overrides Sub Deliver(message As String)
+              Console.WriteLine("Chat: " & message)
+          End Sub
+      End Class
+
+      Module Program
+          Sub Main()
+              Dim ways() As INotifier = {New MailNotifier(), New ChatNotifier()}
+              For Each way In ways
+                  way.Send("TCK-102", "Ready for review")
+              Next
+          End Sub
+      End Module
+    output: |
+      Mail: [TCK-102] Ready for review
+      Chat: [TCK-102] Ready for review
+  explain:
+    - "`Implements INotifier.Send` at the end of the line connects the procedure with the contract."
+    - "The loop has no `If`. Each object knows its own way."
+    - "`Protected` means that only the class and its children can call `Deliver`."
+related:
+  - { topic: oop, why: "When inheritance helps in general, and why composition is often better." }
+  - { topic: vbnet-classes, why: "Properties, constructors and access levels come first." }
+  - { topic: dependency-injection, why: "Passing the right implementation into a class from outside." }
+  - { topic: vbnet-windows-forms, why: "Every form inherits from the class `Form`." }
+pros:
+  - New implementations do not change existing callers.
+  - The full words make the intention clear.
+  - The explicit `Implements` clause shows which contract a procedure fulfils.
+cons:
+  - More text than in C# or Java.
+  - Deep inheritance is hard to follow and to change.
+useWhen: "Several classes do the same job in different ways, or a test needs a simple replacement for a real service."
+avoidWhen: "There is only one implementation and no second in sight, or you only want to reuse two lines of code."
+revision:
+  - "`Implements` goes on the class and on each procedure."
+  - One base class, many interfaces.
+  - Only `Overridable` procedures can be replaced with `Overrides`.
+  - "`MustInherit` means abstract; `NotInheritable` means sealed."
+  - Take warnings about shadowing seriously.
+quiz:
+  - q: "Your class says `Implements INotifier` and has a `Sub Send`, but the compiler says that Send is not implemented. What is missing?"
+    options:
+      - "`Inherits INotifier`"
+      - "`Overrides` before `Sub`"
+      - "`Implements INotifier.Send` at the end of the procedure line"
+      - "`Shared` before `Sub`"
+    answer: 2
+    why: "VB.NET does not connect the two by name. Each procedure must say which member it fulfils."
+  - q: "What is `MustInherit` in C# or Java?"
+    options: ["`abstract`", "`static`", "`sealed` or `final`", "`virtual`"]
+    answer: 0
+    why: "The class cannot be created directly. It only serves as a base for others."
+  - q: "A base procedure is not marked as `Overridable`. You write a procedure with the same name in the child class. What happens?"
+    options:
+      - It replaces the base procedure everywhere.
+      - The program stops at run time.
+      - The base class is changed.
+      - It hides the base procedure, and the variable's type decides which one runs.
+    answer: 3
+    why: "This is shadowing. The compiler warns you, because the result often surprises."
+task:
+  title: Add a third way
+  goal: Extend the program without changing the existing classes.
+  steps:
+    - "Write a `FileNotifier` that adds the message to a text file with `IO.File.AppendAllText`."
+    - "Add it to the array in `Sub Main` and run the program."
+    - "Write a `FakeNotifier` that stores messages in a `List(Of String)`. Tests can use it."
+    - "Check that no existing class had to change."
+  hint: "`FakeNotifier` can implement `INotifier` directly. It does not need the base class."
+  done: All ways receive the same message, and only `Sub Main` and new files changed.
+card:
+  meaning: "`Implements` fulfils a contract; `Inherits` takes over a base class."
+  purpose: "Lets you add or replace parts of a program without changing the code that uses them."
+  example: "`Sub Send(…) Implements INotifier.Send`"

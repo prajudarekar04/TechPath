@@ -4,10 +4,10 @@ import { ArrowRight, PlayCircle } from 'lucide-react'
 import { TIER, subjectById, topicById, topicHref } from '../lib/content'
 import { categories } from '../lib/reference'
 import NotFound from '../components/NotFound'
-import { PageHeader, usePageTitle } from '../components/ui'
+import { PageHeader, WrittenFor, usePageTitle } from '../components/ui'
 import walks from '../../content/walkthroughs.yaml'
 
-const MAP: Record<string, string> = { foundations: 'software-engineering', databases: 'databases', llm: 'ai-llm', rag: 'rag', 'ai-apps': 'agents-tools', security: 'security-observability' }
+const MAP: Record<string, string> = { foundations: 'software-engineering', databases: 'databases', llm: 'ai-llm', rag: 'rag', 'ai-apps': 'agents-tools', security: 'security-observability', vbnet: 'vbnet' }
 
 export default function SubjectPage() {
   const x = subjectById(useParams().id)
@@ -21,6 +21,7 @@ export default function SubjectPage() {
     <div className={`s-${x.id}`}>
       <p className="mb-2 text-sm"><Link className="link" to="/subjects">Subjects</Link></p>
       <PageHeader title={x.title} lead={x.purpose} />
+      {x.versions && <div className="-mt-4 mb-6"><WrittenFor versions={x.versions} /></div>}
       <div className="mb-8 grid gap-6 rounded-[18px] bg-[var(--soft)] p-6 md:grid-cols-[1fr_300px]">
         <div><h2 className="font-bold text-[var(--strong)]">Why learn this?</h2><p className="prose-tp mt-1">{x.why}</p></div>
         <div className="flex items-center md:justify-end"><Link to={topicHref(x.topics[0].id)} className="btn btn-primary">Start: {x.topics[0].title}<ArrowRight size={16} aria-hidden className="shrink-0" /></Link></div>

@@ -2,7 +2,7 @@
 // With a subject id it checks only that subject's lessons (handy while writing).
 import fs from 'node:fs'
 import path from 'node:path'
-import { parse } from 'yaml'
+import { parseContent as parse } from './yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '../content')
 const only = process.argv[2]
@@ -20,6 +20,7 @@ for (const [id, t] of topics) {
   if (!['practice', 'frontend', 'backend', 'ai', 'knowledge', 'tools', 'data', 'guard'].includes(t.layer)) errors.push(`subjects: ${id} bad layer`)
   for (const p of t.pre) if (!topics.has(p)) errors.push(`subjects: ${id} unknown prerequisite ${p}`)
 }
+for (const s of subjects) if (!fs.existsSync(path.join(root, `../src/bundles/${s.id}.ts`))) errors.push(`subjects: ${s.id} needs src/bundles/${s.id}.ts`)
 const seen = new Map()
 const visit = (id, trail) => {
   if (trail.includes(id)) return errors.push(`subjects: prerequisite loop ${[...trail, id].join(' > ')}`)
@@ -101,6 +102,7 @@ function checkLesson(file, id, t) {
   if (l.change) { checkChange(l.change, E); changes++ }
   str(l.example, ['title', 'text'], 'example.')
   if (l.example?.code) str(l.example.code, ['lang', 'source'], 'example.code.')
+  if (l.example?.code?.output !== undefined) str(l.example.code, ['output'], 'example.code.')
   strs(l.example?.explain, 2, 4, 'example.explain')
   if (l.database) str(l.database, ['problem', 'data', 'why', 'vsSql', 'when', 'unnecessary', 'aiRole'], 'database.')
   list(l.related, 3, 5, 'related').forEach((r) => {
