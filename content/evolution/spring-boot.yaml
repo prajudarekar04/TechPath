@@ -1,0 +1,273 @@
+id: spring-boot
+title: Spring Boot
+kind: Framework
+category: java
+lessons: [spring-boot, dependency-injection, testing]
+what: "Spring Boot is a **framework** on top of Java. Its number is not the Java version: Spring Boot 4 runs on Java 17 to 27. It also sets the versions of Spring Framework, Hibernate, Jackson and Tomcat for you."
+support: Free updates until
+ltsNote: "There are no LTS versions. Each version gets about 13 months of free updates. Longer support costs money."
+checked: December 2026
+sources:
+  - [Support dates, "https://spring.io/projects/spring-boot#support"]
+  - [Release notes and migration guides, "https://github.com/spring-projects/spring-boot/wiki"]
+  - [System requirements, "https://docs.spring.io/spring-boot/system-requirements.html"]
+versions:
+  - id: "2.7"
+    released: 2022-05
+    end: 2023-06
+    docs: "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.7-Release-Notes"
+    facts: { "Java": "8 to 21", "Spring Framework": "5.3", "Packages": "`javax.*`" }
+    about: "The last version for Java 8 and for `javax` packages. Free updates ended in 2023."
+    issues:
+      - "Many guides on the web describe version 3 or 4. If an example imports `jakarta.*`, it does not fit."
+      - "Security tools report old libraries. Paid support exists, but the real answer is an upgrade."
+  - { id: "3.0", released: 2022-11, end: 2023-12, step: true }
+  - { id: "3.1", released: 2023-05, end: 2024-06, step: true }
+  - { id: "3.2", released: 2023-11, end: 2024-12, step: true }
+  - { id: "3.4", released: 2024-11, end: 2025-12, step: true }
+  - id: "3.5"
+    released: 2025-05
+    end: 2026-06
+    docs: "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.5-Release-Notes"
+    facts: { "Java": "17 to 25", "Spring Framework": "6.2", "Packages": "`jakarta.*`" }
+    about: "The last 3.x version and the right stop on the way to version 4. Its free updates have ended."
+    issues:
+      - "`Name for argument … not specified` means that the code was compiled without `-parameters`. The Maven parent sets it; own builds must add it."
+    upgrade:
+      - "From 2.7: move to Java 17 first, then to 2.7.18, then to 3.x."
+      - "`javax.servlet`, `javax.persistence` and `javax.validation` become `jakarta.*`. Libraries need a version for Jakarta EE too."
+      - "`GET /tickets/` no longer finds `/tickets`. Redirect old addresses on purpose."
+      - "`spring.redis.*` is now `spring.data.redis.*`. The module `spring-boot-properties-migrator` lists renamed settings at the start."
+      - "Hibernate 6 creates other SQL for some queries. Test reports and own HQL."
+  - id: "4.0"
+    released: 2025-11
+    end: 2026-12
+    docs: "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide"
+    facts: { "Java": "17 to 27", "Spring Framework": "7.0", "Packages": "`jakarta.*`" }
+    about: "Spring Boot is split into smaller modules, and Jackson 3 creates the JSON."
+    issues:
+      - "Auto-configuration of a library can be missing, because each technology now needs its own starter, for example `spring-boot-starter-flyway`."
+    upgrade:
+      - "Update to the newest 3.5 first and remove everything that is marked as deprecated."
+      - "`spring-boot-starter-web` is now `spring-boot-starter-webmvc`. The old name still works for a while."
+      - "Jackson moves from `com.fasterxml.jackson` to `tools.jackson`. Annotations keep their old package."
+      - "The Undertow server was removed. Use Tomcat or Jetty."
+      - "`@MockBean` was removed. Use `@MockitoBean`."
+  - id: "4.1"
+    released: 2026-06
+    end: 2027-07
+    docs: "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes"
+    facts: { "Java": "17 to 27", "Spring Framework": "7.0", "Packages": "`jakarta.*`" }
+    about: "Support for gRPC and a filter that stops HTTP clients from calling internal addresses."
+    issues:
+      - "JPA with `bootstrap-mode: deferred` fails without a task executor. Define one, or use the normal mode."
+    upgrade:
+      - "The `layertools` mode for container images was removed. Use `java -Djarmode=tools`."
+  - id: "4.2"
+    released: 2026-11
+    end: 2027-12
+    docs: "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes"
+    facts: { "Java": "17 to 27", "Spring Framework": "7.1", "Packages": "`jakarta.*`" }
+    about: "The newest version. `RestTemplate` support is deprecated, and AMQP 1.0 has its own starter."
+    issues:
+      - "`spring-boot-starter-amqp` now means AMQP 1.0. RabbitMQ projects with the usual protocol need `spring-boot-starter-rabbitmq`."
+    upgrade:
+      - "Move from `RestTemplateBuilder` to `RestClient.Builder`."
+      - "`server.forward-headers-strategy` is now `server.request.header.forwarded.strategy`. Check it when a proxy stands in front."
+features:
+  - id: jakarta
+    title: "`javax.*` packages of Java EE"
+    area: Packages
+    since: "2.7"
+    until: "3.0"
+    text: "Version 3 uses Jakarta EE. The classes are the same, but every import changes. OpenRewrite can do most of this work."
+    code:
+      lang: java
+      old: |
+        import javax.persistence.Entity;
+        import javax.persistence.Id;
+
+        @Entity
+        class Ticket {
+            @Id Long id;
+        }
+      new: |
+        import jakarta.persistence.Entity;
+        import jakarta.persistence.Id;
+
+        @Entity
+        class Ticket {
+            @Id Long id;
+        }
+  - id: security-config
+    title: "`WebSecurityConfigurerAdapter`"
+    area: Security
+    since: "2.7"
+    until: "3.0"
+    text: "The base class was removed in Spring Security 6. Security rules are now a bean. `antMatchers` became `requestMatchers`."
+    code:
+      lang: java
+      old: |
+        import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+        import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+
+        class SecurityConfig extends WebSecurityConfigurerAdapter {
+            @Override
+            protected void configure(HttpSecurity http) throws Exception {
+                http.authorizeRequests()
+                    .antMatchers("/public/**").permitAll()
+                    .anyRequest().authenticated();
+            }
+        }
+      new: |
+        import org.springframework.context.annotation.*;
+        import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+        import org.springframework.security.web.SecurityFilterChain;
+
+        @Configuration
+        class SecurityConfig {
+            @Bean
+            SecurityFilterChain rules(HttpSecurity http) throws Exception {
+                return http.authorizeHttpRequests(a -> a
+                    .requestMatchers("/public/**").permitAll()
+                    .anyRequest().authenticated()).build();
+            }
+        }
+  - id: problem-detail
+    title: Standard error answers with `ProblemDetail`
+    area: Web
+    since: "3.0"
+    text: "The answer follows RFC 9457, so every client can read it in the same way."
+    code:
+      lang: java
+      old: |
+        import java.util.Map;
+        import org.springframework.http.*;
+        import org.springframework.web.bind.annotation.*;
+
+        @RestControllerAdvice
+        class Errors {
+            @ExceptionHandler(IllegalArgumentException.class)
+            ResponseEntity<Map<String, String>> bad(IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            }
+        }
+      new: |
+        import org.springframework.http.*;
+        import org.springframework.web.bind.annotation.*;
+
+        @RestControllerAdvice
+        class Errors {
+            @ExceptionHandler(IllegalArgumentException.class)
+            ProblemDetail bad(IllegalArgumentException e) {
+                return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+            }
+        }
+  - id: service-connection
+    title: Test databases with `@ServiceConnection`
+    area: Testing
+    since: "3.1"
+    text: "Spring reads address and password from the container. The method with the settings is no longer needed."
+  - id: rest-client
+    title: "`RestClient`"
+    area: Web
+    since: "3.2"
+    text: "The modern form of `RestTemplate`. It waits for the answer like normal code."
+    code:
+      lang: java
+      old: |
+        import org.springframework.web.client.RestTemplate;
+
+        class Tickets {
+            private final RestTemplate http = new RestTemplate();
+            String load(int id) {
+                return http.getForObject("http://localhost/tickets/{id}", String.class, id);
+            }
+        }
+      new: |
+        import org.springframework.web.client.RestClient;
+
+        class Tickets {
+            private final RestClient http = RestClient.create("http://localhost");
+            String load(int id) {
+                return http.get().uri("/tickets/{id}", id).retrieve().body(String.class);
+            }
+        }
+  - id: virtual-threads
+    title: Virtual threads by one setting
+    area: Performance
+    since: "3.2"
+    text: "Set `spring.threads.virtual.enabled=true`. It needs Java 21 or newer. The size of the database pool is then the next limit."
+  - id: structured-logging
+    title: Log lines as JSON
+    area: Logging
+    since: "3.4"
+    text: "Set `logging.structured.format.console=ecs` (or `logstash`, `gelf`). An extra library is no longer needed."
+  - id: mockbean
+    title: "`@MockBean` in tests"
+    area: Testing
+    since: "2.7"
+    until: "4.0"
+    text: "`@MockitoBean` exists since Spring Boot 3.4, so you can change it before the move to version 4."
+    code:
+      lang: java
+      setup: |
+        interface TicketRepo { }
+      old: |
+        import org.springframework.boot.test.context.SpringBootTest;
+        import org.springframework.boot.test.mock.mockito.MockBean;
+
+        @SpringBootTest
+        class TicketTest {
+            @MockBean TicketRepo repo;
+        }
+      new: |
+        import org.springframework.boot.test.context.SpringBootTest;
+        import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+        @SpringBootTest
+        class TicketTest {
+            @MockitoBean TicketRepo repo;
+        }
+  - id: api-version
+    title: API versions in the mapping
+    area: Web
+    since: "4.0"
+    text: "Spring chooses the method by the version in the address, a header or a parameter. You decide which one in the settings."
+    code:
+      lang: java
+      old: |
+        import org.springframework.web.bind.annotation.*;
+
+        @RestController
+        class Tickets {
+            @GetMapping("/v2/tickets")
+            String list() { return "new form"; }
+        }
+      new: |
+        import org.springframework.web.bind.annotation.*;
+
+        @RestController
+        class Tickets {
+            @GetMapping(path = "/tickets", version = "2")
+            String list() { return "new form"; }
+        }
+  - id: retryable
+    title: "`@Retryable` without an extra library"
+    area: Resilience
+    since: "4.0"
+    text: "Before, you needed the project Spring Retry. Switch it on with `@EnableResilientMethods`."
+    code:
+      lang: java
+      new: |
+        import org.springframework.resilience.annotation.Retryable;
+
+        class Mail {
+            @Retryable(maxRetries = 3)
+            void send(String text) { }
+        }
+  - id: grpc
+    title: gRPC support
+    area: Web
+    since: "4.1"
+    text: "Starters for gRPC servers and clients are part of Spring Boot. Before, it was a separate Spring project."

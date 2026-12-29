@@ -1,0 +1,378 @@
+id: dotnet
+title: C# and .NET
+kind: Runtime and language
+category: vbnet
+lessons: [vbnet-framework, vbnet-modernization]
+what: "The .NET number names the **runtime and its libraries**. The C# version follows from it. .NET Framework (Windows only, up to {{framework}}) and .NET (all systems, from 5) are two different products. The versions of VB.NET have their own entry."
+support: Microsoft support until
+checked: "{{checked}}"
+sources:
+  - [.NET support policy, "https://dotnet.microsoft.com/platform/support/policy/dotnet-core"]
+  - [.NET Framework support, "https://learn.microsoft.com/lifecycle/products/microsoft-net-framework"]
+  - [History of C#, "https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-version-history"]
+  - [Breaking changes in .NET, "https://learn.microsoft.com/dotnet/core/compatibility/breaking-changes"]
+versions:
+  - id: "4.8"
+    name: .NET Framework 4.8
+    released: 2019-04
+    endText: "Supported as long as the Windows version it is installed on"
+    docs: "https://learn.microsoft.com/dotnet/framework/whats-new/"
+    facts: { "Default C# version": "7.3", "Runs on": Windows only, "Web": "ASP.NET Web Forms, MVC 5, Web API 2" }
+    about: "The last line of the classic .NET Framework, together with 4.8.1. It gets fixes, but no new features. Most older company programs run on it."
+    issues:
+      - "Setting `LangVersion` to a newer C# is not supported here. Some features compile, others need classes that do not exist."
+      - "Libraries for .NET 6 or newer cannot be used. Look for a build for `netstandard2.0`."
+      - "`Could not load file or assembly` is often a missing binding redirect in `app.config` or `web.config`."
+  - id: "3.1"
+    name: .NET Core 3.1
+    released: 2019-12
+    lts: true
+    end: 2022-12
+    docs: "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-core-3-1"
+    facts: { "Default C# version": "8", "Runs on": "Windows, Linux, macOS", "Web": ASP.NET Core }
+    about: "The last version with the name *Core*. Windows Forms and WPF arrived here, for Windows only."
+    issues:
+      - "Hosting providers and build images are removing it. Move to a supported version."
+    upgrade:
+      - "This is a move to another product, not an update. Web Forms, WCF services and .NET Remoting do not exist in .NET."
+      - "Settings move from `web.config` to `appsettings.json`, and project files get a new, shorter format."
+      - "Check each NuGet package first. A package without a build for .NET or .NET Standard needs a replacement."
+  - { id: "5", name: .NET 5, released: 2020-11, end: 2022-05, step: true }
+  - id: "6"
+    name: .NET 6
+    released: 2021-11
+    lts: true
+    end: 2024-11
+    docs: "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-6"
+    facts: { "Default C# version": "10", "Runs on": "Windows, Linux, macOS", "Web": "ASP.NET Core with minimal APIs" }
+    about: "One product for web, desktop and mobile. A web program can start with a few lines in one file."
+    issues:
+      - "New projects switch on nullable reference types. The many warnings are hints, not errors."
+    upgrade:
+      - "`Startup.cs` still works. The short `Program.cs` is only the new form of the template."
+      - "`FileStream` was rewritten, and `System.Drawing.Common` supports only Windows. Test file and image code."
+  - { id: "7", name: .NET 7, released: 2022-11, end: 2024-05, step: true }
+  - id: "8"
+    name: .NET 8
+    released: 2023-11
+    lts: true
+    end: 2026-11
+    docs: "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-8/overview"
+    facts: { "Default C# version": "12", "Runs on": "Windows, Linux, macOS", "Web": ASP.NET Core }
+    about: "Widely used, but its support has ended. It brought primary constructors and collection expressions with C# 12."
+    issues:
+      - "Official container images use port 8080 instead of 80 and offer a user without root rights. Check port mappings."
+    upgrade:
+      - "`BinaryFormatter` is switched off in ASP.NET Core and most project types. Use JSON instead."
+  - { id: "9", name: .NET 9, released: 2024-11, end: 2026-11, step: true }
+  - id: "10"
+    name: .NET 10
+    released: 2025-11
+    lts: true
+    end: 2028-11
+    docs: "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/overview"
+    facts: { "Default C# version": "14", "Runs on": "Windows, Linux, macOS", "Web": ASP.NET Core }
+    about: "The current long-term version. C# 14 adds extension members and the keyword `field`."
+    issues:
+      - "Inside a property, `field` is now a keyword. A class member with this name needs `@field` or `this.field` there."
+    upgrade:
+      - "`BinaryFormatter` was removed in .NET 9 and always throws."
+      - "Methods for `Span` are preferred more often in C# 14. Code that compiled before can choose another method, for example in expression trees."
+      - "Default container images now use Ubuntu instead of Debian."
+  - id: "11"
+    name: .NET 11
+    released: 2026-11
+    end: 2028-11
+    docs: "https://learn.microsoft.com/dotnet/core/whats-new/dotnet-11/overview"
+    facts: { "Default C# version": "15", "Runs on": "Windows, Linux, macOS", "Web": ASP.NET Core }
+    about: "The newest version, with C# 15 and union types. It has standard-term support, which now lasts two years."
+    issues:
+      - "It is new. Check that your hosting service and your build images offer it."
+    upgrade:
+      - "The processor must support newer instructions than before. Check old servers and small virtual machines."
+      - "Its support ends in the same month as that of .NET 10. The longer support is no reason to wait or to hurry."
+features:
+  - id: web-forms
+    title: ASP.NET Web Forms and `System.Web`
+    area: Web
+    since: "4.8"
+    until: "3.1"
+    text: "`HttpContext.Current` and `.aspx` pages exist only in .NET Framework. New pages use Razor Pages, MVC or Blazor."
+    code:
+      lang: csharp
+      old: |
+        var user = System.Web.HttpContext.Current.User;
+  - id: using-declaration
+    title: "`using` without a block"
+    area: Syntax
+    since: "3.1"
+    sinceText: "C# 8"
+    text: "The object is closed at the end of the method. One level of brackets less."
+    code:
+      lang: csharp
+      old: |
+        using (var reader = new StringReader("a"))
+        {
+            Console.WriteLine(reader.ReadLine());
+        }
+      new: |
+        using var reader = new StringReader("a");
+        Console.WriteLine(reader.ReadLine());
+  - id: switch-expression
+    title: "`switch` that returns a value"
+    area: Syntax
+    since: "3.1"
+    sinceText: "C# 8"
+    text: "Short form for choosing one value."
+    code:
+      lang: csharp
+      setup: |
+        var state = "open";
+      old: |
+        int days;
+        switch (state)
+        {
+            case "open": days = 2; break;
+            case "waiting": days = 5; break;
+            default: days = 0; break;
+        }
+      new: |
+        int days = state switch
+        {
+            "open" => 2,
+            "waiting" => 5,
+            _ => 0
+        };
+  - id: ranges
+    title: "`[^1]` and `[1..3]`"
+    area: Syntax
+    since: "3.1"
+    sinceText: "C# 8"
+    text: "Count from the end and cut out a part."
+    code:
+      lang: csharp
+      setup: |
+        var names = new[] { "Mira", "Tom", "Ann" };
+      old: |
+        var last = names[names.Length - 1];
+        var rest = names.Skip(1).ToArray();
+      new: |
+        var last = names[^1];
+        var rest = names[1..];
+  - id: records
+    title: Records
+    area: Syntax
+    since: "5"
+    sinceText: "C# 9"
+    text: "A type for data in one line. Two records with the same values are equal. `with` makes a changed copy."
+    code:
+      lang: csharp
+      member: true
+      old: |
+        class Ticket
+        {
+            public Ticket(int id, string title) { Id = id; Title = title; }
+            public int Id { get; }
+            public string Title { get; }
+            // plus Equals and GetHashCode
+        }
+      new: |
+        record Ticket(int Id, string Title);
+  - id: target-new
+    title: "`new()` without the type"
+    area: Syntax
+    since: "5"
+    sinceText: "C# 9"
+    text: "The type stands on the left side already."
+    code:
+      lang: csharp
+      old: |
+        Dictionary<string, List<int>> hours = new Dictionary<string, List<int>>();
+      new: |
+        Dictionary<string, List<int>> hours = new();
+  - id: file-namespace
+    title: Namespace for the whole file
+    area: Syntax
+    since: "6"
+    sinceText: "C# 10"
+    text: "One level of brackets less in every file."
+    code:
+      lang: csharp
+      file: true
+      old: |
+        namespace Shop
+        {
+            class Ticket { }
+        }
+      new: |
+        namespace Shop;
+
+        class Ticket { }
+  - id: dateonly
+    title: "`DateOnly` and `TimeOnly`"
+    area: Library
+    since: "6"
+    text: "A birthday has no time and no time zone."
+    code:
+      lang: csharp
+      old: |
+        DateTime birthday = new DateTime(1990, 5, 17).Date;
+      new: |
+        DateOnly birthday = new DateOnly(1990, 5, 17);
+  - id: raw-strings
+    title: Raw text with three quotation marks
+    area: Syntax
+    since: "7"
+    sinceText: "C# 11"
+    text: "Write JSON or SQL without escaping quotation marks."
+    code:
+      lang: csharp
+      old: |
+        var json = "{ \"id\": 7, \"title\": \"Printer\" }";
+      new: |
+        var json = """{ "id": 7, "title": "Printer" }""";
+  - id: required
+    title: "`required` properties"
+    area: Syntax
+    since: "7"
+    sinceText: "C# 11"
+    text: "The compiler reports a forgotten value when an object is created."
+    code:
+      lang: csharp
+      member: true
+      old: |
+        class Ticket
+        {
+            public Ticket(string title) { Title = title; }
+            public string Title { get; set; }
+        }
+      new: |
+        class Ticket
+        {
+            public required string Title { get; set; }
+        }
+  - id: primary-constructor
+    title: Constructor in the class line
+    area: Syntax
+    since: "8"
+    sinceText: "C# 12"
+    text: "Useful for services that receive other objects."
+    code:
+      lang: csharp
+      member: true
+      old: |
+        class Report
+        {
+            private readonly TextWriter _out;
+            public Report(TextWriter output) { _out = output; }
+            public void Print() { _out.WriteLine("ok"); }
+        }
+      new: |
+        class Report(TextWriter output)
+        {
+            public void Print() { output.WriteLine("ok"); }
+        }
+  - id: collection-expression
+    title: Lists with `[ … ]`
+    area: Syntax
+    since: "8"
+    sinceText: "C# 12"
+    text: "One form for arrays, lists and spans. `..` inserts another list."
+    code:
+      lang: csharp
+      old: |
+        int[] first = { 1, 2 };
+        List<int> all = new List<int>(first) { 3 };
+      new: |
+        int[] first = [1, 2];
+        List<int> all = [.. first, 3];
+  - id: countby
+    title: "`CountBy` in LINQ"
+    area: Library
+    since: "9"
+    text: "Count per key without `GroupBy`."
+    code:
+      lang: csharp
+      setup: |
+        var states = new[] { "open", "closed", "open" };
+      old: |
+        var counts = states.GroupBy(s => s)
+            .ToDictionary(g => g.Key, g => g.Count());
+      new: |
+        var counts = states.CountBy(s => s);
+  - id: field-keyword
+    title: "`field` inside a property"
+    area: Syntax
+    since: "10"
+    sinceText: "C# 14"
+    text: "Add a check to a property without writing the hidden field yourself."
+    code:
+      lang: csharp
+      member: true
+      old: |
+        class Ticket
+        {
+            private string _title = "";
+            public string Title
+            {
+                get { return _title; }
+                set { _title = value.Trim(); }
+            }
+        }
+      new: |
+        class Ticket
+        {
+            public string Title
+            {
+                get;
+                set => field = value.Trim();
+            } = "";
+        }
+  - id: null-assignment
+    title: "`?.` on the left side"
+    area: Syntax
+    since: "10"
+    sinceText: "C# 14"
+    text: "The value is set only when the object exists."
+    code:
+      lang: csharp
+      setup: |
+        var box = new List<int>[1];
+        var item = new System.Text.StringBuilder();
+      old: |
+        if (item != null) item.Length = 0;
+      new: |
+        item?.Length = 0;
+  - id: union
+    title: Union types
+    area: Syntax
+    since: "11"
+    sinceText: "C# 15"
+    text: "A value is one of several listed types. `switch` needs no default case, because the compiler knows all of them."
+    code:
+      lang: csharp
+      member: true
+      setup: |
+        record Card(string Number);
+        record Transfer(string Iban);
+      old: |
+        static class Payments
+        {
+            public static string Show(object payment) => payment switch
+            {
+                Card c => c.Number,
+                Transfer t => t.Iban,
+                _ => throw new ArgumentException("unknown payment")
+            };
+        }
+      new: |
+        union Payment(Card, Transfer);
+
+        static class Payments
+        {
+            public static string Show(Payment payment) => payment switch
+            {
+                Card c => c.Number,
+                Transfer t => t.Iban
+            };
+        }

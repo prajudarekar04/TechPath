@@ -1,0 +1,339 @@
+id: vbnet
+title: VB.NET
+kind: Language
+category: vbnet
+lessons: [vbnet-today, vbnet-framework, vbnet-modernization]
+what: "The number names the **language**, which comes with the compiler of Visual Studio. The .NET Framework or .NET version of the project is a separate choice: it decides which classes exist. You find it under *C# and .NET*."
+ltsNote: "The language has no support dates of its own. Support depends on Visual Studio and on the .NET version of the project."
+checked: "{{checked}}"
+sources:
+  - [What is new for Visual Basic, "https://learn.microsoft.com/dotnet/visual-basic/whats-new/"]
+  - [Choose the language version, "https://learn.microsoft.com/dotnet/visual-basic/language-reference/configure-language-version"]
+  - [Visual Studio support, "https://learn.microsoft.com/lifecycle/products/?terms=visual%20studio"]
+versions:
+  - id: "9"
+    name: VB 9
+    released: 2007-11
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#previous-versions"
+    facts: { "Comes with": "Visual Studio 2008", "Usual runtime of that time": ".NET Framework 2.0 to 3.5" }
+    about: "The version of LINQ, lambda functions and nullable types. Statements over several lines still need ` _` at the end."
+    issues:
+      - "Keep the ` _` at line ends. Code copied from newer examples does not compile without it."
+      - "The .NET Framework 3.5 must be switched on as a Windows feature on a new computer."
+  - id: "10"
+    name: VB 10
+    released: 2010-04
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#previous-versions"
+    facts: { "Comes with": "Visual Studio 2010", "Usual runtime of that time": ".NET Framework 4.0" }
+    about: "Less writing: short properties, lists with values, and most line continuations without ` _`."
+    issues:
+      - "`Async` and `Await` are not available. Long work in a window needs `BackgroundWorker` or `Task` with `ContinueWith`."
+    upgrade:
+      - "Old code compiles as before. A project moved to .NET Framework 4 needs new builds of mixed C++ libraries."
+  - id: "11"
+    name: VB 11
+    released: 2012-08
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#previous-versions"
+    facts: { "Comes with": "Visual Studio 2012", "Usual runtime of that time": ".NET Framework 4.5" }
+    about: "`Async` and `Await` keep a window responsive without callbacks."
+    issues:
+      - "`Async` needs .NET Framework 4.5 or newer in the project settings."
+    upgrade:
+      - "A `For Each` variable inside a lambda now has its own value for every round. In older versions all lambdas saw the last value."
+  - id: "14"
+    name: VB 14
+    released: 2015-07
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#visual-basic-14"
+    facts: { "Comes with": "Visual Studio 2015", "Usual runtime of that time": ".NET Framework 4.6" }
+    about: "The first version with the open-source compiler Roslyn. `$\"…\"`, `?.` and `NameOf` make daily code shorter."
+    issues:
+      - "The new syntax works with older .NET Framework targets, but every developer and the build server need the newer compiler."
+    upgrade:
+      - "The number jumps from 12 to 14. There is no VB 13."
+  - id: "15"
+    name: VB 15
+    released: 2017-03
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#visual-basic-15"
+    facts: { "Comes with": "Visual Studio 2017", "Usual runtime of that time": ".NET Framework 4.7" }
+    about: "Tuples return several values without an extra class. Small updates 15.3 and 15.5 followed."
+    issues:
+      - "Tuples need .NET Framework 4.7, or the package `System.ValueTuple` on older targets."
+    upgrade:
+      - "New projects can use the short project file format. Old project files continue to work."
+  - { id: "15.3", name: VB 15.3, released: 2017-08, step: true }
+  - { id: "15.5", name: VB 15.5, released: 2017-12, step: true }
+  - id: "16"
+    name: VB 16
+    released: 2019-04
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#visual-basic-160"
+    facts: { "Comes with": "Visual Studio 2019", "Usual runtime of that time": ".NET Framework 4.8 or .NET Core 3.1" }
+    about: "The first version made for .NET Core. The language itself changes very little from here on."
+    issues:
+      - "Windows Forms on .NET Core 3.1 lacked parts of `My`. They came with .NET 5."
+    upgrade:
+      - "Converting a decimal number with `CInt(Fix(x))` became faster, with the same results."
+  - { id: "16.9", name: VB 16.9, released: 2021-03, step: true }
+  - id: "17"
+    name: VB 17
+    released: 2021-11
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#visual-basic-170"
+    facts: { "Comes with": "Visual Studio 2022", "Usual runtime of that time": ".NET Framework 4.8 or .NET 6 and 8" }
+    about: "No new syntax for daily work. Visual Studio itself became a 64-bit program."
+    issues:
+      - "The 64-bit Visual Studio cannot load old 32-bit controls in the Windows Forms designer."
+    upgrade:
+      - "Visual Studio 2022 cannot build for .NET Framework 4.5.1 and older without extra steps. Move the project to 4.6.2 or newer first."
+  - id: "{{vb}}"
+    name: "VB {{vb}}"
+    released: 2025-02
+    docs: "https://learn.microsoft.com/dotnet/visual-basic/whats-new/#visual-basic-1713"
+    facts: { "Comes with": "Visual Studio 2022 (17.13) and Visual Studio {{visual_studio}}", "Usual runtime of that time": ".NET Framework {{framework}} or .NET {{dotnet}}" }
+    about: "The current version. Visual Basic uses new features of .NET libraries, but Microsoft does not plan new syntax."
+    issues:
+      - "New C# features such as records, `await foreach` and `required` have no VB syntax. A VB project can use a C# library that hides them."
+    upgrade:
+      - "Nothing to change in the code. The work is in the move from .NET Framework to .NET, not in the language."
+features:
+  - id: line-continuation
+    title: Several lines without ` _`
+    area: Syntax
+    since: "10"
+    text: "After an operator, a comma or an opening bracket the statement simply continues."
+    code:
+      lang: vb
+      old: |
+        Dim total As Integer = 10 + _
+            20 + _
+            30
+      new: |
+        Dim total As Integer = 10 +
+            20 +
+            30
+  - id: auto-property
+    title: Properties in one line
+    area: Syntax
+    since: "10"
+    text: "The compiler creates the hidden field."
+    code:
+      lang: vb
+      member: true
+      old: |
+        Private _name As String
+        Public Property Name() As String
+            Get
+                Return _name
+            End Get
+            Set(ByVal value As String)
+                _name = value
+            End Set
+        End Property
+      new: |
+        Public Property Name As String
+  - id: collection-initializer
+    title: Lists with values through `From`
+    area: Syntax
+    since: "10"
+    text: "Create and fill a list or dictionary in one statement."
+    code:
+      lang: vb
+      old: |
+        Dim names As New List(Of String)
+        names.Add("Mira")
+        names.Add("Tom")
+      new: |
+        Dim names As New List(Of String) From {"Mira", "Tom"}
+  - id: multiline-lambda
+    title: Lambda with several lines and `Sub`
+    area: Syntax
+    since: "10"
+    text: "VB 9 knows only `Function` lambdas with one expression."
+    code:
+      lang: vb
+      setup: |
+        Dim names As New List(Of String)
+      old: |
+        For Each n As String In names
+            Console.WriteLine(n)
+        Next
+      new: |
+        names.ForEach(Sub(n)
+                          Console.WriteLine(n)
+                      End Sub)
+  - id: async
+    title: "`Async` and `Await`"
+    area: Concurrency
+    since: "11"
+    text: "Wait for a file, a database or a web call without blocking the window. Needs .NET Framework 4.5 or newer."
+    code:
+      lang: vb
+      member: true
+      old: |
+        Private Sub Load()
+            Task.Factory.StartNew(Sub() Thread.Sleep(100)) _
+                .ContinueWith(Sub(t) Console.WriteLine("done"))
+        End Sub
+      new: |
+        Private Async Function LoadAsync() As Task
+            Await Task.Delay(100)
+            Console.WriteLine("done")
+        End Function
+  - id: iterator
+    title: "`Iterator` and `Yield`"
+    area: Syntax
+    since: "11"
+    text: "Return values one after the other, without building a list first."
+    code:
+      lang: vb
+      member: true
+      old: |
+        Private Function Numbers() As IEnumerable(Of Integer)
+            Dim list As New List(Of Integer)
+            For i As Integer = 1 To 3
+                list.Add(i)
+            Next
+            Return list
+        End Function
+      new: |
+        Private Iterator Function Numbers() As IEnumerable(Of Integer)
+            For i As Integer = 1 To 3
+                Yield i
+            Next
+        End Function
+  - id: interpolation
+    title: "Values inside a text with `$\"…\"`"
+    area: Syntax
+    since: "14"
+    text: "Easier to read than `String.Format`. Never build SQL this way."
+    code:
+      lang: vb
+      setup: |
+        Dim name As String = "Mira"
+        Dim price As Decimal = 19.5D
+      old: |
+        Dim text As String = String.Format("{0} pays {1:N2}", name, price)
+      new: |
+        Dim text As String = $"{name} pays {price:N2}"
+  - id: null-conditional
+    title: "`?.` for values that can be `Nothing`"
+    area: Syntax
+    since: "14"
+    text: "The rest of the expression is skipped when the value is `Nothing`."
+    code:
+      lang: vb
+      setup: |
+        Dim name As String = Nothing
+      old: |
+        Dim upper As String = Nothing
+        If name IsNot Nothing Then
+            upper = name.ToUpper()
+        End If
+      new: |
+        Dim upper As String = name?.ToUpper()
+  - id: nameof
+    title: "`NameOf`"
+    area: Syntax
+    since: "14"
+    text: "The name follows when you rename the variable in Visual Studio."
+    code:
+      lang: vb
+      member: true
+      old: |
+        Private Sub Save(ByVal title As String)
+            If title Is Nothing Then Throw New ArgumentNullException("title")
+        End Sub
+      new: |
+        Private Sub Save(ByVal title As String)
+            If title Is Nothing Then Throw New ArgumentNullException(NameOf(title))
+        End Sub
+  - id: multiline-string
+    title: Text over several lines
+    area: Syntax
+    since: "14"
+    text: "The line breaks become part of the text."
+    code:
+      lang: vb
+      old: |
+        Dim sql As String = "SELECT Id, Title" & vbCrLf & _
+            "FROM Ticket"
+      new: |
+        Dim sql As String = "SELECT Id, Title
+        FROM Ticket"
+  - id: tuples
+    title: Tuples with names
+    area: Syntax
+    since: "15"
+    text: "Return two or three values without a class or `ByRef`."
+    code:
+      lang: vb
+      member: true
+      old: |
+        Private Sub Range(ByVal list As List(Of Integer), ByRef min As Integer, ByRef max As Integer)
+            min = list.Min()
+            max = list.Max()
+        End Sub
+      new: |
+        Private Function Range(list As List(Of Integer)) As (Min As Integer, Max As Integer)
+            Return (list.Min(), list.Max())
+        End Function
+  - id: digit-separator
+    title: Binary numbers and `_` between digits
+    area: Syntax
+    since: "15"
+    text: "Large numbers and bit patterns are easier to read."
+    code:
+      lang: vb
+      old: |
+        Dim limit As Integer = 1000000
+        Dim flags As Integer = 5
+      new: |
+        Dim limit As Integer = 1_000_000
+        Dim flags As Integer = &B101
+  - id: tuple-names
+    title: Tuple names taken from the variables
+    area: Syntax
+    since: "15.3"
+    text: "You do not repeat the names."
+    code:
+      lang: vb
+      setup: |
+        Dim id As Integer = 7
+        Dim title As String = "Printer"
+      old: |
+        Dim t = (id:=id, title:=title)
+        Console.WriteLine(t.title)
+      new: |
+        Dim t = (id, title)
+        Console.WriteLine(t.title)
+  - id: named-arguments
+    title: A named argument before other arguments
+    area: Syntax
+    since: "15.5"
+    text: "The name explains a value in the middle of the list."
+    code:
+      lang: vb
+      member: true
+      setup: |
+        Private Sub Print(ByVal title As String, ByVal copies As Integer, ByVal color As Boolean)
+        End Sub
+      old: |
+        Private Sub Run()
+            Print("Bill", 2, True)
+        End Sub
+      new: |
+        Private Sub Run()
+            Print("Bill", copies:=2, True)
+        End Sub
+  - id: comments
+    title: Comments after a line continuation
+    area: Syntax
+    since: "16"
+    text: "Explain single lines of a long statement."
+    code:
+      lang: vb
+      old: |
+        ' price plus postage
+        Dim total As Integer = 100 + _
+            5
+      new: |
+        Dim total As Integer = 100 + _ ' price
+            5 ' postage

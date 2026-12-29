@@ -3,7 +3,7 @@ import type { Change, ChangeState } from '../lib/content'
 import { Rich } from './ui'
 
 /** Shows the state before and after one action. What is new, changed or removed is worked out by comparing the two states. */
-export default function BeforeAfter({ change }: { change: Change }) {
+export default function BeforeAfter({ change }: { change: Omit<Change, 'why'> & { why?: string } }) {
   const { before, after, action, why } = change
   return (
     <div className="ba-wrap">
@@ -12,7 +12,7 @@ export default function BeforeAfter({ change }: { change: Change }) {
         <p className="ba-arrow text-edge-strong" aria-hidden><ArrowRight size={22} /><ArrowDown size={22} /></p>
         <section><h4 className="mb-2 font-bold">After: <span className="font-semibold"><Rich>{action}</Rich></span></h4><State me={after} other={before} side="after" /></section>
       </div>
-      <p className="prose-tp mt-4"><strong>Why: </strong><Rich>{why}</Rich></p>
+      {why && <p className="prose-tp mt-4"><strong>Why: </strong><Rich>{why}</Rich></p>}
     </div>
   )
 }

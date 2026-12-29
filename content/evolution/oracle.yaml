@@ -1,0 +1,237 @@
+id: oracle
+title: Oracle Database
+kind: Database product
+category: sql
+lessons: [sql-revision, relational-databases]
+what: "The number names the Oracle Database **server**. The letters show the marketing idea of the time: g for grid, c for cloud, ai for AI. *26ai* is the new name of *23ai*, and its internal number is still 23."
+support: Premier support until
+checked: December 2026
+sources:
+  - [Support dates (PDF), "https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf"]
+  - [New features of 26ai, "https://docs.oracle.com/en/database/oracle/oracle-database/26/nfcoa/"]
+  - [Upgrade guide, "https://docs.oracle.com/en/database/oracle/oracle-database/26/upgrd/"]
+versions:
+  - id: "11.2"
+    name: Oracle 11g R2
+    released: 2009-09
+    lts: true
+    end: 2015-01
+    docs: "https://docs.oracle.com/cd/E11882_01/server.112/e41360/toc.htm"
+    facts: { "Longest name of a table": 30 characters, "Structure": One database without containers }
+    about: "Still found behind old company programs. All normal support has ended."
+    issues:
+      - "`ORA-00972: identifier is too long` appears for names over 30 characters."
+      - "Current drivers do not connect to it any more. Check the table of supported versions before you update a driver."
+      - "A sequence and a trigger are needed for automatic numbers."
+  - { id: "12.1", name: Oracle 12c R1, released: 2013-06, lts: true, end: 2018-07, step: true }
+  - id: "12.2"
+    name: Oracle 12c R2
+    released: 2017-03
+    end: 2022-03
+    docs: "https://docs.oracle.com/en/database/oracle/oracle-database/12.2/newft/"
+    facts: { "Longest name of a table": 128 bytes, "Structure": Containers with pluggable databases }
+    about: "Containers, long names, JSON functions and identity columns. The support has ended."
+    issues:
+      - "You connect to a pluggable database through its service name. The old SID leads to the container."
+    upgrade:
+      - "Old statistics and settings can change the plans of queries. Compare the slowest queries before and after."
+      - "`WM_CONCAT` was removed. Use `LISTAGG`."
+  - id: "19"
+    name: Oracle 19c
+    released: 2019-04
+    lts: true
+    end: 2029-12
+    docs: "https://docs.oracle.com/en/database/oracle/oracle-database/19/newft/"
+    facts: { "Longest name of a table": 128 bytes, "Structure": Containers with pluggable databases }
+    about: "The long-term version that most companies use today."
+    issues:
+      - "There is no `BOOLEAN` type for columns and no `IF NOT EXISTS`. Scripts use `NUMBER(1)` or `CHAR(1)` and catch the error."
+    upgrade:
+      - "A direct upgrade is possible from 11.2.0.4, 12.1.0.2, 12.2 and 18."
+      - "Oracle Streams was removed. Use GoldenGate for replication."
+  - id: "21"
+    name: Oracle 21c
+    released: 2021-08
+    end: 2027-07
+    docs: "https://docs.oracle.com/en/database/oracle/oracle-database/21/nfcon/"
+    facts: { "Longest name of a table": 128 bytes, "Structure": Only containers }
+    about: "An Innovation release with short support. It brought a real `JSON` type."
+    issues:
+      - "Not meant for systems that stay on one version for years."
+    upgrade:
+      - "The old structure without containers is no longer supported. Convert the database first."
+  - id: "23"
+    name: Oracle AI Database 26ai
+    released: 2023-09
+    releasedText: "2023 as 23ai, renamed to 26ai in October 2025"
+    lts: true
+    end: 2031-12
+    docs: "https://docs.oracle.com/en/database/oracle/oracle-database/26/nfcoa/"
+    facts: { "Longest name of a table": 128 bytes, "Structure": Only containers }
+    about: "The current long-term version. It adds `BOOLEAN`, `IF NOT EXISTS`, `SELECT` without `FROM` and vectors for AI search."
+    issues:
+      - "Tools show 23.26.x as the version number, although the product is called 26ai."
+    upgrade:
+      - "A direct upgrade is possible from 19c and 21c. Older databases go to 19c first."
+      - "From 23ai to 26ai you install only the normal quarterly update."
+features:
+  - id: fetch-first
+    title: "`FETCH FIRST` for the first rows"
+    area: SQL
+    since: "12.1"
+    text: "`ROWNUM` counts before sorting, which gives wrong results without a subquery."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE sale (id NUMBER, amount NUMBER);
+        INSERT INTO sale VALUES (1, 10);
+        INSERT INTO sale VALUES (2, 30);
+      old: |
+        SELECT * FROM (SELECT id FROM sale ORDER BY amount DESC)
+        WHERE ROWNUM <= 1;
+      new: |
+        SELECT id FROM sale ORDER BY amount DESC
+        FETCH FIRST 1 ROWS ONLY;
+  - id: identity
+    title: Automatic numbers with `IDENTITY`
+    area: Tables
+    since: "12.1"
+    text: "No own sequence and no trigger."
+    code:
+      lang: sql
+      old: |
+        CREATE SEQUENCE item_seq;
+        CREATE TABLE item (id NUMBER PRIMARY KEY, name VARCHAR2(20));
+        INSERT INTO item VALUES (item_seq.NEXTVAL, 'Mouse');
+      new: |
+        CREATE TABLE item (
+          id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          name VARCHAR2(20));
+        INSERT INTO item (name) VALUES ('Mouse');
+  - id: long-names
+    title: Names longer than 30 characters
+    area: Tables
+    since: "12.2"
+    testBefore: "11.2"
+    text: "Up to 128 bytes. Keep names short if a system with an older version still uses the scripts."
+    code:
+      lang: sql
+      new: |
+        CREATE TABLE customer_invoice_payment_reminder (id NUMBER);
+  - id: json-functions
+    title: Create JSON with `JSON_OBJECT`
+    area: JSON
+    since: "12.2"
+    testBefore: "11.2"
+    text: "Version 12.1 could only read JSON. Version 11 has no JSON functions."
+    code:
+      lang: sql
+      new: |
+        SELECT JSON_OBJECT('id' VALUE 7, 'title' VALUE 'Printer') FROM dual;
+  - id: listagg-distinct
+    title: "`LISTAGG(DISTINCT …)`"
+    area: SQL
+    since: "19"
+    text: "Join the different values of a group into one text."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE sale (shop NUMBER, city VARCHAR2(10));
+        INSERT INTO sale VALUES (1, 'Bonn');
+        INSERT INTO sale VALUES (1, 'Bonn');
+      old: |
+        SELECT shop, LISTAGG(city, ',') WITHIN GROUP (ORDER BY city)
+        FROM (SELECT DISTINCT shop, city FROM sale) GROUP BY shop;
+      new: |
+        SELECT shop, LISTAGG(DISTINCT city, ',') WITHIN GROUP (ORDER BY city)
+        FROM sale GROUP BY shop;
+  - id: json-type
+    title: "`JSON` data type"
+    area: JSON
+    since: "21"
+    text: "Faster than text with a check, because the database stores a prepared form."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE doc (data CLOB CHECK (data IS JSON));
+      new: |
+        CREATE TABLE doc (data JSON);
+  - id: except
+    title: "`EXCEPT` as in other databases"
+    area: SQL
+    since: "21"
+    text: "`MINUS` keeps working and does the same."
+    code:
+      lang: sql
+      old: |
+        SELECT 1 AS id FROM dual MINUS SELECT 2 FROM dual;
+      new: |
+        SELECT 1 AS id FROM dual EXCEPT SELECT 2 FROM dual;
+  - id: boolean
+    title: "`BOOLEAN` columns"
+    area: Data types
+    since: "23"
+    text: "Before, `BOOLEAN` existed only in PL/SQL."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE task (id NUMBER, done NUMBER(1) CHECK (done IN (0, 1)));
+        INSERT INTO task VALUES (1, 1);
+      new: |
+        CREATE TABLE task (id NUMBER, done BOOLEAN);
+        INSERT INTO task VALUES (1, TRUE);
+  - id: if-not-exists
+    title: "`IF NOT EXISTS` and `IF EXISTS`"
+    area: Tables
+    since: "23"
+    text: "Scripts can run twice without an error."
+    code:
+      lang: sql
+      old: |
+        BEGIN
+          EXECUTE IMMEDIATE 'CREATE TABLE note (id NUMBER)';
+        EXCEPTION WHEN OTHERS THEN
+          IF SQLCODE != -955 THEN RAISE; END IF;
+        END;
+        /
+      new: |
+        CREATE TABLE IF NOT EXISTS note (id NUMBER);
+  - id: no-dual
+    title: "`SELECT` without `FROM dual`"
+    area: SQL
+    since: "23"
+    text: "Both forms work from this version on."
+    code:
+      lang: sql
+      old: |
+        SELECT 20 + 22 FROM dual;
+      new: |
+        SELECT 20 + 22;
+  - id: multi-values
+    title: Several rows in one `INSERT`
+    area: SQL
+    since: "23"
+    text: "Other databases have had this form for a long time."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE tag (id NUMBER, name VARCHAR2(10));
+      old: |
+        INSERT ALL
+          INTO tag VALUES (1, 'new')
+          INTO tag VALUES (2, 'sale')
+        SELECT * FROM dual;
+      new: |
+        INSERT INTO tag VALUES (1, 'new'), (2, 'sale');
+  - id: vector
+    title: "`VECTOR` data type and search"
+    area: Data types
+    since: "23"
+    text: "Find texts by meaning inside the database."
+    code:
+      lang: sql
+      new: |
+        CREATE TABLE doc (id NUMBER, embedding VECTOR(2, FLOAT32));
+        INSERT INTO doc VALUES (1, '[0.1, 0.2]');
+        SELECT id FROM doc
+        ORDER BY VECTOR_DISTANCE(embedding, '[0.1, 0.3]') FETCH FIRST 1 ROWS ONLY;

@@ -10,7 +10,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
   const [q, setQ] = useState('')
   const [area, setArea] = useState('')
   const [active, setActive] = useState(0)
-  const { hits, related, partial } = useMemo(() => search(q, area), [q, area])
+  const { hits, related, note } = useMemo(() => search(q, area), [q, area])
   const all = [...hits, ...related]
   useEffect(() => { if (open) { setQ(start); setArea(''); setActive(0); ref.current?.showModal() } else ref.current?.close() }, [open, start])
   useEffect(() => { document.getElementById(`hit-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [active])
@@ -38,7 +38,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
         <div className="flex flex-wrap gap-1.5 border-b border-line px-2 pb-3 pt-1" role="group" aria-label="Search in">
           {[['', 'Everything'], ...AREAS.map((a) => [a.id, a.label])].map(([id, label]) => <button key={id} type="button" className="btn !min-h-8 !px-3 !py-0.5 !text-sm" aria-pressed={area === id} onClick={() => { setArea(id); setActive(0) }}>{label}</button>)}
         </div>
-        {partial && hits.length > 0 && <p className="px-3 pt-3 text-sm text-muted">No page contains all of these words. These contain some of them.</p>}
+        {note && <p className="px-3 pt-3 text-sm text-muted" data-testid="search-note">{note}</p>}
         <div id="search-hits" role="listbox" aria-label="Results" className="max-h-[58vh] overflow-y-auto pt-2">
           {hits.map((h, i) => Row(h, i))}
           {related.length > 0 && <div role="group" aria-labelledby="rel"><p id="rel" className="px-3 pb-1 pt-3 text-sm font-bold text-muted">Related</p>{related.map((h, i) => Row(h, hits.length + i))}</div>}

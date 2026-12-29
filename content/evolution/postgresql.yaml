@@ -1,0 +1,258 @@
+id: postgresql
+title: PostgreSQL
+kind: Database product
+category: sql
+lessons: [postgresql, sql-revision]
+what: "The number names the PostgreSQL **server**. Every year brings one main version. The number after the dot, as in 17.12, contains only fixes. Extensions such as pgvector have their own versions."
+support: Updates by the project until
+ltsNote: "PostgreSQL has no LTS versions. Every main version gets five years of fixes."
+checked: December 2026
+sources:
+  - [Support dates, "https://www.postgresql.org/support/versioning/"]
+  - [Release notes, "https://www.postgresql.org/docs/release/"]
+  - [Feature matrix, "https://www.postgresql.org/about/featurematrix/"]
+versions:
+  - { id: "11", released: 2018-10, end: 2023-11, step: true }
+  - id: "12"
+    released: 2019-10
+    end: 2024-11
+    docs: "https://www.postgresql.org/docs/12/release-12.html"
+    facts: { "Rights in the schema `public`": Everybody may create tables, "Default password method": MD5 }
+    about: "Stored calculated columns and faster `WITH` queries. No more fixes since November 2024."
+    issues:
+      - "`gen_random_uuid()` needs the extension `pgcrypto` here."
+  - id: "13"
+    released: 2020-09
+    end: 2025-11
+    docs: "https://www.postgresql.org/docs/13/release-13.html"
+    facts: { "Rights in the schema `public`": Everybody may create tables, "Default password method": MD5 }
+    about: "Smaller indexes for repeated values and UUIDs without an extension."
+    issues:
+      - "No more fixes since November 2025. Hosting services raise the price or force an upgrade."
+    upgrade:
+      - "Rebuild indexes with `REINDEX` after `pg_upgrade` to get the smaller form."
+  - id: "14"
+    released: 2021-09
+    end: 2026-11
+    docs: "https://www.postgresql.org/docs/14/release-14.html"
+    facts: { "Rights in the schema `public`": Everybody may create tables, "Default password method": SCRAM }
+    about: "Read a JSON value with square brackets, and store several ranges in one value."
+    issues:
+      - "Its last fixes came in November 2026."
+    upgrade:
+      - "New passwords are stored with SCRAM. Very old drivers cannot log in until they are updated."
+  - id: "15"
+    released: 2022-10
+    end: 2027-11
+    docs: "https://www.postgresql.org/docs/15/release-15.html"
+    facts: { "Rights in the schema `public`": Only the owner may create tables, "Default password method": SCRAM }
+    about: "`MERGE`, as other databases have it."
+    issues:
+      - "`permission denied for schema public` appears in new databases. Give the right to the user of the application, or use an own schema."
+    upgrade:
+      - "Installation scripts that create tables as a normal user need a `GRANT CREATE ON SCHEMA public`."
+      - "Backups with the old exclusive mode were removed. Update backup tools."
+  - id: "16"
+    released: 2023-09
+    end: 2028-11
+    docs: "https://www.postgresql.org/docs/16/release-16.html"
+    facts: { "Rights in the schema `public`": Only the owner may create tables, "Default password method": SCRAM }
+    about: "`ANY_VALUE`, standard JSON functions and numbers with `_` between digits."
+    issues:
+      - "A role with `CREATEROLE` can manage only roles that it created itself. Check scripts that create users."
+    upgrade:
+      - "A subquery in `FROM` no longer needs a name. Older versions still do, so keep the names if both are in use."
+  - id: "17"
+    released: 2024-09
+    end: 2029-11
+    docs: "https://www.postgresql.org/docs/17/release-17.html"
+    facts: { "Rights in the schema `public`": Only the owner may create tables, "Default password method": SCRAM }
+    about: "`JSON_TABLE`, incremental backups and a `VACUUM` that needs much less memory."
+    issues:
+      - "Index and materialized view functions run with a safe `search_path`. Own functions in an index need the schema in front of every name."
+    upgrade:
+      - "Logical replication slots can survive an upgrade from 17 on. From older versions you must create them again."
+  - id: "18"
+    released: 2025-09
+    end: 2030-11
+    docs: "https://www.postgresql.org/docs/18/release-18.html"
+    facts: { "Rights in the schema `public`": Only the owner may create tables, "Default password method": SCRAM }
+    about: "Faster reading from the disk, UUIDs in time order, and old and new values after a change."
+    issues:
+      - "A generated column without a keyword is now virtual: calculated when you read it. Write `STORED` if you need the old behaviour."
+    upgrade:
+      - "New clusters check data pages by default. `pg_upgrade` from a cluster without checksums needs `initdb --no-data-checksums`."
+      - "MD5 passwords are deprecated. Change them to SCRAM."
+  - id: "19"
+    released: 2026-11
+    end: 2031-11
+    docs: "https://www.postgresql.org/docs/19/release-19.html"
+    facts: { "Rights in the schema `public`": Only the owner may create tables, "Default password method": SCRAM }
+    about: "The newest version. `REPACK` frees disk space, also while people work with the table."
+    issues:
+      - "It is only a few weeks old. Check that your extensions and your hosting service support it."
+    upgrade:
+      - "Text is always read by the SQL standard: `\\` is a normal character. Create backups with the `pg_dump` of version 19."
+      - "Login through RADIUS was removed. A login with an MD5 password now gives a warning."
+features:
+  - id: generated
+    title: Generated columns
+    area: Tables
+    since: "12"
+    text: "The database calculates the value and keeps it correct."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE item (net INT, gross INT);
+        INSERT INTO item VALUES (100, 100 * 119 / 100);
+      new: |
+        CREATE TABLE item (net INT,
+          gross INT GENERATED ALWAYS AS (net * 119 / 100) STORED);
+        INSERT INTO item (net) VALUES (100);
+        SELECT * FROM item;
+  - id: uuid
+    title: "`gen_random_uuid()` without an extension"
+    area: Functions
+    since: "13"
+    text: "Random keys that several systems can create without asking each other."
+    code:
+      lang: sql
+      old: |
+        CREATE EXTENSION IF NOT EXISTS pgcrypto;
+        SELECT length(gen_random_uuid()::text);
+      new: |
+        SELECT length(gen_random_uuid()::text);
+  - id: with-ties
+    title: "`FETCH FIRST … WITH TIES`"
+    area: SQL
+    since: "13"
+    text: "The best three, and everybody with the same points as number three."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE score (name TEXT, points INT);
+        INSERT INTO score VALUES ('a',9),('b',8),('c',8);
+      old: |
+        SELECT name FROM (SELECT name, rank() OVER (ORDER BY points DESC) r FROM score) t
+        WHERE r <= 2 ORDER BY name;
+      new: |
+        SELECT name FROM score ORDER BY points DESC
+        FETCH FIRST 2 ROWS WITH TIES;
+  - id: json-subscript
+    title: "JSON values with `['name']`"
+    area: JSON
+    since: "14"
+    text: "Works for reading and for `UPDATE`. Only for `jsonb`."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE doc (data JSONB);
+        INSERT INTO doc VALUES ('{"color": "red"}');
+      old: |
+        UPDATE doc SET data = jsonb_set(data, '{color}', '"blue"');
+        SELECT data ->> 'color' FROM doc;
+      new: |
+        UPDATE doc SET data['color'] = '"blue"';
+        SELECT data['color'] FROM doc;
+  - id: merge
+    title: "`MERGE`"
+    area: SQL
+    since: "15"
+    text: "Insert, change or delete in one statement. For a simple \"insert or update\" with many writers, `ON CONFLICT` is still the safer choice."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE stock (id INT PRIMARY KEY, qty INT);
+        INSERT INTO stock VALUES (1, 5);
+      old: |
+        INSERT INTO stock VALUES (1, 3), (2, 4)
+        ON CONFLICT (id) DO UPDATE SET qty = stock.qty + excluded.qty;
+      new: |
+        MERGE INTO stock s USING (VALUES (1, 3), (2, 4)) AS n (id, qty) ON s.id = n.id
+        WHEN MATCHED THEN UPDATE SET qty = s.qty + n.qty
+        WHEN NOT MATCHED THEN INSERT VALUES (n.id, n.qty);
+  - id: public-schema
+    title: Everybody may create tables in `public`
+    area: Security
+    since: "11"
+    until: "15"
+    text: "In a new database only the owner has this right. Give it on purpose."
+    code:
+      lang: sql
+      setup: |
+        CREATE ROLE app;
+      old: |
+        SET ROLE app;
+        CREATE TABLE public.note (id INT);
+      new: |
+        GRANT CREATE ON SCHEMA public TO app;
+        SET ROLE app;
+        CREATE TABLE public.note (id INT);
+  - id: any-value
+    title: "`ANY_VALUE`"
+    area: SQL
+    since: "16"
+    text: "Take any value of a group when you know that all are the same."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE sale (shop INT, city TEXT, amount INT);
+        INSERT INTO sale VALUES (1,'Bonn',5),(1,'Bonn',7);
+      old: |
+        SELECT shop, MIN(city), SUM(amount) FROM sale GROUP BY shop;
+      new: |
+        SELECT shop, ANY_VALUE(city), SUM(amount) FROM sale GROUP BY shop;
+  - id: json-table
+    title: "`JSON_TABLE`"
+    area: JSON
+    since: "17"
+    text: "Turns a JSON list into rows, as the SQL standard describes it."
+    code:
+      lang: sql
+      old: |
+        SELECT (e ->> 'id')::int AS id
+        FROM jsonb_array_elements('[{"id":1},{"id":2}]'::jsonb) e;
+      new: |
+        SELECT id FROM JSON_TABLE('[{"id":1},{"id":2}]'::jsonb, '$[*]'
+          COLUMNS (id INT PATH '$.id'));
+  - id: uuidv7
+    title: "`uuidv7()`"
+    area: Functions
+    since: "18"
+    text: "UUIDs in time order. New rows land at the end of the index, which keeps inserts fast."
+    code:
+      lang: sql
+      old: |
+        SELECT length(gen_random_uuid()::text);
+      new: |
+        SELECT length(uuidv7()::text);
+  - id: returning-old
+    title: "`RETURNING` with `old` and `new`"
+    area: SQL
+    since: "18"
+    text: "See the value before and after a change, for example for a history."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE item (id INT, price INT);
+        INSERT INTO item VALUES (1, 100);
+      old: |
+        SELECT price FROM item WHERE id = 1 FOR UPDATE;
+        UPDATE item SET price = 120 WHERE id = 1 RETURNING price;
+      new: |
+        UPDATE item SET price = 120 WHERE id = 1
+        RETURNING old.price AS before, new.price AS after;
+  - id: repack
+    title: "`REPACK`"
+    area: Maintenance
+    since: "19"
+    text: "Writes the table new and gives the space back. With `REPACK (CONCURRENTLY)` others can read and write meanwhile. `VACUUM FULL` still works, but locks the table."
+    code:
+      lang: sql
+      noTransaction: true
+      setup: |
+        CREATE TABLE log (id INT PRIMARY KEY);
+      old: |
+        VACUUM FULL log;
+      new: |
+        REPACK log;

@@ -1,0 +1,1611 @@
+{
+ "angular": {
+  "standalone": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "signals": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error TS2305: Module '\"@angular/core\"' has no exported member 'computed'.",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "required-input": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error TS2345: Argument of type '{ required: boolean; }' is not assignable to parameter of type 'string'.",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "control-flow": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error NG5002: Unexpected character \"EOF\" (Do you have an unescaped \"{\" in your template? Use \"{{ '{' }}\") to escape it.)",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "defer": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error NG5002: Unexpected character \"EOF\" (Do you have an unescaped \"{\" in your template? Use \"{{ '{' }}\") to escape it.)",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "signal-input": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error TS2724: '\"@angular/core\"' has no exported member named 'input'. Did you mean 'Input'?",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "standalone-default": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error NG2010: 'imports' is only valid on a component that is standalone.",
+   "on": [
+    "18",
+    "19"
+   ]
+  },
+  "linked-signal": {
+   "new-before": false,
+   "new-at": true,
+   "message": "error TS2305: Module '\"@angular/core\"' has no exported member 'linkedSignal'.",
+   "on": [
+    "18",
+    "19"
+   ]
+  },
+  "zoneless": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error TS2724: '\"@angular/core\"' has no exported member named 'provideZonelessChangeDetection'. Did you mean 'provideZoneChangeDetection'?",
+   "on": [
+    "19",
+    "20"
+   ]
+  },
+  "signal-forms": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error TS2307: Cannot find module '@angular/forms/signals' or its corresponding type declarations.",
+   "on": [
+    "20",
+    "21"
+   ]
+  },
+  "factory-resolver": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "error TS2305: Module '\"@angular/core\"' has no exported member 'ComponentFactoryResolver'.",
+   "on": [
+    "21",
+    "22"
+   ]
+  }
+ },
+ "dotnet": {
+  "web-forms": {
+   "old-before": true,
+   "old-at": false,
+   "message": "error CS0234: The type or namespace name 'HttpContext' does not exist in the namespace 'System.Web' (are you missing an assembly reference?)",
+   "on": [
+    "4.8",
+    "3.1"
+   ]
+  },
+  "using-declaration": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8370: Feature 'using declarations' is not available in C# 7.3. Please use language version 8.0 or greater.",
+   "on": [
+    "4.8",
+    "3.1"
+   ]
+  },
+  "switch-expression": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8370: Feature 'recursive patterns' is not available in C# 7.3. Please use language version 8.0 or greater.",
+   "on": [
+    "4.8",
+    "3.1"
+   ]
+  },
+  "ranges": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8370: Feature 'index operator' is not available in C# 7.3. Please use language version 8.0 or greater.",
+   "on": [
+    "4.8",
+    "3.1"
+   ]
+  },
+  "records": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "",
+   "on": [
+    "3.1",
+    "5"
+   ]
+  },
+  "target-new": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8400: Feature 'target-typed object creation' is not available in C# 8.0. Please use language version 9.0 or greater.",
+   "on": [
+    "3.1",
+    "5"
+   ]
+  },
+  "file-namespace": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8773: Feature 'file-scoped namespace' is not available in C# 9.0. Please use language version 10.0 or greater.",
+   "on": [
+    "5",
+    "6"
+   ]
+  },
+  "dateonly": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS0246: The type or namespace name 'DateOnly' could not be found (are you missing a using directive or an assembly reference?)",
+   "on": [
+    "5",
+    "6"
+   ]
+  },
+  "raw-strings": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8936: Feature 'raw string literals' is not available in C# 10.0. Please use language version 11.0 or greater.",
+   "on": [
+    "6",
+    "7"
+   ]
+  },
+  "required": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8936: Feature 'required members' is not available in C# 10.0. Please use language version 11.0 or greater.",
+   "on": [
+    "6",
+    "7"
+   ]
+  },
+  "primary-constructor": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS9058: Feature 'primary constructors' is not available in C# 11.0. Please use language version 12.0 or greater.",
+   "on": [
+    "7",
+    "8"
+   ]
+  },
+  "collection-expression": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS9058: Feature 'collection expressions' is not available in C# 11.0. Please use language version 12.0 or greater.",
+   "on": [
+    "7",
+    "8"
+   ]
+  },
+  "countby": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS1061: 'string[]' does not contain a definition for 'CountBy' and no accessible extension method 'CountBy' accepting a first argument of type 'string[]' could be found (are you missing a using ",
+   "on": [
+    "8",
+    "9"
+   ]
+  },
+  "field-keyword": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS9260: Feature 'field keyword' is not available in C# 13.0. Please use language version 14.0 or greater.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "null-assignment": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS9260: Feature 'null conditional assignment' is not available in C# 13.0. Please use language version 14.0 or greater.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "union": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error CS8803: Top-level statements must precede namespace and type declarations.",
+   "on": [
+    "10",
+    "11"
+   ]
+  }
+ },
+ "java": {
+  "lambda-streams": {
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    null,
+    "8"
+   ]
+  },
+  "java-time": {
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    null,
+    "8"
+   ]
+  },
+  "optional": {
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    null,
+    "8"
+   ]
+  },
+  "collection-factories": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: method of(String,String)",
+   "on": [
+    "8",
+    "9"
+   ]
+  },
+  "var": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: class var",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "string-methods": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: method isBlank()",
+   "on": [
+    "10",
+    "11"
+   ]
+  },
+  "http-client": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: class HttpClient",
+   "on": [
+    "10",
+    "11"
+   ]
+  },
+  "java-ee-modules": {
+   "old-before": true,
+   "old-at": false,
+   "message": "error: package javax.xml.bind does not exist",
+   "on": [
+    "8",
+    "11"
+   ]
+  },
+  "switch-expression": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: illegal start of expression",
+   "on": [
+    "11",
+    "14"
+   ]
+  },
+  "text-blocks": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: text blocks are a preview feature and are disabled by default.",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "nashorn": {
+   "old-before": true,
+   "old-at": false,
+   "message": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"javax.script.ScriptEngine.eval(String)\" because the return value of \"javax.script.ScriptEngineManager.getEngineByName(String)\"",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "records": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: class record",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "instanceof-pattern": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: pattern matching in instanceof is a preview feature and is disabled by default.",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "stream-tolist": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: method toList()",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "sealed": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: sealed classes are a preview feature and are disabled by default.",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "pattern-switch": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: patterns in switch statements are a preview feature and are disabled by default.",
+   "on": [
+    "17",
+    "21"
+   ]
+  },
+  "virtual-threads": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: method newVirtualThreadPerTaskExecutor()",
+   "on": [
+    "17",
+    "21"
+   ]
+  },
+  "sequenced": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: cannot find symbol: method getLast()",
+   "on": [
+    "17",
+    "21"
+   ]
+  },
+  "unnamed": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: unnamed variables are a preview feature and are disabled by default.",
+   "on": [
+    "21",
+    "22"
+   ]
+  },
+  "compact-main": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: implicitly declared classes are a preview feature and are disabled by default.",
+   "on": [
+    "22",
+    "25"
+   ]
+  },
+  "flexible-constructor": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error: statements before super() is a preview feature and is disabled by default.",
+   "on": [
+    "22",
+    "25"
+   ]
+  }
+ },
+ "mysql": {
+  "window": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 5: You have an error in your SQL syntax; … near '(PARTITION BY shop ORDER BY amount DESC) AS place",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "cte": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 5: You have an error in your SQL syntax; … near 't AS (SELECT shop, SUM(amount) AS total FROM sale GROUP BY shop)",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "check": {
+   "new-before": false,
+   "new-at": true,
+   "message": "The statement runs without an error.",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "skip-locked": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 5: You have an error in your SQL syntax; … near 'SKIP LOCKED' at line 1",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "json-table": {
+   "new-before": false,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 3: You have an error in your SQL syntax; … near '('[{\"id\":1},{\"id\":2}]', '$[*]'",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "except": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 5: You have an error in your SQL syntax; … near 'SELECT id FROM b' at line 1",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "query-cache": {
+   "old-before": true,
+   "old-at": false,
+   "message": "ERROR 1064 (42000) at line 3: You have an error in your SQL syntax; … near '1' at line 1",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "grant-user": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 3: You have an error in your SQL syntax; … near 'IDENTIFIED BY 'Secret_1'' at line 1",
+   "on": [
+    "5.7",
+    "8.0"
+   ]
+  },
+  "master-status": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": false,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 3: You have an error in your SQL syntax; … near 'MASTER STATUS' at line 1",
+   "on": [
+    "8.0",
+    "8.4"
+   ]
+  },
+  "vector": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 3: You have an error in your SQL syntax; … near 'VECTOR(2))' at line 1",
+   "on": [
+    "8.4",
+    "9.7"
+   ]
+  },
+  "duality-view": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR 1064 (42000) at line 5: You have an error in your SQL syntax; … near 'JSON DUALITY VIEW customer_doc AS",
+   "on": [
+    "8.4",
+    "9.7"
+   ]
+  }
+ },
+ "node": {
+  "structured-clone": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ReferenceError: structuredClone is not defined",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "fetch": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ReferenceError: fetch is not defined",
+   "on": [
+    "17",
+    "18"
+   ]
+  },
+  "find-last": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: states.findLast is not a function",
+   "on": [
+    "17",
+    "18"
+   ]
+  },
+  "test-runner": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Error [ERR_UNKNOWN_BUILTIN_MODULE]: No such built-in module: node:test",
+   "on": [
+    "17",
+    "18"
+   ]
+  },
+  "to-sorted": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: prices.toSorted is not a function",
+   "on": [
+    "18",
+    "20"
+   ]
+  },
+  "group-by": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: Object.groupBy is not a function",
+   "on": [
+    "20",
+    "21"
+   ]
+  },
+  "require-esm": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Error [ERR_REQUIRE_ESM]: require() of ES Module /w/tax.mjs not supported.",
+   "on": [
+    "21",
+    "22"
+   ]
+  },
+  "websocket": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ReferenceError: WebSocket is not defined",
+   "on": [
+    "21",
+    "22"
+   ]
+  },
+  "create-cipher": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "TypeError: crypto.createCipher is not a function",
+   "on": [
+    "21",
+    "22"
+   ]
+  },
+  "util-is": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "TypeError: util.isString is not a function",
+   "on": [
+    "22",
+    "24"
+   ]
+  },
+  "using": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: Unexpected identifier 'file'",
+   "on": [
+    "22",
+    "24"
+   ]
+  },
+  "regexp-escape": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: RegExp.escape is not a function",
+   "on": [
+    "22",
+    "24"
+   ]
+  },
+  "temporal": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ReferenceError: Temporal is not defined",
+   "on": [
+    "24",
+    "26"
+   ]
+  },
+  "map-upsert": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: groups.getOrInsert is not a function",
+   "on": [
+    "24",
+    "26"
+   ]
+  }
+ },
+ "oracle": {
+  "fetch-first": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00933: SQL command not properly ended",
+   "on": [
+    "11",
+    "18"
+   ]
+  },
+  "identity": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-02000: missing ( keyword",
+   "on": [
+    "11",
+    "18"
+   ]
+  },
+  "long-names": {
+   "new-before": false,
+   "new-at": true,
+   "message": "ORA-00972: identifier is too long",
+   "on": [
+    "11",
+    "18"
+   ]
+  },
+  "json-functions": {
+   "new-before": false,
+   "new-at": true,
+   "message": "ORA-00907: missing right parenthesis",
+   "on": [
+    "11",
+    "18"
+   ]
+  },
+  "listagg-distinct": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-30482: DISTINCT option not allowed for this function",
+   "on": [
+    "18",
+    "21"
+   ]
+  },
+  "json-type": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00902: invalid datatype",
+   "on": [
+    "18",
+    "21"
+   ]
+  },
+  "except": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00933: SQL command not properly ended",
+   "on": [
+    "18",
+    "21"
+   ]
+  },
+  "boolean": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00902: invalid datatype",
+   "on": [
+    "21",
+    "23"
+   ]
+  },
+  "if-not-exists": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00922: missing or invalid option",
+   "on": [
+    "21",
+    "23"
+   ]
+  },
+  "no-dual": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00923: FROM keyword not found where expected",
+   "on": [
+    "21",
+    "23"
+   ]
+  },
+  "multi-values": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ORA-00933: SQL command not properly ended",
+   "on": [
+    "21",
+    "23"
+   ]
+  },
+  "vector": {
+   "new-before": false,
+   "new-at": true,
+   "message": "ORA-00907: missing right parenthesis",
+   "on": [
+    "21",
+    "23"
+   ]
+  }
+ },
+ "postgresql": {
+  "generated": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: syntax error at or near \"(\"",
+   "on": [
+    "11",
+    "12"
+   ]
+  },
+  "uuid": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: function gen_random_uuid() does not exist",
+   "on": [
+    "12",
+    "13"
+   ]
+  },
+  "with-ties": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: syntax error at or near \"WITH\"",
+   "on": [
+    "12",
+    "13"
+   ]
+  },
+  "json-subscript": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: cannot subscript type jsonb because it is not an array",
+   "on": [
+    "13",
+    "14"
+   ]
+  },
+  "merge": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: syntax error at or near \"MERGE\"",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "public-schema": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "ERROR: permission denied for schema public",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "any-value": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: function any_value(text) does not exist",
+   "on": [
+    "15",
+    "16"
+   ]
+  },
+  "json-table": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: syntax error at or near \"COLUMNS\"",
+   "on": [
+    "16",
+    "17"
+   ]
+  },
+  "uuidv7": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: function uuidv7() does not exist",
+   "on": [
+    "17",
+    "18"
+   ]
+  },
+  "returning-old": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: missing FROM-clause entry for table \"old\"",
+   "on": [
+    "17",
+    "18"
+   ]
+  },
+  "repack": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ERROR: syntax error at or near \"REPACK\"",
+   "on": [
+    "18",
+    "19"
+   ]
+  }
+ },
+ "python": {
+  "print-function": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "SyntaxError: Missing parentheses in call to 'print'. Did you mean print(\"Total:\", 3)?",
+   "on": [
+    "2.7",
+    "3.6"
+   ]
+  },
+  "division": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": true,
+   "new-at": true,
+   "prints": [
+    "3",
+    "3.5"
+   ],
+   "on": [
+    "2.7",
+    "3.6"
+   ]
+  },
+  "f-strings": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "2.7",
+    "3.6"
+   ]
+  },
+  "dataclass": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ModuleNotFoundError: No module named 'dataclasses'",
+   "on": [
+    "3.6",
+    "3.7"
+   ]
+  },
+  "walrus": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "3.7",
+    "3.8"
+   ]
+  },
+  "dict-merge": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: unsupported operand type(s) for |: 'dict' and 'dict'",
+   "on": [
+    "3.8",
+    "3.9"
+   ]
+  },
+  "builtin-generics": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: 'type' object is not subscriptable",
+   "on": [
+    "3.8",
+    "3.9"
+   ]
+  },
+  "removeprefix": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "AttributeError: 'str' object has no attribute 'removesuffix'",
+   "on": [
+    "3.8",
+    "3.9"
+   ]
+  },
+  "match": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "3.9",
+    "3.10"
+   ]
+  },
+  "union-types": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "TypeError: unsupported operand type(s) for |: 'type' and 'NoneType'",
+   "on": [
+    "3.9",
+    "3.10"
+   ]
+  },
+  "tomllib": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ModuleNotFoundError: No module named 'tomllib'",
+   "on": [
+    "3.10",
+    "3.11"
+   ]
+  },
+  "except-star": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "3.10",
+    "3.11"
+   ]
+  },
+  "fstring-quotes": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: f-string: unmatched '['",
+   "on": [
+    "3.11",
+    "3.12"
+   ]
+  },
+  "type-parameters": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: expected '('",
+   "on": [
+    "3.11",
+    "3.12"
+   ]
+  },
+  "batched": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "ImportError: cannot import name 'batched' from 'itertools' (unknown location)",
+   "on": [
+    "3.11",
+    "3.12"
+   ]
+  },
+  "distutils": {
+   "old-before": true,
+   "old-at": false,
+   "message": "ModuleNotFoundError: No module named 'distutils'",
+   "on": [
+    "3.11",
+    "3.12"
+   ]
+  },
+  "cgi": {
+   "old-before": true,
+   "old-at": false,
+   "message": "ModuleNotFoundError: No module named 'cgi'",
+   "on": [
+    "3.12",
+    "3.13"
+   ]
+  },
+  "t-strings": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "3.13",
+    "3.14"
+   ]
+  },
+  "frozendict": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "NameError: name 'frozendict' is not defined. Did you mean: 'frozenset'?",
+   "on": [
+    "3.14",
+    "3.15"
+   ]
+  },
+  "lazy-import": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "SyntaxError: invalid syntax",
+   "on": [
+    "3.14",
+    "3.15"
+   ]
+  }
+ },
+ "spring-boot": {
+  "jakarta": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": false,
+   "new-at": true,
+   "message": "package javax.persistence does not exist",
+   "on": [
+    "2.7",
+    "3.0"
+   ]
+  },
+  "security-config": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": false,
+   "new-at": true,
+   "message": "cannot find symbol",
+   "on": [
+    "2.7",
+    "3.0"
+   ]
+  },
+  "problem-detail": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "cannot find symbol",
+   "on": [
+    "2.7",
+    "3.0"
+   ]
+  },
+  "rest-client": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "cannot find symbol",
+   "on": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  "mockbean": {
+   "old-before": true,
+   "new-before": true,
+   "old-at": false,
+   "new-at": true,
+   "message": "package org.springframework.boot.test.mock.mockito does not exist",
+   "on": [
+    "3.5",
+    "4.0"
+   ]
+  },
+  "api-version": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "cannot find symbol",
+   "on": [
+    "3.5",
+    "4.0"
+   ]
+  },
+  "retryable": {
+   "new-before": false,
+   "new-at": true,
+   "message": "package org.springframework.resilience.annotation does not exist",
+   "on": [
+    "3.5",
+    "4.0"
+   ]
+  }
+ },
+ "sqlserver": {
+  "string-agg": {
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    null,
+    "2017"
+   ]
+  },
+  "trim": {
+   "old-at": true,
+   "new-at": true,
+   "on": [
+    null,
+    "2017"
+   ]
+  },
+  "utf8": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Invalid collation 'Latin1_General_100_CI_AS_SC_UTF8'.",
+   "on": [
+    "2017",
+    "2019"
+   ]
+  },
+  "greatest": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "'GREATEST' is not a recognized built-in function name.",
+   "on": [
+    "2019",
+    "2022"
+   ]
+  },
+  "generate-series": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Invalid object name 'GENERATE_SERIES'.",
+   "on": [
+    "2019",
+    "2022"
+   ]
+  },
+  "datetrunc": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "'DATETRUNC' is not a recognized built-in function name.",
+   "on": [
+    "2019",
+    "2022"
+   ]
+  },
+  "distinct-from": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Incorrect syntax near the keyword 'DISTINCT'.",
+   "on": [
+    "2019",
+    "2022"
+   ]
+  },
+  "regexp": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "'REGEXP_LIKE' is not a recognized built-in function name.",
+   "on": [
+    "2022",
+    "2025"
+   ]
+  },
+  "json-type": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "Column, parameter, or variable #1: Cannot find data type json.",
+   "on": [
+    "2022",
+    "2025"
+   ]
+  },
+  "vector": {
+   "new-before": false,
+   "new-at": true,
+   "message": "'VECTOR_DISTANCE' is not a recognized built-in function name.",
+   "on": [
+    "2022",
+    "2025"
+   ]
+  }
+ },
+ "vbnet": {
+  "line-continuation": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 9.0 does not support implicit line continuation.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "auto-property": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 9.0 does not support auto-implemented properties.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "collection-initializer": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 9.0 does not support collection initializers.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "multiline-lambda": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 9.0 does not support multi-line lambda expressions.",
+   "on": [
+    "9",
+    "10"
+   ]
+  },
+  "async": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 10.0 does not support async methods or lambdas.",
+   "on": [
+    "10",
+    "11"
+   ]
+  },
+  "iterator": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 10.0 does not support iterators.",
+   "on": [
+    "10",
+    "11"
+   ]
+  },
+  "interpolation": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 11.0 does not support interpolated strings.",
+   "on": [
+    "11",
+    "14"
+   ]
+  },
+  "null-conditional": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 11.0 does not support null conditional operations.",
+   "on": [
+    "11",
+    "14"
+   ]
+  },
+  "nameof": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 11.0 does not support 'nameof' expressions.",
+   "on": [
+    "11",
+    "14"
+   ]
+  },
+  "multiline-string": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 11.0 does not support multiline string literals.",
+   "on": [
+    "11",
+    "14"
+   ]
+  },
+  "tuples": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 14.0 does not support tuples.",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "digit-separator": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC36716: Visual Basic 14.0 does not support digit separators.",
+   "on": [
+    "14",
+    "15"
+   ]
+  },
+  "tuple-names": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC37289: Tuple element name 'title' is inferred. Please use language version 15.3 or greater to access an element by its inferred name.",
+   "on": [
+    "15",
+    "15.3"
+   ]
+  },
+  "named-arguments": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC30241: Named argument expected. Please use language version 15.5 or greater to use non-trailing named arguments.",
+   "on": [
+    "15.3",
+    "15.5"
+   ]
+  },
+  "comments": {
+   "old-before": true,
+   "new-before": false,
+   "old-at": true,
+   "new-at": true,
+   "message": "error BC37306: Please use language version 16 or greater to use comments after line continuation character.",
+   "on": [
+    "15.5",
+    "16"
+   ]
+  }
+ }
+}

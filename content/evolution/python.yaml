@@ -1,0 +1,418 @@
+id: python
+title: Python
+kind: Language and runtime
+category: python
+lessons: []
+what: "The number names the language and the standard interpreter (CPython). Packages such as pandas or Django have their own version numbers and support only certain Python versions."
+support: Security updates until
+ltsNote: "Python has no LTS versions. Every version gets about five years of updates."
+checked: December 2026
+sources:
+  - [Status of the Python versions, "https://devguide.python.org/versions/"]
+  - [What is new in Python, "https://docs.python.org/3/whatsnew/"]
+versions:
+  - id: "2.7"
+    released: 2010-07
+    end: 2020-01
+    docs: "https://docs.python.org/2.7/whatsnew/2.7.html"
+    facts: { "Text": "`str` is bytes, `unicode` is text", "Division": "`3 / 2` is `1`" }
+    about: "The last Python 2. It gets no security updates since 2020 and is found only in old scripts and tools."
+    issues:
+      - "`pip install` finds no current packages. Pin the last versions that support Python 2.7."
+      - "`UnicodeDecodeError` appears when bytes and text are mixed. Decide at every file and network call which one you have."
+  - { id: "3.6", released: 2016-12, end: 2021-12, step: true }
+  - { id: "3.7", released: 2018-06, end: 2023-06, step: true }
+  - id: "3.8"
+    released: 2019-10
+    end: 2024-10
+    docs: "https://docs.python.org/3/whatsnew/3.8.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "Still found on older servers. f-strings, data classes and `:=` are available."
+    issues:
+      - "Many packages have stopped supporting it. `pip` then installs an older release, sometimes with known security problems."
+      - "Write `List[int]` and `Dict[str, int]` from `typing`. `list[int]` fails here when the program runs."
+    upgrade:
+      - "From Python 2: `print` is a function, `/` gives a decimal number, and text and bytes are separate types. Plan real tests, not only a converter."
+      - "`dict.keys()` and `map()` no longer return lists. Use `list(...)` where you need an index."
+  - id: "3.9"
+    released: 2020-10
+    end: 2025-10
+    docs: "https://docs.python.org/3/whatsnew/3.9.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "Type hints with `list[int]`, merging of dictionaries with `|`, and time zones in the standard library."
+    issues:
+      - "On Windows, `zoneinfo` needs the package `tzdata`."
+    upgrade:
+      - "Old names such as `base64.encodestring` and `threading.Thread.isAlive` were removed."
+  - id: "3.10"
+    released: 2021-10
+    end: 2026-10
+    docs: "https://docs.python.org/3/whatsnew/3.10.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "`match` for the shape of data, `int | None` in type hints and much clearer error messages."
+    issues:
+      - "In YAML files of a build, write the version as text: `\"3.10\"`. Without quotation marks it becomes `3.1`."
+    upgrade:
+      - "Import `Mapping`, `Iterable` and others from `collections.abc`. The old names in `collections` were removed."
+  - id: "3.11"
+    released: 2022-10
+    end: 2027-10
+    docs: "https://docs.python.org/3/whatsnew/3.11.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "Clearly faster than 3.10. It reads TOML files and can handle several errors at once."
+    issues:
+      - "Packages with C code need a build for this exact version. Without one, `pip` tries to compile it."
+    upgrade:
+      - "Old names such as `inspect.getargspec` and the decorator `asyncio.coroutine` were removed."
+  - id: "3.12"
+    released: 2023-10
+    end: 2028-10
+    docs: "https://docs.python.org/3/whatsnew/3.12.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "f-strings without old limits and a short syntax for generic functions."
+    issues:
+      - "`ModuleNotFoundError: No module named 'distutils'` comes from old packages. Update them, or install `setuptools`."
+      - "A new virtual environment contains `pip`, but no longer `setuptools`."
+    upgrade:
+      - "`distutils`, `imp` and `asynchat` were removed."
+      - "`datetime.utcnow()` is deprecated. Use `datetime.now(timezone.utc)`."
+  - id: "3.13"
+    released: 2024-10
+    end: 2029-10
+    docs: "https://docs.python.org/3/whatsnew/3.13.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "A better interactive prompt and coloured errors. A separate build without the global lock is available as an experiment."
+    issues:
+      - "The build without the global lock (`python3.13t`) is separate. Many packages with C code do not support it."
+    upgrade:
+      - "Nineteen old modules were removed, among them `cgi`, `crypt`, `telnetlib` and `imghdr`."
+  - id: "3.14"
+    released: 2025-10
+    end: 2030-10
+    docs: "https://docs.python.org/3/whatsnew/3.14.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "Template strings, type hints that are evaluated only when needed, and official support for the build without the global lock."
+    issues:
+      - "On Linux, `multiprocessing` starts processes with `forkserver` instead of `fork`. Code that relied on copied variables fails."
+    upgrade:
+      - "`asyncio.get_event_loop()` raises an error when no loop runs. Use `asyncio.run(main())`."
+      - "Code that reads `__annotations__` directly should use `annotationlib` or `typing.get_type_hints`."
+  - id: "3.15"
+    released: 2026-10
+    end: 2031-10
+    docs: "https://docs.python.org/3/whatsnew/3.15.html"
+    facts: { "Text": "`str` is text, `bytes` is bytes", "Division": "`3 / 2` is `1.5`" }
+    about: "The newest version. Imports can wait until they are needed, and there is a dictionary that cannot change."
+    issues:
+      - "It is new. Check that every package you need has a build for 3.15 before you move."
+    upgrade:
+      - "`open()` now reads and writes UTF-8 by default on every system. On Windows, give the encoding for files in an old code page."
+features:
+  - id: print-function
+    title: "`print` as a statement"
+    area: Syntax
+    since: "2.7"
+    until: "3.6"
+    untilText: "3.0"
+    text: "In Python 3, `print` is a function and needs brackets."
+    code:
+      lang: python
+      old: |
+        print "Total:", 3
+      new: |
+        print("Total:", 3)
+  - id: division
+    title: Whole-number division with `/`
+    area: Behaviour
+    since: "2.7"
+    until: "3.6"
+    untilText: "3.0"
+    text: "No error, but a different result. In Python 3, `/` gives a decimal number. Use `//` for whole numbers in both versions."
+    code:
+      lang: python
+      old: |
+        print(7 / 2)
+      new: |
+        print(7 // 2)
+  - id: f-strings
+    title: f-strings
+    area: Syntax
+    since: "3.6"
+    text: "Put values directly into a text."
+    code:
+      lang: python
+      setup: |
+        name, price = "Mouse", 19.5
+      old: |
+        print("%s costs %.2f" % (name, price))
+      new: |
+        print(f"{name} costs {price:.2f}")
+  - id: dataclass
+    title: Data classes
+    area: Library
+    since: "3.7"
+    text: "Python writes the constructor, the text form and the comparison for you."
+    code:
+      lang: python
+      old: |
+        class Ticket:
+            def __init__(self, id, title):
+                self.id = id
+                self.title = title
+      new: |
+        from dataclasses import dataclass
+
+        @dataclass
+        class Ticket:
+            id: int
+            title: str
+  - id: walrus
+    title: "Assign inside a condition with `:=`"
+    area: Syntax
+    since: "3.8"
+    text: "Useful when you check a value and need it again right away."
+    code:
+      lang: python
+      setup: |
+        import re
+        line = "ticket 42"
+      old: |
+        found = re.search(r"\d+", line)
+        if found:
+            print(found.group())
+      new: |
+        if found := re.search(r"\d+", line):
+            print(found.group())
+  - id: dict-merge
+    title: "Merge dictionaries with `|`"
+    area: Syntax
+    since: "3.9"
+    text: "The right side wins when a key exists in both."
+    code:
+      lang: python
+      setup: |
+        defaults = {"size": 10, "color": "red"}
+        chosen = {"color": "blue"}
+      old: |
+        settings = {**defaults, **chosen}
+      new: |
+        settings = defaults | chosen
+  - id: builtin-generics
+    title: "`list[int]` in type hints"
+    area: Typing
+    since: "3.9"
+    text: "No import from `typing` for lists, dictionaries, sets and tuples."
+    code:
+      lang: python
+      old: |
+        from typing import Dict, List
+
+        def count(words: List[str]) -> Dict[str, int]:
+            return {w: words.count(w) for w in words}
+      new: |
+        def count(words: list[str]) -> dict[str, int]:
+            return {w: words.count(w) for w in words}
+  - id: removeprefix
+    title: "`removeprefix` and `removesuffix`"
+    area: Library
+    since: "3.9"
+    text: "`strip` removes characters, not a word. These methods remove exactly one word."
+    code:
+      lang: python
+      setup: |
+        name = "report.txt"
+      old: |
+        if name.endswith(".txt"):
+            name = name[:-len(".txt")]
+      new: |
+        name = name.removesuffix(".txt")
+  - id: match
+    title: "`match` for the shape of data"
+    area: Syntax
+    since: "3.10"
+    text: "Compares structure and takes parts out in one step."
+    code:
+      lang: python
+      setup: |
+        command = ["move", 3, 4]
+      old: |
+        if len(command) == 3 and command[0] == "move":
+            _, x, y = command
+            print(x, y)
+        else:
+            print("unknown")
+      new: |
+        match command:
+            case ["move", x, y]:
+                print(x, y)
+            case _:
+                print("unknown")
+  - id: union-types
+    title: "`int | None` in type hints"
+    area: Typing
+    since: "3.10"
+    text: "Shorter than `Optional` and `Union`."
+    code:
+      lang: python
+      old: |
+        from typing import Optional
+
+        def find(id: int) -> Optional[str]:
+            return None
+      new: |
+        def find(id: int) -> str | None:
+            return None
+  - id: tomllib
+    title: Read TOML files
+    area: Library
+    since: "3.11"
+    text: "`tomllib` reads files such as `pyproject.toml`. It cannot write them."
+    code:
+      lang: python
+      setup: |
+        text = 'name = "shop"'
+      old: |
+        # needs the package "tomli"
+        try:
+            import tomli as toml
+        except ImportError:
+            toml = None
+      new: |
+        import tomllib
+        print(tomllib.loads(text)["name"])
+  - id: except-star
+    title: Several errors at once with `except*`
+    area: Syntax
+    since: "3.11"
+    text: "Tasks that run side by side can fail together. An `ExceptionGroup` carries all errors."
+    code:
+      lang: python
+      old: |
+        errors = []
+        for job in (lambda: int("x"), lambda: [][1]):
+            try:
+                job()
+            except Exception as e:
+                errors.append(e)
+        print(len(errors))
+      new: |
+        try:
+            raise ExceptionGroup("jobs", [ValueError("x"), IndexError("y")])
+        except* ValueError as group:
+            print("values", len(group.exceptions))
+        except* IndexError as group:
+            print("indexes", len(group.exceptions))
+  - id: fstring-quotes
+    title: The same quotation marks inside an f-string
+    area: Syntax
+    since: "3.12"
+    text: "Before 3.12 the inner text needed the other kind of quotation marks."
+    code:
+      lang: python
+      setup: |
+        user = {"name": "Mira"}
+      old: |
+        print(f"Hello {user['name']}")
+      new: |
+        print(f"Hello {user["name"]}")
+  - id: type-parameters
+    title: Short syntax for generic functions
+    area: Typing
+    since: "3.12"
+    text: "No separate `TypeVar` any more."
+    code:
+      lang: python
+      old: |
+        from typing import List, TypeVar
+        T = TypeVar("T")
+
+        def first(items: List[T]) -> T:
+            return items[0]
+      new: |
+        def first[T](items: list[T]) -> T:
+            return items[0]
+  - id: batched
+    title: "`itertools.batched`"
+    area: Library
+    since: "3.12"
+    text: "Splits a list into groups of a fixed size, for example for a bulk insert."
+    code:
+      lang: python
+      setup: |
+        rows = list(range(5))
+      old: |
+        groups = [tuple(rows[i:i + 2]) for i in range(0, len(rows), 2)]
+        print(groups)
+      new: |
+        from itertools import batched
+        print(list(batched(rows, 2)))
+  - id: distutils
+    title: "`distutils` in the standard library"
+    area: Library
+    since: "2.7"
+    until: "3.12"
+    text: "Use `setuptools` for packages and `shutil` for file work."
+    code:
+      lang: python
+      old: |
+        from distutils.version import LooseVersion
+        print(LooseVersion("1.10") > LooseVersion("1.9"))
+  - id: cgi
+    title: "`cgi`, `crypt`, `telnetlib` and other old modules"
+    area: Library
+    since: "2.7"
+    until: "3.13"
+    text: "Nineteen modules were removed (PEP 594). For web forms use a framework such as Flask. Some modules live on as separate packages."
+    code:
+      lang: python
+      old: |
+        import cgi
+        print(cgi.__name__)
+  - id: t-strings
+    title: Template strings with `t"…"`
+    area: Syntax
+    since: "3.14"
+    text: "Looks like an f-string, but gives you the parts separately. A library can then escape the values, for example for HTML."
+    code:
+      lang: python
+      setup: |
+        name = "<b>Mira</b>"
+      old: |
+        from html import escape
+        print(f"Hello {escape(name)}")
+      new: |
+        from html import escape
+        page = t"Hello {name}"
+        print("".join(p if isinstance(p, str) else escape(p.value) for p in page))
+  - id: frozendict
+    title: "`frozendict`, a dictionary that cannot change"
+    area: Library
+    since: "3.15"
+    text: "Safe to share, and usable as a key when its values are."
+    code:
+      lang: python
+      old: |
+        from types import MappingProxyType
+        limits = MappingProxyType({"rows": 100})
+      new: |
+        limits = frozendict(rows=100)
+  - id: lazy-import
+    title: Lazy imports
+    area: Syntax
+    since: "3.15"
+    text: "The module is loaded at its first use. Command-line tools start faster."
+    code:
+      lang: python
+      old: |
+        def show(data):
+            import json          # loaded at the first call
+            print(json.dumps(data))
+
+        show([1, 2])
+      new: |
+        lazy import json
+
+        def show(data):
+            print(json.dumps(data))
+
+        show([1, 2])

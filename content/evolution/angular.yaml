@@ -1,0 +1,335 @@
+id: angular
+title: Angular
+kind: Framework
+category: web
+lessons: [json-api]
+what: "Angular is a **framework**. Each version accepts only certain versions of Node.js and TypeScript, see the comparison below. AngularJS (1.x) is a different, older product."
+support: Updates and LTS until
+ltsNote: "Every main version gets normal updates first and then LTS fixes. There is no separate LTS version to choose."
+checked: December 2026
+sources:
+  - [Release schedule and support, "https://angular.dev/reference/releases"]
+  - [Fitting versions of Node.js and TypeScript, "https://angular.dev/reference/versions"]
+  - [Step-by-step update guide, "https://angular.dev/update-guide"]
+versions:
+  - { id: "14", released: 2022-06, end: 2023-11, step: true }
+  - id: "15"
+    released: 2022-11
+    end: 2024-05
+    docs: "https://blog.angular.dev/angular-v15-is-now-available-df7be7f2f4c8"
+    facts: { "Node.js": "14.20, 16.13 or 18.10", "TypeScript": "4.8 to 4.9", "New components": Belong to an NgModule }
+    about: "Standalone components are final. A program no longer needs an `NgModule`."
+    issues:
+      - "Angular Material got new HTML inside. Own CSS for its old classes stops working."
+  - id: "16"
+    released: 2023-05
+    end: 2024-11
+    docs: "https://blog.angular.dev/angular-v16-is-here-4d7a28ec680d"
+    facts: { "Node.js": "16.14 or 18.10", "TypeScript": "4.9 to 5.1", "New components": Belong to an NgModule }
+    about: "First version with signals, still as a preview, and inputs that must be set."
+    issues:
+      - "Libraries in the old View Engine format no longer work (`ngcc` was removed). Update or replace them."
+    upgrade:
+      - "Update one main version at a time with `ng update`. Commit after each step."
+  - id: "17"
+    released: 2023-11
+    end: 2025-05
+    docs: "https://blog.angular.dev/introducing-angular-v17-4d7033312e4b"
+    facts: { "Node.js": "18.13 or 20.9", "TypeScript": "5.2 to 5.4", "New components": Standalone by the CLI }
+    about: "`@if` and `@for` in templates, parts of a page that load later, and a much faster build."
+    issues:
+      - "The characters `@` and `}` have a meaning in templates now. Write `&#64;` and `&#125;` in normal text."
+    upgrade:
+      - "`ng generate @angular/core:control-flow` changes `*ngIf` and `*ngFor` for you."
+      - "Projects of the older webpack build keep it. Move to the new builder in a separate step."
+  - id: "18"
+    released: 2024-05
+    end: 2025-11
+    docs: "https://blog.angular.dev/angular-v18-is-now-available-e79d5ac0affe"
+    facts: { "Node.js": "18.19, 20.11 or 22", "TypeScript": "5.4 to 5.5", "New components": Standalone by the CLI }
+    about: "The new control flow is final. Running without zone.js is possible as an experiment."
+    issues:
+      - "`HttpClientModule` is deprecated. Use `provideHttpClient()`."
+    upgrade:
+      - "Few changes in code. A good moment to clean up old modules."
+  - id: "19"
+    released: 2024-11
+    end: 2026-05
+    docs: "https://blog.angular.dev/meet-angular-v19-7b29dfd05b84"
+    facts: { "Node.js": "18.19, 20.11 or 22", "TypeScript": "5.5 to 5.8", "New components": Standalone by default }
+    about: "Components are standalone without writing it."
+    issues:
+      - "`Component is standalone, and cannot be declared in an NgModule`. Old components need `standalone: false`. `ng update` adds it."
+    upgrade:
+      - "Remove `standalone: true`. It is the default now."
+  - id: "20"
+    released: 2025-05
+    end: 2026-11
+    docs: "https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301"
+    facts: { "Node.js": "20.19, 22.12 or 24", "TypeScript": "5.8 to 5.9", "New components": Standalone by default }
+    about: "Signals including `effect` are final. `*ngIf`, `*ngFor` and `ngSwitch` are deprecated."
+    issues:
+      - "New files are named `ticket.ts` instead of `ticket.component.ts`. Settings of the CLI bring the old names back."
+    upgrade:
+      - "Node.js 18 is no longer accepted."
+  - id: "21"
+    released: 2025-11
+    end: 2027-06
+    docs: "https://blog.angular.dev/announcing-angular-v21-57946c34f14b"
+    facts: { "Node.js": "20.19, 22.12 or 24", "TypeScript": "5.9", "New components": Standalone by default }
+    about: "New projects run without zone.js and test with Vitest."
+    issues:
+      - "Without zone.js, a changed normal field does not update the page. Use a signal or `markForCheck()`."
+    upgrade:
+      - "Projects that need zone.js must add `provideZoneChangeDetection()`. The update does this for you."
+  - id: "22"
+    released: 2026-06
+    end: 2028-06
+    docs: "https://github.com/angular/angular/blob/main/CHANGELOG.md"
+    facts: { "Node.js": "22.22, 24.15 or 26", "TypeScript": "6.0", "New components": Standalone by default }
+    about: "The newest version. Components use `OnPush` by default, and signal forms are part of the public API."
+    issues:
+      - "A page does not update after the move: the component relied on the old checking. Use signals, or set `ChangeDetectionStrategy.Eager`."
+    upgrade:
+      - "TypeScript 6 is needed. Older versions are refused."
+      - "`ComponentFactoryResolver` and `createNgModuleRef` were removed. Use `createComponent` and `createNgModule`."
+      - "`HttpClient` uses `fetch`. For the progress of an upload use `provideHttpClient(withXhr())`."
+features:
+  - id: standalone
+    title: Standalone components
+    area: Components
+    since: "15"
+    text: "The component lists what it needs. The `NgModule` around it disappears. Version 14 had it as a preview."
+    preview: true
+    code:
+      lang: ts
+      old: |
+        import { CommonModule } from '@angular/common';
+        import { Component, NgModule } from '@angular/core';
+
+        @Component({ selector: 'app-hello', template: 'Hello', standalone: false })
+        export class HelloComponent {}
+
+        @NgModule({ imports: [CommonModule], declarations: [HelloComponent] })
+        export class HelloModule {}
+      new: |
+        import { Component } from '@angular/core';
+
+        @Component({ selector: 'app-hello', template: 'Hello', standalone: true })
+        export class HelloComponent {}
+  - id: signals
+    title: Signals
+    area: State
+    since: "16"
+    text: "A value that tells the page when it changes. Preview in 16, final in 17 (`effect` in 20)."
+    code:
+      lang: ts
+      old: |
+        import { Component } from '@angular/core';
+
+        @Component({ selector: 'app-count', template: '{{ total }}' })
+        export class CountComponent {
+          count = 1;
+          get total() { return this.count * 2; }
+        }
+      new: |
+        import { Component, computed, signal } from '@angular/core';
+
+        @Component({ selector: 'app-count', template: '{{ total() }}' })
+        export class CountComponent {
+          count = signal(1);
+          total = computed(() => this.count() * 2);
+        }
+  - id: required-input
+    title: Inputs that must be set
+    area: Components
+    since: "16"
+    text: "The build fails when a page forgets the value."
+    code:
+      lang: ts
+      old: |
+        import { Component, Input } from '@angular/core';
+
+        @Component({ selector: 'app-ticket', template: '{{ title }}' })
+        export class TicketComponent {
+          @Input() title = '';
+        }
+      new: |
+        import { Component, Input } from '@angular/core';
+
+        @Component({ selector: 'app-ticket', template: '{{ title }}' })
+        export class TicketComponent {
+          @Input({ required: true }) title = '';
+        }
+  - id: control-flow
+    title: "`@if` and `@for` in templates"
+    area: Templates
+    since: "17"
+    text: "No import needed. `track` is required and keeps long lists fast."
+    code:
+      lang: ts
+      old: |
+        import { CommonModule } from '@angular/common';
+        import { Component } from '@angular/core';
+
+        @Component({
+          selector: 'app-list', standalone: true, imports: [CommonModule],
+          template: `
+            <p *ngIf="names.length === 0">No entries</p>
+            <p *ngFor="let n of names">{{ n }}</p>`,
+        })
+        export class ListComponent { names = ['Mira']; }
+      new: |
+        import { Component } from '@angular/core';
+
+        @Component({
+          selector: 'app-list', standalone: true,
+          template: `
+            @for (n of names; track n) { <p>{{ n }}</p> }
+            @empty { <p>No entries</p> }`,
+        })
+        export class ListComponent { names = ['Mira']; }
+  - id: defer
+    title: "Load parts later with `@defer`"
+    area: Templates
+    since: "17"
+    text: "The code of the part is loaded only when it is needed, for example when it becomes visible."
+    code:
+      lang: ts
+      setup: |
+        import { Component } from '@angular/core';
+        @Component({ selector: 'app-chart', template: 'chart', standalone: true })
+        export class ChartComponent {}
+      old: |
+        @Component({
+          selector: 'app-page', standalone: true, imports: [ChartComponent],
+          template: `<app-chart />`,
+        })
+        export class PageComponent {}
+      new: |
+        @Component({
+          selector: 'app-page', standalone: true, imports: [ChartComponent],
+          template: `@defer (on viewport) { <app-chart /> } @placeholder { <p>Chart</p> }`,
+        })
+        export class PageComponent {}
+  - id: signal-input
+    title: "`input()` and `output()` functions"
+    area: Components
+    since: "17"
+    sinceText: "17.1"
+    text: "Inputs as signals: calculated values follow by themselves. Final in version 19."
+    code:
+      lang: ts
+      old: |
+        import { Component, EventEmitter, Input, Output } from '@angular/core';
+
+        @Component({ selector: 'app-ticket', template: '{{ title }}' })
+        export class TicketComponent {
+          @Input() title = '';
+          @Output() closed = new EventEmitter<void>();
+        }
+      new: |
+        import { Component, input, output } from '@angular/core';
+
+        @Component({ selector: 'app-ticket', template: '{{ title() }}' })
+        export class TicketComponent {
+          title = input.required<string>();
+          closed = output<void>();
+        }
+  - id: standalone-default
+    title: Standalone as the default
+    area: Components
+    since: "19"
+    text: "Without `standalone: true` you can import the component directly."
+    code:
+      lang: ts
+      old: |
+        import { Component } from '@angular/core';
+
+        @Component({ selector: 'app-hello', template: 'Hello', standalone: true })
+        export class HelloComponent {}
+
+        @Component({ selector: 'app-page', template: '<app-hello />', standalone: true, imports: [HelloComponent] })
+        export class PageComponent {}
+      new: |
+        import { Component } from '@angular/core';
+
+        @Component({ selector: 'app-hello', template: 'Hello' })
+        export class HelloComponent {}
+
+        @Component({ selector: 'app-page', template: '<app-hello />', imports: [HelloComponent] })
+        export class PageComponent {}
+  - id: linked-signal
+    title: "`linkedSignal`"
+    area: State
+    since: "19"
+    text: "A signal that starts again when another signal changes, for example a selection after a new list. Final in version 20."
+    code:
+      lang: ts
+      new: |
+        import { linkedSignal, signal } from '@angular/core';
+
+        export const sizes = signal(['S', 'M']);
+        export const chosen = linkedSignal(() => sizes()[0]);
+  - id: zoneless
+    title: Run without zone.js
+    area: Performance
+    since: "20"
+    text: "Smaller and faster. Version 20.2 made it final, version 21 made it the default for new projects."
+    code:
+      lang: ts
+      old: |
+        import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+
+        export const appConfig: ApplicationConfig = {
+          providers: [provideZoneChangeDetection({ eventCoalescing: true })],
+        };
+      new: |
+        import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
+
+        export const appConfig: ApplicationConfig = {
+          providers: [provideZonelessChangeDetection()],
+        };
+  - id: signal-forms
+    title: Signal forms
+    area: Forms
+    since: "21"
+    text: "Forms built on signals with fewer types to learn. Experimental in 21, public API in 22. Reactive forms continue to work."
+    code:
+      lang: ts
+      old: |
+        import { FormControl, FormGroup, Validators } from '@angular/forms';
+
+        export const ticket = new FormGroup({
+          title: new FormControl('', { nonNullable: true, validators: Validators.required }),
+        });
+      new: |
+        import { signal } from '@angular/core';
+        import { form, required } from '@angular/forms/signals';
+
+        export const createTicket = () => {
+          const model = signal({ title: '' });
+          return form(model, (path) => { required(path.title); });
+        };
+  - id: factory-resolver
+    title: "`ComponentFactoryResolver`"
+    area: Components
+    since: "14"
+    until: "22"
+    text: "Give the component class directly. This works since Angular 13."
+    code:
+      lang: ts
+      setup: |
+        import { Component, ViewContainerRef } from '@angular/core';
+        @Component({ selector: 'app-box', template: 'box', standalone: true })
+        export class BoxComponent {}
+      old: |
+        import { ComponentFactoryResolver } from '@angular/core';
+
+        export function show(view: ViewContainerRef, resolver: ComponentFactoryResolver) {
+          view.createComponent(resolver.resolveComponentFactory(BoxComponent));
+        }
+      new: |
+        export function show(view: ViewContainerRef) {
+          view.createComponent(BoxComponent);
+        }

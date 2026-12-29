@@ -1,0 +1,223 @@
+id: sqlserver
+title: SQL Server
+kind: Database product
+category: sql
+lessons: [sql-revision, relational-databases]
+what: "The year names the SQL Server **product**. The **compatibility level** of each database is a second number: it decides which SQL rules and which query planner are used. Management Studio (SSMS) is a tool with its own version."
+support: Extended Microsoft support until
+ltsNote: "SQL Server has no LTS versions. Every version gets about five years of normal and five years of extended support."
+checked: December 2026
+sources:
+  - [What is new in SQL Server 2025, "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2025"]
+  - [Support dates, "https://learn.microsoft.com/lifecycle/products/?terms=sql%20server"]
+  - [Compatibility level, "https://learn.microsoft.com/sql/t-sql/statements/alter-database-transact-sql-compatibility-level"]
+versions:
+  - id: "2016"
+    released: 2016-06
+    end: 2026-07
+    docs: "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2016"
+    facts: { "Version number": "13.x", "Compatibility level": "130", "Runs on": Windows }
+    about: "The normal extended support ended in July 2026. It brought JSON functions, `STRING_SPLIT` and tables with a history."
+    issues:
+      - "Security updates now cost extra (Extended Security Updates)."
+      - "JSON is stored as `NVARCHAR(MAX)`. There is no own type."
+  - id: "2017"
+    released: 2017-09
+    end: 2027-10
+    docs: "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2017"
+    facts: { "Version number": "14.x", "Compatibility level": "140", "Runs on": "Windows, Linux" }
+    about: "The first version for Linux and containers. `STRING_AGG` ends the old trick with `FOR XML PATH`."
+    issues:
+      - "Its extended support ends in October 2027. Plan the next move now."
+    upgrade:
+      - "Set the compatibility level to 140 after the upgrade. The old level stays until you change it."
+  - id: "2019"
+    released: 2019-11
+    end: 2030-01
+    docs: "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2019"
+    facts: { "Version number": "15.x", "Compatibility level": "150", "Runs on": "Windows, Linux" }
+    about: "Better plans for table variables and functions, and UTF-8 text."
+    issues:
+      - "Functions are built into the query at level 150. In rare cases results or speed change. You can switch it off per function."
+    upgrade:
+      - "Switch on the Query Store before you raise the compatibility level. You can then return to an old plan."
+  - id: "2022"
+    released: 2022-11
+    end: 2033-01
+    docs: "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2022"
+    facts: { "Version number": "16.x", "Compatibility level": "160", "Runs on": "Windows, Linux" }
+    about: "Useful small functions: `GREATEST`, `GENERATE_SERIES`, `DATETRUNC` and `IS DISTINCT FROM`."
+    issues:
+      - "`GENERATE_SERIES` needs compatibility level 160. A restored old database still has its old level."
+    upgrade:
+      - "Big Data Clusters and some old machine learning parts were removed."
+  - id: "2025"
+    released: 2025-11
+    end: 2036-01
+    docs: "https://learn.microsoft.com/sql/sql-server/what-s-new-in-sql-server-2025"
+    facts: { "Version number": "17.x", "Compatibility level": "170", "Runs on": "Windows, Linux" }
+    about: "The newest version: regular expressions, a `json` type and vectors for AI search."
+    issues:
+      - "Vector indexes and `VECTOR_SEARCH` are still a preview. They need the setting `PREVIEW_FEATURES`."
+      - "`REGEXP_LIKE` needs compatibility level 170."
+    upgrade:
+      - "Linked servers and replication use encryption by default. Connections without a trusted certificate fail. Read the list of breaking changes first."
+      - "`sqlcmd` also encrypts by default. Old scripts may need `-No` or a certificate."
+features:
+  - id: drop-if-exists
+    title: "`DROP … IF EXISTS`"
+    area: Tables
+    since: "2016"
+    text: "Scripts can run twice without an error."
+    code:
+      lang: sql
+      old: |
+        IF OBJECT_ID('dbo.note', 'U') IS NOT NULL DROP TABLE dbo.note;
+      new: |
+        DROP TABLE IF EXISTS dbo.note;
+  - id: string-split
+    title: "`STRING_SPLIT`"
+    area: Functions
+    since: "2016"
+    text: "Splits a text into rows. The order is not guaranteed before 2022."
+    code:
+      lang: sql
+      new: |
+        SELECT value FROM STRING_SPLIT('a,b,c', ',');
+  - id: json-functions
+    title: "`OPENJSON`, `JSON_VALUE` and `FOR JSON`"
+    area: JSON
+    since: "2016"
+    text: "Read JSON as rows and return rows as JSON."
+    code:
+      lang: sql
+      new: |
+        SELECT id, title FROM OPENJSON('[{"id":7,"title":"Printer"}]')
+        WITH (id INT, title NVARCHAR(50));
+  - id: string-agg
+    title: "`STRING_AGG`"
+    area: Functions
+    since: "2017"
+    text: "Join the values of a group into one text."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE #tag (item INT, name NVARCHAR(10));
+        INSERT INTO #tag VALUES (1, 'new'), (1, 'sale');
+      old: |
+        SELECT DISTINCT item, STUFF((SELECT ',' + name FROM #tag x
+          WHERE x.item = t.item ORDER BY name FOR XML PATH('')), 1, 1, '') AS names
+        FROM #tag t;
+      new: |
+        SELECT item, STRING_AGG(name, ',') WITHIN GROUP (ORDER BY name) AS names
+        FROM #tag GROUP BY item;
+  - id: trim
+    title: "`TRIM` and `CONCAT_WS`"
+    area: Functions
+    since: "2017"
+    text: "`CONCAT_WS` skips `NULL` values and sets the separator only where it is needed."
+    code:
+      lang: sql
+      old: |
+        SELECT LTRIM(RTRIM('  Mira  '));
+      new: |
+        SELECT TRIM('  Mira  '), CONCAT_WS(', ', 'Main Street 1', NULL, 'Bonn');
+  - id: utf8
+    title: UTF-8 in `VARCHAR`
+    area: Data types
+    since: "2019"
+    text: "Stores all characters, with less space than `NVARCHAR` for western texts. Name the UTF-8 collation in the column."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE #person (name NVARCHAR(50));
+        INSERT INTO #person VALUES (N'प्रिया');
+        SELECT name FROM #person;
+      new: |
+        CREATE TABLE #person
+          (name VARCHAR(50) COLLATE Latin1_General_100_CI_AS_SC_UTF8);
+        INSERT INTO #person VALUES (N'प्रिया');
+        SELECT name FROM #person;
+  - id: greatest
+    title: "`GREATEST` and `LEAST`"
+    area: Functions
+    since: "2022"
+    text: "The largest or smallest value of several columns in one row."
+    code:
+      lang: sql
+      old: |
+        SELECT (SELECT MAX(v) FROM (VALUES (3), (9), (5)) AS x (v));
+      new: |
+        SELECT GREATEST(3, 9, 5);
+  - id: generate-series
+    title: "`GENERATE_SERIES`"
+    area: Functions
+    since: "2022"
+    text: "A list of numbers, for example to show days without sales."
+    code:
+      lang: sql
+      old: |
+        WITH n AS (SELECT 1 AS value UNION ALL SELECT value + 1 FROM n WHERE value < 5)
+        SELECT value FROM n;
+      new: |
+        SELECT value FROM GENERATE_SERIES(1, 5);
+  - id: datetrunc
+    title: "`DATETRUNC`"
+    area: Functions
+    since: "2022"
+    text: "Cut a date down to the month, the week or the hour."
+    code:
+      lang: sql
+      old: |
+        SELECT DATEADD(month, DATEDIFF(month, 0, '2026-12-29'), 0);
+      new: |
+        SELECT DATETRUNC(month, CAST('2026-12-29' AS datetime));
+  - id: distinct-from
+    title: "`IS DISTINCT FROM`"
+    area: SQL
+    since: "2022"
+    text: "Compares two values and treats two `NULL` values as equal."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE #c (a INT, b INT);
+        INSERT INTO #c VALUES (1, NULL), (NULL, NULL), (2, 2);
+      old: |
+        SELECT a, b FROM #c
+        WHERE a <> b OR (a IS NULL AND b IS NOT NULL) OR (a IS NOT NULL AND b IS NULL);
+      new: |
+        SELECT a, b FROM #c WHERE a IS DISTINCT FROM b;
+  - id: regexp
+    title: Regular expressions
+    area: Functions
+    since: "2025"
+    text: "`REGEXP_LIKE`, `REGEXP_REPLACE`, `REGEXP_COUNT` and others. `LIKE` stays faster for simple patterns."
+    code:
+      lang: sql
+      old: |
+        SELECT CASE WHEN 'TCK-102' LIKE 'TCK-[0-9][0-9][0-9]' THEN 'ok' END;
+      new: |
+        SELECT 'ok' WHERE REGEXP_LIKE('TCK-102', '^TCK-[0-9]+$');
+  - id: json-type
+    title: "`json` data type"
+    area: JSON
+    since: "2025"
+    text: "The database checks the text and stores a prepared form."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE #doc (data NVARCHAR(MAX) CHECK (ISJSON(data) = 1));
+        INSERT INTO #doc VALUES ('{"id":7}');
+      new: |
+        CREATE TABLE #doc (data json);
+        INSERT INTO #doc VALUES ('{"id":7}');
+  - id: vector
+    title: "`vector` data type"
+    area: Data types
+    since: "2025"
+    text: "Stores embeddings and compares them by meaning."
+    code:
+      lang: sql
+      new: |
+        DECLARE @a vector(2) = '[0.1, 0.2]', @b vector(2) = '[0.1, 0.3]';
+        SELECT VECTOR_DISTANCE('cosine', @a, @b);

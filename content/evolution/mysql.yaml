@@ -1,0 +1,228 @@
+id: mysql
+title: MySQL
+kind: Database product
+category: sql
+lessons: [mysql, sql-revision]
+what: "The number names the MySQL **server**. SQL is a language with a standard, not a product with one version: the same statement can work in MySQL 8.4 and fail in Oracle. MariaDB is a separate product with its own numbers."
+support: Oracle support until
+checked: December 2026
+sources:
+  - [LTS and Innovation releases, "https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html"]
+  - [Calendar versions since 26.7, "https://blogs.oracle.com/mysql/a-more-predictable-mysql-release-model-calendar-versions-lts-and-innovation"]
+  - [Support dates (PDF), "https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf"]
+versions:
+  - id: "5.7"
+    released: 2015-10
+    end: 2023-10
+    docs: "https://dev.mysql.com/doc/refman/5.7/en/mysql-nutshell.html"
+    facts: { "Default character set": "`latin1`", "Default login method": "`mysql_native_password`" }
+    about: "Very common in older web applications. It gets no more updates since October 2023."
+    issues:
+      - "The character set `utf8` stores at most three bytes per character, so emoji fail. Use `utf8mb4`."
+      - "`CHECK` rules are accepted, but ignored. The application must check the values."
+      - "Row numbers and running totals need tricks with variables, because window functions are missing."
+  - id: "8.0"
+    released: 2018-04
+    end: 2026-04
+    docs: "https://dev.mysql.com/doc/refman/8.0/en/mysql-nutshell.html"
+    facts: { "Default character set": "`utf8mb4`", "Default login method": "`caching_sha2_password`" }
+    about: "The large step in SQL: window functions, `WITH`, `CHECK` rules and better JSON. Its support ended in April 2026."
+    issues:
+      - "`Authentication plugin 'caching_sha2_password' cannot be loaded` means that the client library is too old. Update the driver."
+      - "`RANK`, `GROUPS`, `SYSTEM` and `LEAD` are reserved words. Columns with these names need backticks."
+    upgrade:
+      - "Run the upgrade checker of MySQL Shell first: `util.checkForServerUpgrade()`."
+      - "The query cache was removed. Delete its settings, or the server does not start."
+      - "`GRANT … IDENTIFIED BY` no longer creates a user. Use `CREATE USER` first."
+      - "`GROUP BY` no longer sorts. Add `ORDER BY` where the order matters."
+  - id: "8.4"
+    released: 2024-04
+    lts: true
+    end: 2032-04
+    docs: "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html"
+    facts: { "Default character set": "`utf8mb4`", "Default login method": "`caching_sha2_password`" }
+    about: "The first LTS version: only fixes for years, no new behaviour."
+    issues:
+      - "Users with `mysql_native_password` cannot log in, because the method is switched off by default. Change the users to the new method."
+    upgrade:
+      - "`SHOW MASTER STATUS` and `CHANGE MASTER TO` were removed. Scripts need `SHOW BINARY LOG STATUS` and `CHANGE REPLICATION SOURCE TO`."
+      - "A foreign key must point to a complete unique key of the parent table. Older versions accepted less."
+      - "Several InnoDB default values changed. Compare them before you measure the speed."
+  - id: "9.7"
+    released: 2026-04
+    lts: true
+    end: 2034-04
+    docs: "https://dev.mysql.com/doc/refman/9.7/en/mysql-nutshell.html"
+    facts: { "Default character set": "`utf8mb4`", "Default login method": "`caching_sha2_password`" }
+    about: "The current LTS version. It adds a type for vectors and views that show tables as JSON documents."
+    issues:
+      - "The `VECTOR` type stores embeddings, but Community Edition has no index for them. Large collections need another search engine."
+    upgrade:
+      - "Go from 8.0 to 8.4 first, then to 9.7. An upgrade moves from one LTS version to the next."
+      - "`mysql_native_password` was removed in 9.0. No user can keep it."
+  - id: "26.10"
+    released: 2026-10
+    endText: "Innovation release: supported only until the next one, about three months"
+    docs: "https://dev.mysql.com/doc/relnotes/mysql/26.10/en/"
+    facts: { "Default character set": "`utf8mb4`", "Default login method": "`caching_sha2_password`" }
+    about: "The newest Innovation release. Since 26.7 the number shows year and month: 26.10 is October 2026. The jump from 9.7 to 26 is only a new way of counting."
+    issues:
+      - "You must update about every three months. For a normal business system the LTS version 9.7 fits better."
+    upgrade:
+      - "There is no way back to 9.7 without a backup. Try it on a copy."
+features:
+  - id: window
+    title: Window functions
+    area: SQL
+    since: "8.0"
+    text: "Row numbers, ranks and running totals without losing the single rows."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE sale (id INT PRIMARY KEY, shop VARCHAR(10), amount INT);
+        INSERT INTO sale VALUES (1,'A',10),(2,'A',30),(3,'B',20);
+      old: |
+        SELECT s.shop, s.amount,
+          (SELECT COUNT(*) FROM sale x
+           WHERE x.shop = s.shop AND x.amount > s.amount) + 1 AS place
+        FROM sale s ORDER BY s.shop, place;
+      new: |
+        SELECT shop, amount,
+          RANK() OVER (PARTITION BY shop ORDER BY amount DESC) AS place
+        FROM sale ORDER BY shop, place;
+  - id: cte
+    title: "`WITH` for named parts of a query"
+    area: SQL
+    since: "8.0"
+    text: "Give a subquery a name. `WITH RECURSIVE` also follows a tree, such as a parts list."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE sale (id INT PRIMARY KEY, shop VARCHAR(10), amount INT);
+        INSERT INTO sale VALUES (1,'A',10),(2,'A',30),(3,'B',20);
+      old: |
+        SELECT t.shop FROM
+          (SELECT shop, SUM(amount) AS total FROM sale GROUP BY shop) t
+        WHERE t.total > 25;
+      new: |
+        WITH t AS (SELECT shop, SUM(amount) AS total FROM sale GROUP BY shop)
+        SELECT shop FROM t WHERE total > 25;
+  - id: check
+    title: "`CHECK` rules that work"
+    area: Tables
+    since: "8.0"
+    sinceText: "8.0.16"
+    text: "Version 5.7 reads the rule and ignores it. The wrong row is stored without an error."
+    code:
+      lang: sql
+      expect: error
+      new: |
+        CREATE TABLE item (price INT, CHECK (price > 0));
+        INSERT INTO item VALUES (-5);   -- must be refused
+  - id: skip-locked
+    title: "`SKIP LOCKED` for work queues"
+    area: Transactions
+    since: "8.0"
+    text: "Several workers take different rows and do not wait for each other."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE job (id INT PRIMARY KEY, done INT);
+        INSERT INTO job VALUES (1,0),(2,0);
+      old: |
+        SELECT id FROM job WHERE done = 0 LIMIT 1 FOR UPDATE;
+      new: |
+        SELECT id FROM job WHERE done = 0 LIMIT 1 FOR UPDATE SKIP LOCKED;
+  - id: json-table
+    title: "`JSON_TABLE`"
+    area: JSON
+    since: "8.0"
+    text: "Turns a JSON list into rows that you can join."
+    code:
+      lang: sql
+      new: |
+        SELECT j.id FROM JSON_TABLE('[{"id":1},{"id":2}]', '$[*]'
+          COLUMNS (id INT PATH '$.id')) AS j;
+  - id: except
+    title: "`INTERSECT` and `EXCEPT`"
+    area: SQL
+    since: "8.0"
+    sinceText: "8.0.31"
+    text: "Rows that are in both results, or only in the first one."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE a (id INT); CREATE TABLE b (id INT);
+        INSERT INTO a VALUES (1),(2); INSERT INTO b VALUES (2);
+      old: |
+        SELECT id FROM a WHERE id NOT IN (SELECT id FROM b);
+      new: |
+        SELECT id FROM a EXCEPT SELECT id FROM b;
+  - id: query-cache
+    title: Query cache
+    area: Server
+    since: "5.7"
+    until: "8.0"
+    text: "The server no longer stores results of queries. Cache in the application, for example with Redis."
+    code:
+      lang: sql
+      old: |
+        SELECT SQL_CACHE 1; SHOW VARIABLES LIKE 'query_cache_size';
+        SET GLOBAL query_cache_size = 0;
+  - id: grant-user
+    title: "`GRANT` that creates a user"
+    area: Security
+    since: "5.7"
+    until: "8.0"
+    text: "Create the user first, then give the rights. The two statements work in both versions."
+    code:
+      lang: sql
+      old: |
+        GRANT SELECT ON *.* TO 'report'@'%' IDENTIFIED BY 'Secret_1';
+      new: |
+        CREATE USER 'report2'@'%' IDENTIFIED BY 'Secret_1';
+        GRANT SELECT ON *.* TO 'report2'@'%';
+  - id: master-status
+    title: "`SHOW MASTER STATUS`"
+    area: Replication
+    since: "5.7"
+    until: "8.4"
+    text: "The words master and slave were replaced by source and replica in all statements."
+    code:
+      lang: sql
+      old: |
+        SHOW MASTER STATUS;
+      new: |
+        SHOW BINARY LOG STATUS;
+  - id: vector
+    title: "`VECTOR` data type"
+    area: Data types
+    since: "9.7"
+    sinceText: "9.0"
+    text: "Stores embeddings of an AI model. Older versions keep them as `BLOB` or JSON."
+    code:
+      lang: sql
+      old: |
+        CREATE TABLE doc (id INT, embedding JSON);
+        INSERT INTO doc VALUES (1, '[0.1, 0.2]');
+      new: |
+        CREATE TABLE doc (id INT, embedding VECTOR(2));
+        INSERT INTO doc VALUES (1, STRING_TO_VECTOR('[0.1, 0.2]'));
+        SELECT VECTOR_DIM(embedding) FROM doc;
+  - id: duality-view
+    title: JSON duality views
+    area: JSON
+    since: "9.7"
+    sinceText: "9.4"
+    text: "Read and change normal tables through one JSON document."
+    code:
+      lang: sql
+      setup: |
+        CREATE TABLE customer (id INT PRIMARY KEY, name VARCHAR(20));
+        INSERT INTO customer VALUES (1, 'Mira');
+      old: |
+        SELECT JSON_OBJECT('id', id, 'name', name) FROM customer;
+      new: |
+        CREATE JSON DUALITY VIEW customer_doc AS
+          SELECT JSON_DUALITY_OBJECT('_id': id, 'name': name) FROM customer;
+        SELECT * FROM customer_doc;

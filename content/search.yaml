@@ -1,0 +1,66 @@
+# Helps the site search. See CONTENT-GUIDE.md, "Search".
+#
+# filler : words that say nothing about the topic. "how to connect java to mysql" is searched as "connect java mysql".
+filler: [a, an, the, is, are, was, be, do, does, did, my, me, i, we, you, it, its, this, that, there, of, to, in, on, at, for, from, by, with, and, or, not, no, what, why, how, when, where, which, who, can, could, should, would, will, about, between, using, use, make, get, difference, example, tutorial, learn, explain, meaning, please, vs, into, one, need, connect, work]
+
+# tech : words that only name a technology. In "java thread" the topic is "thread". A page must fit the topic, and a page of
+# another technology is moved down. Key = the word. subjects/categories/versions say where that technology is explained here.
+tech:
+  java: { names: [java, jdk, jvm], categories: [java], lessons: [core-java, oop, collections-exceptions, java-streams, spring-boot, dependency-injection, layered-architecture, testing] }
+  spring: { names: [spring, springboot], categories: [java], lessons: [spring-boot, dependency-injection, layered-architecture] }
+  python: { names: [python, py], categories: [python], lessons: [] }
+  vbnet: { names: [vb, vbnet, visualbasic], categories: [vbnet], subject: vbnet, lessons: [] }
+  csharp: { names: [c#, csharp, dotnet], categories: [vbnet], lessons: [] }
+  cpp: { names: [c, c++, cpp], categories: [c-cpp], lessons: [] }
+  javascript: { names: [javascript, js, ecmascript], categories: [web], lessons: [] }
+  angular: { names: [angular], categories: [web], lessons: [] }
+  node: { names: [node, nodejs], categories: [web], lessons: [] }
+  css: { names: [css], categories: [web], lessons: [] }
+  html: { names: [html], categories: [web], lessons: [] }
+  sql: { names: [sql], categories: [sql], lessons: [sql-revision, tables-joins, indexing, transactions, normalisation, relational-databases, mysql, postgresql] }
+  mysql: { names: [mysql, mariadb], categories: [sql], lessons: [mysql, sql-revision, indexing, tables-joins] }
+  postgresql: { names: [postgresql, postgres, psql], categories: [sql], lessons: [postgresql, sql-revision, indexing, tables-joins] }
+  oracle: { names: [oracle, plsql], categories: [sql], lessons: [sql-revision, relational-databases] }
+  sqlserver: { names: [sqlserver, mssql, tsql], categories: [sql], lessons: [sql-revision, relational-databases] }
+  git: { names: [git, github], categories: [git], lessons: [git-github, branching-merging] }
+  linux: { names: [linux, unix, bash, shell], categories: [linux], lessons: [] }
+
+# join : names of several words that are searched as one word.
+join: { "vb.net": vbnet, "vb net": vbnet, "visual basic": vbnet, "sql server": sqlserver, "t-sql": tsql, "pl/sql": plsql, "node.js": nodejs, "spring boot": springboot, ".net": dotnet, "c sharp": csharp, "big-o": bigo, "big o": bigo, "ci/cd": cicd, "ci cd": cicd, "group by": groupby }
+
+# same : words that people use for the same thing. A page that contains one of them is also found with the others.
+same:
+  - [thread, multithreading, multithreaded, threading, concurrency, concurrent, parallel, synchronized, deadlock]
+  - [dictionary, dict, hashmap, map]
+  - [loop, foreach, iteration]
+  - [enum, enumeration]
+  - [exception, error]
+  - [auth, authentication, login, signin, oauth, sso]
+  - [authorisation, authorization, permission, rbac, role]
+  - [delete, remove]
+  - [duplicate, distinct]
+  - [slow, performance, optimize, optimise, tuning]
+  - [db, database]
+  - [k8s, kubernetes]
+  - [cicd, pipeline]
+  - [normalisation, normalization]
+  - [organisation, organization]
+  - [ai, llm]
+  - [hallucination, hallucinate]
+  - [bigo, complexity]
+  - [upgrade, migrate, migration]
+  - [version, release]
+  - [encryption, encrypt, tls, ssl]
+  - [caching, cache]
+  - [test, testing, junit, unittest]
+  - [mock, mockito]
+  - [log, logging]
+  - [groupby, aggregate, aggregation]
+  - [undo, revert, reset]
+  - [websocket, socket]
+  - [regex, regexp, pattern]
+  - [date, datetime]
+  - [cors, crossorigin]
+  - [persistence, jpa, hibernate, orm]
+  - [cost, price, pricing]
+  - [hash, hashing]

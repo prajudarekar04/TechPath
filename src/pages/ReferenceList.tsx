@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Empty, PageHeader, Rich, usePageTitle } from '../components/ui'
+import { Empty, Loading, PageHeader, Rich, usePageTitle } from '../components/ui'
 import { categories, references } from '../lib/reference'
+import { technologies, technologiesOf } from '../lib/evolution'
 import { matches } from '../lib/text'
+
+const Versions = lazy(() => import('../components/Versions'))
 
 export default function ReferenceList() {
   const [params, setParams] = useSearchParams()
   const cat = categories.find((c) => c.id === params.get('c'))
   const [q, setQ] = useState('')
-  usePageTitle(cat ? `${cat.title} reference` : 'Quick Reference')
+  const hasVersions = cat ? technologiesOf(cat.id).length > 0 : true, versions = params.get('view') === 'versions' && hasVersions
+  const tech = versions ? technologies.find((t) => t.id === params.get('tech') && t.category === cat?.id) ?? (cat && technologiesOf(cat.id)[0]) : undefined
+  usePageTitle(versions ? `${tech?.title ?? 'All'} versions` : cat ? `${cat.title} reference` : 'Quick Reference')
   const found = references.filter((r) => (!cat || r.category === cat.id) && matches(`${r.title} ${r.summary} ${r.keywords.join(' ')}`, q))
   const groups = categories.map((c) => ({ c, list: found.filter((r) => r.category === c.id) })).filter((g) => g.list.length)
   const choose = (id: string) => setParams(id ? { c: id } : {})
@@ -23,6 +28,12 @@ export default function ReferenceList() {
           </nav>
         </aside>
         <div className="min-w-0">
+          {hasVersions && (
+            <nav aria-label="Views" className="view-tabs mb-5">
+              {[['', 'References'], ['versions', 'Versions & Evolution']].map(([id, label]) => <Link key={label} to={`/reference?${new URLSearchParams({ ...(cat && { c: cat.id }), ...(id && { view: id }) })}`} aria-current={versions === !!id ? 'page' : undefined}>{label}</Link>)}
+            </nav>
+          )}
+          {versions ? <Suspense fallback={<Loading />}><Versions category={cat?.id} /></Suspense> : <>
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <input type="search" className="field w-full sm:w-80" placeholder={cat ? `Filter ${cat.title}` : 'Filter references'} aria-label="Filter references" value={q} onChange={(e) => setQ(e.target.value)} />
             <p role="status" className="text-sm text-muted" data-testid="ref-count">{found.length} {found.length === 1 ? 'entry' : 'entries'}</p>
@@ -36,6 +47,7 @@ export default function ReferenceList() {
               </section>
             ))}
           </div>
+          </>}
         </div>
       </div>
     </>

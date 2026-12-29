@@ -1,0 +1,301 @@
+id: node
+title: Node.js
+kind: Runtime
+category: web
+lessons: [json-api]
+what: "Node.js is a **runtime** for JavaScript, not the language. Each version contains a certain version of the V8 engine, and V8 decides which JavaScript syntax works. npm and frameworks such as Express have their own numbers."
+support: Updates until
+checked: December 2026
+sources:
+  - [Release schedule, "https://github.com/nodejs/release#release-schedule"]
+  - [All release notes, "https://nodejs.org/en/blog/release"]
+  - [Deprecated APIs, "https://nodejs.org/api/deprecations.html"]
+versions:
+  - { id: "14", released: 2020-04, lts: true, end: 2023-04, step: true }
+  - id: "16"
+    released: 2021-04
+    lts: true
+    end: 2023-09
+    docs: "https://nodejs.org/en/blog/release/v16.0.0"
+    facts: { "TypeScript files": Need a tool, "Global `fetch`": "No" }
+    about: "Its updates ended in 2023. You meet it in older build pipelines and front-end projects."
+    issues:
+      - "`fetch is not defined`. Use a package such as `node-fetch`, or update."
+      - "Many tools now ask for Node 18 or newer. `npm` shows `EBADENGINE`."
+  - { id: "17", released: 2021-10, end: 2022-06, step: true }
+  - id: "18"
+    released: 2022-04
+    lts: true
+    end: 2025-04
+    docs: "https://nodejs.org/en/blog/release/v18.0.0"
+    facts: { "TypeScript files": Need a tool, "Global `fetch`": "Yes" }
+    about: "The first LTS version with `fetch` and a test runner inside."
+    issues:
+      - "`localhost` can mean the IPv6 address `::1` since Node 17. If a service listens only on IPv4, use `127.0.0.1`."
+    upgrade:
+      - "`ERR_OSSL_EVP_UNSUPPORTED` comes from old webpack versions, because OpenSSL 3 blocks old methods. Update webpack instead of using the legacy option."
+      - "Older Linux systems do not have the needed `glibc` version."
+  - id: "20"
+    released: 2023-04
+    lts: true
+    end: 2026-04
+    docs: "https://nodejs.org/en/blog/release/v20.0.0"
+    facts: { "TypeScript files": Need a tool, "Global `fetch`": "Yes" }
+    about: "New array methods that do not change the original, and settings from an `.env` file without a package."
+    issues:
+      - "Its updates ended in April 2026. Plan the move to 24."
+    upgrade:
+      - "The test runner is stable. Small projects may not need an extra test package."
+  - { id: "21", released: 2023-10, end: 2024-06, step: true }
+  - id: "22"
+    released: 2024-04
+    lts: true
+    end: 2027-04
+    docs: "https://nodejs.org/en/blog/release/v22.0.0"
+    facts: { "TypeScript files": "Run directly since 22.18", "Global `fetch`": "Yes" }
+    about: "`require` can load ES modules, and a WebSocket client is included."
+    issues:
+      - "Some features came with later updates, for example `require` of ES modules in 22.12. Compare the full version number on the server."
+    upgrade:
+      - "`crypto.createCipher` was removed. Use `createCipheriv` with your own key and start value."
+      - "Import JSON files with `with { type: \"json\" }`. The older word `assert` is gone."
+  - id: "24"
+    released: 2025-05
+    lts: true
+    end: 2028-04
+    docs: "https://nodejs.org/en/blog/release/v24.0.0"
+    facts: { "TypeScript files": Run directly, "Global `fetch`": "Yes" }
+    about: "Runs TypeScript files by removing the types. Resources can be closed automatically with `using`."
+    issues:
+      - "Node removes types, but does not check them. Keep `tsc --noEmit` in the build. `enum` does not work this way."
+    upgrade:
+      - "Old helpers such as `util.isString` and `util.log` were removed in Node 23."
+      - "Packages with native code need a new build. Delete `node_modules` and install again."
+  - id: "26"
+    released: 2026-05
+    lts: true
+    end: 2029-04
+    docs: "https://nodejs.org/en/blog/release/v26.0.0"
+    facts: { "TypeScript files": Run directly, "Global `fetch`": "Yes" }
+    about: "The newest version, LTS since October 2026. `Temporal` finally replaces the old `Date` object."
+    issues:
+      - "`Temporal` is missing in Node 24 and in older browsers. Shared code needs a polyfill."
+    upgrade:
+      - "Internal modules such as `_stream_readable` and `http.Server.prototype.writeHeader` were removed."
+      - "The option `--experimental-transform-types` is gone. TypeScript code with `enum` needs a build step."
+features:
+  - id: structured-clone
+    title: "`structuredClone`"
+    area: Library
+    since: "17"
+    text: "A real deep copy. JSON loses dates, maps and `undefined`."
+    code:
+      lang: js
+      setup: |
+        const order = { due: new Date(0), items: [1, 2] };
+      old: |
+        const copy = JSON.parse(JSON.stringify(order));
+        copy.due = new Date(copy.due);
+      new: |
+        const copy = structuredClone(order);
+        console.log(copy.due.getTime());
+  - id: fetch
+    title: "`fetch` without a package"
+    area: Library
+    since: "18"
+    text: "The same function as in the browser."
+    code:
+      lang: js
+      setup: |
+        const url = 'data:application/json,{"id":7}';
+      old: |
+        // npm install node-fetch
+        // import fetch from 'node-fetch';
+        const { get } = await import('node:https');
+        console.log(typeof get);
+      new: |
+        const response = await fetch(url);
+        const ticket = await response.json();
+        console.log(ticket.id);
+  - id: find-last
+    title: "`findLast`"
+    area: Language
+    since: "18"
+    text: "Search an array from the end."
+    code:
+      lang: js
+      setup: |
+        const states = ['open', 'closed', 'open', 'done'];
+      old: |
+        const last = [...states].reverse().find((s) => s === 'open');
+      new: |
+        const last = states.findLast((s) => s === 'open');
+        console.log(last);
+  - id: test-runner
+    title: Test runner `node:test`
+    area: Tool
+    since: "18"
+    text: "Write and run tests without Jest or Mocha."
+    code:
+      lang: js
+      old: |
+        import assert from 'node:assert';
+        assert.equal(1 + 1, 2);
+        console.log('ok');
+      new: |
+        import test from 'node:test';
+        import assert from 'node:assert';
+        test('adds', () => assert.equal(1 + 1, 2));
+  - id: to-sorted
+    title: "`toSorted`, `toReversed` and `with`"
+    area: Language
+    since: "20"
+    text: "They return a new array. `sort` changes the original, which causes errors in React and Angular."
+    code:
+      lang: js
+      setup: |
+        const prices = [30, 10, 20];
+      old: |
+        const sorted = [...prices].sort((a, b) => a - b);
+      new: |
+        const sorted = prices.toSorted((a, b) => a - b);
+        console.log(sorted, prices);
+  - id: group-by
+    title: "`Object.groupBy`"
+    area: Language
+    since: "21"
+    text: "Sort items into groups without a loop."
+    code:
+      lang: js
+      setup: |
+        const tickets = [{ id: 1, state: 'open' }, { id: 2, state: 'done' }];
+      old: |
+        const groups = {};
+        for (const t of tickets) (groups[t.state] ??= []).push(t);
+      new: |
+        const groups = Object.groupBy(tickets, (t) => t.state);
+        console.log(groups.open.length);
+  - id: require-esm
+    title: "`require` of an ES module"
+    area: Modules
+    since: "22"
+    text: "Old CommonJS programs can use packages that are published only as ES modules. Available from 22.12 without an option."
+    code:
+      lang: js
+      commonjs: true
+      setup: |
+        require('fs').writeFileSync('./tax.mjs', 'export const rate = 0.2;');
+      old: |
+        import('./tax.mjs').then((m) => console.log(m.rate));
+      new: |
+        const { rate } = require('./tax.mjs');
+        console.log(rate);
+  - id: websocket
+    title: WebSocket client
+    area: Library
+    since: "22"
+    text: "Open a WebSocket connection without the package `ws`. For a server you still need a package."
+    code:
+      lang: js
+      old: |
+        // npm install ws
+        // import WebSocket from 'ws';
+        console.log('package needed');
+      new: |
+        console.log(WebSocket.OPEN);
+  - id: create-cipher
+    title: "`crypto.createCipher` with a password"
+    area: Security
+    since: "14"
+    until: "22"
+    text: "It derived the key in an unsafe way. Use `createCipheriv` with a key from `scrypt` and a random start value."
+    code:
+      lang: js
+      old: |
+        import crypto from 'node:crypto';
+        const c = crypto.createCipher('aes-256-cbc', 'secret');
+        console.log(c.update('hi', 'utf8', 'hex') + c.final('hex') !== '');
+      new: |
+        import crypto from 'node:crypto';
+        const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+        const key = crypto.scryptSync('secret', salt, 32);
+        const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+        console.log(c.update('hi', 'utf8', 'hex') + c.final('hex') !== '');
+  - id: util-is
+    title: "`util.isString`, `util.log` and similar helpers"
+    area: Library
+    since: "14"
+    until: "24"
+    untilText: "23"
+    text: "Use the functions of the language."
+    code:
+      lang: js
+      old: |
+        import util from 'node:util';
+        console.log(util.isString('a'));
+      new: |
+        console.log(typeof 'a' === 'string');
+  - id: using
+    title: "Close resources with `using`"
+    area: Syntax
+    since: "24"
+    text: "The object is closed at the end of the block, also after an error."
+    code:
+      lang: js
+      setup: |
+        const open = () => ({ [Symbol.dispose ?? Symbol()]() { console.log('closed'); }, close() { console.log('closed'); } });
+      old: |
+        const file = open();
+        try {
+          console.log('work');
+        } finally {
+          file.close();
+        }
+      new: |
+        {
+          using file = open();
+          console.log('work');
+        }
+  - id: regexp-escape
+    title: "`RegExp.escape`"
+    area: Language
+    since: "24"
+    text: "Use typed text safely inside a regular expression."
+    code:
+      lang: js
+      setup: |
+        const typed = '3.5 (new)';
+      old: |
+        const safe = typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        console.log(new RegExp(safe).test('3.5 (new)'));
+      new: |
+        const safe = RegExp.escape(typed);
+        console.log(new RegExp(safe).test('3.5 (new)'));
+  - id: temporal
+    title: "`Temporal` for dates"
+    area: Library
+    since: "26"
+    text: "Months count from 1, values never change, and a date without a time is its own type."
+    code:
+      lang: js
+      old: |
+        const due = new Date(2026, 0, 31);   // 0 is January
+        due.setDate(due.getDate() + 30);
+      new: |
+        const due = Temporal.PlainDate.from('2026-01-31').add({ days: 30 });
+        console.log(due.toString());
+  - id: map-upsert
+    title: "`Map.getOrInsert`"
+    area: Language
+    since: "26"
+    text: "Read a value, or store a start value when the key is new."
+    code:
+      lang: js
+      setup: |
+        const groups = new Map();
+      old: |
+        if (!groups.has('open')) groups.set('open', []);
+        groups.get('open').push(1);
+      new: |
+        groups.getOrInsert('open', []).push(1);
+        console.log(groups.size);

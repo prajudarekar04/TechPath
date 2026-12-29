@@ -1,0 +1,451 @@
+id: java
+title: Java
+kind: Language and platform
+category: java
+lessons: [core-java, java-streams]
+what: "The number names the language and the JDK together. A program compiled for Java 17 does not start on a Java 11 runtime. Spring Boot, Maven and your IDE have their own version numbers."
+support: Free Eclipse Temurin builds at least until
+checked: December 2026
+sources:
+  - [Release dates and support (Oracle), "https://www.oracle.com/java/technologies/java-se-support-roadmap.html"]
+  - [Free builds and their support (Adoptium), "https://adoptium.net/support"]
+  - [List of all Java changes (OpenJDK), "https://openjdk.org/jeps/0"]
+versions:
+  - id: "8"
+    released: 2014-03
+    lts: true
+    end: 2032-12
+    docs: "https://www.oracle.com/java/technologies/javase/8-whats-new.html"
+    facts: { "Class file number": "52", "Default garbage collector": "Parallel on servers", "API packages": "`javax.*` parts of Java EE are still included" }
+    about: "The version that brought lambdas, streams, `Optional` and `java.time`. Many company systems still run on it."
+    issues:
+      - "Libraries drop Java 8. Spring Boot 3, for example, needs Java 17. Stay on the last library line that supports Java 8 and plan the move."
+      - "`UnsupportedClassVersionError … class file version 61.0` means that a library was compiled for Java 17. Use an older release of that library."
+      - "`Date` and `SimpleDateFormat` can be changed by several threads at once. Java 8 already has `java.time`, so use it for new code."
+  - { id: "9", released: 2017-09, step: true }
+  - { id: "10", released: 2018-03, step: true }
+  - id: "11"
+    released: 2018-09
+    lts: true
+    end: 2032-01
+    docs: "https://www.oracle.com/java/technologies/javase/11-relnote-issues.html"
+    facts: { "Class file number": "55", "Default garbage collector": "G1 on servers", "API packages": "Java EE parts are removed" }
+    about: "The first long-term version with modules. It adds `var`, short collection factories and a modern HTTP client."
+    issues:
+      - "There is no separate JRE download from Oracle any more. Install a JDK, or build a small runtime with `jlink`."
+      - "`Illegal reflective access` warnings show libraries that use JDK internals. They still work here, but they fail from Java 17."
+    upgrade:
+      - "JAXB, JAX-WS and `javax.annotation` are gone from the JDK. Add them as Maven or Gradle dependencies."
+      - "The class path still works. You do not have to use modules."
+      - "Update build tools and byte-code libraries first: Maven plugins, Lombok, Mockito, ASM, Hibernate."
+      - "Many garbage collector and logging options changed. Remove old `-XX` options, or the JVM may refuse to start."
+  - { id: "14", released: 2020-03, step: true }
+  - { id: "15", released: 2020-09, step: true }
+  - { id: "16", released: 2021-03, step: true }
+  - id: "17"
+    released: 2021-09
+    lts: true
+    end: 2029-01
+    docs: "https://www.oracle.com/java/technologies/javase/17-relnote-issues.html"
+    facts: { "Class file number": "61", "Default garbage collector": "G1 on servers", "API packages": "JDK internals are closed" }
+    about: "Text blocks, records, switch expressions and sealed classes are final. Spring Boot 3 and 4 need at least this version."
+    issues:
+      - "`InaccessibleObjectException` means that a library uses JDK internals. Update the library. `--add-opens` helps only for a while."
+      - "A record does not suit a JPA entity, because its fields cannot change. Use records for data that you pass on."
+    upgrade:
+      - "JDK internals are closed (JEP 403). Old versions of Lombok, Mockito, CGLIB or Hibernate fail at the start."
+      - "The Nashorn JavaScript engine was removed in Java 15. Use GraalVM JavaScript or the separate Nashorn library."
+      - "The CMS garbage collector was removed in Java 14. Delete `-XX:+UseConcMarkSweepGC`."
+  - id: "21"
+    released: 2023-09
+    lts: true
+    end: 2031-09
+    docs: "https://www.oracle.com/java/technologies/javase/21-relnote-issues.html"
+    facts: { "Class file number": "65", "Default garbage collector": "G1 on servers", "API packages": "JDK internals are closed" }
+    about: "Virtual threads make simple blocking code work for very many requests. `switch` can check types and take records apart."
+    issues:
+      - "A virtual thread that waits inside `synchronized` holds its carrier thread in this version. Java 24 removed this limit. Use `ReentrantLock` on busy paths."
+      - "Do not put virtual threads into a pool. Create a new one for each task."
+    upgrade:
+      - "Since Java 18, UTF-8 is the default character set on every system. Files written with a Windows code page need the character set in the code."
+      - "`getFirst` and `getLast` now exist on `List`. Your own classes with methods of the same name may stop compiling."
+      - "Code that relies on `finalize` or `Thread.stop` needs a replacement. `Thread.stop` throws an exception since Java 20."
+  - { id: "22", released: 2024-03, step: true }
+  - id: "25"
+    released: 2025-09
+    lts: true
+    end: 2033-09
+    docs: "https://www.oracle.com/java/technologies/javase/25-relnote-issues.html"
+    facts: { "Class file number": "69", "Default garbage collector": "G1 on servers", "API packages": "JDK internals are closed" }
+    about: "The newest long-term version. Small programs need much less code, and a constructor can check its input before `super()`."
+    issues:
+      - "Older byte-code tools do not know class file number 69. Update Mockito, ByteBuddy, JaCoCo and Lombok together with the JDK."
+    upgrade:
+      - "The Security Manager cannot be switched on any more since Java 24."
+      - "Virtual threads no longer hold their carrier thread inside `synchronized` (Java 24). Workarounds from Java 21 can go."
+      - "The JVM warns about native access and `sun.misc.Unsafe` memory methods. Update the libraries it names."
+  - id: "27"
+    released: 2026-09
+    end: 2027-03
+    docs: "https://www.oracle.com/java/technologies/javase/27-relnote-issues.html"
+    facts: { "Class file number": "71", "Default garbage collector": "G1 everywhere", "API packages": "Applet API is removed" }
+    about: "The newest version, but not a long-term one. It brings better defaults, not new final syntax: G1 everywhere, smaller object headers and post-quantum key exchange for TLS 1.3."
+    issues:
+      - "Its free updates end when Java 28 appears. For a system that stays on one version for years, Java 25 is the safer choice."
+    upgrade:
+      - "Small containers now use G1 instead of the Serial collector (JEP 523). Measure memory, or set `-XX:+UseSerialGC`."
+      - "The Applet API was removed in Java 26."
+      - "Primitive types in patterns, structured concurrency and lazy constants are still previews. Do not build a product on them."
+features:
+  - id: lambda-streams
+    title: Lambdas and streams
+    area: Syntax
+    since: "8"
+    text: "Pass a piece of code as a value and describe work on a list as a chain of steps."
+    code:
+      lang: java
+      setup: |
+        List<String> names = Arrays.asList("Mira", "Tom", "Alexandra");
+      old: |
+        List<String> longNames = new ArrayList<>();
+        for (String n : names) {
+            if (n.length() > 3) longNames.add(n);
+        }
+      new: |
+        List<String> longNames = names.stream()
+            .filter(n -> n.length() > 3)
+            .collect(Collectors.toList());
+  - id: java-time
+    title: Dates with `java.time`
+    area: Library
+    since: "8"
+    text: "`LocalDate`, `LocalDateTime` and `Duration` never change after creation, so threads can share them."
+    code:
+      lang: java
+      old: |
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.DAY_OF_MONTH, 30);
+        Date due = c.getTime();
+      new: |
+        LocalDate due = LocalDate.now().plusDays(30);
+  - id: optional
+    title: "`Optional` for a result that can be missing"
+    area: Library
+    since: "8"
+    text: "The return type itself says that there may be no value."
+    code:
+      lang: java
+      setup: |
+        Map<String, String> owners = new HashMap<>();
+      old: |
+        String owner = owners.get("TCK-9");
+        if (owner == null) owner = "nobody";
+      new: |
+        String owner = Optional.ofNullable(owners.get("TCK-9")).orElse("nobody");
+  - id: collection-factories
+    title: "`List.of` and `Map.of`"
+    area: Library
+    since: "9"
+    text: "Create a small fixed collection in one line. It cannot be changed and does not accept `null`."
+    code:
+      lang: java
+      old: |
+        List<String> states = Collections.unmodifiableList(
+            Arrays.asList("open", "closed"));
+      new: |
+        List<String> states = List.of("open", "closed");
+  - id: var
+    title: Local variables with `var`
+    area: Syntax
+    since: "10"
+    text: "The compiler takes the type from the right side. The variable still has one fixed type. `var` works only for local variables."
+    code:
+      lang: java
+      old: |
+        Map<String, List<Integer>> hours = new HashMap<String, List<Integer>>();
+        String name = "Mira";
+      new: |
+        var hours = new HashMap<String, List<Integer>>();
+        var name = "Mira";
+  - id: string-methods
+    title: "`isBlank`, `strip`, `lines` and `repeat`"
+    area: Library
+    since: "11"
+    text: "Common text work without a helper library."
+    code:
+      lang: java
+      setup: |
+        String note = "  ";
+      old: |
+        boolean empty = note.trim().isEmpty();
+      new: |
+        boolean empty = note.isBlank();
+        String line = "-".repeat(20);
+  - id: http-client
+    title: HTTP client in the JDK
+    area: Library
+    since: "11"
+    text: "`java.net.http.HttpClient` supports HTTP/2, time limits and asynchronous calls."
+    code:
+      lang: java
+      setup: |
+        String url = "http://localhost:8080/tickets";
+      old: |
+        HttpURLConnection con =
+            (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(2000);
+        con.setRequestMethod("GET");
+      new: |
+        HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(2)).build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).build();
+  - id: java-ee-modules
+    title: JAXB and other Java EE parts inside the JDK
+    area: Library
+    since: "8"
+    until: "11"
+    testBefore: "8"
+    text: "`javax.xml.bind`, `javax.xml.ws` and `javax.annotation` were removed. Java 9 and 10 still contain them, but hide them. Add `jakarta.xml.bind-api` and a runtime such as `org.glassfish.jaxb:jaxb-runtime` as dependencies."
+    code:
+      lang: java
+      old: |
+        javax.xml.bind.JAXBContext context =
+            javax.xml.bind.JAXBContext.newInstance(String.class);
+  - id: switch-expression
+    title: "`switch` that returns a value"
+    area: Syntax
+    since: "14"
+    text: "No `break`, no fall-through, and the compiler checks that an enum is covered completely."
+    code:
+      lang: java
+      setup: |
+        String state = "open";
+      old: |
+        int days;
+        switch (state) {
+            case "open": days = 2; break;
+            case "waiting": days = 5; break;
+            default: days = 0;
+        }
+      new: |
+        int days = switch (state) {
+            case "open" -> 2;
+            case "waiting" -> 5;
+            default -> 0;
+        };
+  - id: text-blocks
+    title: Text blocks
+    area: Syntax
+    since: "15"
+    text: "Text of several lines between three quotation marks, for example SQL or JSON."
+    code:
+      lang: java
+      old: |
+        String sql = "SELECT id, title\n"
+            + "FROM ticket\n"
+            + "WHERE state = 'open'\n";
+      new: |
+        String sql = """
+            SELECT id, title
+            FROM ticket
+            WHERE state = 'open'
+            """;
+  - id: nashorn
+    title: JavaScript engine Nashorn inside the JDK
+    area: Library
+    since: "8"
+    until: "15"
+    text: "From Java 15 on, `getEngineByName(\"nashorn\")` returns `null`. Use GraalVM JavaScript or the separate library `org.openjdk.nashorn:nashorn-core`."
+    code:
+      lang: java
+      old: |
+        Object sum = new javax.script.ScriptEngineManager()
+            .getEngineByName("nashorn").eval("20 + 22");
+        System.out.println(sum);
+  - id: records
+    title: Records
+    area: Syntax
+    since: "16"
+    text: "A class for data in one line, with constructor, accessors, `equals`, `hashCode` and `toString`."
+    code:
+      lang: java
+      member: true
+      old: |
+        static final class Ticket {
+            private final int id;
+            private final String title;
+            Ticket(int id, String title) { this.id = id; this.title = title; }
+            int id() { return id; }
+            String title() { return title; }
+            // plus equals, hashCode and toString
+        }
+      new: |
+        record Ticket(int id, String title) { }
+  - id: instanceof-pattern
+    title: "`instanceof` with a variable"
+    area: Syntax
+    since: "16"
+    text: "Check the type and get the variable in one step, without a cast."
+    code:
+      lang: java
+      setup: |
+        Object value = "hello";
+        int size = 0;
+      old: |
+        if (value instanceof String) {
+            String s = (String) value;
+            size = s.length();
+        }
+      new: |
+        if (value instanceof String s) {
+            size = s.length();
+        }
+  - id: stream-tolist
+    title: "`toList()` at the end of a stream"
+    area: Library
+    since: "16"
+    text: "Shorter than a collector. Careful: the new list cannot be changed."
+    code:
+      lang: java
+      setup: |
+        List<String> names = Arrays.asList("mira", "tom");
+      old: |
+        List<String> upper = names.stream()
+            .map(String::toUpperCase)
+            .collect(Collectors.toList());
+      new: |
+        List<String> upper = names.stream()
+            .map(String::toUpperCase)
+            .toList();
+  - id: sealed
+    title: Sealed classes and interfaces
+    area: Syntax
+    since: "17"
+    text: "A type lists all types that may extend it. A `switch` can then be checked for completeness."
+    code:
+      lang: java
+      member: true
+      old: |
+        // Only a comment can say it: do not add other payments.
+        interface Payment { }
+        static final class Card implements Payment { }
+        static final class Transfer implements Payment { }
+      new: |
+        sealed interface Payment permits Card, Transfer { }
+        static final class Card implements Payment { }
+        static final class Transfer implements Payment { }
+  - id: pattern-switch
+    title: "`switch` over types and record parts"
+    area: Syntax
+    since: "21"
+    text: "Replaces chains of `instanceof`. A record can be taken apart directly in the `case`."
+    code:
+      lang: java
+      setup: |
+        Object value = 42;
+      old: |
+        String text;
+        if (value instanceof Integer) text = "number " + value;
+        else if (value instanceof String) text = "text " + value;
+        else text = "other";
+      new: |
+        String text = switch (value) {
+            case Integer i when i > 40 -> "large number " + i;
+            case Integer i -> "number " + i;
+            case String s -> "text " + s;
+            default -> "other";
+        };
+  - id: virtual-threads
+    title: Virtual threads
+    area: Concurrency
+    since: "21"
+    text: "Very light threads for work that waits, such as database or HTTP calls. They do not make calculations faster."
+    code:
+      lang: java
+      setup: |
+        Runnable work = () -> { };
+      old: |
+        ExecutorService pool = Executors.newFixedThreadPool(50);
+        pool.submit(work);
+        pool.shutdown();
+      new: |
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            pool.submit(work);
+        }
+  - id: sequenced
+    title: "`getFirst`, `getLast` and `reversed`"
+    area: Library
+    since: "21"
+    text: "The same methods for every collection that has an order."
+    code:
+      lang: java
+      setup: |
+        List<String> steps = new ArrayList<>(Arrays.asList("plan", "build", "test"));
+      old: |
+        String last = steps.get(steps.size() - 1);
+      new: |
+        String last = steps.getLast();
+  - id: unnamed
+    title: "`_` for a variable that you do not need"
+    area: Syntax
+    since: "22"
+    text: "Shows the reader that the value is ignored on purpose."
+    code:
+      lang: java
+      setup: |
+        int count = 0;
+      old: |
+        try {
+            count = Integer.parseInt("12x");
+        } catch (NumberFormatException ignored) {
+            count = -1;
+        }
+      new: |
+        try {
+            count = Integer.parseInt("12x");
+        } catch (NumberFormatException _) {
+            count = -1;
+        }
+  - id: compact-main
+    title: A program without a class
+    area: Syntax
+    since: "25"
+    text: "For small tools and for learning. `IO.println` is available without an import."
+    code:
+      lang: java
+      file: true
+      old: |
+        public class Main {
+            public static void main(String[] args) {
+                System.out.println("Hello");
+            }
+        }
+      new: |
+        void main() {
+            IO.println("Hello");
+        }
+  - id: flexible-constructor
+    title: Statements before `super()`
+    area: Syntax
+    since: "25"
+    text: "A constructor can check its arguments before it calls the parent class."
+    code:
+      lang: java
+      member: true
+      setup: |
+        static class Base { Base(int size) { } }
+      old: |
+        static class Page extends Base {
+            Page(int size) { super(check(size)); }
+            private static int check(int size) {
+                if (size < 1) throw new IllegalArgumentException("size");
+                return size;
+            }
+        }
+      new: |
+        static class Page extends Base {
+            Page(int size) {
+                if (size < 1) throw new IllegalArgumentException("size");
+                super(size);
+            }
+        }
