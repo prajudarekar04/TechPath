@@ -62,7 +62,7 @@ content/              All content (YAML)
   evolution/          Versions & Evolution, one file per technology
   search.yaml         Names and synonyms for the search
   index.yaml          Extra terms for the index from A to Z
-  versions.yaml       Versions named in the VB.NET content, changed in one place
+  versions.yaml       Versions named in the VB.NET and Python content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
   problems.yaml, walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
@@ -72,7 +72,7 @@ src/
   lib/                Navigation, content loading, search and session results
 public/samples/       Fictional SmartDesk data and documents
 scripts/, tests/      Content validator, example runner, end-to-end test
-docs/                 Architecture, decisions, known issues and status
+docs/                 Architecture, decisions, known issues, status and a plan for tests with readers
 ```
 
 Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
@@ -85,15 +85,15 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 | `npm run validate` | Checks all content files and the links between them |
 | `npm run build` | Validates, checks types, builds into `dist/` and writes one HTML file per page |
 | `npm run preview` | Serves the built site |
-| `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
+| `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium`. `ONLY="quiz"` before the command runs only the parts with that word in their name |
 | `npm run test:search` | Types the searches of `tests/search.yaml` and checks the results. Also part of the build |
 | `npm run test:versions java` | Runs the version samples of a technology in the real versions. Needs Docker, and for some technologies the .NET SDK, Maven or npm |
-| `npm run test:examples` | Runs the reference and VB.NET examples and compares their output. Needs the languages installed (for VB.NET the .NET SDK); SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
+| `npm run test:examples` | Runs every lesson and reference example that has an `output` and compares the result. Needs the languages installed: Java, Python, Node.js and, for VB.NET, the .NET SDK. What is missing is skipped. SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
 
 ## Deploy
 
 Every push to `main` is built and published by `.github/workflows/deploy.yml`. For a fork, make the repository public and
-choose **Settings → Pages → Source: GitHub Actions**. Paths are relative, so no setting changes when the name is different.
+choose **Settings → Pages → Source: GitHub Actions**. The build takes the address of the site from the name of the repository, so a fork needs no other setting.
 
 To test a published site: `BASE_URL=https://prajudarekar04.github.io/TechUnfold/ npm run test:e2e`
 
