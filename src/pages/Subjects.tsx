@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TIER, subjectById, subjects, topics } from '../lib/content'
+import { SUBJECT_ICON } from '../lib/subject-icons'
 import { matches } from '../lib/text'
 import { Empty, PageHeader, TopicRow, usePageTitle } from '../components/ui'
 
@@ -23,16 +24,16 @@ export default function Subjects() {
     <>
       <PageHeader title="Subjects" lead={`${subjects.length} subjects, ${topics.length} topics. Open any lesson directly. No order is required.`} />
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {subjects.map((x) => (
+        {subjects.map((x) => { const Icon = SUBJECT_ICON[x.id]; return (
           <li key={x.id} className={`s-${x.id}`}>
             <Link to={`/subjects/${x.id}`} className="card flex h-full flex-col p-5 hover:border-[var(--mid)]">
-              <span className="grid size-9 place-items-center rounded-xl bg-[var(--soft)] font-bold text-[var(--strong)]">{x.number}</span>
+              <span className="grid size-9 place-items-center rounded-xl bg-[var(--soft)] text-[var(--strong)]"><Icon size={19} aria-hidden /></span>
               <h2 className="mt-3 text-lg font-bold">{x.title}</h2>
               <p className="mb-4 mt-1 flex-1 text-[0.95rem] text-muted">{x.purpose}</p>
               <span className="text-sm font-semibold text-[var(--strong)]">{x.topics.length} lessons</span>
             </Link>
           </li>
-        ))}
+        ) })}
       </ul>
       <section aria-labelledby="lib" className="mt-10">
         <h2 id="lib" className="mb-3 text-xl font-bold">Find a topic</h2>

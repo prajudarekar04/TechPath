@@ -1,0 +1,185 @@
+id: python-functions
+intro: >-
+  A function is a named piece of work. You define it with `def`, give it values as arguments, and it can give back a result
+  with `return`. Python lets you pass arguments by position or by name, and arguments can have default values.
+why: >-
+  Copied code has to be repaired in every copy, and one copy is easily forgotten. A function puts the rule in one place and gives it a name.
+  It is also the smallest part that you can test alone. Default values and names for arguments keep calls short and clear.
+how:
+  steps:
+    - title: "`def` and `return`"
+      text: "`return` ends the function and gives a value back. Without `return`, the result is `None`. A common mistake is a function that prints its result: the caller cannot use the value."
+    - title: Positional and keyword arguments
+      text: "`create(\"Login fails\", 1)` passes by position. `create(\"Login fails\", priority=1)` passes by name and is easier to read. Positional arguments must come first."
+    - title: Default values
+      text: "`def create(title, priority=3)` makes `priority` optional. Python calculates the default **once**, when the `def` line runs, not at every call."
+    - title: Mutable default arguments
+      text: "`def add(tag, tags=[])` uses the same list in every call that does not pass one. Tags of the first call appear in the second one. Use `tags=None` and create the list inside the function."
+    - title: "`*args` and `**kwargs`"
+      text: "`*args` collects extra positional arguments in a tuple. `**kwargs` collects extra keyword arguments in a dictionary. In a call, the stars do the opposite: `create(**data)` takes a dictionary apart."
+    - title: Local names and scope
+      text: "A name that you assign inside a function is local. The function can read a global name, but `count += 1` for a global `count` raises `UnboundLocalError`. Pass the value in and return the new one. This is clearer than the `global` statement."
+  deeper:
+    - title: Late binding in closures
+      text: "A function made inside a loop remembers the name, not the value. After `fs = [lambda: i for i in range(3)]`, all three functions return `2`. Store the value in a default: `lambda i=i: i`. Here it helps that defaults are calculated once."
+    - title: Keyword-only arguments
+      text: "Arguments after a single `*` must be passed by name: `def export(path, *, overwrite=False)`. Then nobody writes `export(\"a.csv\", True)`, which a reader cannot understand."
+    - title: Arguments are references
+      text: "The function gets the same object, not a copy. If it calls `tickets.append(...)`, the caller sees the change. If it assigns `tickets = []`, only the local name changes."
+change:
+  title: Removing a mutable default argument
+  before:
+    code: |
+      def add_tag(tag, tags=[]):
+          tags.append(tag)
+          return tags
+
+      add_tag("billing")   # ['billing']
+      add_tag("login")     # ['billing', 'login']
+  action: "using `None` as the default"
+  after:
+    code: |
+      def add_tag(tag, tags=None):
+          if tags is None:
+              tags = []
+          tags.append(tag)
+          return tags
+
+      add_tag("billing")   # ['billing']
+      add_tag("login")     # ['login']
+  why: "The default list was created once and shared by all calls. Now every call without `tags` creates its own list."
+diagram:
+  caption: What happens in one call. The caller continues with the returned value.
+  nodes:
+    - { id: call, label: "Call with arguments", note: "For example create_ticket('Login fails', priority=1)." }
+    - { id: bind, label: "Match names and values", note: "First by position, then by name. Missing arguments get their default. A value that fits nowhere raises TypeError.", focus: true }
+    - { id: def, label: "Default values", note: "Created once, when the def line ran. They are shared by all calls.", focus: true }
+    - { id: body, label: "Function body", note: "Runs with its own local names." }
+    - { id: ret, label: "return value", note: "Ends the function. Without return, the value is None.", focus: true }
+    - { id: next, label: "Caller continues", note: "It can store the value, print it or pass it on." }
+    - { id: test, label: "Unit test", note: "A test is also a caller. It compares the returned value with the expected one.", topic: python-typing-testing }
+  edges:
+    - [call, bind]
+    - [def, bind, if missing]
+    - [bind, body]
+    - [body, ret]
+    - [ret, next]
+    - [ret, test]
+example:
+  title: Creating tickets with sensible defaults
+  text: >-
+    `create_ticket` needs a title. Everything else is optional. `owner` can be passed only by name, and extra fields are
+    collected in `extra`. The last two lines show late binding and its repair.
+  code:
+    lang: python
+    source: |
+      def create_ticket(title, priority=3, *, owner=None, tags=None, **extra):
+          """Return a new ticket as a dictionary."""
+          if not title.strip():
+              raise ValueError("title is empty")
+          return {
+              "title": title.strip(),
+              "priority": priority,
+              "owner": owner or "nobody",
+              "tags": list(tags or []),
+              **extra,
+          }
+
+      print(create_ticket("Login fails", 1, owner="asha"))
+
+      data = {"title": "Correct tax rounding", "tags": ["billing"], "source": "mail"}
+      print(create_ticket(**data))
+
+      late = [lambda: p for p in (1, 2, 3)]
+      fixed = [lambda p=p: p for p in (1, 2, 3)]
+      print([f() for f in late], [f() for f in fixed])
+    output: |
+      {'title': 'Login fails', 'priority': 1, 'owner': 'asha', 'tags': []}
+      {'title': 'Correct tax rounding', 'priority': 3, 'owner': 'nobody', 'tags': ['billing'], 'source': 'mail'}
+      [3, 3, 3] [1, 2, 3]
+  explain:
+    - "`list(tags or [])` makes a new list. A later change in the ticket does not change the list of the caller."
+    - "`**data` passes each key as a keyword argument. `source` has no parameter of its own, so it goes to `extra`."
+    - "`**extra` also hides typing mistakes: `prioritty=1` would be accepted. Use it only when unknown fields are really allowed."
+related:
+  - { topic: python-collections, why: "Explains references and copies, which decide what a function can change." }
+  - { topic: python-generators-decorators, why: "Both are built from functions, inner functions and `yield`." }
+  - { topic: python-typing-testing, why: "Type hints describe arguments, and tests check the returned value." }
+  - { topic: python-classes, why: "Methods are functions that belong to an object." }
+pros:
+  - One place for each rule.
+  - Keyword arguments make a call explain itself.
+  - Small functions are easy to test.
+cons:
+  - Mutable defaults and late binding surprise people who come from other languages.
+  - "`*args` and `**kwargs` hide which arguments a function really accepts."
+  - Without type hints, the reader must guess the expected types.
+useWhen: Write a function when code is used twice, when a block needs a comment to explain it, or when you want to test a rule alone.
+avoidWhen: "Do not split code into many functions that are used once and only pass values on. If a function needs seven arguments, group them in a dataclass."
+revision:
+  - "A function without `return` gives `None`."
+  - "Defaults are created once. Never use `[]` or `{}` as a default."
+  - "Arguments after `*` must be passed by name."
+  - A function can change a list that it receives, because it gets no copy.
+  - Functions made in a loop see the last value of the loop name.
+basics:
+  - q: "Which word starts a function definition in Python?"
+    options: ["`function`", "`def`", "`func`", "`return`"]
+    answer: 1
+    why: "`def` is followed by the name, the parameters and a colon."
+  - q: "What does a function return if it has no `return`?"
+    options: ["`0`", "An empty text", "`False`", "`None`"]
+    answer: 3
+    why: "Python returns `None` automatically."
+  - q: "What is `priority` in `create(\"Login fails\", priority=1)`?"
+    options: ["A keyword argument", "A global name", "A return value", "A decorator"]
+    answer: 0
+    why: "The value is passed by the name of the parameter, so its position does not matter."
+quiz:
+  - q: "A web service has `def search(text, filters={})` and adds keys to `filters`. After a while, users see filters of other users. What is the cause?"
+    options:
+      - "The dictionary is a global constant."
+      - "`filters` is passed by position."
+      - "All calls share one default dictionary."
+      - "Dictionaries are copied too late."
+    answer: 2
+    why: "The default was created once with the function. Use `filters=None` and create a dictionary inside."
+  - q: "`total = add_tax(100)` and `print(total)` shows `None`, although the right number appeared on the screen. What is wrong?"
+    options:
+      - "`add_tax` prints the value and does not return it."
+      - "`total` must be declared before the call."
+      - "`add_tax` needs a keyword argument."
+      - "`print` cannot show numbers from functions."
+    answer: 0
+    why: "The number came from a `print` inside the function. Use `return`, and let the caller print."
+  - q: "A loop creates five buttons with `command=lambda: open_page(n)`. Every button opens page 5. What is the smallest repair?"
+    options:
+      - "Create the buttons in reverse order."
+      - "Make `n` a global name."
+      - "Call `open_page(n)` without `lambda`."
+      - "Write `lambda n=n: open_page(n)`."
+    answer: 3
+    why: "The default value is stored when each `lambda` is created. Without it, all of them read `n` after the loop."
+  - q: "Which signature prevents the unclear call `delete(\"TCK-101\", True)`?"
+    options:
+      - "`def delete(number, force=None)`"
+      - "`def delete(number, *, force=False)`"
+      - "`def delete(number, *force)`"
+      - "`def delete(force, number)`"
+    answer: 1
+    why: "The `*` makes `force` keyword-only, so the call must be `delete(\"TCK-101\", force=True)`."
+task:
+  title: Repair a shared list
+  goal: See the problem of a mutable default and correct it.
+  steps:
+    - "Write `def note(text, notes=[])` that appends the text and returns the list."
+    - "Call it twice without a list and print both results."
+    - "Print `note.__defaults__` and see what is stored in the function."
+    - "Change the default to `None` and create the list inside."
+    - "Make `notes` keyword-only and correct the calls."
+  hint: "`__defaults__` holds the default values of a function as a tuple. Keyword-only defaults are in `__kwdefaults__`."
+  done: "Two calls without a list return two separate lists with one item each."
+card:
+  meaning: A named piece of work that takes arguments and can return a value.
+  purpose: Keeps a rule in one place and makes it testable.
+  example: "`def add(tag, tags=None)` creates a new list inside when `tags` is `None`."

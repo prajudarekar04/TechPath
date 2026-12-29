@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Search } from 'lucide-react'
 import { subjects, topics } from '../lib/content'
@@ -5,20 +6,34 @@ import { AREAS } from '../lib/nav'
 import { BigPicture } from '../components/BigPicture'
 import { useOpenSearch } from '../components/Layout'
 import { usePageTitle } from '../components/ui'
+import { forget, useRecent } from '../lib/recent'
 import categories from '../../content/reference/_categories.yaml'
 
+const Figure = lazy(() => import('../components/Figure'))
 const TRY = ['REST API', 'Undo a commit', 'SQL join', 'Big-O', 'Docker', 'Embeddings']
 
 export default function Home() {
   usePageTitle('')
-  const openSearch = useOpenSearch()
+  const openSearch = useOpenSearch(), recent = useRecent()
   return (
     <div className="space-y-12">
-      <section className="pt-2 lg:pt-6">
+      <section className="grid items-center gap-10 pt-2 lg:grid-cols-[minmax(0,1fr)_400px] lg:pt-6">
+        <div>
         <h1 className="max-w-[22ch] text-4xl font-bold sm:text-5xl">Understand technology. Look it up. Build with it.</h1>
         <p className="prose-tp mt-4 text-lg text-muted">TechUnfold is a free, open-source place for students, developers and technology enthusiasts to find technical information quickly, understand concepts visually and practise their skills.</p>
         <button type="button" onClick={() => openSearch()} className="mt-6 flex min-h-14 w-full max-w-2xl items-center gap-3 rounded-2xl border-2 border-edge bg-surface px-5 text-left text-lg text-muted hover:border-brand"><Search size={20} aria-hidden />Search a topic or command</button>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 text-[0.95rem] text-muted">Try {TRY.map((t) => <button key={t} type="button" className="link min-h-8" onClick={() => openSearch(t)}>{t}</button>)}</p>
+        {recent.length > 0 && (
+          <nav aria-label="Continue" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem]">
+            <span className="font-bold">Continue</span>{recent.map((t) => <Link key={t.id} className="link inline-flex min-h-8 items-center" to={t.href}>{t.title}</Link>)}
+            <button type="button" className="min-h-8 text-sm text-muted underline" title="These lessons are remembered only in this browser" onClick={forget}>Clear list</button>
+          </nav>
+        )}
+        </div>
+        <Link to="/topics/indexing?open=how" className="card s-databases hidden p-6 pb-1 hover:border-[var(--mid)] lg:block">
+          <span className="chip s-databases">From a lesson</span><span className="mb-3 mt-2 block text-lg font-bold">Why does an index make a search fast?</span>
+          <Suspense fallback={<span className="block h-72" />}><Figure file="index-tree" caption="Each step rules out most of the values." alt="A search tree with three levels. The path from the root to one value is marked." /></Suspense>
+        </Link>
       </section>
 
       <nav aria-label="Areas">

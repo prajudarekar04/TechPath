@@ -1,0 +1,173 @@
+id: js-basics
+intro: >-
+  JavaScript is the programming language that every browser can run. It also runs on servers, for example in Node.js. The
+  core is small: values such as numbers and texts, objects that group values, arrays that hold lists, and functions.
+  If you know these four well, the libraries on top are much easier to read.
+why: >-
+  HTML and CSS describe a page, but they cannot calculate a total or filter a list. JavaScript was made in 1995 for small
+  tasks in web pages, and old rules had to stay, because old pages must still work. That is why the language has a few
+  parts you should avoid, such as `var` and `==`. The modern part is clear and compact.
+analogy:
+  title: "Name tags on one box"
+  text: "Two name tags can hang on one box. If you put something in, both tags lead to it."
+  match:
+    - ["The box", "an object or array"]
+    - ["A name tag", "a variable"]
+    - ["Hanging up a second tag", "`const b = a`"]
+    - ["Packing a second box", "`const b = { ...a }`"]
+how:
+  steps:
+    - title: "`const` and `let`"
+      text: "Use `const` as the normal case and `let` when the name gets a new value later. `const` protects only the **name**: you can still change the inside of an object or array. Both are valid only inside their block `{ }`. `var` is not, so avoid it."
+    - title: "Primitive values"
+      text: "Numbers, strings, `true` and `false`, `null` and `undefined` are simple values. `undefined` means that nothing was set, `null` is an empty value that someone set on purpose. There is one normal number type, so `7 / 2` is `3.5`."
+    - title: "Objects and arrays"
+      text: "`{ number: \"TCK-102\", state: \"OPEN\" }` groups values under names. `[1, 2, 3]` is an ordered list that starts at index 0. **Destructuring** takes values out: `const { state } = ticket`. **Spread** copies them into a new object: `{ ...ticket, state: \"RESOLVED\" }`."
+    - title: "References"
+      text: "A variable does not contain the object, it points to it. After `const b = a`, a change through `b` is also visible through `a`. The same happens when a function changes an object it received. Two objects with the same content are not equal: `{} === {}` is `false`."
+    - title: "Functions"
+      text: "A function is also a value. You can store it in a variable or pass it to another function. The arrow form `(a, b) => a + b` returns the result of the expression. With curly brackets, `(a) => { ... }`, you must write `return`, otherwise the result is `undefined`."
+    - title: "`map`, `filter` and `find`"
+      text: "These array methods take a function. `filter` keeps some items, `map` changes each item, and `find` returns the first match or `undefined`. They leave the array as it is. `sort`, `push` and `splice` change it."
+    - title: "`===`, truthy and falsy"
+      text: "`===` compares without converting. `==` converts first, so `0 == \"\"` is `true`. In an `if`, the values `false`, `0`, `\"\"`, `null`, `undefined` and `NaN` count as false. An empty array counts as true."
+  deeper:
+    - title: "Closures"
+      text: "A function remembers the variables from the place where it was written, even after the outer function has ended. That is a closure. A click handler can use a variable this way. It sees the **current** value of the variable, not a copy from the moment it was created."
+    - title: "`this`"
+      text: "In a normal function `this` depends on how it is **called**. If you pass `user.save` as a callback, `this` is no longer `user`. Arrow functions have no own `this`; they use the one of the surrounding code. Write `() => user.save()`."
+    - title: "Numbers"
+      text: "Numbers are 64-bit floating point, so `0.1 + 0.2` is `0.30000000000000004`. Store money as cents. Whole numbers are exact only up to `Number.MAX_SAFE_INTEGER`, about 9 quadrillion; larger ids from a server should arrive as strings."
+    - title: "Shallow copy"
+      text: "Spread copies only the first level. In `{ ...ticket }`, a list inside the ticket is still shared. `structuredClone(ticket)` makes a deep copy of plain data."
+diagram:
+  caption: A list passes through functions. Each step returns a new array, and the original does not change.
+  nodes:
+    - { id: src, label: Array of tickets, note: "Objects with number, state and hours, for example from a server.", topic: json-api }
+    - { id: fil, label: "filter", note: "Keeps the items for which the function returns true.", focus: true }
+    - { id: fn1, label: "t => t.state === …", note: "A function as a value. filter calls it once for each item." }
+    - { id: map, label: "map", note: "Creates one new value from each item.", focus: true }
+    - { id: fn2, label: "t => `${t.number}…`", note: "Builds the text of one line from an object." }
+    - { id: res, label: Array of texts, note: "A new array. It can be shown on the page.", topic: js-dom }
+    - { id: old, label: Original unchanged, note: "Other code that points to the first array sees no difference." }
+  edges:
+    - [src, fil]
+    - [fn1, fil, decides]
+    - [fil, map, fewer items]
+    - [fn2, map, converts]
+    - [map, res]
+    - [src, old]
+example:
+  title: Values, functions and a shared object
+  text: >-
+    The code makes a small report from ticket data. It also shows two mistakes that are common: a default value that
+    replaces a real zero, and a "copy" that is only a second name.
+  code:
+    lang: javascript
+    source: |
+      const tickets = [
+        { number: "TCK-101", state: "RESOLVED", hours: 3 },
+        { number: "TCK-102", state: "UNDER_REVIEW", hours: 0 },
+        { number: "TCK-103", state: "OPEN" },
+      ];
+
+      const line = ({ number, hours }) => `${number}: ${hours ?? "no"} hours`;
+      const report = tickets.filter((t) => t.state !== "RESOLVED").map(line);
+      console.log(report);
+
+      console.log(tickets[1].hours || "no", tickets[1].hours ?? "no");
+
+      const alias = tickets[2];                        // the same object
+      const copy = { ...tickets[2], state: "CLOSED" }; // a new object
+      alias.state = "CANCELLED";
+      console.log(tickets[2].state, copy.state);
+    output: |
+      [ 'TCK-102: 0 hours', 'TCK-103: no hours' ]
+      no 0
+      CANCELLED CLOSED
+  explain:
+    - "`??` uses the default only for `null` and `undefined`. `||` also replaces `0` and an empty text, which is often a bug."
+    - "`line` is passed to `map` without brackets. `line()` would call it at once and pass on the result."
+    - "The change through `alias` appears in the array, because both point to one object. The copy is separate."
+related:
+  - { topic: js-dom, why: "The next step: use these values to change a page." }
+  - { topic: json-api, why: "JSON looks like JavaScript objects, but it is a text format with stricter rules." }
+  - { topic: typescript, why: "Adds a check for the shape of objects before the program runs." }
+  - { topic: java-streams, why: "`filter` and `map` do the same work in Java." }
+pros:
+  - Runs in every browser without installation.
+  - Functions as values make code for lists and events short.
+  - The same language works in the browser and on the server.
+cons:
+  - A wrong property name gives `undefined` and no error at that place.
+  - Automatic conversion leads to surprising results, such as `"5" + 1` being `"51"`.
+  - Old and new styles are mixed in many tutorials and projects.
+useWhen: Use JavaScript for everything that must react in the browser. It also fits small servers and tools, when the team already knows it.
+avoidWhen: Do not write a script for things that HTML and CSS can do, such as a link, a required field, a hover effect or `<details>` for text that opens.
+revision:
+  - "`const` first, `let` if needed, no `var`."
+  - Variables point to objects. Assigning does not copy.
+  - "`map` and `filter` return a new array. `sort` and `push` change the old one."
+  - "Compare with `===`, and use `??` for defaults."
+  - "An arrow function with `{ }` needs `return`."
+basics:
+  - q: "Which keyword makes a name that cannot get a new value?"
+    options: ["`let`", "`const`", "`var`", "`return`"]
+    answer: 1
+    why: "`const` fixes the name. The inside of an object can still change."
+  - q: "What is the index of the first item in an array?"
+    options: ["1", "-1", "0", "It has no index"]
+    answer: 2
+    why: "Counting starts at 0, so `list[0]` is the first item."
+  - q: "What does `filter` return?"
+    options: ["A new array with the matching items", "The number of matching items", "The first matching item only", "The same array without the others"]
+    answer: 0
+    why: "The original array stays as it is. For the first match only there is `find`."
+quiz:
+  - q: "`const names = users.map((u) => { u.name });` gives `[undefined, undefined]`. Why?"
+    options:
+      - "`map` cannot read the properties of objects."
+      - "`const` prevents that the array is filled."
+      - "The property has a different name in each object."
+      - "The function has curly brackets, but no `return`."
+    answer: 3
+    why: "Curly brackets start a function body. Write `(u) => u.name`, or add `return`."
+  - q: "A function gets a list, calls `list.sort()` and returns it. Afterwards another part of the page shows the wrong order. What is the cause?"
+    options:
+      - "`sort` returns a random order for equal items."
+      - "`sort` changed the array that both parts use."
+      - "Arrays are copied when a function receives them."
+      - "The page must be loaded again after sorting."
+    answer: 1
+    why: "Both parts point to one array. Use `toSorted()`, or sort a copy: `[...list].sort()`."
+  - q: "The user enters a discount of 0, but the page uses 10. The code is `const discount = input || 10`. What is the right repair?"
+    options:
+      - "`const discount = input ?? 10`"
+      - "`const discount = input && 10`"
+      - "`const discount = input == 10`"
+      - "`let discount = input || 10`"
+    answer: 0
+    why: "`||` treats the number `0` as missing. `??` looks only for `null` and `undefined`."
+  - q: "`const a = { tags: [\"new\"] }; const b = { ...a }; b.tags.push(\"late\");` What is in `a.tags`?"
+    options:
+      - "Only `\"new\"`, because `b` is a copy"
+      - "Nothing, because `const` blocks the change"
+      - "`\"new\"` and `\"late\"`, because the list is shared"
+      - "An error, because `tags` cannot be copied"
+    answer: 2
+    why: "Spread copies the first level. The property `tags` in both objects points to the same array."
+task:
+  title: Make a small report from data
+  goal: Use functions and array methods without changing the input.
+  steps:
+    - "Open the *Console* in the developer tools of a browser and create an array with five tickets."
+    - "Write `openTickets(list)`, which returns only tickets that are not resolved."
+    - "Write `totalHours(list)` with `reduce`. A ticket without `hours` counts as 0."
+    - "Return the tickets sorted by hours, and check that the original order is the same as before."
+    - "Create a copy of one ticket with another state. Prove with `console.log` that the original did not change."
+  hint: "`reduce((sum, t) => sum + (t.hours ?? 0), 0)` needs the start value `0`, otherwise an empty list causes an error."
+  done: Your functions give the same result when you call them twice with the same list.
+card:
+  meaning: The language of the browser, built from values, objects, arrays and functions.
+  purpose: Lets a page calculate, filter and react.
+  example: "`tickets.filter((t) => t.state === \"OPEN\").map((t) => t.number)`"

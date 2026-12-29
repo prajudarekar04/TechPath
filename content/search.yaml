@@ -8,22 +8,22 @@ filler: [a, an, the, is, are, was, be, do, does, did, my, me, i, we, you, it, it
 tech:
   java: { names: [java, jdk, jvm], categories: [java], lessons: [core-java, oop, collections-exceptions, java-streams, spring-boot, dependency-injection, layered-architecture, testing] }
   spring: { names: [spring, springboot], categories: [java], lessons: [spring-boot, dependency-injection, layered-architecture] }
-  python: { names: [python, py], categories: [python], lessons: [] }
+  python: { names: [python, py], categories: [python], subject: python, lessons: [] }
   vbnet: { names: [vb, vbnet, visualbasic], categories: [vbnet], subject: vbnet, lessons: [] }
   csharp: { names: [c#, csharp, dotnet], categories: [vbnet], lessons: [] }
   cpp: { names: [c, c++, cpp], categories: [c-cpp], lessons: [] }
-  javascript: { names: [javascript, js, ecmascript], categories: [web], lessons: [] }
+  javascript: { names: [javascript, js, ecmascript], categories: [web], lessons: [js-basics, js-dom, js-async, js-modules-npm, typescript, react-components, react-state] }
   angular: { names: [angular], categories: [web], lessons: [] }
-  node: { names: [node, nodejs], categories: [web], lessons: [] }
-  css: { names: [css], categories: [web], lessons: [] }
-  html: { names: [html], categories: [web], lessons: [] }
+  node: { names: [node, nodejs], categories: [web], lessons: [js-modules-npm] }
+  css: { names: [css], categories: [web], lessons: [css-basics, css-layout] }
+  html: { names: [html], categories: [web], lessons: [html-structure, html-forms] }
   sql: { names: [sql], categories: [sql], lessons: [sql-revision, tables-joins, indexing, transactions, normalisation, relational-databases, mysql, postgresql] }
   mysql: { names: [mysql, mariadb], categories: [sql], lessons: [mysql, sql-revision, indexing, tables-joins] }
   postgresql: { names: [postgresql, postgres, psql], categories: [sql], lessons: [postgresql, sql-revision, indexing, tables-joins] }
   oracle: { names: [oracle, plsql], categories: [sql], lessons: [sql-revision, relational-databases] }
   sqlserver: { names: [sqlserver, mssql, tsql], categories: [sql], lessons: [sql-revision, relational-databases] }
   git: { names: [git, github], categories: [git], lessons: [git-github, branching-merging] }
-  linux: { names: [linux, unix, bash, shell], categories: [linux], lessons: [] }
+  linux: { names: [linux, unix, bash, shell], categories: [linux], lessons: [linux-command-line] }
 
 # join : names of several words that are searched as one word.
 join: { "hash map": hashmap, "hash set": hashset, "vb.net": vbnet, "vb net": vbnet, "visual basic": vbnet, "sql server": sqlserver, "t-sql": tsql, "pl/sql": plsql, "node.js": nodejs, "spring boot": springboot, ".net": dotnet, "c sharp": csharp, "big-o": bigo, "big o": bigo, "ci/cd": cicd, "ci cd": cicd, "group by": groupby }

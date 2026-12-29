@@ -1,0 +1,160 @@
+id: python-basics
+intro: >-
+  Python is a general-purpose programming language. You write the program as plain text, and the `python` command runs it
+  directly. A program works with values: numbers, text, `True`, `False` and `None`. A name such as `title` refers to a value,
+  so that you can use it again later.
+why: >-
+  In many older languages, a small task needs type declarations, a build step and much code around the real work. Python was
+  designed to keep small programs small and easy to read. The price is speed: a loop in Python usually runs slower than the
+  same loop in Java or C. For scripts, web services and data work, this often does not matter, because the program mostly waits or calls fast libraries.
+how:
+  steps:
+    - title: Names and assignment
+      text: "`hours = 50` creates a number and lets the name `hours` refer to it. You do not declare a type. The value has a type, not the name, so `hours = \"fifty\"` is also allowed later. It is rarely a good idea."
+    - title: Numbers
+      text: "`int` holds whole numbers of any size. `float` holds decimal numbers with limited precision. `/` always gives a `float`, so `4 / 2` is `2.0`. `//` rounds down to a whole number, and `%` gives the remainder."
+    - title: Strings and f-strings
+      text: "Text has the type `str`. An **f-string** puts values into text: `f\"{cost:.2f}\"` shows two decimals. Strings are immutable, which means they never change. `title.strip()` returns a new string, so you must store the result."
+    - title: Indexing and slicing
+      text: "Positions start at 0, and `-1` is the last character. A slice `text[start:stop]` includes `start` but not `stop`. `\"TCK-102\"[4:]` is `102`. An index outside the text raises `IndexError`, but a slice outside the text simply returns less."
+    - title: Type conversion
+      text: "`input()`, files and web forms give you text. Convert it with `int()` or `float()` before you calculate. `int(\"12.5\")` raises `ValueError`. Python does not mix the types for you: `\"5\" + 1` raises `TypeError`."
+    - title: "`is` and `==`"
+      text: "`==` asks whether two values are equal. `is` asks whether both names refer to the same object. Use `==` for numbers and text. Use `is` for `None`: `if owner is None`."
+  deeper:
+    - title: "Why `is` sometimes seems to work for numbers"
+      text: "The normal Python interpreter, CPython, keeps small whole numbers from -5 to 256 ready and uses them again. So `is` can be true for 100 and false for 1000. This is a detail of the implementation. Since Python 3.8, comparing with a literal, as in `x is 5`, gives a `SyntaxWarning`."
+    - title: Money and `Decimal`
+      text: "`0.1 + 0.2` gives `0.30000000000000004`, because a `float` stores binary fractions. Use `Decimal` from the `decimal` module for money, and create it from text: `Decimal(\"0.1\")`. `Decimal(0.1)` copies the error of the `float`."
+    - title: Rounding surprises
+      text: "`round(2.5)` is `2` and `round(3.5)` is `4`. A value exactly in the middle goes to the even neighbour. And `-7 // 2` is `-4`, because `//` rounds down, not towards zero."
+diagram:
+  caption: Text from outside must become a number before the program can calculate with it.
+  nodes:
+    - { id: input, label: "Text from a form", note: "The value is the string '12.50', even though it looks like a number.", topic: html-forms }
+    - { id: conv, label: "float() or int()", note: "Creates a number from the text, or raises ValueError when that is not possible.", focus: true }
+    - { id: err, label: ValueError, note: "Raised for text such as 'twelve'. The program can catch it and ask again.", topic: python-errors-files }
+    - { id: num, label: "Number value", note: "A name such as rate now refers to a float.", focus: true }
+    - { id: calc, label: Calculation, note: "Operators such as * and // work on numbers and give a new number." }
+    - { id: out, label: "f-string for output", note: "Turns the result into text again, for example with two decimals." }
+  edges:
+    - [input, conv]
+    - [conv, num, valid]
+    - [conv, err, not a number]
+    - [num, calc]
+    - [calc, out]
+example:
+  title: A cost line for one ticket
+  text: >-
+    A ticket has a title with extra spaces, a number of hours and an hourly rate that came from a form as text. The program
+    cleans the title, calculates the cost and takes the ticket number apart. Save it as `cost.py` and run `python cost.py`.
+  code:
+    lang: python
+    source: |
+      title = "  update checkout page layout "
+      number = "TCK-102"
+      hours = 50
+      rate = "12.50"            # text, for example from a form
+
+      cost = hours * float(rate)
+      print(f"{title.strip().capitalize()}: {cost:.2f}")
+
+      days = hours // 24
+      rest = hours % 24
+      print(f"{days} days and {rest} hours")
+
+      print(number[:3], number[4:], number[-1])
+      print(number == "tck-102".upper())
+      print(0.1 + 0.2)
+    output: |
+      Update checkout page layout: 625.00
+      2 days and 2 hours
+      TCK 102 2
+      True
+      0.30000000000000004
+  explain:
+    - "`title` still has its spaces after the program, because `strip()` returned a new string."
+    - "`hours * rate` without `float()` would not fail. It would repeat the text 50 times. Such a mistake is hard to see."
+    - "`number[:3]` and `number[4:]` leave out position 3, which is the hyphen."
+related:
+  - { topic: python-control-flow, why: "Values become useful when the program makes decisions with them." }
+  - { topic: python-collections, why: "Slicing works in the same way for lists and tuples." }
+  - { topic: python-errors-files, why: "Shows what to do when a conversion raises `ValueError`." }
+  - { topic: js-basics, why: "JavaScript also has no declared types, but it converts text and numbers silently." }
+pros:
+  - Little code around the real work.
+  - The same language is used for scripts, web services and data analysis.
+  - You can test each line at once in the interactive interpreter.
+cons:
+  - Many type mistakes appear only when the line runs.
+  - Pure Python loops are slow compared with compiled languages.
+  - A user needs a Python installation, or you must package the program with one.
+useWhen: Use Python for automation, data work, web services and programs that connect other systems.
+avoidWhen: Choose another language for code that runs in the browser, for very small devices with strict limits, or for heavy calculation without a fitting library.
+revision:
+  - The value has a type. The name only refers to a value.
+  - "`/` gives a `float`, `//` rounds down and `%` gives the remainder."
+  - String methods return a new string and never change the old one.
+  - A slice includes the start and leaves out the stop.
+  - "`==` compares values. Use `is` for `None`."
+basics:
+  - q: "What is the result of `\"TCK-102\"[0]`?"
+    options: ["`T`", "`C`", "`2`", "An error"]
+    answer: 0
+    why: "Positions start at 0, so `[0]` is the first character."
+  - q: "Which type does `7 / 2` give?"
+    options: ["`int`", "`str`", "`float`", "`bool`"]
+    answer: 2
+    why: "The operator `/` always gives a `float`. The value is `3.5`."
+  - q: "How do you check that `owner` has no value?"
+    options: ["`owner = None`", "`owner is None`", "`owner.empty()`", "`None(owner)`"]
+    answer: 1
+    why: "There is only one `None` object, so `is` is the right comparison. A single `=` is an assignment."
+quiz:
+  - q: "A script runs `name.strip()` on its own line, but the spaces are still in `name`. Why?"
+    options:
+      - "`strip()` removes only tabs and line ends."
+      - "The name must be declared as `str` first."
+      - "`strip()` works only on text from a file."
+      - "The new string was returned but not stored."
+    answer: 3
+    why: "Strings never change. Write `name = name.strip()` to keep the result."
+  - q: "`quantity = input()` and the user types 3. What does `quantity * 2` give?"
+    options:
+      - "The number 6"
+      - "The text `33`"
+      - "A `TypeError`"
+      - "The number 9"
+    answer: 1
+    why: "`input()` returns text. Text multiplied by 2 is repeated twice. Convert with `int()` first."
+  - q: "Code compares two order numbers with `a is b`. It passes in tests with 7 and fails with 5000. What is the reason?"
+    options:
+      - "Equal numbers can be two different objects."
+      - "Numbers over 256 are stored as `float`."
+      - "`is` compares only the first digits."
+      - "Large numbers lose some precision."
+    answer: 0
+    why: "`is` compares identity. CPython shares only small whole numbers. Use `==` for values."
+  - q: "A shop adds thousands of prices as `float` and the total is wrong by one cent. What is the best repair?"
+    options:
+      - Round every price up before adding it.
+      - Add the prices from the largest to the smallest.
+      - "Use `Decimal` values created from text."
+      - "Convert the final total with `int()`."
+    answer: 2
+    why: "`Decimal` stores decimal fractions exactly. Created from text, it never contains the error of a `float`."
+task:
+  title: Take a ticket line apart
+  goal: Practise slicing, conversion and formatting.
+  steps:
+    - "Store the text `TCK-103;Correct tax rounding on invoices;7.5` in a name."
+    - "Split it with `.split(\";\")` and print the three parts."
+    - "Print the number of the ticket without `TCK-`."
+    - "Convert the hours and print the cost at 20.00 per hour with two decimals."
+    - "Replace `7.5` with `seven` and read the last line of the error."
+  hint: "`a, b, c = line.split(\";\")` gives each part a name. It works only with exactly three parts."
+  done: "The program prints a cost of 150.00, and you can say which error the wrong text causes."
+card:
+  meaning: Python programs work with typed values, and names refer to these values.
+  purpose: Numbers, text and conversion are the base of every script.
+  example: "`f\"{50 * float('12.50'):.2f}\"` gives `625.00`."

@@ -1,0 +1,182 @@
+id: css-layout
+intro: >-
+  Without any layout rules, blocks stand below each other and text flows from left to right. Flexbox and grid are two CSS
+  (Cascading Style Sheets) tools that arrange elements side by side. Flexbox works along one line, grid in rows and
+  columns. A responsive layout changes with the space it has, so one page works on a phone and on a large screen.
+why: >-
+  For many years developers used tables and `float` for layouts, although both were made for something else. Centring a
+  box or making two columns equally high needed tricks. Many teams also built a second website for phones. Flexbox and
+  grid solve the layout directly, and media queries replace the second website.
+how:
+  steps:
+    - title: "Flexbox: `display: flex`"
+      text: "The children of a flex container stand in a row, or with `flex-direction: column` in a column. `justify-content` distributes them along this main direction, `align-items` positions them across it. `gap` sets the space between them."
+    - title: "Free space: `flex: 1` and `flex-wrap`"
+      text: "An item with `flex: 1` takes the free space, for example a search field between two buttons. Items also shrink when there is not enough room. With `flex-wrap: wrap` they continue on the next line."
+    - title: "Grid: `display: grid`"
+      text: "`grid-template-columns: 240px 1fr` makes a fixed and a flexible column. The unit `fr` is a share of the free space. The items fill the cells in the order of the HTML, and new rows appear when they are needed."
+    - title: "Responsive cards: `auto-fill` and `minmax`"
+      text: "`repeat(auto-fill, minmax(16rem, 1fr))` means: as many columns as fit, each at least 16rem wide. The number of columns changes with the width, without a media query."
+    - title: "Media queries with `min-width`"
+      text: "Write the narrow layout first, without a condition. Then add columns with `@media (min-width: 900px)`. This is called **mobile first**. The base stays simple, because the narrow layout is usually one column. Choose the width where your content needs it, not the size of one phone model."
+    - title: "The `viewport` meta tag"
+      text: "Without `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` phones pretend to be about 980px wide and shrink the page. Then no media query for small screens works."
+  deeper:
+    - title: "Overflow: `min-width: 0` and `minmax(0, 1fr)`"
+      text: "A flex item does not become narrower than its longest word or its table, because its default is `min-width: auto`. The same is true for a `1fr` column. One long address can then push the page sideways. Set `min-width: 0` on the item, or use `minmax(0, 1fr)`, and allow breaks with `overflow-wrap: anywhere`."
+    - title: "`auto-fill` or `auto-fit`"
+      text: "With only two cards on a wide screen, `auto-fill` keeps the empty columns, so the cards stay small. `auto-fit` removes the empty columns, and the two cards become wide."
+    - title: "Container queries"
+      text: "A media query asks for the size of the window. A component in a narrow side column needs its own width. Set `container-type: inline-size` on the parent and write `@container (min-width: 30rem) { ... }`."
+    - title: "Order on the screen and in the HTML"
+      text: "`order` and grid areas change only the picture. The Tab key and screen readers still follow the HTML. Put the HTML into a sensible reading order first, and move only what does not change the meaning."
+change:
+  title: The window becomes at least 900px wide
+  before:
+    boxes:
+      - [head, Header, 0, 0]
+      - [main, Ticket, 0, 1]
+      - [side, Details, 0, 2]
+    links:
+      - [head, main]
+      - [main, side]
+  action: "`@media (min-width: 900px)` applies"
+  after:
+    boxes:
+      - [head, Header, 0, 0]
+      - [main, Ticket, 0, 1]
+      - [side, Details, 1, 1]
+    links:
+      - [head, main]
+      - [main, side]
+  why: "The HTML is the same. The rule adds a second column, so the details stand next to the ticket and not below it. The reading order does not change."
+diagram:
+  caption: Which tool fits? Start with the content, and use the simplest tool that arranges it.
+  nodes:
+    - { id: need, label: Boxes to arrange, note: "Elements from the HTML, in a sensible reading order.", topic: html-structure }
+    - { id: flow, label: Normal flow, note: "Text, headings and forms below each other need no layout tool." }
+    - { id: flex, label: Flexbox, note: "One direction: toolbar, menu, list of tags, centring.", focus: true }
+    - { id: grid, label: Grid, note: "Rows and columns: page frame, cards, form with aligned fields.", focus: true }
+    - { id: fit, label: Flexible sizes, note: "fr, minmax, wrap and max-width adapt to the space without a condition." }
+    - { id: mq, label: Media query, note: "Adds columns when the window reaches a width.", focus: true }
+    - { id: out, label: Phone to wide screen, note: "One HTML file, several layouts, no scrolling to the side." }
+  edges:
+    - [need, flow, one below the other]
+    - [need, flex, one direction]
+    - [need, grid, rows and columns]
+    - [flow, fit]
+    - [flex, fit]
+    - [grid, fit]
+    - [fit, mq, still too tight]
+    - [mq, out]
+example:
+  title: The layout of a ticket page
+  text: >-
+    A support page has a toolbar, a list of cards and a side column with details. On a phone everything stands in one
+    column. From 900px on, the side column moves to the right.
+  code:
+    lang: css
+    source: |
+      .page { display: grid; gap: 1.5rem; padding: 1rem; }
+
+      .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+      .toolbar .search { flex: 1; min-width: 12rem; }
+
+      .cards {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      }
+
+      img { max-width: 100%; height: auto; }
+
+      @media (min-width: 900px) {
+        .page { grid-template-columns: minmax(0, 1fr) 18rem; }
+        .toolbar { grid-column: 1 / -1; }
+      }
+  explain:
+    - "`grid-column: 1 / -1` means from the first to the last line, so the toolbar covers both columns."
+    - "`min(100%, 16rem)` stops a card from being wider than a very narrow screen."
+    - "`max-width: 100%` lets images shrink with their column. `height: auto` keeps their proportions."
+related:
+  - { topic: css-basics, why: "The box model decides how much space each item needs." }
+  - { topic: html-structure, why: "The order in the HTML is the reading order for keyboard and screen reader." }
+  - { topic: how-web-pages-load, why: "A layout that changes while files arrive makes the page jump." }
+  - { topic: react-components, why: "Layout classes often belong to a component that surrounds others." }
+pros:
+  - Centring, equal heights and equal gaps need one line each.
+  - One HTML file serves all screen sizes.
+  - Many layouts adapt without a single media query.
+cons:
+  - Two tools with many properties take time to learn.
+  - Long content can break a layout that looks good with test data.
+  - Every breakpoint is one more state to test.
+useWhen: Use flexbox for items in one row or column, and grid when rows and columns must line up. A grid can contain flex containers, and the other way round.
+avoidWhen: Do not use a layout tool where normal flow is enough, such as an article with text and headings. Do not write one media query for each device.
+revision:
+  - Flexbox is for one direction. Grid is for rows and columns.
+  - "`gap` sets the space between items."
+  - "Mobile first: narrow layout without a condition, then `min-width`."
+  - "`repeat(auto-fill, minmax(...))` changes the number of columns by itself."
+  - "If one item is too wide, try `min-width: 0`."
+basics:
+  - q: "Which tool is made for rows and columns together?"
+    options: ["Float", "Flexbox", "Padding", "Grid"]
+    answer: 3
+    why: "Grid controls both directions. Flexbox arranges items along one direction."
+  - q: "What does `gap` set?"
+    options: ["The space between items", "The width of the page", "The size of the text", "The colour of a line"]
+    answer: 0
+    why: "`gap` works in flex and grid containers. It adds no space before the first or after the last item."
+  - q: "What does *responsive* mean for a page?"
+    options: ["It answers requests quickly", "Its layout fits the screen", "It works without a server", "It has many animations"]
+    answer: 1
+    why: "A responsive page changes its layout with the space it has."
+quiz:
+  - q: "You have written `@media (max-width: 600px)` rules. On a real phone they have no effect, and the page is very small. What is missing?"
+    options:
+      - "A second style sheet that is only for phones."
+      - "The `viewport` meta tag in the head."
+      - "`display: grid` on the `<body>` element."
+      - "The value `!important` in the media query."
+    answer: 1
+    why: "Without the tag the phone lays out the page at about 980px and shrinks it. The condition for 600px is then not true."
+  - q: "A flex row has a menu and a text column. One long file name in the text makes the page scroll to the side. What repairs it?"
+    options:
+      - "`flex-direction: row` and `justify-content: flex-start` on the container"
+      - "`justify-content: center` on the container"
+      - "`min-width: 0` and `overflow-wrap: anywhere` on the column"
+      - "`flex: 2` on the text column"
+    answer: 2
+    why: "By default a flex item does not become narrower than its longest word. The first property allows the shrinking, the second one the line break."
+  - q: "Product cards should fill each row, with at least 220px for each card, on every screen. Which solution needs the least code?"
+    options:
+      - "`grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))`"
+      - "Five media queries, each with a number of columns"
+      - "A script that counts columns after each resize"
+      - "`width: 220px` and `float: left` on each card"
+    answer: 0
+    why: "The browser calculates the number of columns. The free space is shared, which `float` cannot do."
+  - q: "On the screen, the *Delete* button stands before *Save* because of `order: -1`. What does a keyboard user notice?"
+    options:
+      - "Neither of the buttons can be reached with Tab."
+      - "Tab follows the picture, so nothing is different."
+      - "The browser shows a warning about the order."
+      - "Tab reaches *Save* first, although it stands second."
+    answer: 3
+    why: "`order` changes only the picture. The focus follows the HTML. Change the order in the HTML instead."
+task:
+  title: Build one page for three widths
+  goal: Create a responsive layout and test it with difficult content.
+  steps:
+    - "Write a page with a toolbar, six cards and a side column. Use the classes from the example."
+    - "Open the device view of the developer tools and test 360px, 768px and 1280px."
+    - "Put a very long word without spaces into one card. Fix the overflow."
+    - "Reduce the page to two cards. Compare `auto-fill` with `auto-fit`."
+    - "Set the zoom of the browser to 200% and check that nothing is cut off."
+  hint: "In the *Elements* panel, the small label *grid* or *flex* next to an element shows its lines and gaps."
+  done: "At all three widths the page never scrolls to the side, and you wrote only one media query."
+card:
+  meaning: Flexbox arranges items in one direction, grid in rows and columns, and media queries change the layout by width.
+  purpose: One page that is comfortable to use on a phone and on a large screen.
+  example: "`display: grid; grid-template-columns: 1fr 18rem; gap: 1rem;`"

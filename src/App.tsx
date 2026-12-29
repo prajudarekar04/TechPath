@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { Loading } from './components/ui'
 import NotFound from './components/NotFound'
@@ -32,13 +32,13 @@ const page = (el: ReactNode) => <Boundary><Suspense fallback={<Loading />}>{el}<
 
 /** Addresses of earlier versions still lead to a useful page. */
 const MOVED: Record<string, string> = {
-  roadmap: '/paths', progress: '/subjects', revision: '/revision/flip', 'revision/due': '/revision/flip', 'revision/notes': '/revision/cards', 'revision/bookmarks': '/revision/cards', 'mindmaps/ai-plm': '/mindmaps/ai-application',
+  roadmap: '/paths', index: '/terms', progress: '/subjects', revision: '/revision/flip', 'revision/due': '/revision/flip', 'revision/notes': '/revision/cards', 'revision/bookmarks': '/revision/cards', 'mindmaps/ai-plm': '/mindmaps/ai-application', 'topics/function-calling': '/topics/tool-calling',
 }
 
-// HashRouter keeps every deep link and refresh working on GitHub Pages without server rules.
+// Every address also exists as a file on GitHub Pages, see scripts/pages.mjs.
 export default function App() {
   return (
-    <HashRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
@@ -46,7 +46,7 @@ export default function App() {
           <Route path="reference" element={page(<ReferenceList />)} />
           <Route path="reference/:id" element={page(<ReferencePage />)} />
           {['visualize', 'practice', 'projects'].map((id) => <Route key={id} path={id} element={page(<AreaPage key={id} id={id} />)} />)}
-          <Route path="index" element={page(<TermIndex />)} />
+          <Route path="terms" element={page(<TermIndex />)} />
           <Route path="fix" element={page(<ProblemFinder />)} />
           <Route path="fix/:id" element={page(<ProblemFinder />)} />
           <Route path="case-studies" element={page(<CaseStudies />)} />
@@ -69,6 +69,6 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </HashRouter>
+    </BrowserRouter>
   )
 }

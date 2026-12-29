@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import { fits, split, words } from '../lib/text'
 
@@ -27,7 +27,7 @@ function mark(blocks: HTMLElement[], query: string) {
 }
 
 /** The search box of a lesson. It opens the sections that contain the words and goes from place to place. `at` is the place to begin with. */
-export default function LessonFind({ root, query, at, onQuery, onOpen }: { root: RefObject<HTMLDivElement | null>; query: string; at: string; onQuery: (q: string) => void; onOpen: (sections: string[]) => void }) {
+export default function LessonFind({ root, query, at, onQuery, onOpen, children }: { children: ReactNode; root: RefObject<HTMLDivElement | null>; query: string; at: string; onQuery: (q: string) => void; onOpen: (sections: string[]) => void }) {
   const [found, setFound] = useState<HTMLElement[] | null>(null)
   const [now, setNow] = useState(0)
   // How often the reader asked to go somewhere. Typing alone must not move the page away from the box.
@@ -53,8 +53,9 @@ export default function LessonFind({ root, query, at, onQuery, onOpen }: { root:
   const go = (step: number) => { setNow((n) => (n + step + total) % total); setJump((j) => j + 1) }
   return (
     <div className={`find-bar mb-3 ${query ? 'is-active' : ''}`} role="search" aria-label="This lesson">
-      <input type="search" className="field min-w-0 flex-1 basis-28" placeholder="Find in this lesson" aria-label="Find in this lesson" value={query} onChange={(e) => { setJump(0); onQuery(e.target.value) }}
+      <input type="search" className="field min-w-0 basis-28 grow" placeholder="Find in this lesson" aria-label="Find in this lesson" value={query} onChange={(e) => { setJump(0); onQuery(e.target.value) }}
         onKeyDown={(e) => { if (e.key === 'Enter' && total) { e.preventDefault(); go(jump ? (e.shiftKey ? -1 : 1) : 0) } if (e.key === 'Escape') { e.preventDefault(); onQuery('') } }} />
+      {!query && children}
       {query && <>
         <span role="status" className="text-sm text-muted" data-testid="find-count">{total ? `${now + 1} of ${total}` : found && 'Not in this lesson'}</span>
         <span className="flex">

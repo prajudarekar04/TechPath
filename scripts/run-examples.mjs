@@ -1,4 +1,4 @@
-// Runs every Quick Reference example, and every VB.NET lesson example, that declares an `output` and compares the result.
+// Runs every example of a reference or lesson that declares an `output` and compares the result.
 // Usage: npm run test:examples [reference-id]     Needs: java 21+, python3, node, gcc, g++, git, bash.
 // VB.NET examples also need the .NET SDK named in content/versions.yaml and are skipped without it.
 // SQL examples run only when PG_URL points to an EMPTY throwaway PostgreSQL database.
@@ -11,8 +11,8 @@ import { parseContent as parse } from './yaml.mjs'
 const dir = path.resolve(import.meta.dirname, '../content/reference')
 const only = process.argv[2]
 const refs = fs.readdirSync(dir).filter((f) => !f.startsWith('_')).flatMap((f) => parse(fs.readFileSync(path.join(dir, f), 'utf8')))
-const vbDir = path.resolve(import.meta.dirname, '../content/topics/vbnet')
-refs.push(...fs.readdirSync(vbDir).map((f) => parse(fs.readFileSync(path.join(vbDir, f), 'utf8'))).filter((l) => l.example.code).map((l) => ({ id: l.id, example: l.example.code })))
+const topics = path.resolve(import.meta.dirname, '../content/topics')
+refs.push(...fs.readdirSync(topics, { recursive: true }).filter((f) => f.endsWith('.yaml')).map((f) => parse(fs.readFileSync(path.join(topics, f), 'utf8'))).filter((l) => l.example.code).map((l) => ({ id: l.id, example: l.example.code })))
 const env = { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com' }
 
 const javaClass = (src) => `import java.math.*; import java.time.*; import java.time.format.*; import java.time.temporal.*; import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.*; import java.util.function.*; import java.util.stream.*;
@@ -49,6 +49,9 @@ for (const r of refs) {
   if (e.lang === 'vb') { if (hasDotnet) vb.push(r); else skipped++; continue }
   if (!run[e.lang]) { bad.push(`${r.id}: cannot run ${e.lang}`); continue }
   if (e.lang === 'sql' && !process.env.PG_URL) { skipped++; continue }
+  // Examples that use a package from PyPI run only where it is installed.
+  const needs = e.lang === 'python' && e.source.match(/^(?:import|from) (pandas|fastapi|pytest|httpx|pydantic)/m)?.[1]
+  if (needs && spawnSync('python3', ['-c', `import ${needs}`]).status) { skipped++; continue }
   const [file, wrap, cmd] = run[e.lang]
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'techunfold-'))
   fs.writeFileSync(path.join(tmp, file), wrap(e.source))
@@ -68,6 +71,6 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
 }))
-console.log(`${ok} examples give the documented output, ${bad.length} do not, ${skipped} skipped (no PG_URL or .NET SDK)`)
+console.log(`${ok} examples give the documented output, ${bad.length} do not, ${skipped} skipped (no PG_URL, .NET SDK or Python package)`)
 for (const b of bad) console.log('\n✗ ' + b)
 process.exit(bad.length ? 1 : 0)

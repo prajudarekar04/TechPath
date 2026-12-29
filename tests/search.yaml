@@ -4,6 +4,16 @@ first:   # the very first result
   thread java: Java threads
   hashmap: Java HashMap
   java hashset: Java HashSet
+  python decorator: Generators and decorators
+  pandas: Working with tables in pandas
+  python virtual environment: Modules, packages and virtual environments
+  react state: React state and effects
+  typescript: TypeScript
+  dockerfile: Dockerfile
+  kubernetes: Kubernetes
+  function calling: Tool calling
+  dynamic programming: Dynamic programming
+  flexbox: Flexbox
   java multithreading: Java threads
   java 8: Java versions
   java 17: Java versions
@@ -36,7 +46,7 @@ first:   # the very first result
   password hashing: Authentication and authorisation
   git undo commit: Undo things in Git
   linux kill process: Linux processes
-  docker volume: Docker commands
+  docker volume: Containers with Docker
   port 443: Common ports
   spring dependency injection: Dependency Injection
   spring boot 3 migration: Spring Boot versions
@@ -63,10 +73,8 @@ top3:    # among the first three
   aws s3: Object storage
   java set: Java HashSet
 note:    # no page is about this, so the search says it
-  - python decorator
-  - python pandas
-  - linked list java
-nothing: [react hooks, zzzz]
+  - kotlin coroutine java
+nothing: [zzzz]
 place:   # the part of the lesson that a result opens, wherever the lesson stands in the list
   hashmap: { lesson: collections-exceptions, open: how.0 }
   putifabsent: { lesson: collections-exceptions, open: example }

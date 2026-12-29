@@ -12,7 +12,7 @@
   uses: [Finding where a connection fails]
   tip: Check from the bottom up. Is there a network, does the name resolve, is the port open, does the application answer?
   related: [tcp-udp, dns, ports, tls]
-  lessons: [http-methods]
+  lessons: [networking-basics, http-methods]
 - id: tcp-udp
   title: TCP and UDP
   summary: TCP makes sure that all data arrives, in order. UDP just sends packets, which is faster but gives no guarantee.
@@ -27,7 +27,7 @@
   uses: [Choosing a protocol, Understanding timeouts]
   tip: "“Connection refused” means that the computer answered and nothing listens there. A timeout often means a firewall or a wrong address."
   related: [osi-tcpip, ports, tls]
-  lessons: [http-methods]
+  lessons: [networking-basics, http-methods]
 - id: dns
   title: DNS
   summary: DNS (Domain Name System) translates names such as `shop.example.com` into IP addresses.
@@ -48,7 +48,7 @@
   uses: [Connecting a domain, Debugging “host not found”]
   tip: Answers are cached for the time given in the TTL (time to live). Lower it before you plan to move a service.
   related: [ip-addresses, ports, tls]
-  lessons: [deployment-basics]
+  lessons: [networking-basics, docker-compose, deployment-basics]
 - id: ip-addresses
   title: IP addresses and subnets
   summary: An IP address identifies a device in a network. The number after the slash says how many bits belong to the network.
@@ -73,7 +73,7 @@
   uses: [Cloud networks, Firewall rules, Container networking]
   tip: Inside a container, `localhost` means the container itself, not your computer.
   related: [ports, dns, docker-commands]
-  lessons: [cloud-vs-onprem]
+  lessons: [networking-basics, cloud-services, cloud-vs-onprem]
 - id: ports
   title: Common ports
   summary: A port tells which program on a computer should receive the data.
@@ -92,7 +92,7 @@
   uses: [Firewall rules, Connection problems]
   tip: Do not open database ports to the internet. Only the application should reach them.
   related: [tcp-udp, linux-processes, ip-addresses]
-  lessons: [api-security, deployment-basics]
+  lessons: [networking-basics, docker-containers, api-security, deployment-basics]
 - id: tls
   title: HTTPS and TLS
   summary: TLS (Transport Layer Security) encrypts a connection and proves the identity of the server with a certificate. HTTPS is HTTP over TLS.
@@ -121,4 +121,4 @@
   uses: [More traffic than one server can handle, Updates without downtime]
   tip: Servers behind a load balancer should not keep sessions in their own memory. Any of them may get the next request.
   related: [dns, tls, scaling, caching-ref]
-  lessons: [software-architecture, deployment-basics]
+  lessons: [cloud-services, kubernetes-basics, software-architecture, deployment-basics]

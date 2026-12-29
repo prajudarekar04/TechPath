@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
+import { Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type Node, type NodeProps, type Viewport, BaseEdge, type EdgeProps } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
 import dagre from '@dagrejs/dagre'
 import { ArrowRight } from 'lucide-react'
@@ -34,6 +34,16 @@ export function useWidth() {
   return [ref, width] as const
 }
 
+type Route = { points: { x: number; y: number }[]; x?: number; y?: number }
+
+/** Draws the route with round corners. The label sits where the layout left space for it. */
+function RouteEdge({ data, label, labelStyle, labelBgStyle, labelBgPadding, style, markerEnd }: EdgeProps<Edge<Route>>) {
+  const { points, x, y } = data!, end = points[points.length - 1]
+  const path = `M${points[0].x},${points[0].y}` + points.slice(1, -1).map((p, i) => { const n = points[i + 2]; return ` Q${p.x},${p.y} ${i === points.length - 3 ? `${n.x},${n.y}` : `${(p.x + n.x) / 2},${(p.y + n.y) / 2}`}` }).join('') + (points.length < 3 ? ` L${end.x},${end.y}` : '')
+  return <BaseEdge path={path} label={label} labelX={x} labelY={y} labelStyle={labelStyle} labelBgStyle={labelBgStyle} labelBgPadding={labelBgPadding} style={style} markerEnd={markerEnd} />
+}
+const edgeTypes = { route: RouteEdge }
+
 function layout(d: Diagram, dir: 'LR' | 'TB') {
   const g = new dagre.graphlib.Graph({ multigraph: true })
   g.setGraph({ rankdir: dir, nodesep: 22, ranksep: dir === 'LR' ? 34 : 30, marginx: 6, marginy: 6 })
@@ -42,12 +52,15 @@ function layout(d: Diagram, dir: 'LR' | 'TB') {
   d.edges.forEach(([a, b, l], i) => g.setEdge(a, b, l ? { width: l.length * 6.4 + 10, height: 20, labelpos: 'c' } : {}, String(i)))
   dagre.layout(g)
   const { width = 0, height = 0 } = g.graph()
-  return { pos: new Map(d.nodes.map((n) => { const p = g.node(n.id); return [n.id, { x: p.x - W / 2, y: p.y - H / 2 }] })), width, height }
+  // The route of each edge leads around the boxes between its two ends.
+  const routes = d.edges.map(([a, b], i) => { const { points, x, y } = g.edge(a, b, String(i)); return { points, x, y } })
+  return { routes, pos: new Map(d.nodes.map((n) => { const p = g.node(n.id); return [n.id, { x: p.x - W / 2, y: p.y - H / 2 }] })), width, height }
 }
 
-function Fit({ sig }: { sig: string }) {
-  const { fitView } = useReactFlow()
-  useEffect(() => { const t = requestAnimationFrame(() => fitView({ padding: '8px', maxZoom: 1.1 })); return () => cancelAnimationFrame(t) }, [sig, fitView])
+/** Shows the whole drawing, also lines and labels outside of the boxes. */
+function Fit({ x, y, zoom }: Viewport) {
+  const { setViewport } = useReactFlow()
+  useEffect(() => { const t = requestAnimationFrame(() => void setViewport({ x, y, zoom })); return () => cancelAnimationFrame(t) }, [x, y, zoom, setViewport])
   return null
 }
 
@@ -67,7 +80,7 @@ export default function FlowDiagram({ diagram, self }: { diagram: Diagram; self?
   })
   const edges: Edge[] = diagram.edges.map(([source, target, label], i) => {
     const on = picked === source || picked === target
-    return { id: `${i}`, source, target, label, labelBgPadding: [4, 2], labelBgStyle: { fill: 'var(--color-surface)' }, labelStyle: { fill: 'var(--color-muted)' }, style: { stroke: on ? 'var(--color-accent)' : 'var(--color-edge-strong)', strokeWidth: on ? 2 : 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? 'var(--color-accent)' : 'var(--color-edge-strong)' } }
+    return { id: `${i}`, type: 'route', data: l.routes[i], source, target, label, labelBgPadding: [4, 2], labelBgStyle: { fill: 'var(--color-surface)' }, labelStyle: { fill: 'var(--color-muted)' }, style: { stroke: on ? 'var(--color-accent)' : 'var(--color-edge-strong)', strokeWidth: on ? 2 : 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: on ? 'var(--color-accent)' : 'var(--color-edge-strong)' } }
   })
   const node = diagram.nodes.find((n) => n.id === picked)
   const topic = node?.topic !== self ? topicById(node?.topic) : undefined
@@ -76,9 +89,9 @@ export default function FlowDiagram({ diagram, self }: { diagram: Diagram; self?
       <div ref={ref} className="overflow-hidden rounded-2xl border border-line bg-surface" style={{ height: width ? Math.max(120, l.height * scale + 18) : 260 }}>
         {width > 0 && (
           <ReactFlowProvider>
-            <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} minZoom={0.3} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} preventScrolling={false}
+            <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} minZoom={0.3} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false} preventScrolling={false}
               nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} edgesFocusable={false} elementsSelectable={false} proOptions={{ hideAttribution: true }}>
-              <Fit sig={`${dir}-${width}`} />
+              <Fit x={(width - l.width * scale) / 2} y={(Math.max(120, l.height * scale + 18) - l.height * scale) / 2} zoom={scale} />
             </ReactFlow>
           </ReactFlowProvider>
         )}

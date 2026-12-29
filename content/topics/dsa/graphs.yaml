@@ -1,0 +1,172 @@
+id: graphs
+intro: >-
+  A graph consists of nodes and of edges that connect them. Servers and cables, cities and roads, or tasks that depend on
+  other tasks are graphs. Two basic searches visit all reachable nodes. Breadth-first search (BFS) goes level by level.
+  Depth-first search (DFS) follows one path to its end and then goes back.
+why: >-
+  Lists and trees cannot show every kind of relation. A server can have several neighbours, and the connections can form
+  circles. Questions such as *is there a way from A to B*, *what is the shortest way* and *what breaks if this fails*
+  need an algorithm that visits each node once and does not run in circles.
+how:
+  steps:
+    - title: "Nodes, edges and direction"
+      text: "An edge can work in both directions (a cable) or in one direction (task A needs task B). Edges can have a weight, such as kilometres or milliseconds."
+    - title: Adjacency list
+      text: "Store for each node a list of its neighbours, for example a dictionary from name to list. It needs O(V + E) memory for `V` nodes and `E` edges. An adjacency matrix answers *is there an edge* in O(1) but needs O(V²) memory, so it fits only small or dense graphs."
+    - title: Breadth-first search (BFS)
+      text: "Use a queue. Take the first node, look at its neighbours, and add the new ones at the back. Nodes come out in the order of their distance. So BFS finds the path with the **fewest edges**."
+    - title: "The visited set: mark when queued"
+      text: "Mark a node as visited when you **add** it to the queue, not when you take it out. Otherwise several neighbours can add the same node before its turn, and the queue fills with copies. Without any marking, a cycle never ends."
+    - title: Depth-first search (DFS)
+      text: "Use recursion or a stack. Go to one neighbour, then to a neighbour of it, until there is nothing new, and then go back. DFS is good for cycles, connected groups and orders of dependent tasks. It does not promise the shortest path."
+    - title: "Cost of BFS and DFS"
+      text: "Each node is handled once and each edge is looked at once or twice: O(V + E) with an adjacency list. With a matrix it is O(V²)."
+  deeper:
+    - title: "Dijkstra's algorithm for weighted edges"
+      text: "BFS counts edges, so it is wrong when edges have different weights. Dijkstra's algorithm replaces the queue with a priority queue and always continues with the node that has the smallest total distance. With a binary heap it costs O((V + E) log V). Weights must not be negative; for negative weights use Bellman-Ford."
+    - title: "Topological sort for dependencies"
+      text: "It puts tasks in an order in which every task comes after the tasks it needs. This is possible only without cycles. Build tools and package managers use it. Python has `graphlib.TopologicalSorter` since version 3.9, which raises `CycleError` for a cycle."
+    - title: "Graph libraries and databases"
+      text: "Java and Python have no general graph type in the standard library. A map of lists is enough for BFS and DFS. For more, use a tested library such as JGraphT for Java or NetworkX for Python. If connected data must be stored and queried, look at graph databases."
+    - title: "Graphs in interviews"
+      text: "Many tasks do not say *graph*: islands in a grid, course prerequisites, changing one word into another. Say what the nodes and edges are, choose BFS for the fewest steps, and give the cost as O(V + E). In a grid the neighbours are calculated, and no list is stored."
+diagram:
+  caption: "BFS from the web server. Nodes with the same distance are visited before the search goes further."
+  nodes:
+    - { id: web, label: "web (distance 0)", note: "The start. It is marked as visited and put in the queue.", focus: true }
+    - { id: api, label: "api (distance 1)", note: "A direct neighbour of web.", focus: true }
+    - { id: cache, label: "cache (distance 1)", note: "Also a direct neighbour. It is visited before any node with distance 2.", focus: true }
+    - { id: queue, label: "queue (distance 2)", note: "Found from api." }
+    - { id: db, label: "db (distance 2)", note: "Neighbour of api and of cache. It was marked when api added it, so cache does not add it again.", topic: relational-databases }
+    - { id: mail, label: "mail (distance 3)", note: "Found from queue, the shortest path has three edges." }
+  edges:
+    - [web, api]
+    - [web, cache]
+    - [api, db]
+    - [api, queue]
+    - [cache, db, already marked]
+    - [queue, mail]
+example:
+  title: The shortest path between two servers
+  text: >-
+    The connections are stored as pairs. `shortest` remembers for each server where it was reached from. This dictionary is also
+    the visited set.
+  code:
+    lang: python
+    source: |
+      from collections import defaultdict, deque
+
+      cables = [("web", "api"), ("web", "cache"), ("api", "db"), ("cache", "db"),
+                ("api", "queue"), ("queue", "mail"), ("backup", "archive")]
+      network = defaultdict(list)
+      for a, b in cables:                       # each cable works in both directions
+          network[a].append(b)
+          network[b].append(a)
+
+      def shortest(start, goal):
+          came_from, queue = {start: None}, deque([start])
+          while queue:
+              server = queue.popleft()
+              if server == goal:
+                  path = []
+                  while server is not None:     # walk back to the start
+                      path.append(server)
+                      server = came_from[server]
+                  return path[::-1]
+              for neighbour in network.get(server, []):
+                  if neighbour not in came_from:
+                      came_from[neighbour] = server    # marked when queued
+                      queue.append(neighbour)
+          return None
+
+      print(shortest("web", "mail"))
+      print(shortest("web", "archive"))
+    output: |
+      ['web', 'api', 'queue', 'mail']
+      None
+  explain:
+    - "The network has a circle (web, api, db, cache). `came_from` makes sure that each server enters the queue only once."
+    - "`backup` and `archive` are a separate group. The search ends when the queue is empty and returns `None`."
+    - "Storing one predecessor for each node needs less memory than a full path for each entry in the queue."
+related:
+  - { topic: stacks-queues, why: "The queue makes the search breadth-first, a stack makes it depth-first." }
+  - { topic: trees, why: "A tree is a graph with one root and no cycles, so it needs no visited set." }
+  - { topic: heaps, why: "Dijkstra's algorithm needs a priority queue." }
+  - { topic: recursion, why: "DFS is often written as a recursive function." }
+  - { topic: graph-databases, why: "Store connected data and answer path questions with a query." }
+pros:
+  - Describes any kind of connection.
+  - "BFS and DFS are short and need only O(V + E) time."
+  - One idea solves routes, dependencies and groups.
+cons:
+  - "Real graphs can be too large for one search, even at O(V + E)."
+  - "The visited set and the queue can hold all nodes in memory."
+  - "Choosing the wrong search gives wrong answers, such as BFS with weights."
+useWhen: "Use graph search when the question is about connections: reachable or not, fewest steps, groups, cycles, order of dependent tasks."
+avoidWhen: "If the data is a simple hierarchy, treat it as a tree. If you only look up direct neighbours, a map or an SQL (Structured Query Language) join is enough. For shortest paths with weights, do not use plain BFS."
+revision:
+  - "Adjacency list: O(V + E) memory, the normal choice."
+  - "BFS uses a queue and finds the fewest edges."
+  - "DFS uses a stack or recursion and goes deep first."
+  - Mark nodes as visited when you put them in the queue.
+  - "Weighted edges: Dijkstra, without negative weights."
+basics:
+  - q: "What are the two parts of a graph?"
+    options: ["Rows and columns", "Keys and values", "Heads and tails", "Nodes and edges"]
+    answer: 3
+    why: "Nodes are the things, and edges are the connections between them."
+  - q: "Which structure does breadth-first search use?"
+    options: ["A stack", "A queue", "A heap", "A sorted array"]
+    answer: 1
+    why: "The queue returns the nodes in the order in which they were found, so near nodes come first."
+  - q: "Why does a graph search need a visited set?"
+    options: ["To avoid endless circles", "To sort the nodes", "To delete the edges", "To count the weights"]
+    answer: 0
+    why: "Without it, a cycle leads the search back to the same nodes forever."
+quiz:
+  - q: "A BFS gives the right distances, but its queue becomes extremely large on a dense graph. Nodes are marked when they are taken out. What is the fix?"
+    options:
+      - "Use a stack instead of the queue."
+      - "Sort the neighbours before adding them."
+      - "Mark nodes when they are added."
+      - "Store the graph as a matrix."
+    answer: 2
+    why: "Until a node is taken out, every neighbour can add it again. Marking when queued guarantees at most one entry for each node."
+  - q: "A route planner uses BFS on roads with different lengths. Its routes have few roads but many kilometres. What should it use?"
+    options:
+      - "Dijkstra's algorithm with a priority queue"
+      - "Depth-first search with a stack"
+      - "BFS with sorted neighbours"
+      - "A topological sort of all cities"
+    answer: 0
+    why: "BFS minimises the number of edges. Dijkstra minimises the sum of the weights, as long as no weight is negative."
+  - q: "A social network has 1 million users with about 200 contacts each. Why is an adjacency matrix a bad choice?"
+    options:
+      - "A matrix cannot store connections in both directions."
+      - "A matrix makes reading one connection O(n)."
+      - "It works only for graphs without cycles."
+      - "It needs a trillion cells, and almost all are empty."
+    answer: 3
+    why: "V² is 10¹². The adjacency list stores only the real connections, about 200 million entries."
+  - q: "A build tool must compile modules in an order that respects their dependencies. Which result means that no order exists?"
+    options:
+      - "A module without dependencies"
+      - "A cycle in the graph"
+      - "Two separate groups of modules"
+      - "A module that is used twice"
+    answer: 1
+    why: "If A needs B and B needs A, none of them can come first. Topological sort finds an order exactly when the directed graph has no cycle."
+task:
+  title: What fails if one server stops?
+  goal: Use a search to find separated groups.
+  steps:
+    - "Copy the network and write `reachable(start, broken)`. It returns all servers that can be reached without using `broken`."
+    - "Write it with BFS first. Then replace the queue by a stack, and compare the sets and the order of the visits."
+    - "For each server, test whether `web` still reaches `db` and `mail` when it is broken."
+    - "Print the servers that are single points of failure."
+  hint: "Put the broken server in the visited set before you start."
+  done: "`api` and `queue` are reported for `mail`, and no other server is reported for `db`, because there are two ways to it."
+card:
+  meaning: Things (nodes) and their connections (edges), searched by level or in depth.
+  purpose: Answers questions about paths, groups and dependencies.
+  example: "BFS finds that web reaches mail in three steps: web, api, queue, mail."

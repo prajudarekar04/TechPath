@@ -1,0 +1,178 @@
+id: css-basics
+intro: >-
+  CSS (Cascading Style Sheets) describes how elements look. A rule has a selector, which chooses elements, and
+  declarations such as `color: green`. Several rules can match the same element, so the browser needs a fixed order to
+  decide which one wins. Every element is also a rectangular box with content, padding, border and margin.
+why: >-
+  In early web pages the look was written into the HTML, with `<font>` tags on every heading. A new colour meant a change
+  in every file. CSS keeps the look in one place. Most problems beginners have with it come from two subjects: a rule that
+  another rule overrides, and a box that is wider than expected.
+analogy:
+  title: "A picture in a frame"
+  text: "The picture has a mat around it, then a frame, then empty wall to the next picture."
+  match:
+    - ["The picture", "content"]
+    - ["The mat around it", "padding"]
+    - ["The frame", "border"]
+    - ["The empty wall", "margin"]
+figure:
+  file: box-model
+  caption: "The same box with both settings of `box-sizing`. Only the meaning of `width: 200px` changes."
+  alt: "Two boxes, both with width 200 pixels, padding 20 and border 2. With content-box the padding and border are added, and the box is 244 pixels wide. With border-box the box is 200 pixels wide and 156 pixels remain for the content."
+how:
+  steps:
+    - title: "Selectors"
+      text: "`h2` matches a tag, `.card` a class, `#menu` an id. `.card h2` matches an `h2` anywhere inside a card, and `.card > h2` only a direct child. `:hover`, `:focus-visible` and `:disabled` match a state."
+    - title: "The cascade"
+      text: "When two rules set the same property, the browser compares them in this order: `!important`, then specificity, then position. Among rules that are equal, **the last one wins**. Your own rules win over the default styles of the browser."
+    - title: "Specificity"
+      text: "Count three numbers: ids, classes, tags. `.card .title` is (0,2,0) and `#menu a` is (1,0,1). Compare from the left: one id beats any number of classes. Attributes and states such as `:hover` count as classes. An inline `style` beats all selectors."
+    - title: "Inheritance"
+      text: "If no rule sets a property, some properties are taken from the parent. Text properties such as `color`, `font-family` and `line-height` are inherited. Box properties such as `padding`, `border` and `width` are not."
+    - title: "The box model"
+      text: "From inside to outside: content, **padding** (space inside, with the background), **border**, **margin** (space outside, always transparent)."
+    - title: "`box-sizing`"
+      text: "By default `width` is only the content, so `width: 200px` with 20px padding and a 2px border becomes 244px. With `box-sizing: border-box` the width includes padding and border. Most projects set this for all elements."
+    - title: "Units and variables"
+      text: "`rem` is relative to the font size of the page, so it grows when a user chooses larger text; `px` does not. A custom property such as `--accent` holds a value in one place, and `var(--accent)` uses it."
+  deeper:
+    - title: "Margin collapsing"
+      text: "Vertical margins of neighbouring blocks are not added; the larger one is used. The margin of a first child can also move out of its parent. There is no collapsing inside flex and grid containers. For space between items there, use `gap`."
+    - title: "`:where()`, `:is()` and nesting"
+      text: "`:where(.card) h2` has the specificity of `h2` alone, so it is easy to override. `:is(#menu, .card) a` takes the highest specificity of its list for all of them. CSS can also be nested without a tool: `.card { &:hover { ... } }`."
+    - title: "Cascade layers"
+      text: "`@layer reset, base, components;` sets an order that is checked **before** specificity. A simple class in `components` then beats an id selector in `base`. Rules outside of any layer beat all normal layered rules."
+    - title: "An unknown value is ignored"
+      text: "The browser skips a declaration it does not understand and reads the next one. There is no error on the page. In the *Styles* panel a warning sign marks an invalid declaration, and a line through it marks one that lost."
+diagram:
+  caption: How the browser finds the value of one property for one element, for example the colour of a heading.
+  nodes:
+    - { id: rules, label: All rules, note: "From your files, the page, and the default style sheet of the browser." }
+    - { id: match, label: Matching rules, note: "Only rules whose selector fits this element stay." }
+    - { id: casc, label: Cascade, note: "Compares importance, layers, specificity and position. One value wins.", focus: true }
+    - { id: inh, label: Inherited value, note: "Used when no rule sets the property, for example the font of the parent." }
+    - { id: val, label: Final value, note: "You can read it in the Computed tab of the developer tools." }
+    - { id: box, label: Box model, note: "Content, padding, border and margin give the size.", focus: true }
+    - { id: lay, label: Layout, note: "Boxes are placed on the page, for example with flexbox or grid.", topic: css-layout }
+  edges:
+    - [rules, match, selector fits]
+    - [match, casc, several rules]
+    - [match, inh, no rule]
+    - [casc, val, winner]
+    - [inh, val]
+    - [val, box]
+    - [box, lay]
+example:
+  title: A card and two buttons
+  text: >-
+    The variables hold the colours, one class describes the button, and a second class changes only what is different.
+    All selectors have a low specificity, so later rules can change them without tricks.
+  code:
+    lang: css
+    source: |
+      *, *::before, *::after { box-sizing: border-box; }
+
+      :root {
+        --accent: #2b3252;
+        --danger: #a12c4b;
+      }
+      .card {
+        width: 300px;
+        padding: 20px;
+        border: 2px solid var(--accent);
+        margin-block: 16px;
+      }
+      .button {
+        padding: 0.5rem 1rem;
+        border: 0;
+        color: white;
+        background: var(--accent);
+      }
+      .button-danger { background: var(--danger); }
+      .button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  explain:
+    - "The card is exactly 300px wide, with 256px for the content. Without the first rule it would be 344px."
+    - "`<button class=\"button button-danger\">` is red. Both classes are equally specific, so the later rule wins. The order in the `class` attribute has no effect."
+    - "Two cards below each other are 16px apart, not 32px, because their margins collapse."
+related:
+  - { topic: html-structure, why: "Selectors choose the elements and classes of your HTML." }
+  - { topic: css-layout, why: "The next step: placing many boxes next to each other and below each other." }
+  - { topic: how-web-pages-load, why: "The browser waits for style sheets in the head before it draws." }
+  - { topic: react-components, why: "Components are often styled with classes in the same way." }
+pros:
+  - One change in a style sheet updates every page.
+  - States such as hover, focus and dark mode need no script.
+  - The developer tools show every matching rule and the winner.
+cons:
+  - All rules are global, so a new rule can change a page you did not think of.
+  - Old rules are hard to delete, because it is unclear who uses them.
+  - Mistakes are ignored silently.
+useWhen: Style by class, keep selectors short, and put colours and distances into custom properties. Use `border-box` everywhere.
+avoidWhen: Avoid `!important` and ids in selectors as a quick repair. The next change then needs something even stronger. Exceptions are small helper classes and styles from a third party.
+revision:
+  - "Order of the cascade: importance, layers, specificity, position."
+  - "One id beats any number of classes. One class beats any number of tags."
+  - Text properties are inherited. Box properties are not.
+  - "`border-box` includes padding and border in the width."
+  - A line through a declaration in the Styles panel means that it lost.
+basics:
+  - q: "What does the selector `.card` match?"
+    options: ["The tag `card`", "The element with the id card", "Elements with the class card", "The first element of the page"]
+    answer: 2
+    why: "A dot stands for a class. A `#` stands for an id."
+  - q: "Which space is inside the border?"
+    options: ["Padding", "Margin", "Outline", "Gap"]
+    answer: 0
+    why: "Padding is between the content and the border. Margin is outside the border."
+  - q: "Two rules have the same specificity and set `color`. Which one wins?"
+    options: ["The first one", "The last one", "The shorter one", "Neither of them"]
+    answer: 1
+    why: "With equal importance and specificity, the position decides: the later rule wins."
+quiz:
+  - q: "`#sidebar a { color: blue }` and later `.menu .item.active { color: red }` match the same link. Which colour does it have?"
+    options:
+      - "Red, because this rule comes later."
+      - "Red, because three classes are more than one id."
+      - "The default colour, because the rules conflict."
+      - "Blue, because an id beats any number of classes."
+    answer: 3
+    why: "(1,0,1) is compared with (0,3,0) from the left. The id decides, and the position is not looked at."
+  - q: "Three columns have `width: 33.33%` and `padding: 10px`. The third one falls to the next line. What is the most likely reason?"
+    options:
+      - "Percentages are always rounded up to full pixels."
+      - "Padding is added to the width, so the sum is over 100%."
+      - "The margins of the columns collapse into each other."
+      - "Elements with a padding cannot stand side by side."
+    answer: 1
+    why: "The default is `content-box`. With `box-sizing: border-box` the padding is part of the 33.33%."
+  - q: "Your rule `.title { color: green }` has no effect, and the panel shows it with a line through it. What should you do first?"
+    options:
+      - "Look which rule above it wins, and why."
+      - "Add `!important` to your rule."
+      - "Move the rule into the HTML as inline style."
+      - "Clear the cache and restart the browser."
+    answer: 0
+    why: "The panel lists the matching rules with the winner on top. When you know why it wins, you can choose a clean repair."
+  - q: "You set `border: 1px solid` on a `<div>`. Why do the paragraphs inside not get a border too?"
+    options:
+      - "Paragraphs cannot have a border."
+      - "The browser needs `border-box` for this."
+      - "`border` is not an inherited property."
+      - "The rule of the paragraph is more specific."
+    answer: 2
+    why: "Only some properties are inherited, mainly those for text. It would be useless if every child repeated the border."
+task:
+  title: Explain a style with the developer tools
+  goal: Practise reading the cascade and the box model on a real page.
+  steps:
+    - "Right-click a button on any page and choose *Inspect*."
+    - "In the *Styles* panel find a declaration with a line through it. Find the rule that wins."
+    - "Write down the specificity of both rules."
+    - "In the *Computed* tab read the box: content, padding, border and margin."
+    - "Switch `box-sizing` between `content-box` and `border-box`, and note the change of the width."
+  hint: "In Chrome, point at a selector in the *Styles* panel to see its specificity."
+  done: You can say in one sentence why the winning rule wins, and calculate the width of the button yourself.
+card:
+  meaning: Rules choose elements and set their look. The cascade decides between rules, and the box model gives the size.
+  purpose: Keeps the look of all pages in one place.
+  example: "`.button { padding: 0.5rem 1rem; background: var(--accent); }`"

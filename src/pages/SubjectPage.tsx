@@ -7,7 +7,7 @@ import NotFound from '../components/NotFound'
 import { PageHeader, WrittenFor, usePageTitle } from '../components/ui'
 import walks from '../../content/walkthroughs.yaml'
 
-const MAP: Record<string, string> = { foundations: 'software-engineering', databases: 'databases', llm: 'ai-llm', rag: 'rag', 'ai-apps': 'agents-tools', security: 'security-observability', vbnet: 'vbnet' }
+const MAP: Record<string, string> = { foundations: 'software-engineering', databases: 'databases', llm: 'ai-llm', rag: 'rag', 'ai-apps': 'agents-tools', security: 'security-observability', vbnet: 'vbnet', web: 'web', python: 'python', dsa: 'dsa', devops: 'devops' }
 
 export default function SubjectPage() {
   const x = subjectById(useParams().id)

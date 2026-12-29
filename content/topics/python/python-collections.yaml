@@ -1,0 +1,176 @@
+id: python-collections
+intro: >-
+  A collection holds several values. Python has four built-in ones for daily work. A `list` keeps an order and can change. A
+  `tuple` is a fixed group. A `dict` finds a value by its key. A `set` holds each value only once.
+why: >-
+  With separate names such as `ticket1` and `ticket2`, a program cannot handle a number of items that it does not know before.
+  A list solves this, but a list is not always the best answer. Searching in a long list means checking item after item. The
+  right collection makes the code shorter and often much faster.
+figure:
+  file: python-names
+  caption: An assignment copies no list. Only `copy()` creates a second one.
+  alt: "Top: the names a and b both point to one list with billing and login. Bottom: after b = a.copy(), a points to a list with billing and b points to a second list with billing and login."
+how:
+  steps:
+    - title: "`list`"
+      text: "`[\"TCK-101\", \"TCK-102\"]` keeps the order and allows duplicates. `append` adds at the end. `items[0]` is the first item and `items[-1]` the last. `items.sort()` changes the list and returns `None`. `sorted(items)` returns a new list."
+    - title: "`tuple`"
+      text: "`(\"TCK-101\", \"asha\")` cannot be changed after it was created. Use it for a few values that belong together, such as the results of a function. A tuple with one item needs a comma: `(5,)`."
+    - title: "`dict`"
+      text: "`owners[\"TCK-101\"]` finds a value by key. It raises `KeyError` for an unknown key. `owners.get(\"TCK-999\", \"nobody\")` returns the second value instead. A dictionary keeps the order in which keys were added."
+    - title: "`set`"
+      text: "A set removes duplicates and answers `x in s` quickly. `a & b` gives the common values, `a - b` the values only in `a`. It has no positions, and you must not rely on its order. `{}` is an empty dictionary. An empty set is `set()`."
+    - title: Comprehensions
+      text: "`[n for n, state in tickets if state == \"OPEN\"]` builds a list in one line. With curly brackets, you get a set or a dictionary. Use a normal loop when the line needs more than one condition or loop."
+    - title: References and copies
+      text: "`b = a` gives the same list a second name. A change through `b` is visible through `a`. `a.copy()` or `a[:]` makes a new list."
+  deeper:
+    - title: Shallow and deep copy
+      text: "`copy()` is shallow. The new list is separate, but it contains the same inner objects. `copy.deepcopy(a)` also copies the inner objects. It is slower, and often a new list with new dictionaries is clearer."
+    - title: Rows that are the same list
+      text: "`grid = [[0] * 3] * 2` contains the same inner list twice. If you set `grid[0][0] = 1`, both rows change. Write `[[0] * 3 for _ in range(2)]`."
+    - title: Keys must be hashable
+      text: "Dictionary keys and set members need a hash value that never changes. Strings, numbers and tuples of such values work. A list raises `TypeError: unhashable type: 'list'`."
+    - title: "`Counter` and `defaultdict`"
+      text: "The module `collections` has ready solutions for frequent tasks. `Counter(states)` counts values. `defaultdict(list)` creates an empty list for each new key, which is practical for grouping."
+diagram:
+  caption: Choose the collection by the question you ask the data most often.
+  nodes:
+    - { id: data, label: "Several values", note: "Start with the question: how will the program use them?" }
+    - { id: key, label: "Look up by a key?", note: "For example: who owns TCK-102?" }
+    - { id: uniq, label: "Only unique values?", note: "For example: which owners have a ticket?" }
+    - { id: fix, label: "A fixed small group?", note: "For example: number and state of one ticket." }
+    - { id: dict, label: dict, note: "Finds a value by key in about the same time for 10 or 10 million keys.", focus: true, topic: hash-tables }
+    - { id: set, label: set, note: "Unique values and fast membership tests.", focus: true }
+    - { id: tup, label: tuple, note: "Cannot change, so it can also be a dictionary key when its values are hashable.", focus: true }
+    - { id: lst, label: list, note: "The normal choice for an ordered group that grows.", focus: true, topic: arrays-two-pointers }
+  edges:
+    - [data, key]
+    - [key, dict, "yes"]
+    - [key, uniq, "no"]
+    - [uniq, set, "yes"]
+    - [uniq, fix, "no"]
+    - [fix, tup, "yes"]
+    - [fix, lst, "no"]
+example:
+  title: Grouping tickets by state
+  text: >-
+    Each ticket is a tuple. The program groups the numbers by state, collects the owners without duplicates and then shows the
+    difference between a second name and a copy.
+  code:
+    lang: python
+    source: |
+      from collections import defaultdict
+
+      tickets = [
+          ("TCK-101", "RESOLVED", "asha"),
+          ("TCK-102", "UNDER_REVIEW", "ravi"),
+          ("TCK-103", "OPEN", "meera"),
+          ("TCK-105", "OPEN", "asha"),
+      ]
+      by_state = defaultdict(list)
+      for number, state, _ in tickets:
+          by_state[state].append(number)
+      print(by_state["OPEN"])
+
+      owners = {owner for _, _, owner in tickets}
+      print(sorted(owners))
+
+      owner_of = {number: owner for number, _, owner in tickets}
+      print(owner_of.get("TCK-999", "nobody"))
+
+      same = by_state["OPEN"]
+      copied = by_state["OPEN"].copy()
+      same.append("TCK-106")
+      print(len(by_state["OPEN"]), len(copied))
+    output: |
+      ['TCK-103', 'TCK-105']
+      ['asha', 'meera', 'ravi']
+      nobody
+      3 2
+  explain:
+    - "`defaultdict(list)` creates the empty list for a new state. A normal `dict` would raise `KeyError`."
+    - "`sorted(owners)` gives a stable order. Printing the set itself can show another order in each run."
+    - "`same` is the list in the dictionary. `copied` does not see TCK-106."
+related:
+  - { topic: hash-tables, why: "Explains why `dict` and `set` find a value so quickly." }
+  - { topic: python-functions, why: "A function receives a reference to a list, not a copy." }
+  - { topic: collections-exceptions, why: "Java offers the same choice as `List`, `Map` and `Set`." }
+  - { topic: python-pandas, why: "For large tables, pandas is more practical than lists of tuples." }
+pros:
+  - All four are built in and need no import.
+  - Comprehensions make filters and conversions short.
+  - "Lookups in `dict` and `set` stay fast when the data grows."
+cons:
+  - Two names for one list lead to changes that nobody expects.
+  - A list accepts mixed types, so a wrong value is found late.
+  - Large lists of numbers need much more memory than arrays of NumPy.
+useWhen: "Use a `list` by default, a `dict` for lookups, a `set` for uniqueness and a `tuple` for a small fixed group."
+avoidWhen: "Do not use a tuple or a dictionary for a record with many fields and rules. A dataclass gives the fields names and checks. Do not build a dictionary for a single search in ten items."
+revision:
+  - "`list` for order, `dict` for keys, `set` for unique values, `tuple` for a fixed group."
+  - "`b = a` does not copy anything."
+  - "`copy()` is shallow: the inner objects are shared."
+  - "`x in some_list` checks item after item. `x in some_set` does not."
+  - "`{}` is an empty dictionary. `set()` is an empty set."
+basics:
+  - q: "Which collection finds a value by its key?"
+    options: ["`list`", "`tuple`", "`set`", "`dict`"]
+    answer: 3
+    why: "A dictionary stores pairs of key and value."
+  - q: "What is `len({1, 1, 2})`?"
+    options: ["`2`", "`3`", "`1`", "`4`"]
+    answer: 0
+    why: "A set holds each value only once, so `1` and `2` remain."
+  - q: "Which of these cannot be changed after it was created?"
+    options: ["`list`", "`tuple`", "`dict`", "`set`"]
+    answer: 1
+    why: "A tuple is immutable. You must create a new one to get other values."
+quiz:
+  - q: "`backup = settings` is followed by `settings[\"port\"] = 9000`. Which port does `backup` contain?"
+    options:
+      - "The old port, because the assignment copied it"
+      - "None, because the key was removed"
+      - "9000, because both names mean one dictionary"
+      - "Both ports, as a list"
+    answer: 2
+    why: "The assignment only created a second name. Use `settings.copy()` for a separate dictionary."
+  - q: "`names = names.sort()` is followed by an error about `NoneType`. Why?"
+    options:
+      - "`sort()` changes the list and returns `None`."
+      - "`sort()` works only on lists of numbers."
+      - "The list was empty before the call."
+      - "`sort()` returns a tuple."
+    answer: 0
+    why: "Write `names.sort()` alone, or `names = sorted(names)`."
+  - q: "A script checks 100,000 e-mail addresses with `if mail in blocked`, where `blocked` is a list of 50,000. It is very slow. What helps most?"
+    options:
+      - "Sort `blocked` before the loop."
+      - "Turn `blocked` into a set before the loop."
+      - "Use a `while` loop in place of `for`."
+      - "Turn `blocked` into a tuple."
+    answer: 1
+    why: "A set finds a value by its hash. The list is searched from the start for every address."
+  - q: "`first = [[\"a\"], [\"b\"]]`, `second = first.copy()`, `second[0].append(\"x\")`. What is `first[0]`?"
+    options:
+      - "`[\"a\"]`"
+      - "`[\"x\"]`"
+      - "`[\"b\"]`"
+      - "`[\"a\", \"x\"]`"
+    answer: 3
+    why: "The copy is shallow. Both outer lists contain the same inner list."
+task:
+  title: A small ticket register
+  goal: Choose the right collection for each question.
+  steps:
+    - "Start with the four tickets of the example."
+    - "Build a dictionary that finds the whole ticket by its number."
+    - "Count the tickets for each owner with `Counter`."
+    - "Find the owners who have an OPEN ticket but no RESOLVED one, with two sets."
+    - "Create `grid = [[0] * 3] * 2`, change one value and print it. Repair it with a comprehension."
+  hint: "`a - b` gives the values of set `a` that are not in set `b`."
+  done: "The result for the owners is `{'meera'}`, and a change in one row of the grid leaves the other row unchanged."
+card:
+  meaning: Lists, tuples, dictionaries and sets hold several values in different ways.
+  purpose: The right choice makes code short and lookups fast.
+  example: "`owner_of.get(\"TCK-999\", \"nobody\")` returns `nobody` for an unknown ticket."

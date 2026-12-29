@@ -11,8 +11,8 @@ Thank you for helping. Small corrections are as useful as new lessons, and you d
 
 ## Fix a typing mistake without installing anything
 
-1. Find the file. The page `/#/topics/indexing` comes from `content/topics/databases/indexing.yaml`, and the page
-   `/#/reference/git-undo` from `content/reference/git.yaml`. You can also search the repository for a few words of the text.
+1. Find the file. The page `/topics/indexing` comes from `content/topics/databases/indexing.yaml`, and the page
+   `/reference/git-undo` from `content/reference/git.yaml`. You can also search the repository for a few words of the text.
 2. Open the file on GitHub and select the pencil icon. GitHub makes your own copy (a *fork*).
 3. Change the text, then select **Commit changes** and **Propose changes**.
 4. Select **Create pull request**.

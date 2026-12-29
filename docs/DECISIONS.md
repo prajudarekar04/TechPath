@@ -10,13 +10,13 @@
 | Reference examples state their output | A script can run them and find mistakes. |
 | Search runs in the browser and is loaded on first use | No search service is needed and the first page stays small. |
 | Generic examples (tickets, shop, bank, cloud) | They are understood without knowledge of one industry or product. |
-| Addresses with `/#/` | Refresh and deep links work on GitHub Pages without server rules. |
+| Every page has a real address and its own HTML file | Search engines ignore the part after `#`, so they saw one page instead of several hundred. Files work on GitHub Pages without server rules. Old links with `/#/` are forwarded. |
 | Old addresses redirect | Existing links keep working. |
 | Content as YAML files | Content stays separate from code and can be checked automatically. |
 | One download per subject | Lesson text loads when a subject is opened. |
 | MIT license | Short, well known, and allows reuse. One license for code and content is easier for contributors than two. |
 | Light, Dark and System theme | System is the default. One list of colour names with two values each, so no page needs special dark rules. |
-| The theme choice is the only thing in `localStorage` | It is a display setting, not user activity. It is removed when System is chosen. |
+| `localStorage` holds only the theme and the last three lessons | Readers can continue where they stopped without an account. They can delete the list, and nothing leaves the browser. |
 | Before-and-after views as data, not images | They stay readable in both themes and on phones, can be checked, and the marks cannot be wrong because they are calculated. |
 | Figures are our own SVG drawings | No license questions, sharp at every size, small, and they follow the light and dark theme. |
 | VB.NET is its own subject and links to the general lessons | Object orientation, SQL and debugging are explained once. The VB.NET lessons show only what is different there. |
@@ -37,3 +37,6 @@
 | Search results and the index open the exact place in a lesson and mark the word | Readers who look something up know what they want. The right page alone still left them to open several sections. |
 | The index from A to Z is built from the content, with a short list of additions | A list kept by hand would soon miss terms or point to places that no longer exist. |
 | Marks use the CSS highlight registry, plus a bar beside the paragraph | The text of the page is not changed. Browsers without the registry still show the bar and go to the place. |
+| *Function calling* and *Tool calling* are one lesson | Vendors use both names for the same thing, and the two lessons repeated each other. The old address leads to the new lesson. |
+| The Quick Reference opens with categories, not with all entries | The full list was about 12,000 pixels long. The filter still searches all entries. |
+| A lesson starts with its text | The position in a system and the prerequisites moved to the side, because readers had to pass them before the first sentence. |

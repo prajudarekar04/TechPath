@@ -1,0 +1,164 @@
+id: python-environments
+intro: >-
+  A **module** is one Python file. A **package** is a folder of modules. Other people publish packages on the Python Package
+  Index (PyPI), and the tool `pip` installs them. A **virtual environment** is a folder that holds the packages of one project only.
+why: >-
+  Without separation, all projects on a computer share one set of packages. Project A needs version 1 of a library and project B needs version 2,
+  but only one can be installed at a time. On Linux, the system itself may use Python, and a wrong upgrade can break its tools. A virtual
+  environment gives each project its own set. A list of versions lets a colleague build the same set again.
+how:
+  steps:
+    - title: "`import`"
+      text: "`import tickets.report` runs the file `tickets/report.py` once and keeps the result. A second import does not run it again. `from tickets.report import summary` takes one name out of it. Avoid `from x import *`, because it hides where names come from."
+    - title: Virtual environment with `venv`
+      text: "`python -m venv .venv` creates the folder `.venv` with its own `python` and `pip`. On Linux and macOS, `source .venv/bin/activate` puts it first on the path. In Windows PowerShell, use `.venv\\Scripts\\Activate.ps1`."
+    - title: "`pip install`"
+      text: "`python -m pip install fastapi` installs a package and everything that it needs. The form `python -m pip` makes sure that you use the `pip` of the active environment."
+    - title: "`pyproject.toml`"
+      text: "This file describes your project: name, supported Python versions and the packages that you use directly, such as `fastapi>=0.170,<1`. It says what you need, and it leaves room for updates."
+    - title: Lock file
+      text: "A lock file holds the exact version of **every** package, also of the indirect ones. `python -m pip freeze > requirements.txt` is the simple form. Tools such as uv and Poetry write their own lock file. Commit it, so that the test server installs the same versions as you."
+    - title: "`.gitignore`"
+      text: "Do not commit `.venv`. It is large and contains paths of your computer. Delete it at any time and create it again from the list of packages."
+  deeper:
+    - title: "`if __name__ == \"__main__\"`"
+      text: "An import runs all top-level lines of a module. In the started file, `__name__` is `\"__main__\"`. In an imported file, it is the name of the module. Put the start of the program below this condition, so that a test can import the file without starting it."
+    - title: A file name that hides a module
+      text: "If your file is called `random.py` or `json.py`, `import random` finds your file and not the standard library. The error is confusing: `module 'random' has no attribute 'choice'`. Python 3.13 adds a hint about the file name. Rename your file."
+    - title: "`externally-managed-environment`"
+      text: "Many Linux distributions block `pip install` outside a virtual environment with this error (PEP 668). Create a virtual environment. Do not use `--break-system-packages`."
+    - title: "`pylock.toml`"
+      text: "PEP 751 defines `pylock.toml`, a lock file format that different tools can share. `pip lock` writes such a file. With pip 26.3, the help text still calls this experimental."
+diagram:
+  caption: The project file says what you need. The lock file says exactly what is installed.
+  nodes:
+    - { id: toml, label: pyproject.toml, note: "Direct packages with allowed version ranges. Written by you.", focus: true }
+    - { id: res, label: "pip, uv or Poetry", note: "Finds versions that fit together, also for indirect packages." }
+    - { id: pypi, label: "PyPI", note: "The public index from which packages are downloaded." }
+    - { id: lock, label: "Lock file", note: "Exact versions of all packages. Commit it to Git.", focus: true, topic: git-github }
+    - { id: venv, label: ".venv on your computer", note: "Holds the packages of this one project. Not in Git.", focus: true }
+    - { id: ci, label: "Test server", note: "Installs from the lock file and gets the same versions.", topic: ci-cd }
+    - { id: img, label: "Container image", note: "Also installs from the lock file.", topic: docker-images }
+  edges:
+    - [toml, res]
+    - [pypi, res, packages]
+    - [res, lock, writes]
+    - [lock, venv, install]
+    - [lock, ci, install]
+    - [lock, img, install]
+example:
+  title: A package in its own environment
+  text: >-
+    The commands create an environment, check that it is active, and then make a small package `tickets` with one module. The
+    commands are for Linux and macOS. `python -m` starts a module by its name.
+  code:
+    lang: bash
+    source: |
+      python3 -m venv .venv
+      source .venv/bin/activate
+      python -c "import sys; print('in a venv:', sys.prefix != sys.base_prefix)"
+
+      mkdir tickets
+      touch tickets/__init__.py
+      cat > tickets/report.py <<'EOF'
+      def summary(states):
+          return f"{states.count('OPEN')} of {len(states)} open"
+
+      if __name__ == "__main__":
+          print("started:", summary(["OPEN", "RESOLVED"]))
+      EOF
+
+      python -m tickets.report
+      python -c "from tickets.report import summary; print(summary(['OPEN']))"
+
+      deactivate
+    output: |
+      in a venv: True
+      started: 1 of 2 open
+      1 of 1 open
+  explain:
+    - "Inside a virtual environment, `sys.prefix` is the folder of the environment and `sys.base_prefix` the original installation."
+    - "The import in the last command did not print `started:`, because `__name__` was `tickets.report`."
+    - "Run `python -m tickets.report` from the project folder. `python tickets/report.py` would search for imports in `tickets/`."
+related:
+  - { topic: python-web-api, why: "FastAPI is a package that you install into such an environment." }
+  - { topic: python-typing-testing, why: "Tests import your modules, so the project needs a clear structure." }
+  - { topic: docker-images, why: "An image can fix the Python version and system libraries as well." }
+  - { topic: js-modules-npm, why: "`package.json`, the lock file and `node_modules` have the same roles in JavaScript." }
+pros:
+  - Projects with different versions do not disturb each other.
+  - A lock file makes an installation repeatable.
+  - You can delete and rebuild an environment without risk.
+cons:
+  - There are several tools for the same task, which confuses beginners.
+  - A virtual environment uses the Python version that created it. It does not install another one.
+  - Forgetting to activate it leads to `ModuleNotFoundError`.
+useWhen: Create a virtual environment for every project that installs at least one package.
+avoidWhen: "A single script that uses only the standard library needs no environment. For a command-line tool that you want in every folder, `pipx` or `uv tool` is a better fit."
+revision:
+  - A module is a file, and a package is a folder of modules.
+  - "`python -m venv .venv` creates one environment for each project."
+  - "Use `python -m pip`, so that you install into the right Python."
+  - "`pyproject.toml` lists what you need. The lock file lists exact versions."
+  - "Commit the lock file, but not `.venv`."
+basics:
+  - q: "What is a Python module?"
+    options: ["A folder for backups", "A type of loop", "A file with Python code", "A version of Python"]
+    answer: 2
+    why: "`report.py` is the module `report`. Another file can import it."
+  - q: "What does a virtual environment separate?"
+    options: ["The packages of projects", "The users of a computer", "The files of a database", "The lines of a program"]
+    answer: 0
+    why: "Each environment has its own folder for installed packages."
+  - q: "Which command installs a package from PyPI?"
+    options: ["`python -m venv fastapi`", "`import fastapi`", "`python fastapi.py`", "`python -m pip install fastapi`"]
+    answer: 3
+    why: "`import` only loads a package that is already installed."
+quiz:
+  - q: "You installed `pandas`, but the script says `ModuleNotFoundError: No module named 'pandas'`. What do you check first?"
+    options:
+      - "Whether the script has a `main` function"
+      - "Whether the script runs with the Python of that environment"
+      - "Whether the computer has a fast network"
+      - "Whether `pandas` is written in capital letters"
+    answer: 1
+    why: "The package is probably in another environment. `python -c \"import sys; print(sys.executable)\"` shows which Python is running."
+  - q: "The build worked yesterday. Today it fails after an update of an indirect package, although nobody changed the code. What prevents this?"
+    options:
+      - "A larger test server"
+      - "A list of the direct packages without versions"
+      - "Installing from a committed lock file"
+      - "Copying `.venv` into Git"
+    answer: 2
+    why: "The lock file also fixes indirect packages. Updates then arrive only when you change the file."
+  - q: "A student saves an exercise as `random.py`. Now `import random` in it fails with `no attribute 'choice'`. Why?"
+    options:
+      - "The import finds the student's own file."
+      - "`choice` was removed from Python."
+      - "`random` must be installed with `pip`."
+      - "The file has no `main` function."
+    answer: 0
+    why: "The folder of the script is searched first. Rename the file."
+  - q: "A test imports `billing.py`, and suddenly real invoices are sent. How should the file change?"
+    options:
+      - "Rename it to `billing_test.py`."
+      - "Import it with `from billing import *`."
+      - "Add an `__init__.py` file next to it."
+      - "Start the sending below `if __name__ == \"__main__\"`."
+    answer: 3
+    why: "An import runs all top-level lines. The condition is true only in the file that was started."
+task:
+  title: Build an environment twice
+  goal: Show that the list of packages is enough to rebuild a project.
+  steps:
+    - "Create a folder with a virtual environment and install `requests`."
+    - "Run `python -m pip list` and count the packages that you did not ask for."
+    - "Write the versions with `python -m pip freeze > requirements.txt`."
+    - "Delete `.venv` and create it again."
+    - "Run `python -m pip install -r requirements.txt` and compare the lists."
+  hint: "After you delete the folder, run `deactivate` or open a new terminal."
+  done: "Both lists show the same packages with the same versions."
+card:
+  meaning: Modules and packages organise code. A virtual environment holds the packages of one project.
+  purpose: Projects with different versions work side by side and can be rebuilt.
+  example: "`python -m venv .venv`, activate it, then `python -m pip install fastapi`."

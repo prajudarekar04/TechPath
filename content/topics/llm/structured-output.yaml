@@ -105,7 +105,7 @@ example:
 related:
   - { topic: json-responses, why: "It is the receiving side: parsing, checking and handling failure in Java." }
   - { topic: json-api, why: "The same thinking as designing a JSON contract for a REST API." }
-  - { topic: function-calling, why: "Tool calls use a schema to describe their arguments." }
+  - { topic: tool-calling, why: "Tool calls use a schema to describe their arguments." }
   - { topic: prompt-engineering, why: "The schema fixes the shape, and the prompt still explains the task." }
 pros:
   - Code can read fields instead of searching in sentences.

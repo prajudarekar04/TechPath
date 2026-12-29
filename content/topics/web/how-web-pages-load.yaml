@@ -1,0 +1,167 @@
+id: how-web-pages-load
+intro: >-
+  When you open an address, the browser asks a server for a file and gets HTML (HyperText Markup Language) back. The HTML
+  names more files: styles, scripts, images and fonts. The browser loads them, builds a tree of the page in memory and
+  draws it. The order of these steps decides when the user sees something, and when a click works.
+why: >-
+  A page is not one file. It is often dozens of files that depend on each other. If you do not know the order, a slow page
+  or a script that finds no elements looks like bad luck. If you know it, you can see in the network panel which file the
+  browser is waiting for.
+figure:
+  file: page-load-timeline
+  caption: "Invented times. The first text appears when the HTML and the CSS are there. The deferred script and the image do not delay it."
+  alt: "A timeline with four bars. HTML loads from 0 to 200 milliseconds, CSS and the deferred script start after it, and the image starts last. A line marks the first paint directly after the CSS has arrived. The script and the image end after this line."
+how:
+  steps:
+    - title: "The URL"
+      text: "In `https://shop.example/orders?page=2`, `https` is the protocol, `shop.example` the host, `/orders` the path and `page=2` the query. A part after `#` stays in the browser and is not sent to the server."
+    - title: "Connection: DNS, TCP and TLS"
+      text: "DNS (Domain Name System) turns the host name into an IP address. The browser then opens a connection and sets up encryption with TLS (Transport Layer Security). Later requests to the same host reuse the connection."
+    - title: "Request and response"
+      text: "The browser sends `GET /orders`. The server answers with a status such as `200`, headers and the HTML. `Content-Type: text/html` tells the browser what the body is. The file ending in the address does not decide this."
+    - title: "Parsing HTML into the DOM"
+      text: "The browser reads the HTML from top to bottom and builds the DOM (Document Object Model), a tree of objects. It starts before the whole file has arrived. When it finds a `<link>`, `<script>` or `<img>`, it requests that file."
+    - title: "Blocking files: CSS and scripts"
+      text: "CSS (Cascading Style Sheets) in the head **blocks drawing**: without it the page would flash unstyled. A plain `<script src>` **blocks parsing**: the browser waits, runs it, and only then reads the next line of HTML."
+    - title: "Layout and paint"
+      text: "The browser combines the DOM and the styles, calculates the position and size of each box (layout) and fills in the pixels (paint). Later changes by scripts can repeat these steps for a part of the page."
+  deeper:
+    - title: "`defer`, `async` and `type=\"module\"`"
+      text: "`defer` loads the script in parallel and runs it after the HTML is parsed, in the order of the page. `async` runs it as soon as it arrives, in any order; use it only for independent scripts. `type=\"module\"` behaves like `defer`. The two attributes have no effect on a classic script without `src`."
+    - title: "`DOMContentLoaded` and `load`"
+      text: "`DOMContentLoaded` fires when the HTML is parsed and the deferred scripts have run. `load` fires later, when the images and styles that the page waited for are also there. Code that only needs elements must not wait for `load`."
+    - title: "Browser cache and file names"
+      text: "Build tools put a hash into file names, such as `app-4f3a.js`. These files can be cached for a year, because a new version has a new name. The HTML itself should be checked again each time (`Cache-Control: no-cache`), otherwise users keep the old names."
+    - title: "Layout shift"
+      text: "An image without a known size takes no space until it arrives. Then the text below it jumps. `width` and `height` attributes let the browser reserve the right space before the file is there."
+diagram:
+  caption: From the address to the first picture on the screen. Drawing needs both the DOM and the styles.
+  nodes:
+    - { id: url, label: Address, note: "The user types an address or clicks a link." }
+    - { id: conn, label: "DNS, TCP, TLS", note: "Finds the IP address and opens an encrypted connection.", topic: networking-basics }
+    - { id: http, label: HTTP request, note: "GET for the page. The answer has a status, headers and the HTML.", topic: http-methods }
+    - { id: dom, label: DOM tree, note: "The HTML as objects in memory. The parser builds it while the file arrives.", topic: js-dom, focus: true }
+    - { id: css, label: CSS, note: "Style sheets in the head. The browser does not draw the page before they are loaded.", topic: css-basics }
+    - { id: js, label: JavaScript, note: "With defer it runs after the HTML is parsed. Without defer it stops the parser.", topic: js-modules-npm }
+    - { id: draw, label: Layout and paint, note: "Calculates positions and sizes, then draws the pixels.", focus: true }
+  edges:
+    - [url, conn]
+    - [conn, http]
+    - [http, dom, HTML arrives]
+    - [dom, css, finds link]
+    - [dom, js, finds script]
+    - [css, draw, styles ready]
+    - [dom, draw, elements ready]
+    - [js, draw, can change the page]
+example:
+  title: A page that loads in a good order
+  text: >-
+    This is the HTML for the ticket list of SmartDesk, a support application. The heading appears as soon as the HTML and
+    the styles are there. The script fills the list later, and the image is loaded only when the user comes near it.
+  code:
+    lang: html
+    source: |
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Open tickets - SmartDesk</title>
+          <link rel="stylesheet" href="/app.css">
+          <script src="/app.js" defer></script>
+        </head>
+        <body>
+          <main>
+            <h1>Open tickets</h1>
+            <ul id="tickets"></ul>
+            <img src="/weeks.png" alt="Tickets for each week"
+                 width="600" height="300" loading="lazy">
+          </main>
+        </body>
+      </html>
+  explain:
+    - "`defer` is the reason why `/app.js` can find `#tickets`. Without it the script runs in the head, before the list exists, and `querySelector` returns `null`."
+    - "Without the `viewport` line a phone shows the page as a small copy of a desktop page."
+    - "`loading=\"lazy\"` is for images further down. Do not use it for the main image at the top, because it delays that image."
+related:
+  - { topic: networking-basics, why: "DNS, ports and connections are the first part of every page load." }
+  - { topic: http-methods, why: "The page and all its files are HTTP responses with a status code." }
+  - { topic: js-dom, why: "Scripts read and change the tree that the parser builds." }
+  - { topic: caching, why: "The browser cache follows the same rules as other caches: fast, but possibly old." }
+pros:
+  - The browser can show the first part of a page before everything is loaded.
+  - Files are cached one by one, so a second visit needs fewer requests.
+  - Every step is visible in the developer tools of the browser.
+cons:
+  - One slow style sheet or script in the head can delay the whole page.
+  - On a slow connection each extra round trip to the server is noticeable.
+  - A page that is built only by JavaScript stays empty until the script has loaded and run.
+useWhen: Use this knowledge when a page is slow, empty or jumps. Open the network panel, reload, and look for the file that the others wait for.
+avoidWhen: Do not tune the order of files before you measure. For a small internal page, `defer` on scripts and sizes on images are usually enough.
+revision:
+  - "The order is: DNS, connection, request, HTML, DOM, styles, layout, paint."
+  - CSS in the head blocks drawing. A plain script blocks reading the HTML.
+  - "`defer` runs scripts after the HTML is parsed, in the order of the page."
+  - The part of a URL after `#` is not sent to the server.
+  - Give images `width` and `height`, so that the page does not jump.
+basics:
+  - q: "What does DNS do?"
+    options: ["It draws the page", "It encrypts the data", "It finds the IP address of a host name", "It stores the images"]
+    answer: 2
+    why: "Computers connect to IP addresses. DNS translates a name such as `shop.example` into one."
+  - q: "What is the DOM?"
+    options: ["The page as a tree of objects", "A style sheet", "A file on the server", "A network protocol"]
+    answer: 0
+    why: "The browser builds this tree from the HTML. Scripts can read and change it."
+  - q: "Which file does the browser get first?"
+    options: ["The images", "The HTML", "The style sheet", "The script"]
+    answer: 1
+    why: "The other files are named in the HTML, so the browser must have the HTML first."
+quiz:
+  - q: "A script in the head runs `document.querySelector(\"#tickets\")` and gets `null`, but the list is in the HTML. What is the usual reason?"
+    options:
+      - "The script runs before the browser has read that part of the HTML."
+      - "`querySelector` can only find elements that have a class."
+      - "The style sheet has hidden the list from scripts."
+      - "The list is empty, and empty elements are not in the DOM."
+    answer: 0
+    why: "A plain script stops the parser and runs at once. With `defer` it runs after the whole HTML is parsed."
+  - q: "After a release, some users still see the old page. JavaScript files have a hash in their name. What should you check first?"
+    options:
+      - "Whether the images have the right size."
+      - "Whether the script uses `async` in place of `defer`."
+      - "Whether the DNS entry has the right IP address."
+      - "Whether the HTML is cached for a long time."
+    answer: 3
+    why: "An old copy of the HTML still names the old files. The hash helps only if the browser gets the new HTML."
+  - q: "Two scripts are loaded with `async`. The second needs a function from the first. What can happen?"
+    options:
+      - "Nothing, because `async` keeps the order of the page."
+      - "It works on some page loads and fails on others."
+      - "The browser combines both files into one."
+      - "Both scripts wait until all images are loaded."
+    answer: 1
+    why: "`async` scripts run when they arrive. The smaller or faster file can be first. `defer` keeps the order."
+  - q: "Users press the wrong link because the text moves down when a banner image arrives. What is the best fix?"
+    options:
+      - "Load the image with a script after the `load` event."
+      - "Move the style sheet to the end of the page."
+      - "Set `width` and `height` on the image."
+      - "Convert the image to a smaller file format."
+    answer: 2
+    why: "With a known size, the browser reserves the space at the first layout. A smaller file only makes the jump happen earlier."
+task:
+  title: Read a page load in the network panel
+  goal: See which files delay the first picture of a page.
+  steps:
+    - "Open a page you use often, then the developer tools (F12) and the *Network* tab."
+    - "Tick *Disable cache*, choose a slow connection profile and reload."
+    - "Find the HTML document. Note how long the browser waited for its first byte."
+    - "Find the files that start directly after it. Which of them are CSS or scripts without `defer`?"
+    - "Turn the cache on again, reload, and compare the number of transferred bytes."
+  hint: "In Chrome the column *Initiator* shows which file or line caused a request."
+  done: You can name the file that delays the first text, and say why the browser waits for it.
+card:
+  meaning: The steps from an address to a drawn page, including requests, the DOM, styles, layout and paint.
+  purpose: Helps you find out why a page is slow, empty or jumps.
+  example: "`<script src=\"/app.js\" defer>` loads the script without stopping the HTML parser."

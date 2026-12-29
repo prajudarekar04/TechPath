@@ -13,7 +13,7 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => <
 
 export default function ReferencePage() {
   const r = referenceById(useParams().id)
-  usePageTitle(r?.title ?? 'Reference')
+  usePageTitle(r ? `${r.title} (quick reference)` : 'Reference')
   if (!r) return <NotFound />
   const cat = categoryById(r.category), subject = subjectById(cat.subject)!
   const same = references.filter((x) => x.category === r.category), i = same.indexOf(r), prev = same[i - 1], next = same[i + 1]

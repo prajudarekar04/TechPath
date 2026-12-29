@@ -10,7 +10,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 3. `src/lib/content.ts` holds the lesson types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
 4. `src/lib/reference.ts` holds the Quick Reference entries and categories.
 5. `src/lib/search.ts` builds the search index in the browser when search is first opened. Hits contain the typed words. "Related" results come from the links between references, lessons, case studies and project steps.
-6. `src/lib/session.ts` keeps quiz scores, wrong answers and solved exercises of this tab. `src/lib/theme.ts` remembers the theme choice. Nothing else is stored.
+6. `src/lib/session.ts` keeps quiz scores, wrong answers and solved exercises of this tab. `src/lib/theme.ts` remembers the theme choice and `src/lib/recent.ts` the last three lessons. Nothing else is stored.
 7. `scripts/yaml.mjs` reads all content for the site, the validator and the tests. It replaces names such as `{{dotnet}}` with the values in `content/versions.yaml`.
 8. `src/components/FlowDiagram.tsx` draws every lesson diagram from the `nodes` and `edges` in its YAML file.
 9. `src/components/BeforeAfter.tsx` draws the optional `change` of a lesson or reference. It compares the two states itself to find what is new, changed or removed.
@@ -24,6 +24,8 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 17. `src/lib/evolution.ts` and `src/components/Versions.tsx` show the tab *Versions & Evolution*. The address holds the choice: `/reference?c=java&view=versions&tech=java&v=8&to=17`. `vite.config.ts` makes a short list of all technologies (`virtual:versions-brief`) for links and search, and adds the results of `_checks.json` to each file.
 18. `src/lib/search.ts` ranks by field, by how rare a word is, and by technology: pages of another technology than the one typed go down. `virtual:lesson-words` gives it the words of all lessons without loading the lessons.
 19. `src/lib/places.ts` divides a lesson into places (`how.0`, `deep.1`, `example`). Search, index and *In this lesson* link to them: `/topics/transactions?open=deep.0&find=isolation`. `src/components/LessonFind.tsx` reads `find`, opens the sections with the word and marks it.
-20. `virtual:term-index` in `vite.config.ts` builds the terms for `src/pages/TermIndex.tsx` (`/index`).
+20. `virtual:term-index` in `vite.config.ts` builds the terms for `src/pages/TermIndex.tsx` (`/terms`).
+21. `scripts/pages.mjs` runs after the build. It writes one HTML file for each page with its own title, description, link preview and text, plus `sitemap.xml` and `404.html`. `scripts/site.mjs` finds the address from the name of the GitHub repository. `src/main.tsx` turns old addresses with `/#/` into the new ones.
+22. A new subject needs: an entry in `content/subjects.yaml`, `src/bundles/<id>.ts` and a line in `loaders` (`src/lib/content.ts`), a colour `.s-<id>` in `src/index.css`, an icon in `src/lib/subject-icons.ts`, and a mind map named in `src/pages/SubjectPage.tsx`.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

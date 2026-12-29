@@ -12,7 +12,7 @@
 - { from: object-storage, verb: supplies files to, to: document-processing, why: "Original PDFs stay in object storage. Their text goes into the search index." }
 - { from: full-text-search, verb: complements, to: similarity-search, why: "Exact codes such as WF-2041 need keywords, descriptions need meaning. Hybrid search uses both." }
 - { from: metadata-filtering, verb: helps enforce, to: authorisation, why: "Filter by the user's rights before the passages reach the model." }
-- { from: structured-output, verb: makes possible, to: function-calling, why: "A function call is a structured answer: a name plus arguments." }
+- { from: structured-output, verb: makes possible, to: tool-calling, why: "A function call is a structured answer: a name plus arguments." }
 - { from: tool-calling, verb: connects the AI to, to: rest-api, why: "Most tools are thin wrappers around APIs you already have." }
 - { from: mcp, verb: standardises, to: tool-calling, why: "One common way to offer tools, instead of custom code for each AI application." }
 - { from: ai-agents, verb: combine reasoning with, to: tool-calling, why: "An agent is a loop around tool calls." }

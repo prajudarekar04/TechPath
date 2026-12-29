@@ -1,0 +1,167 @@
+id: python-errors-files
+intro: >-
+  When a line cannot do its work, Python raises an exception. If nobody handles it, the program ends and prints a traceback.
+  With `try` and `except` you can react to it. Files are a typical case: they can be missing, locked, or contain something else than expected.
+why: >-
+  A program cannot prevent every problem. A disk is full, a colleague renames a file, a line contains text in place of a number. If
+  a function only returned `-1` for an error, callers would forget to check it. An exception cannot be missed by accident,
+  and it says what failed and on which line.
+how:
+  steps:
+    - title: Reading a traceback
+      text: "Read it from the bottom. The last line names the exception and the reason, for example `KeyError: 'owner'`. The lines above show the calls that led there. Look for the last line that belongs to your own code."
+    - title: "`try` and `except`"
+      text: "Put only the lines that can fail into `try`. Name the exception that you expect: `except FileNotFoundError:`. Several types go into brackets: `except (ValueError, KeyError) as error:`."
+    - title: Specific exceptions
+      text: "`except Exception: pass` also hides typing mistakes such as a wrong name. The program then goes on with wrong data. A bare `except:` even catches Ctrl+C. Catch only what you can handle, and let the rest go up."
+    - title: "`else` and `finally`"
+      text: "`else` runs when `try` had no exception. `finally` always runs, and is used to clean up."
+    - title: "`with open(...)`"
+      text: "`with open(path, encoding=\"utf-8\") as file:` closes the file at the end of the block, also after an exception. Mode `\"w\"` deletes the old content at once. `\"a\"` adds at the end. `\"x\"` creates a new file and fails if it already exists."
+    - title: "`raise`"
+      text: "Raise an exception when your function cannot do its work: `raise ValueError(\"hours must be positive\")`. A message with the wrong value saves time later."
+  deeper:
+    - title: Keep the cause with `raise … from`
+      text: "`raise ConfigError(\"cannot read settings\") from error` adds the original exception to the traceback. Use it when you translate a technical error into one of your own exception classes."
+    - title: Text encoding
+      text: "Without `encoding`, Python 3.14 and older use the setting of the operating system. A file written on Windows can then show wrong characters on Linux. Python 3.15 uses UTF-8 by default. Name the encoding and the code works the same everywhere."
+    - title: Try first or check first
+      text: "`if path.exists():` and then `open` leaves a gap: the file can disappear in between. Opening the file and catching `FileNotFoundError` has no gap. This style has the name EAFP, *easier to ask forgiveness than permission*."
+    - title: Safe replacement of a file
+      text: "If a program stops while it writes, the file is only half complete. Write to a temporary file in the same folder, and then call `os.replace(temp, target)`. Readers see either the old file or the new one."
+diagram:
+  caption: Expected errors are handled close to the place where they happen. All others go up.
+  nodes:
+    - { id: open, label: "with open(path)", note: "Opens the file and promises to close it.", focus: true }
+    - { id: miss, label: FileNotFoundError, note: "The caller decides: use an empty list, ask for another path, or stop." }
+    - { id: line, label: "Convert one line", note: "Split the text and turn the hours into a number." }
+    - { id: bad, label: "except ValueError", note: "A bad line is reported with its number. The other lines are still used.", focus: true }
+    - { id: keep, label: "Keep the row", note: "Good rows are collected in a list.", topic: python-collections }
+    - { id: close, label: "File is closed", note: "Happens at the end of the with block, with or without an exception.", focus: true }
+    - { id: log, label: "Message or log", note: "Contains the line number and the wrong value.", topic: logging }
+  edges:
+    - [open, line, file exists]
+    - [open, miss, file is missing]
+    - [line, keep, valid]
+    - [line, bad, not valid]
+    - [bad, log]
+    - [keep, close, last line done]
+example:
+  title: Importing hours from a text file
+  text: >-
+    A file contains one ticket on each line. One line is wrong. The function reports the bad line, keeps the good ones, and does
+    not hide any other error. The first line of the program only creates the file for this test.
+  code:
+    lang: python
+    source: |
+      from pathlib import Path
+
+      Path("hours.txt").write_text("TCK-101;5\nTCK-102;many\nTCK-103;2.5\n", encoding="utf-8")
+
+      def read_hours(path):
+          hours = {}
+          with open(path, encoding="utf-8") as file:
+              for line_number, line in enumerate(file, start=1):
+                  try:
+                      number, value = line.strip().split(";")
+                      hours[number] = float(value)
+                  except ValueError as error:
+                      print(f"line {line_number} ignored: {error}")
+          return hours
+
+      print(read_hours("hours.txt"))
+
+      try:
+          read_hours("missing.txt")
+      except FileNotFoundError as error:
+          print("no file:", error.filename)
+    output: |
+      line 2 ignored: could not convert string to float: 'many'
+      {'TCK-101': 5.0, 'TCK-103': 2.5}
+      no file: missing.txt
+  explain:
+    - "The loop reads one line at a time, so a very large file does not fill the memory."
+    - "A line with too many parts also raises `ValueError`, so the same `except` handles it."
+    - "`read_hours` does not catch `FileNotFoundError`. Only the caller knows whether a missing file is a problem."
+related:
+  - { topic: debugging, why: "A traceback is the starting point for finding a bug." }
+  - { topic: logging, why: "In a service, errors go to a log and not to `print`." }
+  - { topic: collections-exceptions, why: "Java uses the same ideas with `try`, `catch` and try-with-resources." }
+  - { topic: json-api, why: "Many files and answers contain JSON, which `json.load` reads." }
+pros:
+  - The normal path stays readable, because errors are handled separately.
+  - A traceback shows the exact line and the calls before it.
+  - "`with` makes it hard to forget a file."
+cons:
+  - Python does not tell you which exceptions a function can raise.
+  - An `except` that is too wide hides real bugs.
+  - A long `try` block does not show which line was expected to fail.
+useWhen: Catch an exception when you can repair the situation, skip one item, or add information that helps the reader of the message.
+avoidWhen: "Do not catch an exception only to print it and go on. For special formats use the right module: `csv` for tables, `json` for JSON. Splitting by hand fails when a value contains the separator."
+revision:
+  - Read a traceback from the last line upwards.
+  - Name the exception that you expect. Avoid a bare `except:`.
+  - "`with` closes the file, also after an error."
+  - "Mode `\"w\"` deletes the old content immediately."
+  - "Always write `encoding=\"utf-8\"` for text files."
+basics:
+  - q: "What does `with open(...)` do at the end of its block?"
+    options: ["It deletes the file", "It closes the file", "It opens the file again", "It prints the file"]
+    answer: 1
+    why: "The file is closed automatically, also when an exception occurred."
+  - q: "Which exception does `int(\"abc\")` raise?"
+    options: ["`KeyError`", "`IndexError`", "`ValueError`", "`FileNotFoundError`"]
+    answer: 2
+    why: "The type is right, because it is text, but its value cannot become a number."
+  - q: "When does the `finally` block run?"
+    options: ["Always", "Only after an error", "Only without an error", "Only at the end of the program"]
+    answer: 0
+    why: "It runs with and without an exception. That is why it is used to clean up."
+quiz:
+  - q: "An import job says 'done', but the table is empty. The code has `except Exception: pass` around the loop. What is the best first change?"
+    options:
+      - "Add a second `try` around the first one."
+      - "Run the job twice and compare the results."
+      - "Put the loop into `finally`."
+      - "Catch only the expected error and report it."
+    answer: 3
+    why: "The empty handler hides the reason. Without it, the real exception shows the line that fails."
+  - q: "A script opens a report with mode `\"w\"` and then fails while it calculates the values. What is in the file?"
+    options:
+      - "The old report, because nothing was written"
+      - "Nothing, because opening it deleted the content"
+      - "The old report with an error message"
+      - "The new report without the last line"
+    answer: 1
+    why: "Mode `\"w\"` empties the file when it is opened. Calculate first and open the file afterwards."
+  - q: "Names such as 'Müller' look right on one computer and wrong on another. The code uses `open(path)`. What is the likely reason?"
+    options:
+      - "The encoding depends on the computer."
+      - "One computer has an older disk."
+      - "`open` removes special characters."
+      - "The file was not closed properly."
+    answer: 0
+    why: "Without `encoding`, Python 3.14 and older use the setting of the system. Write `encoding=\"utf-8\"`."
+  - q: "A library function raises `KeyError: 'token'`. You want to raise your own `LoginError` and still see the origin. What do you write?"
+    options:
+      - "`raise LoginError(\"no token\")` in `finally`"
+      - "`return LoginError(\"no token\")`"
+      - "`raise LoginError(\"no token\") from error`"
+      - "`print(error)` and then `pass`"
+    answer: 2
+    why: "`from error` stores the first exception as the cause, and the traceback shows both."
+task:
+  title: A tolerant import
+  goal: Handle bad data without hiding real errors.
+  steps:
+    - "Run the example. Then add a line with three parts and an empty line to the file."
+    - "Count the ignored lines and return the number together with the dictionary."
+    - "Write the good rows to `result.json` with `json.dump` and an encoding."
+    - "Misspell a name inside the `try` block and check that the program stops with `NameError`."
+    - "Replace `except ValueError` with a bare `except:` and repeat the last test."
+  hint: "`return hours, ignored` returns a tuple with two values."
+  done: "You have seen how the bare `except:` hides the `NameError`, and you have changed it back."
+card:
+  meaning: Exceptions report problems, and `with` closes files safely.
+  purpose: The program reacts to expected problems and shows the unexpected ones.
+  example: "`except FileNotFoundError:` handles a missing file and nothing else."

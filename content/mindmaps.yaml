@@ -152,7 +152,6 @@
     - label: Tools
       children:
         - { label: Tools and functions, topic: tools-functions, key: true }
-        - { label: Function calling, topic: function-calling }
         - { label: Tool calling, topic: tool-calling, key: true }
         - { label: Read-only tools, topic: read-only-tools }
         - { label: Action-taking tools, topic: action-tools, key: true }
@@ -298,3 +297,109 @@
         - { label: Prompt injection, topic: prompt-injection }
         - { label: Human approval, topic: human-approval }
         - { label: Observability, topic: observability }
+- id: web
+  title: Web Development ecosystem
+  center: Web Development
+  subject: web
+  description: From the first HTML tag to an application with React.
+  branches:
+    - label: The page
+      children:
+        - { label: How a page loads, topic: how-web-pages-load, key: true }
+        - { label: HTML structure, topic: html-structure, key: true }
+        - { label: Forms and accessibility, topic: html-forms }
+    - label: Style and layout
+      children:
+        - { label: CSS and the box model, topic: css-basics, key: true }
+        - { label: "Flexbox, grid, responsive", topic: css-layout }
+    - label: JavaScript
+      children:
+        - { label: Values and functions, topic: js-basics, key: true }
+        - { label: DOM and events, topic: js-dom }
+        - { label: "Promises, async and fetch", topic: js-async, key: true }
+    - label: Tools
+      children:
+        - { label: "Modules, npm, build", topic: js-modules-npm }
+        - { label: TypeScript, topic: typescript }
+    - label: React
+      children:
+        - { label: Components and props, topic: react-components, key: true }
+        - { label: State and effects, topic: react-state }
+- id: python
+  title: Python ecosystem
+  center: Python
+  subject: python
+  description: From the first line of Python to tested tools, web services and tables.
+  branches:
+    - label: The language
+      children:
+        - { label: Values and strings, topic: python-basics, key: true }
+        - { label: Conditions and loops, topic: python-control-flow }
+        - { label: Functions and arguments, topic: python-functions, key: true }
+    - label: Data and objects
+      children:
+        - { label: "Lists, tuples, dicts, sets", topic: python-collections, key: true }
+        - { label: Classes and dataclasses, topic: python-classes }
+        - { label: Generators and decorators, topic: python-generators-decorators }
+    - label: Reliable programs
+      children:
+        - { label: Errors and files, topic: python-errors-files, key: true }
+        - { label: Type hints and pytest, topic: python-typing-testing, key: true }
+    - label: Projects
+      children:
+        - { label: Virtual environments, topic: python-environments, key: true }
+    - label: What you can build
+      children:
+        - { label: Web API, topic: python-web-api }
+        - { label: Tables with pandas, topic: python-pandas }
+- id: dsa
+  title: Data structures and algorithms
+  center: Structures and algorithms
+  subject: dsa
+  description: Which structure fits the data, and how the work grows.
+  branches:
+    - label: Judging a solution
+      children:
+        - { label: "Big-O: how work grows", topic: big-o, key: true }
+    - label: Basic structures
+      children:
+        - { label: Arrays and two pointers, topic: arrays-two-pointers, key: true }
+        - { label: Hash tables, topic: hash-tables, key: true }
+        - { label: Linked lists, topic: linked-lists }
+        - { label: Stacks and queues, topic: stacks-queues }
+    - label: Trees and graphs
+      children:
+        - { label: Trees, topic: trees, key: true }
+        - { label: Heaps, topic: heaps }
+        - { label: "Graphs, BFS and DFS", topic: graphs, key: true }
+    - label: Search and sort
+      children:
+        - { label: Binary search, topic: binary-search, key: true }
+        - { label: Sorting, topic: sorting }
+    - label: Solving step by step
+      children:
+        - { label: Recursion, topic: recursion }
+        - { label: Dynamic programming, topic: dynamic-programming }
+- id: devops
+  title: DevOps and cloud
+  center: DevOps and Cloud
+  subject: devops
+  description: How code gets from your computer to a running service.
+  branches:
+    - label: Basics on every server
+      children:
+        - { label: Linux command line, topic: linux-command-line, key: true }
+        - { label: Networking, topic: networking-basics, key: true }
+    - label: Containers
+      children:
+        - { label: Docker containers, topic: docker-containers, key: true }
+        - { label: Docker images, topic: docker-images, key: true }
+        - { label: Docker Compose, topic: docker-compose }
+    - label: Automation
+      children:
+        - { label: CI/CD pipelines, topic: ci-cd, key: true }
+        - { label: Infrastructure as code, topic: infrastructure-as-code }
+    - label: Platforms
+      children:
+        - { label: Cloud services, topic: cloud-services, key: true }
+        - { label: Kubernetes, topic: kubernetes-basics }

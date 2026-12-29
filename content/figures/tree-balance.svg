@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 330">
+<text x="103" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Balanced: 3 levels</text>
+<text x="290" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="var(--color-ink)">Chain: 7 levels</text>
+<line x1="103" y1="62" x2="55" y2="120" stroke="var(--color-edge)" stroke-width="1.5"/>
+<line x1="55" y1="120" x2="28" y2="178" stroke="var(--color-edge)" stroke-width="1.5"/>
+<line x1="55" y1="120" x2="78" y2="178" stroke="var(--color-edge)" stroke-width="1.5"/>
+<line x1="103" y1="62" x2="151" y2="120" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="151" y1="120" x2="128" y2="178" stroke="var(--color-edge)" stroke-width="1.5"/>
+<line x1="151" y1="120" x2="178" y2="178" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="222" y1="62" x2="244" y2="99" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="244" y1="99" x2="266" y2="136" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="266" y1="136" x2="288" y2="173" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="288" y1="173" x2="310" y2="210" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="310" y1="210" x2="332" y2="247" stroke="var(--color-accent)" stroke-width="2.5"/>
+<line x1="332" y1="247" x2="354" y2="284" stroke="var(--color-accent)" stroke-width="2.5"/>
+<g class="s-dsa"><circle class="s-dsa" cx="103" cy="62" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="103" y="66.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">40</text>
+</g>
+<g class="s-none"><circle class="s-none" cx="55" cy="120" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="55" y="124.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">20</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="151" cy="120" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="151" y="124.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">60</text>
+</g>
+<g class="s-none"><circle class="s-none" cx="28" cy="178" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="28" y="182.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">10</text>
+</g>
+<g class="s-none"><circle class="s-none" cx="78" cy="178" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="78" y="182.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">30</text>
+</g>
+<g class="s-none"><circle class="s-none" cx="128" cy="178" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="128" y="182.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">50</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="178" cy="178" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="178" y="182.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">70</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="222" cy="62" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="222" y="66.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">10</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="244" cy="99" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="244" y="103.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">20</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="266" cy="136" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="266" y="140.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">30</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="288" cy="173" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="288" y="177.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">40</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="310" cy="210" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="310" y="214.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">50</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="332" cy="247" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="332" y="251.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">60</text>
+</g>
+<g class="s-dsa"><circle class="s-dsa" cx="354" cy="284" r="17" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="354" y="288.6" text-anchor="middle" font-size="13" font-weight="600" fill="var(--strong)">70</text>
+</g>
+<text x="103" y="228" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Search for 70:</text>
+<text x="103" y="246" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">3 comparisons</text>
+<text x="222" y="290" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">Search for 70:</text>
+<text x="222" y="308" text-anchor="middle" font-size="13" font-weight="400" fill="var(--color-muted)">7 comparisons</text>
+</svg>

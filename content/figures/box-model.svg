@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 316">
+<text x="6" y="17" font-size="14" font-weight="700" fill="var(--color-ink)" font-family="var(--font-mono)">content-box (default)</text>
+<rect class="s-rag" x="29" y="27" width="242" height="82" rx="4" fill="var(--soft)" stroke="var(--color-ink)" stroke-width="2"/>
+<rect class="s-databases" x="50" y="48" width="200" height="40" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text class="s-databases" x="150" y="73" text-anchor="middle" font-size="13" font-weight="700" fill="var(--strong)">content 200</text>
+<text class="s-rag" x="150" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">padding 20</text>
+<text x="280" y="72" font-size="12" fill="var(--color-muted)">border 2</text>
+<path d="M28,118 v8 M28,122 H272 M272,118 v8" stroke="var(--color-edge)" stroke-width="1.5" fill="none"/>
+<text x="150" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="var(--color-ink)">box: 244 px wide</text>
+<text x="6" y="176" font-size="14" font-weight="700" fill="var(--color-ink)" font-family="var(--font-mono)">border-box</text>
+<rect class="s-rag" x="51" y="189" width="198" height="82" rx="4" fill="var(--soft)" stroke="var(--color-ink)" stroke-width="2"/>
+<rect class="s-databases" x="72" y="210" width="156" height="40" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text class="s-databases" x="150" y="235" text-anchor="middle" font-size="13" font-weight="700" fill="var(--strong)">content 156</text>
+<text class="s-rag" x="150" y="204" text-anchor="middle" font-size="12" font-weight="600" fill="var(--strong)">padding 20</text>
+<text x="258" y="234" font-size="12" fill="var(--color-muted)">border 2</text>
+<path d="M50,280 v8 M50,284 H250 M250,280 v8" stroke="var(--color-edge)" stroke-width="1.5" fill="none"/>
+<text x="150" y="302" text-anchor="middle" font-size="13" font-weight="700" fill="var(--color-ink)">box: 200 px wide</text>
+</svg>

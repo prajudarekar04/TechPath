@@ -1,0 +1,165 @@
+id: recursion
+intro: >-
+  A recursive function solves a problem by calling itself with a smaller version of the same problem. It stops at a case
+  that is so small that the answer is known. Recursion fits data that contains parts of the same kind: folders in
+  folders, replies to replies, or branches of a tree.
+why: >-
+  A loop is good for a flat list. With nested data you do not know how many levels there are, so you cannot write one
+  loop for each level. You would have to manage a stack of open work yourself. With recursion the language does this. The code
+  describes one level only, and the same code handles all the others.
+how:
+  steps:
+    - title: Base case
+      text: "The input for which the function answers directly, for example an empty list or a comment without replies. Every chain of calls must reach a base case."
+    - title: Recursive case
+      text: "The function calls itself with a **smaller** input and combines the results. If the input does not become smaller, the calls never end."
+    - title: "Trust the smaller call"
+      text: "When you write the function, assume that the call for the smaller input is correct. Check only two things: the base case, and that the results are combined correctly."
+    - title: Stack frames
+      text: "Each open call has a frame on the call stack with its own local variables. A depth of 100 means 100 frames, so recursion uses O(depth) memory even if you create no list."
+    - title: "Recursion depth limits"
+      text: "The stack is limited. Python stops at 1,000 open calls by default with `RecursionError`. Java throws `StackOverflowError`. Its limit depends on the size of the frames and of the thread stack (option `-Xss`), often around ten thousand calls or more."
+    - title: From recursion to a loop
+      text: "Every recursion can be written as a loop with your own stack in a list. The list is on the heap, so it can become much deeper than the call stack."
+  deeper:
+    - title: The cost of recursive functions
+      text: "Multiply the number of calls by the work for each call. A tree with `n` nodes needs `n` calls with little work: O(n). Halving once per step gives O(log n) calls. Two calls that are only one step smaller can give O(2ⁿ). The depth decides the memory."
+    - title: "Repeated work and memoization"
+      text: "The simple `fib(n) = fib(n-1) + fib(n-2)` needs 2,692,537 calls for `fib(30)`, because it calculates the same values again and again. If the same input returns, store the result. This leads to dynamic programming."
+    - title: No tail-call optimisation in Java and Python
+      text: "Some languages reuse the frame when the recursive call is the very last action. Standard Java and Python do not. A recursion over a list of 100,000 items still needs 100,000 frames, so use a loop. `sys.setrecursionlimit` raises the limit in Python, but it only moves the problem."
+    - title: "Recursion in interviews"
+      text: "Tree tasks, subsets, permutations and finding a way out of a maze are the usual ones. Many use **backtracking**: make a choice, call the function, undo the choice. Say the base case first, and name the stack depth when you state the memory cost."
+diagram:
+  caption: "What happens in `count` for a comment with two replies. Results are combined on the way back."
+  nodes:
+    - { id: call, label: "count(comment)", note: "The first call. It does not know how deep the data is.", focus: true }
+    - { id: frame, label: New stack frame, note: "Stores the local variables of this call.", topic: stacks-queues }
+    - { id: base, label: "No replies: return 1", note: "The base case. It makes no further calls.", focus: true }
+    - { id: rec, label: "Has replies: call for each", note: "The recursive case. Each reply is a smaller problem of the same kind.", focus: true }
+    - { id: sum, label: "Add 1 and all results", note: "The call waits until all its smaller calls have returned." }
+    - { id: ret, label: "Return, frame is removed", note: "The caller continues with this result." }
+    - { id: err, label: Stack is full, note: "Too many open calls: RecursionError in Python, StackOverflowError in Java." }
+  edges:
+    - [call, frame]
+    - [frame, base, smallest case]
+    - [frame, rec, still nested]
+    - [frame, err, too deep]
+    - [rec, sum]
+    - [base, ret]
+    - [sum, ret]
+example:
+  title: Count nested replies, and what happens when they are very deep
+  text: >-
+    Every reply can have replies. The recursive function handles any normal nesting. A chain of 5,000 replies is too deep for
+    Python's default limit, and the version with its own stack still works.
+  code:
+    lang: python
+    source: |
+      def count(comment):
+          total = 1                             # this comment
+          for reply in comment["replies"]:      # base case: no replies, no calls
+              total += count(reply)
+          return total
+
+      def count_with_stack(comment):
+          total, stack = 0, [comment]
+          while stack:
+              current = stack.pop()
+              total += 1
+              stack.extend(current["replies"])
+          return total
+
+      leaf = {"replies": []}
+      print(count({"replies": [leaf, {"replies": [leaf, leaf]}]}))
+
+      deep = {"replies": []}
+      for _ in range(5000):
+          deep = {"replies": [deep]}
+      try:
+          print(count(deep))
+      except RecursionError as error:
+          print("RecursionError:", error)
+      print(count_with_stack(deep))
+    output: |
+      5
+      RecursionError: maximum recursion depth exceeded
+      5001
+  explain:
+    - "The base case is hidden in the loop: without replies the loop does nothing, and the function returns 1."
+    - "Both functions visit each comment once, so both are O(n). They differ in where the open work is stored."
+    - "If users can influence the depth, for example with nested JSON, set your own limit or use the stack version."
+related:
+  - { topic: stacks-queues, why: "The call stack is what makes recursion work." }
+  - { topic: trees, why: "The most natural use: a tree consists of smaller trees." }
+  - { topic: sorting, why: "Merge sort and quicksort split the data and call themselves." }
+  - { topic: dynamic-programming, why: "Stores the results when a recursion repeats the same inputs." }
+  - { topic: debugging, why: "A stack trace shows the open calls and helps to find a missing base case." }
+pros:
+  - Short code that follows the shape of nested data.
+  - Handles any number of levels without extra loops.
+  - Easy to check with the smallest inputs.
+cons:
+  - "Uses O(depth) memory and can overflow the stack."
+  - Function calls cost more time than loop steps.
+  - It can repeat the same work many times without anyone noticing.
+useWhen: "Use recursion for trees, folders, nested documents, divide-and-conquer algorithms and backtracking, where the depth is small or limited."
+avoidWhen: "Use a loop for flat lists and for simple counting. Use your own stack when the depth can reach thousands or depends on input from outside."
+revision:
+  - "Every recursion needs a base case and a smaller input."
+  - "Memory is O(depth), because each open call has a frame."
+  - "Python allows about 1,000 open calls by default."
+  - A loop with your own stack can replace any recursion.
+  - If the same input appears again, store its result.
+basics:
+  - q: "What is a base case?"
+    options: ["The case with the largest input", "The first call of the function", "The case that ends the recursion", "A test that must fail"]
+    answer: 2
+    why: "The function answers the base case directly and makes no further call."
+  - q: "What happens if a recursive function has no base case?"
+    options: ["The stack becomes full", "The function returns 0", "The compiler adds one", "The computer restarts"]
+    answer: 0
+    why: "The calls never end. Python raises `RecursionError`, Java throws `StackOverflowError`."
+  - q: "Which data fits recursion best?"
+    options: ["A single number", "Folders inside folders", "A list of ten names", "A fixed text"]
+    answer: 1
+    why: "A folder contains smaller folders, so the same function can handle each of them."
+quiz:
+  - q: "A Python function adds up a list with `return items[0] + total(items[1:])`. It works in tests and fails with 5,000 items. What is the best solution?"
+    options:
+      - "Set the recursion limit to one million."
+      - "Catch `RecursionError` and return 0."
+      - "Sort the list before the first call."
+      - "Use a loop or the built-in `sum`."
+    answer: 3
+    why: "The data is flat, so recursion brings nothing. Each slice also copies the list, which makes it O(n²). A very high limit can crash the program or use a lot of memory."
+  - q: "A function contains `return f(n - 2)` and the base case `if n == 0`. For which input does it never stop?"
+    options: ["n = 8", "n = 5", "n = 0", "n = 2"]
+    answer: 1
+    why: "5, 3, 1, −1 and so on: it jumps over 0. Write `if n <= 0`, and check that every path reaches the base case."
+  - q: "A recursive function walks through a folder tree with 50,000 folders. The deepest path has 12 levels. How many stack frames of it are open at most?"
+    options: ["About 50,000", "Exactly 1", "About 12", "About 600,000"]
+    answer: 2
+    why: "Only the path from the root to the current folder is open. The number of folders decides the time, the depth decides the stack memory."
+  - q: "`fib(45)` with two recursive calls takes very long. What is the main reason?"
+    options:
+      - "The same values are calculated many times."
+      - "The numbers are too large for the processor."
+      - "The base case is checked too late."
+      - "The stack becomes 2⁴⁵ frames deep."
+    answer: 0
+    why: "The number of calls grows exponentially, while the depth is only about 45. Storing results reduces it to O(n) calls."
+task:
+  title: Size of a real folder
+  goal: Write a recursion for data whose depth you do not know.
+  steps:
+    - "Write a function that returns the total size of all files in a folder and its subfolders. Use `os.scandir` in Python or `Files.list` in Java."
+    - "Print the size of each folder with two spaces more for each level."
+    - "Decide what should happen with symbolic links and with folders that you may not read."
+    - "Write a second version with your own stack and compare the results."
+  hint: "A symbolic link can point to a parent folder and create an endless recursion. In Python, `entry.is_dir(follow_symlinks=False)` avoids that."
+  done: "Both versions return the same number, and a folder without read permission does not stop the program."
+card:
+  meaning: A function that solves a problem by calling itself with a smaller input.
+  purpose: Handles nested data and problems that split into smaller problems of the same kind.
+  example: "`count(comment)` returns 1 plus the count of every reply."

@@ -1,0 +1,181 @@
+id: react-components
+intro: >-
+  React is a JavaScript library for user interfaces. You build a page from components. A component is a function that
+  receives data, called **props**, and returns a description of a part of the page. React creates the elements from this
+  description. When the data changes, React calls the function again and changes only what is different on the page.
+why: >-
+  With direct DOM code you write every change yourself: add this row, remove that class, update the counter. With many
+  views, one forgotten line makes the page show old data. In React you describe how the page looks for given data. The
+  steps from the old to the new page are the work of React.
+analogy:
+  title: "A form letter"
+  text: "One letter with gaps for name and date. Filled in differently, it makes a hundred letters."
+  match:
+    - ["The letter with gaps", "a component"]
+    - ["The values for the gaps", "props"]
+    - ["One finished letter", "an element on the page"]
+how:
+  steps:
+    - title: "Components"
+      text: "A component is a function whose name starts with a **capital letter**. `<TicketRow />` calls your function, but `<ticketRow />` would be read as an unknown HTML tag. Components can contain other components, so a page is a tree of them."
+    - title: "JSX"
+      text: "JSX is the HTML-like syntax inside JavaScript. A build tool turns it into function calls. Differences from HTML: `className` for `class`, `htmlFor` for `for`, every tag must be closed, and `{ }` contains a JavaScript expression."
+    - title: "Props"
+      text: "Props are the parameters: `<TicketRow ticket={t} />` becomes `function TicketRow({ ticket })`. Data flows **down**, from the parent to the child. A component must not change its props."
+    - title: "Events and callbacks"
+      text: "`onClick={save}` receives a function. If the child wants to tell the parent something, the parent gives it a function as a prop, such as `onSelect`. The child calls it. So data goes down, and messages go up."
+    - title: "Conditions"
+      text: "Use normal JavaScript: `if (...) return <p>...</p>` before the main result, or `{isOpen && <Menu />}` and `{ok ? <A /> : <B />}` inside JSX. Be careful with numbers: `{count && <List />}` shows a `0` on the page. Write `count > 0`."
+    - title: "Lists and `key`"
+      text: "`tickets.map((t) => <TicketRow key={t.number} ticket={t} />)` creates one element for each item. The `key` tells React which row is which when the list changes. It must be stable and unique among its siblings, so take the id from the data."
+    - title: "`children`"
+      text: "What stands between the tags of a component arrives as the prop `children`. A `<Card>` can draw the frame, and its user decides what is inside. This keeps components independent of each other."
+  deeper:
+    - title: "Index as `key`"
+      text: "With `key={index}`, the first row always has key 0. If you delete the first item, React keeps the element of row 0 and gives it the data of the next item. Text typed into a field in the row then stands next to the wrong ticket. Random keys are also wrong: all rows are built again each time."
+    - title: "Pure components"
+      text: "React may call your function more often than you expect, or start and discard a result. For the same props it must return the same result, and it must not change anything outside. Requests, timers and changes of variables outside do not belong into the body of the function."
+    - title: "Text is escaped"
+      text: "`{ticket.title}` is always inserted as text, so HTML in a title is only shown. The prop `dangerouslySetInnerHTML` switches this protection off. Use it only for HTML that was cleaned before."
+    - title: "Rendering is not painting"
+      text: "**Rendering** in React means calling your functions. React compares the result with the last one, and only the differences reach the DOM. By default all children render again when their parent does. This is usually fast enough, so measure before you optimise."
+diagram:
+  caption: Data flows down as props, and events go up through callbacks. React changes only the differences in the DOM.
+  nodes:
+    - { id: data, label: Ticket data, note: "An array of objects, usually from a server.", topic: json-api }
+    - { id: page, label: TicketPage, note: "The parent. It holds the data and the function onSelect." }
+    - { id: list, label: TicketList, note: "Creates one row for each ticket, with the ticket number as key.", focus: true }
+    - { id: row, label: TicketRow, note: "Shows one ticket and knows nothing about the others.", focus: true }
+    - { id: jsx, label: React elements, note: "The description of the page that your functions return." }
+    - { id: dom, label: DOM, note: "React compares with the last description and changes only what is different.", topic: js-dom }
+    - { id: click, label: Click, note: "The row calls onSelect with its number, and the page decides what happens." }
+  edges:
+    - [data, page]
+    - [page, list, props]
+    - [list, row, props and key]
+    - [row, jsx, returns]
+    - [jsx, dom, differences]
+    - [dom, click, user]
+    - [click, page, onSelect]
+example:
+  title: A list of tickets from two components
+  text: >-
+    `TicketRow` shows one ticket, `TicketList` shows all of them or a message. The types describe the props, so a
+    forgotten one is an error in the editor.
+  code:
+    lang: tsx
+    source: |
+      type Ticket = { number: string; title: string; state: string };
+
+      type RowProps = { ticket: Ticket; onSelect: (number: string) => void };
+
+      function TicketRow({ ticket, onSelect }: RowProps) {
+        return (
+          <li className={ticket.state === "OPEN" ? "row row-open" : "row"}>
+            <button type="button" onClick={() => onSelect(ticket.number)}>
+              {ticket.number}
+            </button>{" "}
+            {ticket.title}
+          </li>
+        );
+      }
+
+      type ListProps = { tickets: Ticket[]; onSelect: (number: string) => void };
+
+      export function TicketList({ tickets, onSelect }: ListProps) {
+        if (tickets.length === 0) return <p>No tickets found.</p>;
+        return (
+          <ul>
+            {tickets.map((t) => (
+              <TicketRow key={t.number} ticket={t} onSelect={onSelect} />
+            ))}
+          </ul>
+        );
+      }
+  explain:
+    - "`onClick={() => onSelect(ticket.number)}` passes a function. `onClick={onSelect(ticket.number)}` would call it during rendering."
+    - "The `key` stands on the element inside `map`, not inside `TicketRow`. The component cannot read it as a prop."
+    - "`{\" \"}` adds a space, because JSX removes line breaks between elements."
+related:
+  - { topic: react-state, why: "The next step: data that changes while the page is open." }
+  - { topic: js-dom, why: "React writes to the DOM for you. Its events work in a similar way." }
+  - { topic: typescript, why: "Types for props find wrong and missing values." }
+  - { topic: html-structure, why: "Components return HTML elements, so headings, buttons and labels matter as before." }
+  - { topic: js-modules-npm, why: "JSX needs a build tool, and React is an npm package." }
+pros:
+  - You describe the result and not each change.
+  - Small parts can be tested and used again.
+  - Many ready components and developers with experience.
+cons:
+  - Needs a build tool and more JavaScript than a plain page.
+  - Without server rendering, the page is empty until the script runs.
+  - Routing, data loading and forms need more packages or a framework.
+useWhen: Use React for applications with many connected views and data that changes often, such as dashboards, editors and shops with filters.
+avoidWhen: Do not use it for pages that mostly show text. HTML from the server with a little JavaScript is faster to load and easier to run.
+revision:
+  - "A component is a function with a capital letter that returns JSX."
+  - Props go down. Callbacks go up.
+  - "A `key` is stable and comes from the data."
+  - Components do not change their props.
+  - "`{text}` is escaped. `dangerouslySetInnerHTML` is not."
+basics:
+  - q: "What is a React component?"
+    options: ["A style sheet for one page", "A table in the database", "A function that returns a part of the page", "A server for web pages"]
+    answer: 2
+    why: "It receives props and returns JSX, the description of what to show."
+  - q: "What are props?"
+    options: ["Data that a parent passes to a component", "Colours of a component", "Errors of a component", "Files of a component"]
+    answer: 0
+    why: "They work like the parameters of a function. The component only reads them."
+  - q: "How do you write a CSS class in JSX?"
+    options: ["`class`", "`css`", "`style`", "`className`"]
+    answer: 3
+    why: "JSX uses the name of the DOM property, and that is `className`."
+quiz:
+  - q: "In a list with `key={index}`, every row has a text field. A user types into the first field, then the first item is deleted. What happens?"
+    options:
+      - "All fields in the list become empty."
+      - "The typed text now stands next to the second item."
+      - "React removes the last item from the data."
+      - "The browser shows an error for two equal keys."
+    answer: 1
+    why: "The next item now has index 0, so React keeps the old field for it. With the id as key, the field is removed together with its item."
+  - q: "`<button onClick={remove(id)}>` deletes the ticket as soon as the page appears. What is the right form?"
+    options:
+      - "`onClick={() => remove(id)}`"
+      - "`onClick=\"remove(id)\"`"
+      - "`onclick={remove(id)}`"
+      - "`onClick={await remove(id)}`"
+    answer: 0
+    why: "`onClick` needs a function. `remove(id)` is a call that runs during rendering, and its result is passed on."
+  - q: "`{messages.length && <Inbox />}` shows a `0` when there are no messages. Why?"
+    options:
+      - "The component `Inbox` returns the number of messages by itself."
+      - "React shows a `0` for each missing key."
+      - "`&&` returns the `0`, and React shows numbers."
+      - "An empty array counts as true in JavaScript."
+    answer: 2
+    why: "`0 && x` is `0`. React shows nothing for `false`, but it does show `0`. Write `messages.length > 0 &&`."
+  - q: "A child component must change the filter that its parent holds. What is the usual way?"
+    options:
+      - "The child assigns a new value to the prop."
+      - "The child changes the DOM of the parent."
+      - "The child reloads the page with a new address."
+      - "The parent passes a function that the child calls."
+    answer: 3
+    why: "The owner of the data changes it. The child only reports what the user did, for example with `onFilterChange(\"OPEN\")`."
+task:
+  title: Divide a page into components
+  goal: Practise props, callbacks and keys.
+  steps:
+    - "Create a project with `npm create vite@latest`. Choose *React* and *TypeScript*."
+    - "Copy the example into `TicketList.tsx`, and show it in `App.tsx` with three tickets. `onSelect` writes the number to the console."
+    - "Pass an empty array, and check the message."
+    - "Write a component `Card` that shows a title and its `children`, and put the list into it."
+    - "Remove the `key` and read the warning in the console."
+  hint: "If the screen stays white, the first red message in the browser console usually names the component and the line."
+  done: "Each component has one task, no component changes its props, and the console shows no warning."
+card:
+  meaning: A React component is a function that turns props into a part of the page.
+  purpose: Builds large user interfaces from small parts that can be used again.
+  example: "`<TicketRow key={t.number} ticket={t} onSelect={open} />`"

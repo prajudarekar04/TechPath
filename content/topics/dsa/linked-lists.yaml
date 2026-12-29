@@ -1,0 +1,176 @@
+id: linked-lists
+intro: >-
+  A linked list is a chain of nodes. Each node holds one value and a link to the next node. The nodes can be anywhere in
+  memory, so inserting or removing one changes only a few links and moves nothing. The price is that you
+  cannot jump to element 500. You must walk there from the start.
+why: >-
+  An array must move all later items when you insert or delete in the middle. A linked list avoids this: at a place that
+  you already know, the change costs O(1). Pure linked lists are rare in application code today. The idea is still
+  important, because hash tables, caches, trees and graphs all use nodes with links.
+how:
+  steps:
+    - title: "Node, head and `null`"
+      text: "A node has a `value` and a `next` link. The list is known only by its first node, the **head**. The last node points to `null` in Java or `None` in Python. An empty list is a head that is `null`."
+    - title: Walking through the list
+      text: "Start at the head and follow `next` until it is `null`. Finding a value or the element at position `i` is O(n)."
+    - title: Inserting a node
+      text: "First point the new node to the next one. Then point the node before it to the new node. In the other order you lose the rest of the list, because nothing points to it any more."
+    - title: Removing a node
+      text: "Point the node before it to the node after it. In a singly linked list you therefore need the node **before** the one you remove."
+    - title: Dummy node
+      text: "The head has no node before it, so it needs special code. A dummy node in front of the head removes this special case. At the end you return `dummy.next`."
+    - title: Doubly linked list
+      text: "Each node also has a `previous` link. Now you can remove a node that you hold in O(1) and walk in both directions. Every change must update more links."
+    - title: Reversing a linked list
+      text: "Go through the list once with `previous` and `current`. Save `current.next`, point `current.next` to `previous`, and move both forward. At the end, `previous` is the new head."
+  deeper:
+    - title: "Slow in practice: memory and cache"
+      text: "Each node is a separate object with its own links, and neighbours can be far apart in memory. Java's `LinkedList.get(i)` is O(n), so a loop `for (i …) list.get(i)` is O(n²). Even with many changes in the middle, an `ArrayList` is often faster, because finding the place costs O(n) in both."
+    - title: "LRU cache: map plus doubly linked list"
+      text: "A least recently used (LRU) cache removes the entry that was not used for the longest time. A map finds the node, and the list keeps the order of use, so all operations are O(1) on average. Java has this in `LinkedHashMap` with access order and `removeEldestEntry`. Python has `functools.lru_cache` and `OrderedDict.move_to_end`."
+    - title: Slow and fast pointer
+      text: "One pointer moves one step, the other moves two. When the fast one reaches the end, the slow one is in the middle. If the list has a cycle, they meet. This needs O(1) memory and is known as Floyd's cycle detection."
+    - title: "Linked lists in interviews"
+      text: "They are more common there than in daily work: reverse a list, find the middle, detect a cycle, merge two sorted lists, build an LRU cache. Draw three nodes and move the links on paper. Then test an empty list, one node, and a change at the head."
+change:
+  title: Removing node B
+  before:
+    boxes: [[a, "A (before)", 0, 0], [b, B, 0.5, 1], [c, C, 1, 0]]
+    links: [[a, b], [b, c]]
+  action: "`before.next = before.next.next`"
+  after:
+    boxes: [[a, "A (before)", 0, 0], [c, C, 1, 0]]
+    links: [[a, c]]
+  why: "Only one link changes, and no value moves. In Java and Python the garbage collection frees B when nothing points to it. In C you must save the pointer to B first and call `free`."
+diagram:
+  caption: Inserting D after a known node. The order of the two link changes matters.
+  nodes:
+    - { id: head, label: Head, note: "The only way into the list. If it is lost, the whole list is lost." }
+    - { id: walk, label: Walk to the right place, note: "O(n): follow the links one by one.", topic: big-o }
+    - { id: before, label: Node before the gap, note: "You need this node, because its link must change.", focus: true }
+    - { id: one, label: "1. new.next = before.next", note: "The new node now points to the rest of the list.", focus: true }
+    - { id: two, label: "2. before.next = new", note: "Now the new node is part of the list.", focus: true }
+    - { id: ok, label: List is complete, note: "Two link changes, O(1). No other node has moved." }
+    - { id: lost, label: Rest of the list is lost, note: "If you do step 2 first, `before.next` is already the new node. Then step 1 makes it point to itself." }
+  edges:
+    - [head, walk]
+    - [walk, before]
+    - [before, one, right order]
+    - [one, two]
+    - [two, ok]
+    - [before, lost, step 2 first]
+example:
+  title: Remove a value from a list
+  text: >-
+    The method removes every node with a given value. With a dummy node, the first node needs no special code, although it
+    is one of the nodes to remove.
+  code:
+    lang: java
+    source: |
+      static class Node {
+          final String value;
+          Node next;
+          Node(String value, Node next) { this.value = value; this.next = next; }
+      }
+
+      static Node remove(Node head, String unwanted) {
+          Node dummy = new Node("", head), before = dummy;
+          while (before.next != null) {
+              if (before.next.value.equals(unwanted)) before.next = before.next.next;
+              else before = before.next;
+          }
+          return dummy.next;
+      }
+
+      public static void main(String[] args) {
+          Node list = new Node("B", new Node("A", new Node("B", new Node("B", new Node("C", null)))));
+          list = remove(list, "B");
+          for (Node n = list; n != null; n = n.next) System.out.print(n.value + " ");
+      }
+    output: |
+      A C
+  explain:
+    - "After a removal, `before` stays where it is. The next node could be an unwanted one too, as with the two B nodes in the middle."
+    - "The old head was removed, so the caller must use the returned node: `list = remove(list, \"B\")`."
+    - "The cost is O(n) time and O(1) extra memory, because each node is visited once."
+related:
+  - { topic: arrays-two-pointers, why: "The usual alternative: access by index and fast scans." }
+  - { topic: stacks-queues, why: "Both can be built with links, because they change only the ends." }
+  - { topic: hash-tables, why: "Buckets with collisions are often small linked lists." }
+  - { topic: caching, why: "An LRU cache combines a map with a doubly linked list." }
+pros:
+  - "Insert and remove are O(1) at a place you already hold."
+  - No copying when the list grows.
+  - Two lists can be joined by changing one link if you know the last node.
+cons:
+  - "No access by index: reaching an element is O(n)."
+  - More memory for each value than an array.
+  - Slow scans, because the nodes are not next to each other.
+useWhen: "Use linked nodes when you hold a direct link to the element and must remove or move it often, as in an LRU cache."
+avoidWhen: "For normal lists use `ArrayList` or Python's `list`. For queues use `ArrayDeque` or `collections.deque`. Write your own linked list only to learn or in an interview."
+revision:
+  - "A node holds a value and a link to the next node."
+  - "Finding is O(n), changing at a known place is O(1)."
+  - "Insert: first link the new node to the rest, then link the node before it."
+  - A dummy node removes the special case for the head.
+  - In real programs an array list is usually the better default.
+basics:
+  - q: "What does a node of a singly linked list contain?"
+    options: ["Only a value", "A value and a link to the next node", "A value and its index", "A copy of the whole list"]
+    answer: 1
+    why: "The link leads to the next node. The last node has no next node."
+  - q: "How do you reach the 10th element of a linked list?"
+    options: ["Follow the links from the start", "Calculate its address", "Sort the list first", "Ask the hash function"]
+    answer: 0
+    why: "The nodes can be anywhere in memory, so there is no direct way."
+  - q: "What is the first node of a linked list called?"
+    options: ["Root", "Top", "Index", "Head"]
+    answer: 3
+    why: "The program keeps a link to the head. From there it can reach every other node."
+quiz:
+  - q: "A loop runs `for (int i = 0; i < list.size(); i++) sum += list.get(i);` on a Java `LinkedList` with 100,000 values. Why is it slow?"
+    options:
+      - "`size()` counts all nodes in each step."
+      - "`get(i)` walks through the links each time."
+      - "The list is sorted before each access."
+      - "The values must be loaded from the disk."
+    answer: 1
+    why: "The loop becomes O(n²). A for-each loop uses an iterator that remembers its place, which is O(n). `size()` is a stored number and is O(1)."
+  - q: "You insert `x` after `node` and write `node.next = x; x.next = node.next;`. What is the result?"
+    options:
+      - "`x` is inserted correctly."
+      - "`x` is added at the end of the list."
+      - "`node` is removed from the list."
+      - "`x` points to itself, and the rest is lost."
+    answer: 3
+    why: "After the first line, `node.next` is already `x`. The two lines must be in the other order."
+  - q: "Which design gives an LRU cache O(1) lookup and O(1) change of the order, on average?"
+    options:
+      - "A sorted array with binary search"
+      - "A singly linked list with a head"
+      - "A map to the nodes of a doubly linked list"
+      - "A stack with the newest entry on top"
+    answer: 2
+    why: "The map finds the node without walking. The doubly linked list can take the node out and put it at the front by changing a few links."
+  - q: "A program walks through a list and never stops. How can you check for a cycle with O(1) extra memory?"
+    options:
+      - "Use a slow and a fast pointer and see if they meet."
+      - "Store all visited nodes in a set."
+      - "Count the nodes and compare with `size`."
+      - "Compare every value with the value of the head."
+    answer: 0
+    why: "In a cycle the fast pointer gets one step closer in each round, so they meet. A set also works, but it needs O(n) memory. Equal values do not prove that it is the same node."
+task:
+  title: Merge two sorted lists
+  goal: Practise moving links without creating new nodes.
+  steps:
+    - "Copy `Node` from the example and build the lists 1 → 4 → 7 and 2 → 4 → 9."
+    - "Write `merge(a, b)` with a dummy node and a `last` variable. Always attach the smaller first node."
+    - "When one list is empty, attach the rest of the other one with one link."
+    - "Test two empty lists, one empty list, and lists of different lengths."
+  hint: "After you attach a node, move two things: `last`, and the list from which the node came."
+  done: "The result is 1 2 4 4 7 9, and your method creates only one node, the dummy."
+card:
+  meaning: A chain of nodes in which each node knows its next neighbour.
+  purpose: Allows cheap insert and remove at a known place without moving other values.
+  example: "Remove B from A → B → C by pointing A to C."

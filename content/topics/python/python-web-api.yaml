@@ -1,0 +1,177 @@
+id: python-web-api
+intro: >-
+  A web API (application programming interface) lets other programs call your functions over HTTP. In Python, a framework receives the request, calls
+  your function and turns the result into JSON. This lesson uses FastAPI, which checks the input with type hints. Flask and Django are the other well-known choices.
+why: >-
+  A script helps only the person who can start it. A browser, a mobile app or a Java service cannot call a Python function directly. HTTP is the common language between
+  them. Without a framework, you would read addresses, headers and JSON by hand, and check every field yourself. Forgotten checks
+  lead to crashes and wrong data.
+how:
+  steps:
+    - title: Installing and starting FastAPI
+      text: "`python -m pip install \"fastapi[standard]\"` installs FastAPI with a web server, Uvicorn. `fastapi dev main.py` starts it on port 8000 and restarts after each change. In production, use `fastapi run main.py`. This lesson was tested with FastAPI 0.170 and Pydantic 2.14."
+    - title: Path operations
+      text: "`@app.get(\"/api/tickets/{number}\")` connects a method and an address with the function below it. The part in curly brackets arrives as an argument. An argument that is not in the path, such as `state: str | None = None`, is read from the query string."
+    - title: Pydantic models for input
+      text: "A class that inherits from `BaseModel` describes the JSON body. Pydantic converts and checks the values **at runtime**, unlike normal type hints. Wrong input gives status 422 with the field and the reason. Your function does not run."
+    - title: Clear errors with `HTTPException`
+      text: "`raise HTTPException(404, \"TCK-999 not found\")` ends the request with a proper status. Write `raise`, not `return`. An exception that you do not handle becomes status 500, and the client sees no details."
+    - title: Response models
+      text: "`response_model=TicketOut` sends only the fields of that model. This keeps internal fields, such as a password hash, out of the answer even if your function returns them."
+    - title: Automatic documentation
+      text: "FastAPI creates an OpenAPI description from your code. Open `/docs` in the browser to read and try the API."
+  deeper:
+    - title: "`def` or `async def`"
+      text: "FastAPI runs a function with `def` in a thread pool. It runs `async def` directly on the event loop. A slow normal call inside `async def`, such as `time.sleep` or `requests.get`, stops **all** other requests of that process. If your library has no `await`, use `def`."
+    - title: Data in memory
+      text: "A global dictionary is fine for a lesson. In production, several server processes run, and each has its own dictionary. A restart deletes it. Store data in a database."
+    - title: "`Depends`"
+      text: "A parameter such as `user: Annotated[User, Depends(current_user)]` calls `current_user` before your function. This is the usual place for login checks and database sessions. FastAPI does not protect any address by itself."
+    - title: Unknown fields
+      text: "Pydantic ignores unknown fields by default. A client that sends `prioritty` gets no error. `model_config = ConfigDict(extra=\"forbid\")` rejects them."
+diagram:
+  caption: The way of a POST request. Wrong input stops before your function runs.
+  nodes:
+    - { id: client, label: "Browser or service", note: "Sends JSON to POST /api/tickets.", topic: json-api }
+    - { id: uv, label: "Uvicorn server", note: "Receives the HTTP connection and passes the request on." }
+    - { id: route, label: "FastAPI route", note: "Finds the function for the method and the address.", focus: true, topic: http-methods }
+    - { id: model, label: "Pydantic model", note: "Converts and checks every field of the body.", focus: true, topic: input-validation }
+    - { id: e422, label: "422 with the reason", note: "Names the wrong field. Your code was not called." }
+    - { id: func, label: "Your function", note: "Works with values that were already checked.", focus: true }
+    - { id: db, label: "Database", note: "Keeps the data after a restart.", topic: relational-databases }
+    - { id: ok, label: "201 with JSON", note: "The returned value becomes JSON." }
+  edges:
+    - [client, uv]
+    - [uv, route]
+    - [route, model]
+    - [model, e422, not valid]
+    - [model, func, valid]
+    - [func, db]
+    - [func, ok]
+example:
+  title: Creating and reading tickets
+  text: >-
+    The API has two addresses. The last lines are a short test: `TestClient` calls the application without a running server. In a
+    project, they belong in a test file. Start the API itself with `fastapi dev main.py`.
+  code:
+    lang: python
+    source: |
+      from fastapi import FastAPI, HTTPException
+      from fastapi.testclient import TestClient
+      from pydantic import BaseModel, Field
+
+      class TicketIn(BaseModel):
+          title: str = Field(min_length=3, max_length=200)
+          priority: int = Field(default=3, ge=1, le=4)
+
+      app = FastAPI()
+      tickets: dict[str, dict] = {}
+
+      @app.post("/api/tickets", status_code=201)
+      def create(ticket: TicketIn):
+          number = f"TCK-{101 + len(tickets)}"
+          tickets[number] = {"number": number, "state": "OPEN", **ticket.model_dump()}
+          return tickets[number]
+
+      @app.get("/api/tickets/{number}")
+      def read(number: str):
+          if number not in tickets:
+              raise HTTPException(404, f"{number} not found")
+          return tickets[number]
+
+      client = TestClient(app)
+      print(client.post("/api/tickets", json={"title": "Login fails"}).json())
+      bad = client.post("/api/tickets", json={"title": "Login fails", "priority": 9})
+      print(bad.status_code, bad.json()["detail"][0]["msg"])
+      print(client.get("/api/tickets/TCK-999").json())
+    output: |
+      {'number': 'TCK-101', 'state': 'OPEN', 'title': 'Login fails', 'priority': 3}
+      422 Input should be less than or equal to 4
+      {'detail': 'TCK-999 not found'}
+  explain:
+    - "`ge=1` means greater than or equal to 1, and `le=4` means less than or equal to 4."
+    - "The function `create` contains no checks. The model has already done them."
+    - "The number is only safe in this small example. With several requests at the same time, let the database create it."
+related:
+  - { topic: rest-api, why: "Explains how to choose addresses and resources." }
+  - { topic: spring-boot, why: "Solves the same task in Java." }
+  - { topic: authentication, why: "The example has no login. A real API needs one." }
+  - { topic: input-validation, why: "Shows which checks belong on the server and why." }
+  - { topic: docker-images, why: "A container is a common way to run such a service." }
+pros:
+  - One set of type hints gives checks, conversion and documentation.
+  - A small API needs only a few lines.
+  - The test client checks the API without a server.
+cons:
+  - Mixing `async def` with slow normal calls makes the whole service slow.
+  - Login, database access and administration pages are separate decisions.
+  - FastAPI is still at version 0.x, so read the release notes before an update.
+useWhen: Use FastAPI for JSON APIs, especially when the logic or a machine learning model is already in Python.
+avoidWhen: "For a complete website with login, an administration area and a database, Django brings more ready parts. Flask is a small framework that also works well for simple pages. If only one person needs the function, a script is enough."
+revision:
+  - A decorator connects an HTTP method and an address with a function.
+  - Pydantic models check input at runtime and answer 422 for wrong data.
+  - "`raise HTTPException(404, …)` gives a clear error."
+  - "Use `def` if the function calls slow libraries without `await`."
+  - "`/docs` shows the documentation that FastAPI creates."
+basics:
+  - q: "What does a web API offer?"
+    options: ["A design for web pages", "Functions that other programs call over HTTP", "A faster version of Python", "A place for storing backups"]
+    answer: 1
+    why: "A client sends a request to an address and receives an answer, usually as JSON."
+  - q: "Which of these is a web framework for Python?"
+    options: ["pytest", "pandas", "FastAPI", "mypy"]
+    answer: 2
+    why: "Flask and Django are web frameworks too. The others are tools for tests, tables and types."
+  - q: "Which status code means that a ticket was not found?"
+    options: ["404", "200", "201", "500"]
+    answer: 0
+    why: "Codes from 400 to 499 mean a problem with the request. 404 stands for a missing resource."
+quiz:
+  - q: "An `async def` function calls `requests.get` on a slow partner service. During the call, all other users wait. What is the smallest repair?"
+    options:
+      - "Add more fields to the response model."
+      - "Return status 202 at the end."
+      - "Move the function to the top of the file."
+      - "Change `async def` to `def`."
+    answer: 3
+    why: "Functions with `def` run in a thread pool, so they do not block the event loop. An HTTP library with `await` is the other solution."
+  - q: "`GET /api/users/7` returns the complete database row, with the password hash. What is the best protection?"
+    options:
+      - "Hide the field in the user interface."
+      - "Rename the field in the database."
+      - "Set a response model without that field."
+      - "Send the answer with status 403."
+    answer: 2
+    why: "Only the fields of the response model leave the server. Hiding a field in the browser does not remove it from the answer."
+  - q: "A client sends `{\"title\": \"Login fails\", \"priority\": \"high\"}` to the example. What happens?"
+    options:
+      - "The API answers 422 and does not call `create`."
+      - "The priority becomes the default value 3."
+      - "The ticket is stored with the text `high`."
+      - "The API answers 500 because of the text."
+    answer: 0
+    why: "`high` cannot become an `int`. The text `\"2\"` would be converted and accepted."
+  - q: "The API keeps tickets in a global dictionary. With four server processes, a new ticket is sometimes 'not found'. Why?"
+    options:
+      - "The dictionary allows only one key."
+      - "Each process has its own dictionary."
+      - "HTTP deletes data after each answer."
+      - "The model removes the ticket number."
+    answer: 1
+    why: "The second request can reach another process. Shared data belongs in a database or another common store."
+task:
+  title: Extend the ticket API
+  goal: Add a list with a filter and test it.
+  steps:
+    - "Install `fastapi[standard]` in a virtual environment and save the example as `main.py` without the test lines."
+    - "Start `fastapi dev main.py` and create two tickets on the page `/docs`."
+    - "Add `GET /api/tickets` with an optional parameter `state`."
+    - "Send a title with two letters and read the answer."
+    - "Move the test lines to `test_main.py` and write three pytest functions."
+  hint: "Return `[t for t in tickets.values() if state is None or t[\"state\"] == state]`."
+  done: "`/api/tickets?state=OPEN` returns your tickets, and the three tests pass."
+card:
+  meaning: A Python function that other programs call over HTTP, with checked input.
+  purpose: Makes Python logic available to browsers, apps and other services.
+  example: "`@app.get(\"/api/tickets/{number}\")` calls the function `read` with the number."

@@ -9,7 +9,7 @@ export function Rich({ children }: { children: string }) {
     p.length > 2 && p.startsWith('`') && p.endsWith('`') ? <code key={i} className="code-inline">{p.slice(1, -1)}</code>
       : p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong>
         : p.length > 2 && p.startsWith('*') && p.endsWith('*') ? <em key={i}>{p.slice(1, -1)}</em>
-          : p.startsWith('[') && p.endsWith(')') && p.includes('](samples/') ? <a key={i} className="link" href={p.slice(p.indexOf('](') + 2, -1)} download>{p.slice(1, p.indexOf(']('))}</a>
+          : p.startsWith('[') && p.endsWith(')') && p.includes('](samples/') ? <a key={i} className="link" href={import.meta.env.BASE_URL + p.slice(p.indexOf('](') + 2, -1)} download>{p.slice(1, p.indexOf(']('))}</a>
             : <Fragment key={i}>{p}</Fragment>)}</>
 }
 

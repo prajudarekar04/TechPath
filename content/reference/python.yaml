@@ -26,7 +26,7 @@
   uses: [Shopping carts, Lookups, Removing duplicates]
   tip: "`stock['screen']` raises `KeyError` when the key is missing. `stock.get('screen')` returns `None`."
   related: [py-comprehensions, java-collections, dsa-hash-table]
-  lessons: [collections-exceptions]
+  lessons: [python-collections, collections-exceptions]
 - id: py-strings
   title: Python strings and f-strings
   summary: An f-string puts values directly into text and can format numbers at the same time.
@@ -50,7 +50,7 @@
   uses: [Messages and reports, Cleaning input]
   tip: Never build SQL with f-strings. Use query parameters.
   related: [py-collections, java-strings, sql-injection]
-  lessons: [input-validation]
+  lessons: [python-basics, input-validation]
 - id: py-functions
   title: Python functions
   summary: "`def` creates a function. Arguments can have default values and can be passed by name."
@@ -75,7 +75,7 @@
   uses: [Reusing logic, Making code testable]
   tip: Do not use a list or dict as a default value. It is shared between all calls. Use `None` and create it inside.
   related: [py-classes, clean-code, js-functions]
-  lessons: [testing]
+  lessons: [python-functions, testing]
 - id: py-comprehensions
   title: Python comprehensions
   summary: A comprehension builds a list, dict or set from another collection in one readable line.
@@ -99,7 +99,7 @@
   uses: [Filtering, Converting data, Totals without a loop]
   tip: If it needs two conditions and two loops, write a normal loop. It is easier to read.
   related: [py-collections, java-streams-ref, js-array-methods]
-  lessons: [java-streams]
+  lessons: [python-collections, python-generators-decorators, java-streams]
 - id: py-files
   title: Python files and JSON
   summary: "`with open(...)` opens a file and always closes it, even after an error. The `json` module converts JSON text."
@@ -124,7 +124,7 @@
   uses: [Reading configuration, Processing exports, Saving results]
   tip: Name the encoding. The default differs between operating systems in many Python versions.
   related: [json-ref, py-exceptions, linux-files]
-  lessons: [json-api]
+  lessons: [python-errors-files, json-api]
 - id: py-exceptions
   title: Python exceptions
   summary: "`try` and `except` handle errors. Catch the exact exception you expect and let the others through."
@@ -148,7 +148,7 @@
   uses: [Validating input, Handling missing files, Retrying network calls]
   tip: A bare `except:` also hides typing mistakes and Ctrl+C. Avoid it.
   related: [java-exceptions, py-files]
-  lessons: [collections-exceptions, debugging]
+  lessons: [python-errors-files, collections-exceptions, debugging]
 - id: py-classes
   title: Python classes and dataclasses
   summary: A class combines data and methods. `@dataclass` writes the constructor and comparison for simple data.
@@ -176,7 +176,7 @@
   uses: [Modelling business data, Keeping rules next to the data]
   tip: Use `@dataclass(frozen=True)` for values that must not change.
   related: [oop-principles, java-records, py-functions]
-  lessons: [oop]
+  lessons: [python-classes, oop]
 - id: py-threads
   title: Python threads, processes and async
   summary: Threads and async help when the program waits for a network or a disk. For heavy calculation use processes.
@@ -208,7 +208,7 @@
   uses: [Several API calls, Downloads, Calculations on many cores]
   tip: In the normal Python build only one thread runs Python code at a time. More threads do not make a calculation faster.
   related: [os-process-thread, py-functions, py-exceptions]
-  lessons: [json-api, api-security]
+  lessons: [python-web-api, json-api, api-security]
 - id: py-control
   title: Python conditions and loops
   summary: "`if` decides, `for` goes through a collection and `while` repeats as long as a condition is true. The indentation marks the block."
@@ -238,4 +238,4 @@
   uses: [Going through a list, Skipping rows, Repeating until something is true]
   tip: Do not remove items from a list while a loop goes through it. Build a new list instead.
   related: [py-collections, py-comprehensions, py-functions]
-  lessons: [java-streams]
+  lessons: [python-control-flow, java-streams]

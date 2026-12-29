@@ -1,0 +1,180 @@
+id: python-classes
+intro: >-
+  A class describes a kind of object: which data it has and what it can do. `Ticket` is a class, and TCK-102 is one object of
+  it. A **dataclass** is a short way to write a class that mainly holds data.
+why: >-
+  A ticket in a dictionary accepts every key. `ticket["sate"] = "OPEN"` creates a wrong new field, and nobody notices. The rules for
+  a ticket are spread over many functions. A class gives the fields fixed names and keeps the rules next to the data. Dataclasses
+  arrived in Python 3.7, because writing `__init__`, `__repr__` and `__eq__` by hand was always the same work.
+analogy:
+  title: "A form and the filled-in forms"
+  text: "The empty form says which fields exist. Each person fills in their own copy."
+  match:
+    - ["The empty form", "the class"]
+    - ["A filled-in form", "an object (instance)"]
+    - ["A field on the form", "an attribute"]
+  note: "A form only holds data. An object also has methods."
+how:
+  steps:
+    - title: "`class` and `__init__`"
+      text: "`Ticket(\"TCK-102\")` creates an object and calls `__init__`, which sets the first values: `self.number = number`."
+    - title: "`self`"
+      text: "`self` is the object that the method works on. `ticket.close()` passes `ticket` as `self` automatically. If you forget `self` in the definition, you get `TypeError: … takes 0 positional arguments but 1 was given`."
+    - title: Class attributes and instance attributes
+      text: "A value written directly in the class body belongs to the class and is shared. `tags = []` there gives **all** tickets one list. Values that belong to one object must be set on `self`."
+    - title: "`@dataclass`"
+      text: "You list the fields with type hints, and Python writes `__init__`, a readable `__repr__` and `__eq__`. Two objects with equal fields are then equal. In a normal class, `==` compares only identity."
+    - title: "`field(default_factory=list)`"
+      text: "A dataclass refuses `tags: list = []` with a `ValueError`. `default_factory=list` calls `list()` for each new object, so each one gets its own list."
+    - title: "`@property`"
+      text: "A property looks like a field but runs a method: `ticket.is_late`. Use it for a value that you can calculate from other fields. Python has no private fields. A leading underscore, as in `_state`, tells others not to use a name."
+  deeper:
+    - title: "Frozen dataclasses"
+      text: "`@dataclass(frozen=True)` raises `FrozenInstanceError` when code assigns to a field. If all fields are hashable, the object can be a dictionary key. A list in a field can still be changed. Use a tuple there."
+    - title: "Dataclasses do not check types"
+      text: "`Ticket(number=5)` works, although the hint says `str`. Hints are not enforced. Put checks into `__post_init__`, which runs after `__init__`. For data from outside, a library such as Pydantic checks and converts the types."
+    - title: "`slots=True`"
+      text: "Since Python 3.10, `@dataclass(slots=True)` stores the fields without a dictionary for each object. This saves memory with many objects. It also turns a misspelled field name into an `AttributeError`."
+    - title: Inheritance or composition
+      text: "`class Incident(Ticket)` inherits all fields and methods. Use it only when every incident really is a ticket. In other cases, store one object in a field of the other. This is easier to change later."
+diagram:
+  caption: One class, many objects. Each object has its own values, and all use the same methods.
+  nodes:
+    - { id: deco, label: "@dataclass", note: "Reads the fields and writes __init__, __repr__ and __eq__.", focus: true, topic: python-generators-decorators }
+    - { id: cls, label: "class Ticket", note: "Fields and methods, written once.", focus: true, topic: oop }
+    - { id: a, label: "Object TCK-102", note: "Its own number, state and tags." }
+    - { id: b, label: "Object TCK-103", note: "Has the same fields with other values." }
+    - { id: m, label: "ticket.move_to(state)", note: "The method gets the object as self and checks the rule.", focus: true }
+    - { id: err, label: ValueError, note: "Raised when the change of state is not allowed.", topic: python-errors-files }
+    - { id: ok, label: "New state", note: "Only this one object has changed." }
+  edges:
+    - [deco, cls]
+    - [cls, a, creates]
+    - [cls, b, creates]
+    - [a, m]
+    - [m, ok, allowed]
+    - [m, err, not allowed]
+example:
+  title: A ticket that protects its state
+  text: >-
+    A resolved ticket must not be opened again. The rule is in the method `move_to`, so no other code has to remember it. The
+    dataclass creates the constructor and the text output.
+  code:
+    lang: python
+    source: |
+      from dataclasses import dataclass, field
+
+      @dataclass
+      class Ticket:
+          number: str
+          state: str = "OPEN"
+          tags: list[str] = field(default_factory=list)
+
+          def move_to(self, state: str) -> None:
+              if self.is_done:
+                  raise ValueError(f"{self.number} is already {self.state}")
+              self.state = state
+
+          @property
+          def is_done(self) -> bool:
+              return self.state in ("RESOLVED", "CANCELLED")
+
+      first, second = Ticket("TCK-102"), Ticket("TCK-103")
+      first.tags.append("web")
+      first.move_to("RESOLVED")
+      print(first)
+      print(second.tags, second == Ticket("TCK-103"))
+      try:
+          first.move_to("OPEN")
+      except ValueError as error:
+          print("Rejected:", error)
+    output: |
+      Ticket(number='TCK-102', state='RESOLVED', tags=['web'])
+      [] True
+      Rejected: TCK-102 is already RESOLVED
+  explain:
+    - "`second.tags` is empty, because `default_factory` made a separate list for each ticket."
+    - "`second == Ticket(\"TCK-103\")` is true, because the dataclass compares the fields."
+    - "Nothing stops `first.state = \"OPEN\"`. Python relies on agreement here, not on access control."
+related:
+  - { topic: oop, why: "Explains encapsulation, inheritance and composition in general." }
+  - { topic: python-functions, why: "The shared default list is the same trap in functions and in classes." }
+  - { topic: python-typing-testing, why: "Type checkers read the hints that a dataclass does not enforce." }
+  - { topic: python-web-api, why: "Models for API input look like dataclasses, but they check the values." }
+pros:
+  - Fields have fixed names, and the constructor reports a missing value.
+  - Rules are next to the data that they protect.
+  - Dataclasses remove a lot of repeated code.
+cons:
+  - Type hints in a class are not checked at runtime.
+  - Shared class attributes are easy to create by mistake.
+  - Deep inheritance makes it hard to find the method that really runs.
+useWhen: Write a class when data and rules belong together, or when the same group of values moves through several functions.
+avoidWhen: "Do not write a class that has only `__init__` and one other method. A function is enough. For two or three values inside one function, use a tuple or a dictionary."
+revision:
+  - "`self` is the object on which the method was called."
+  - "A value in the class body is shared by all objects."
+  - "`@dataclass` writes `__init__`, `__repr__` and `__eq__`."
+  - "Use `field(default_factory=list)` for lists and dictionaries."
+  - A dataclass does not check the types of its values.
+basics:
+  - q: "What is an object?"
+    options: ["One item created from a class", "A file with Python code", "A function without a name", "A type of loop"]
+    answer: 0
+    why: "`Ticket(\"TCK-102\")` creates one object of the class `Ticket`."
+  - q: "Which method sets the first values of a new object?"
+    options: ["`__repr__`", "`__eq__`", "`__init__`", "`__len__`"]
+    answer: 2
+    why: "Python calls `__init__` when the object is created."
+  - q: "What does `@dataclass` do for you?"
+    options: ["It saves objects in a database", "It writes common methods", "It makes all fields private", "It speeds up all loops"]
+    answer: 1
+    why: "It creates `__init__`, `__repr__` and `__eq__` from the list of fields."
+quiz:
+  - q: "`class Cart:` has the line `items = []`, and `add` calls `self.items.append(x)`. Customer B sees the items of customer A. Why?"
+    options:
+      - "`append` copies the item to all lists."
+      - "`self` always means the first cart."
+      - "The carts have the same name."
+      - "All carts use the list of the class."
+    answer: 3
+    why: "`self.items` finds the list in the class. Set `self.items = []` in `__init__`, or use `default_factory`."
+  - q: "`Product(\"SKU-015\", \"9.90\")` is accepted, although the dataclass says `price: float`. Later, a calculation fails. What is the reason?"
+    options:
+      - "The hint must be written as a comment."
+      - "Dataclasses do not check hints at runtime."
+      - "`float` fields accept only whole numbers."
+      - "The decorator was placed below the class."
+    answer: 1
+    why: "Check the value in `__post_init__`, or use a library that validates input."
+  - q: "You want to use small `Position(x, y)` objects as dictionary keys. Which definition works?"
+    options:
+      - "A dataclass with `frozen=True`"
+      - "A dataclass without options"
+      - "A dataclass with a list of both values"
+      - "A dataclass with `order=True`"
+    answer: 0
+    why: "With `frozen=True` and hashable fields, Python also creates a hash. A normal dataclass is unhashable, because its values can change."
+  - q: "A `Report` class needs to send e-mails. Which design is easiest to change later?"
+    options:
+      - "`Report` inherits from `MailServer`."
+      - "`MailServer` inherits from `Report`."
+      - "`Report` gets a mail sender as an argument."
+      - "Both classes share a global list."
+    answer: 2
+    why: "A report is not a mail server. With composition, a test can pass a simple replacement."
+task:
+  title: Add a rule to the ticket
+  goal: Keep a rule inside the class and see what a dataclass creates.
+  steps:
+    - "Copy the example and add a field `priority: int = 3`."
+    - "Write `__post_init__` that raises `ValueError` if the priority is not between 1 and 4."
+    - "Create a ticket with priority 9 and read the message."
+    - "Remove `@dataclass` and look at the error of `Ticket(\"TCK-102\")`. Put it back."
+    - "Add `slots=True` and assign to a field that does not exist, such as `first.sate`."
+  hint: "`if not 1 <= self.priority <= 4:` checks both limits."
+  done: "Wrong priorities and misspelled field names both raise an exception."
+card:
+  meaning: A class combines data with the functions that work on it. A dataclass is its short form for data.
+  purpose: Gives data fixed names and keeps its rules in one place.
+  example: "`Ticket(\"TCK-103\") == Ticket(\"TCK-103\")` is `True` for a dataclass."

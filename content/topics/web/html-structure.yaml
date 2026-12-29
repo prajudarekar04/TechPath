@@ -1,0 +1,185 @@
+id: html-structure
+intro: >-
+  HTML (HyperText Markup Language) describes what each part of a page is: a heading, a list, a link, a table, a menu. You
+  write elements such as `<h1>Tickets</h1>`, and elements can contain other elements. HTML is not responsible for the
+  look; that is the job of CSS (Cascading Style Sheets). Elements that say what their content means are called
+  **semantic** elements.
+why: >-
+  A page can be built from `<div>` elements only, and with CSS it can look perfect. But a browser, a search engine or a
+  screen reader does not see the look. A screen reader is a program that reads the page aloud to blind users. It offers
+  "next heading" or "go to the menu", and these commands work only if the HTML contains headings and a menu.
+how:
+  steps:
+    - title: "Elements, tags and attributes"
+      text: "`<a href=\"/tickets\">Tickets</a>` is an **element**: start tag, content, end tag. `href` is an **attribute**. Some elements, such as `<img>`, `<input>` and `<br>`, have no content and no end tag."
+    - title: "The document: `doctype`, `head` and `body`"
+      text: "`<!doctype html>` switches the browser to its standard mode. `head` holds information about the page: the title, the character set, links to styles. `body` holds what the user sees. `lang` on `<html>` tells a screen reader which pronunciation to use."
+    - title: "Landmarks: `header`, `nav`, `main`, `footer`"
+      text: "These elements divide the page into areas, and screen reader users can jump between them. Use one visible `<main>` for the content that is special to this page. `<article>` is a part that makes sense alone, such as one ticket or one news item."
+    - title: "Headings `h1` to `h6`"
+      text: "Headings are the table of contents of the page. Choose the level by the structure, not by the font size: an `h3` belongs to the `h2` above it. Do not skip a level to get smaller text; change the size with CSS."
+    - title: "Lists and tables"
+      text: "Use `<ul>` for items without an order, `<ol>` for steps, and `<table>` for data with rows and columns. Header cells are `<th>`, so that a screen reader can say which column a value belongs to. Do not use tables to place parts of a page."
+    - title: "Link or button"
+      text: "A link (`<a href>`) goes to another place. A `<button>` does something here, such as saving or opening a menu. Both work with the keyboard without any script. A `<div>` with a click handler does not."
+    - title: "Images and `alt`"
+      text: "`alt` is the text for people who cannot see the image. Describe what the image tells the reader here. If it is only decoration, write `alt=\"\"`. If you leave `alt` out, some screen readers read the file name."
+  deeper:
+    - title: "The parser repairs wrong HTML"
+      text: "Browsers do not stop at wrong HTML; they repair it silently. A `<div>` inside a `<p>` ends the paragraph, so the tree is different from your file. When a style or a script does not work, compare the *Elements* panel with your source, or use the validator of the W3C."
+    - title: "First rule of ARIA"
+      text: "ARIA (Accessible Rich Internet Applications) attributes such as `role=\"button\"` change only what is **announced**. They add no keyboard behaviour. If an HTML element with the right meaning exists, use it, and use ARIA only for what HTML cannot say."
+    - title: "`section` needs a name"
+      text: "A `<section>` becomes a landmark only when it has a name, for example `aria-labelledby` with the id of its heading. Without a name it is announced like a `<div>`. If you need a box only for styling, a `<div>` is correct."
+change:
+  title: A page made of boxes becomes a page with meaning
+  before:
+    code: |
+      <div class="top">
+        <div class="menu">...</div>
+      </div>
+      <div class="content">
+        <div class="big">Open tickets</div>
+        <div class="btn" onclick="add()">New</div>
+      </div>
+  action: replace the boxes with semantic elements
+  after:
+    code: |
+      <header class="top">
+        <nav class="menu">...</nav>
+      </header>
+      <main class="content">
+        <h1 class="big">Open tickets</h1>
+        <button class="btn" onclick="add()">New</button>
+      </main>
+  why: "With the same classes and a few reset rules the page can look the same. Now there is a menu, a main area and a heading to jump to, and the button works with Tab, Enter and Space."
+diagram:
+  caption: One HTML file has several readers. Only the meaning in the elements reaches all of them.
+  nodes:
+    - { id: html, label: Semantic HTML, note: "Elements that say what the content is: nav, main, h1, button.", focus: true }
+    - { id: dom, label: DOM tree, note: "The browser reads the HTML and builds a tree of objects.", topic: js-dom }
+    - { id: css, label: CSS, note: "Adds the look: colours, sizes and positions.", topic: css-basics }
+    - { id: a11y, label: Accessibility tree, note: "A second tree with the role and the name of each element, such as: button, New.", focus: true }
+    - { id: screen, label: Screen, note: "People who see the page use the look to understand it." }
+    - { id: reader, label: Screen reader, note: "Reads roles and names aloud and offers jumps between headings and landmarks." }
+    - { id: search, label: Search engine, note: "Reads the title, headings, links and text." }
+  edges:
+    - [html, dom, parsed]
+    - [dom, css]
+    - [css, screen, painted]
+    - [dom, a11y, roles and names]
+    - [a11y, reader]
+    - [html, search, fetched]
+example:
+  title: The page of one ticket
+  text: >-
+    A page of SmartDesk, a support application, shows ticket TCK-102. Every part has an element that says what it is. There
+    is not one `<div>`, because nothing here is only a box for styling.
+  code:
+    lang: html
+    source: |
+      <header>
+        <a href="/">SmartDesk</a>
+        <nav aria-label="Main">
+          <ul>
+            <li><a href="/tickets" aria-current="page">Tickets</a></li>
+            <li><a href="/reports">Reports</a></li>
+          </ul>
+        </nav>
+      </header>
+      <main>
+        <h1>Update checkout page layout</h1>
+        <p>TCK-102, opened on <time datetime="2026-03-09">9 March 2026</time></p>
+        <h2>Checks</h2>
+        <table>
+          <tr><th scope="col">Step</th><th scope="col">Result</th></tr>
+          <tr><td>Design</td><td>Accepted</td></tr>
+          <tr><td>Technical review</td><td>Waiting</td></tr>
+        </table>
+        <button type="button">Add comment</button>
+      </main>
+  explain:
+    - "`aria-label=\"Main\"` gives the menu a name. This helps when a page has more than one `nav`."
+    - "`aria-current=\"page\"` says which link is the current page. A colour alone does not reach everybody."
+    - "`<time>` keeps a date that programs can read next to the text for people."
+related:
+  - { topic: how-web-pages-load, why: "The browser turns this HTML into the tree that it draws." }
+  - { topic: html-forms, why: "Forms use the same idea: the right element brings keyboard and screen reader support." }
+  - { topic: css-basics, why: "Styles are connected to the elements and classes you write here." }
+  - { topic: js-dom, why: "Scripts find and change these elements." }
+pros:
+  - Keyboard support and roles for screen readers come with the elements.
+  - The source is easier to read than nested boxes.
+  - Headings and titles help search engines to understand the page.
+cons:
+  - Browsers accept wrong HTML, so mistakes stay hidden.
+  - Default styles of headings, lists and buttons often have to be reset.
+  - Some controls, such as tabs, have no HTML element and need ARIA and a script.
+useWhen: Use semantic elements on every page. Look for a fitting element first, and take a `div` or `span` when you need only a box or a hook for a style.
+avoidWhen: "Do not choose an element for its default look, such as `<blockquote>` for space on the left. Emails are an exception: old mail programs still need tables for layout."
+revision:
+  - HTML says what content is. CSS says how it looks.
+  - Use `header`, `nav`, `main` and `footer` to divide the page.
+  - Heading levels show structure, not size.
+  - Links go somewhere. Buttons do something.
+  - "Every image needs `alt`. For decoration it is empty."
+basics:
+  - q: "Which element is made for the main content of a page?"
+    options: ["`<title>`", "`<main>`", "`<head>`", "`<link>`"]
+    answer: 1
+    why: "`<main>` holds the content that is special to this page. `<head>` holds information that is not shown on the page."
+  - q: "What is the `alt` attribute of an image for?"
+    options: ["The size of the image", "The address of the image", "The colour of the border", "A text that replaces the image"]
+    answer: 3
+    why: "The text is read aloud by screen readers and shown when the image does not load."
+  - q: "Which element should start an action such as *Save*?"
+    options: ["`<button>`", "`<span>`", "`<div>`", "`<h2>`"]
+    answer: 0
+    why: "A `<button>` can be reached and pressed with the keyboard, without extra code."
+quiz:
+  - q: "A `<div class=\"btn\" onclick=\"save()\">` works with the mouse. A tester cannot reach it with the Tab key. What is the best fix?"
+    options:
+      - "Add `role=\"button\"` to the `<div>`."
+      - "Add a second click handler for the keyboard."
+      - "Use a `<button type=\"button\">` in place of the `<div>`."
+      - "Make the text of the `<div>` larger and bold."
+    answer: 2
+    why: "A real button gets focus and reacts to Enter and Space. `role` changes only the announcement, not the behaviour."
+  - q: "A designer wants a small title under the `h1`. A developer uses `h4`, because it has the right size. What is the problem?"
+    options:
+      - "The structure now says that two levels are missing."
+      - "Browsers show `h4` only inside an `<article>`."
+      - "Search engines remove pages that contain an `h4` but no `h2`."
+      - "CSS cannot change the font size of an `h4`."
+    answer: 0
+    why: "People who move by headings get a wrong picture of the page. Use `h2` and set the size in CSS."
+  - q: "Your file has `<p>Total: <div>40</div></p>`, but in the *Elements* panel the `<div>` is outside the paragraph. Why?"
+    options:
+      - "A script has moved the element after loading."
+      - "The style sheet changed the order of the elements."
+      - "The server sent the file in several parts."
+      - "A paragraph cannot contain a `<div>`, so the parser closed it."
+    answer: 3
+    why: "Wrong HTML is repaired without an error message. Use a `<span>` inside a paragraph."
+  - q: "A small icon stands next to the word *Delete* inside a button. Which `alt` text fits the icon?"
+    options:
+      - "`alt=\"icon-trash-24.png\"`"
+      - "An empty one: `alt=\"\"`"
+      - "`alt=\"Picture of a grey bin\"`"
+      - "No `alt` attribute at all"
+    answer: 1
+    why: "The word already says everything, so the icon is decoration. An empty `alt` tells the screen reader to skip it. A missing `alt` does not."
+task:
+  title: Use your page without a mouse
+  goal: Find out how much of a page depends on its look.
+  steps:
+    - "Write the ticket page from the example into a file and open it in a browser. Do not add CSS."
+    - "Move through it with Tab. Check that you reach every link and the button."
+    - "Open the *Accessibility* panel in the developer tools and find the role and the name of the button."
+    - "Replace the button with a `<div>`. Repeat both checks and note what is lost."
+  hint: "In Chrome, the *Accessibility* tab is next to *Styles* in the *Elements* panel."
+  done: "You can show two things that the `<button>` gives you and the `<div>` does not."
+card:
+  meaning: HTML elements describe what content is, such as a heading, a menu or a button.
+  purpose: Makes one page understandable for browsers, screen readers, search engines and developers.
+  example: "`<nav>` for the menu, `<main>` for the content, `<button>` for an action."

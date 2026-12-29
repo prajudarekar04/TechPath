@@ -1,0 +1,172 @@
+id: binary-search
+intro: >-
+  Binary search finds a value in sorted data. It looks at the middle element and decides which half can still contain the
+  answer. The other half is dropped. After about 20 steps, one million elements are reduced to one. The idea is simple,
+  but the details at the borders cause many mistakes.
+why: >-
+  A linear search checks the elements one by one, so a million values can need a million steps. If the data is sorted, one
+  comparison tells you much more: everything on one side is too small or too large. Binary search uses this
+  information and needs O(log n) steps. Database indexes and `git bisect` use the same idea.
+how:
+  steps:
+    - title: Sorted input
+      text: "The data must be sorted by the same rule that you use to compare. On unsorted data binary search gives no error. It just returns wrong answers."
+    - title: "The search range: `low` and `high`"
+      text: "Two positions mark the part that can still contain the answer. Decide once if `high` belongs to the range. In this lesson it does **not**: the range goes from `low` up to but not including `high` (half-open)."
+    - title: Overflow-safe midpoint
+      text: "`(low + high) / 2` can be too large for a Java or C `int` in very large arrays and becomes negative. Write `low + (high - low) / 2`. Python integers have no fixed size, so `(low + high) // 2` is safe there."
+    - title: Dropping one half
+      text: "If the middle value is too small, set `low = mid + 1`. Otherwise the middle may still be the answer, so set `high = mid`. The range becomes smaller in every step."
+    - title: Off-by-one mistakes
+      text: "The loop condition must fit the range. Half-open: start with `high = length` and loop while `low < high`. Inclusive: start with `high = length - 1`, loop while `low <= high` and use `high = mid - 1`. Mixing the two styles skips an element or never ends."
+    - title: "Lower bound: the first match"
+      text: "With duplicates you often want the **first** position whose value is at least the wanted one. This is called lower bound. It also gives the place where a missing value should be inserted."
+  deeper:
+    - title: "Library functions for binary search"
+      text: "Java has `Arrays.binarySearch` and `Collections.binarySearch`. With duplicates they may return any of the matches. If the value is missing, the result is `-(insertion point) - 1`, so check `>= 0`. Python has `bisect_left` and `bisect_right`, C++ has `std::lower_bound` and `std::upper_bound`."
+    - title: Binary search on the answer
+      text: "You do not need an array. You need a question whose answer changes only once, from *no* to *yes*. Examples: the first software version with a bug, or the smallest number of servers that can handle the load. Each step tests the middle."
+    - title: "Sort once or search once?"
+      text: "Sorting costs O(n log n). For a single search in unsorted data, a linear search is cheaper. For many lookups of exact values, a hash set is simpler. Binary search is best when the data is already sorted, or when you need ranges and nearest values."
+    - title: "Binary search in interviews"
+      text: "Common variants are the first and last position of a value, a rotated sorted array, and a search on the answer. A sorted input or a wanted O(log n) is the hint. Test your code with 0, 1 and 2 elements, a missing value, and a value outside the range."
+diagram:
+  caption: One step of the search. The range becomes smaller each time until one position is left.
+  nodes:
+    - { id: data, label: Sorted data, note: "Without the right order, the comparison says nothing about the other elements.", topic: sorting }
+    - { id: range, label: "Range from low to high", note: "The part that can still contain the answer. `high` is not included.", focus: true }
+    - { id: mid, label: Look at the middle, note: "`mid = low + (high - low) / 2` cannot overflow.", focus: true }
+    - { id: right, label: "Too small: low = mid + 1", note: "The middle and everything to its left cannot be the answer." }
+    - { id: left, label: "Otherwise: high = mid", note: "The middle may be the answer. It stays reachable, because low can end there." }
+    - { id: end, label: "low == high", note: "The first position with a value of at least the wanted one, or the end of the array.", focus: true }
+    - { id: check, label: "Is it the wanted value?", note: "Check that the position is inside the array first." }
+  edges:
+    - [data, range]
+    - [range, mid]
+    - [mid, right, go right]
+    - [mid, left, go left]
+    - [right, end, until one is left]
+    - [left, end, until one is left]
+    - [end, check]
+example:
+  title: A lower bound that handles all borders
+  text: >-
+    One method answers several questions: where is the first match, where would a missing value go, and how many values
+    are equal. The last lines show the overflow with large positions.
+  code:
+    lang: java
+    source: |
+      static int lowerBound(int[] sorted, int wanted) {
+          int low = 0, high = sorted.length;          // high is not included
+          while (low < high) {
+              int mid = low + (high - low) / 2;       // cannot overflow
+              if (sorted[mid] < wanted) low = mid + 1;
+              else high = mid;                        // mid may be the answer
+          }
+          return low;                                 // from 0 to sorted.length
+      }
+
+      public static void main(String[] args) {
+          int[] minutes = {5, 8, 8, 8, 12, 20};
+          System.out.println("first 8 at " + lowerBound(minutes, 8));
+          System.out.println("number of 8s: " + (lowerBound(minutes, 9) - lowerBound(minutes, 8)));
+          System.out.println("10 would go to " + lowerBound(minutes, 10));
+          System.out.println("99 would go to " + lowerBound(minutes, 99));
+          System.out.println("library, 10 missing: " + Arrays.binarySearch(minutes, 10));
+
+          int low = 1_500_000_000, high = 2_000_000_000;
+          System.out.println((low + high) / 2 + " or " + (low + (high - low) / 2));
+      }
+    output: |
+      first 8 at 1
+      number of 8s: 3
+      10 would go to 4
+      99 would go to 6
+      library, 10 missing: -5
+      -397483648 or 1750000000
+  explain:
+    - "The result 6 is outside the array of 6 elements. Before you read `sorted[pos]`, check `pos < sorted.length`."
+    - "The library returns −5, which is −(4) − 1. The insertion point is 4, the same as in our method."
+    - "The sum 3,500,000,000 does not fit in an `int`, so the first result is negative. Used as an index, it would throw an exception."
+related:
+  - { topic: arrays-two-pointers, why: "Binary search needs direct access to the middle, which an array offers in O(1)." }
+  - { topic: sorting, why: "Creates the order that binary search needs." }
+  - { topic: trees, why: "A search tree makes the same decision at each node and allows cheap inserts." }
+  - { topic: indexing, why: "A database index searches a sorted tree in the same way." }
+pros:
+  - "O(log n): one billion values need about 30 steps."
+  - "Needs no extra memory when written as a loop."
+  - Finds ranges, nearest values and insert positions.
+cons:
+  - The data must be sorted and must stay sorted.
+  - "Inserting in a sorted array is still O(n), because items must move."
+  - Border mistakes are common and stay hidden in simple tests.
+useWhen: "Use it for many searches in sorted data that rarely changes, for ranges and nearest values, and for finding the point where a condition changes."
+avoidWhen: "Do not use it on unsorted data, on linked lists, or for very small lists. In production use the function of your library and not your own version."
+revision:
+  - "Sorted data, look at the middle, drop one half: O(log n)."
+  - "Midpoint without overflow: `low + (high - low) / 2`."
+  - Decide if `high` is included, and keep to it everywhere.
+  - Lower bound finds the first match or the insert position.
+  - "Java's library returns a negative number when the value is missing."
+basics:
+  - q: "What must be true for the data before a binary search?"
+    options: ["It has no duplicates", "It is sorted", "It contains only numbers", "It has an even length"]
+    answer: 1
+    why: "Only in sorted data does one comparison tell you which half to drop."
+  - q: "How many steps does binary search need for 1,000 elements at most?"
+    options: ["About 10", "About 100", "About 500", "Exactly 1,000"]
+    answer: 0
+    why: "2¹⁰ is 1,024. After ten halvings only one element is left."
+  - q: "What does binary search look at first?"
+    options: ["The first element", "The last element", "A random element", "The middle element"]
+    answer: 3
+    why: "The middle splits the range into two halves of about the same size."
+quiz:
+  - q: "A search uses `while (low < high)` and in one branch `low = mid`, with `mid = low + (high - low) / 2`. What can happen?"
+    options:
+      - "The midpoint can become negative."
+      - "The array is sorted again in each step."
+      - "The loop never ends when two elements are left."
+      - "The result is always one position too high."
+    answer: 2
+    why: "With `low = 4` and `high = 5`, `mid` is 4. Then `low = mid` changes nothing. The range must become smaller in every step."
+  - q: "`int pos = Arrays.binarySearch(ids, 77);` returns −1. What does this mean?"
+    options:
+      - "77 is missing and would go to position 0."
+      - "77 is missing and would go to the end."
+      - "The array is not sorted, so the search stopped."
+      - "77 was found at the last position."
+    answer: 0
+    why: "The result is −(insertion point) − 1. For −1 the insertion point is 0, the place before all other values. The method never checks the order of the array."
+  - q: "A list of names is sorted without regard to upper and lower case. A binary search with a normal `compareTo` misses names that are there. Why?"
+    options:
+      - "Binary search works only with numbers."
+      - "The search and the sort use different orders."
+      - "Names with equal length count as duplicates."
+      - "`compareTo` is too slow for long names."
+    answer: 1
+    why: "Upper-case letters come before lower-case letters in `compareTo`. The search needs the same comparator as the sort, here `String.CASE_INSENSITIVE_ORDER`."
+  - q: "Release 1 works and release 200 has a bug. Each test takes 10 minutes. How do you find the first bad release fastest?"
+    options:
+      - "Test release 199, 198 and so on."
+      - "Test every tenth release first."
+      - "Test ten random releases."
+      - "Test the middle one and halve the range."
+    answer: 3
+    why: "About 8 tests are enough, because 2⁸ = 256. This works if every release after the first bad one is bad too. `git bisect` does it for commits."
+task:
+  title: Test a binary search with a simple search
+  goal: Find border mistakes automatically.
+  steps:
+    - "Write `lower_bound` in Python without looking at the example."
+    - "Write a slow version that returns the first index with a value of at least the wanted one, using a loop."
+    - "Create 10,000 random sorted lists of length 0 to 8 with small numbers, so that duplicates appear."
+    - "Compare both versions and `bisect.bisect_left` for each list."
+    - "Now change `low = mid + 1` to `low = mid` and see what happens."
+  hint: "Short lists with small numbers find border mistakes better than one large list. Stop the endless loop with Ctrl+C."
+  done: "All three versions agree on every list, and you can explain why the changed version does not end."
+card:
+  meaning: A search in sorted data that drops half of the range in each step.
+  purpose: "Finds values, ranges and insert positions in O(log n)."
+  example: "In 1,000,000 sorted numbers it needs about 20 comparisons."

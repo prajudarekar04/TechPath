@@ -60,7 +60,7 @@ export default function ProblemFinder() {
       <section aria-labelledby="health" className="mt-8 rounded-[18px] bg-[var(--soft)] p-6">
         <h2 id="health" className="text-xl font-bold text-[var(--strong)]">Check a whole solution</h2>
         <p className="prose-tp mt-1">This PowerShell script gives you a first report on an unknown solution: platform, largest files, longest procedures, hidden errors, SQL joined with text, COM and more. It only reads files on your computer and sends nothing. Open it in an editor before you run it.</p>
-        <p className="mt-4 flex flex-wrap items-center gap-3"><a className="btn btn-primary" href="samples/vb-health-check.ps1" download>Download the health check</a><code className="code-inline [overflow-wrap:anywhere]">.\vb-health-check.ps1 -Path C:\Source\MyApp</code></p>
+        <p className="mt-4 flex flex-wrap items-center gap-3"><a className="btn btn-primary" href={`${import.meta.env.BASE_URL}samples/vb-health-check.ps1`} download>Download the health check</a><code className="code-inline [overflow-wrap:anywhere]">.\vb-health-check.ps1 -Path C:\Source\MyApp</code></p>
       </section>
       <h2 className="mb-1 mt-9 text-xl font-bold">All problems</h2>
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">{GROUPS.map(([g, title]) => <section key={g} aria-labelledby={`g-${g}`}><h3 id={`g-${g}`} className="mt-3 font-bold text-[var(--strong)]">{title}</h3><ul>{problems.filter((x) => x.group === g).map((x) => <li key={x.id}><Link className="link inline-block py-1.5" to={`/fix/${x.id}`}>{x.title}</Link></li>)}</ul></section>)}</div>

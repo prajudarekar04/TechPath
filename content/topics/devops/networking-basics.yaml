@@ -1,0 +1,181 @@
+id: networking-basics
+intro: >-
+  When two programs talk over a network, the caller needs three things: a name or an IP (Internet Protocol) address for the
+  machine, a port number for the program on it, and a common language such as HTTP. Most "it does not connect" problems are
+  a mistake in one of these. The error message usually tells you which one.
+why: >-
+  An application is seldom alone. It calls a database, a cache and other services, often on other machines. Developers who
+  do not know the basics change random settings until something works. With a fixed order of checks, you find a wrong port or
+  a blocked firewall in a few minutes.
+analogy:
+  title: "A visit to an office building"
+  text: "You find the address of the building, then the number of the room."
+  match:
+    - ["The company name", "the host name"]
+    - ["The street address", "the IP address"]
+    - ["The room number", "the port"]
+    - ["The security guard at the gate", "the firewall"]
+  note: "Knocking and hearing \"wrong room\" is different from hearing nothing at all."
+how:
+  steps:
+    - title: IP addresses
+      text: "Every machine in a network has an address, for example `192.168.1.20`. The ranges `10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x` are private: they work inside a network, but not on the public internet. IPv6 addresses such as `2001:db8::1` are longer, because there are not enough of the short ones."
+    - title: "`localhost` and `0.0.0.0`"
+      text: "`localhost` (`127.0.0.1`) always means **this** machine, seen from the program that uses it. A server that listens on `127.0.0.1` accepts only local callers. If it listens on `0.0.0.0`, it accepts connections on all addresses of the machine. In a container, `localhost` is the container itself."
+    - title: Ports
+      text: "One machine runs many programs, so each server program listens on a port from 1 to 65535. Common ones are 443 for HTTPS, 22 for SSH, 3306 for MySQL and 5432 for PostgreSQL. Normally only one program can listen on a port; the second one fails with `address already in use`."
+    - title: DNS
+      text: "The Domain Name System (DNS) translates `shop.example.com` into an IP address. Answers are stored for a time, the TTL (time to live). After a change, some users still get the old address until that time is over."
+    - title: "`Connection refused`"
+      text: "The machine answered: nobody listens on this port. The network works. Check whether the program runs, on which port, and whether it listens only on `127.0.0.1`. Some firewalls are also set to refuse actively."
+    - title: "`Connection timed out`"
+      text: "No answer came at all. Typical reasons are a firewall or cloud security group that silently drops the packets, a wrong address, or a machine that is off."
+    - title: Checking in order
+      text: "Name: `dig shop.example.com` or `getent hosts shop.example.com`. Port: `nc -vz shop.example.com 443`. Application: `curl -v https://shop.example.com/health`. On the server itself, `ss -ltnp` lists the listening programs. Run each check **from the machine that has the problem**."
+  deeper:
+    - title: Connect timeout and read timeout
+      text: "They limit different waits. The connect timeout is for reaching the port; the read timeout is for an answer on an open connection. Set both in HTTP and database clients. Without a connect timeout, a Linux program can wait about two minutes for a silent address, and one lost service then blocks all your threads."
+    - title: "Why `ping` proves little"
+      text: "`ping` uses another protocol (ICMP) and no port. Many networks block it, so a missing answer does not mean that the machine is down. An answer does not mean that your port is open."
+    - title: Who may connect
+      text: "A database does not need a public address. Put it in a private network, allow its port only from the application servers, and use SSH tunnels or a VPN (Virtual Private Network) for administration."
+diagram:
+  caption: A connection passes four stations. The kind of error shows where it stopped.
+  nodes:
+    - { id: app, label: Ticket API, note: "Wants to connect to db.internal, port 3306." }
+    - { id: dns, label: DNS, note: "Translates the name into an IP address." }
+    - { id: fw, label: Firewall, note: "Lets the packet pass or drops it without a word." }
+    - { id: port, label: "Port 3306", note: "Is a program listening on this port?", focus: true }
+    - { id: db, label: Database, note: "Accepts the connection, then checks user and password.", topic: mysql }
+    - { id: e1, label: Unknown host, note: "Spelling mistake, missing DNS entry, or the wrong network." }
+    - { id: e2, label: Timeout, note: "No answer. Check firewall rules and the address.", focus: true }
+    - { id: e3, label: Connection refused, note: "Machine reached, but nothing listens there. Check the program and its port.", focus: true }
+  edges:
+    - [app, dns, name]
+    - [dns, fw, IP address]
+    - [fw, port, allowed]
+    - [port, db, listening]
+    - [dns, e1, "no entry"]
+    - [fw, e2, dropped]
+    - [port, e3, "no listener"]
+example:
+  title: Three errors with three meanings
+  text: >-
+    This program causes the errors on your own computer. The first server accepts connections in the operating system, but
+    the program never sends an answer. Then the server is stopped, and finally the name does not exist.
+  code:
+    lang: python
+    source: |
+      import socket
+
+      def check(host, port):
+          try:
+              with socket.create_connection((host, port), timeout=1) as conn:
+                  conn.sendall(b"GET / HTTP/1.1\r\nHost: test\r\n\r\n")
+                  return conn.recv(100).decode()
+          except socket.gaierror:
+              return "name not found: check spelling and DNS"
+          except ConnectionRefusedError:
+              return "refused: machine reached, no program on this port"
+          except TimeoutError:
+              return "timeout: no reply, check firewall, address or a stuck program"
+
+      server = socket.socket()
+      server.bind(("127.0.0.1", 0))     # port 0: any free port
+      port = server.getsockname()[1]
+      server.listen()                   # listens, but never answers
+
+      print("silent  ->", check("127.0.0.1", port))
+      server.close()
+      print("stopped ->", check("127.0.0.1", port))
+      print("unknown ->", check("db.invalid", 3306))
+    output: |
+      silent  -> timeout: no reply, check firewall, address or a stuck program
+      stopped -> refused: machine reached, no program on this port
+      unknown -> name not found: check spelling and DNS
+  explain:
+    - "`timeout=1` applies to connecting and to reading. Here the connection opens and the read times out, as with a program that hangs."
+    - "\"Refused\" comes back at once. A timeout costs the full waiting time."
+    - "Names that end in `.invalid` are reserved and never exist, so they are safe for tests."
+related:
+  - { topic: docker-containers, why: "Containers have their own network, so `localhost` and ports need extra care." }
+  - { topic: http-methods, why: "HTTP starts when the connection stands. A 404 or 500 means that the network worked." }
+  - { topic: how-web-pages-load, why: "Shows the same steps from the view of a browser." }
+  - { topic: cloud-services, why: "In the cloud, security groups are the firewall that you configure yourself." }
+pros:
+  - The three common errors point to three different places.
+  - A few commands are enough for most connection problems.
+  - The same checks work for web servers, databases and caches.
+cons:
+  - Old DNS answers can make a correct change look wrong for a while.
+  - Firewalls that drop packets give no hint about themselves.
+  - A test from your laptop says little about the path between two servers.
+useWhen: "Use this order of checks whenever a program cannot reach another one: name, port, application."
+avoidWhen: "If you receive an HTTP status such as 401 or 500, stop checking the network. The connection works, so read the log of the application."
+revision:
+  - "Address finds the machine, port finds the program."
+  - "`Connection refused`: the machine answers, but no program listens there."
+  - "Timeout: no answer, so think of firewall, address or a machine that is off."
+  - "`localhost` is always the machine or container that you are in."
+  - Test from the place that has the problem, and set timeouts in every client.
+basics:
+  - q: "What does DNS do?"
+    options: ["It encrypts a connection", "It translates names into IP addresses", "It blocks unwanted visitors", "It makes the network faster"]
+    answer: 1
+    why: "People use names such as `shop.example.com`, and computers need an address."
+  - q: "What is a port?"
+    options: ["A cable between two computers", "A stored copy of a web page", "A password for one server", "The number of a program on a machine"]
+    answer: 3
+    why: "The address finds the machine, and the port finds the program on it."
+  - q: "Which machine does `localhost` mean?"
+    options: ["The machine you are on", "The nearest router", "The company's main server", "The first machine in a list"]
+    answer: 0
+    why: "`localhost` is a name for the own machine. Inside a container it is the container."
+quiz:
+  - q: "Your API logs `Connection refused` for the database host. What can you exclude?"
+    options:
+      - "That the database program has stopped"
+      - "That the wrong port is configured"
+      - "That the name could not be found in DNS"
+      - "That the database listens only on `127.0.0.1`"
+    answer: 2
+    why: "A refusal is an answer from a machine, so the name was already translated. The other three all lead to exactly this error."
+  - q: "`curl http://localhost:8080` works on the server. From your laptop, the server's address is refused on port 8080. What is likely?"
+    options:
+      - "The program listens on `127.0.0.1` only"
+      - "The DNS entry of the server is too old"
+      - "The laptop has no route to the internet"
+      - "The program answers with a wrong status code"
+    answer: 0
+    why: "It accepts only local callers. Let it listen on `0.0.0.0`, and control access with a firewall."
+  - q: "After moving to a new server, half of the users still reach the old one. What is the usual reason?"
+    options:
+      - "The new server uses a private address"
+      - "Port 443 can be used by one server only"
+      - "Browsers remember a server until they are updated"
+      - "The old DNS answer is stored until its TTL ends"
+    answer: 3
+    why: "Lower the TTL some time before a move, and keep the old server running until it has expired."
+  - q: "A payment service becomes very slow, and soon your whole application stops answering. Which setting would have limited the damage?"
+    options:
+      - "A longer TTL for the DNS entry"
+      - "Connect and read timeouts in the client"
+      - "A second port for the payment service"
+      - "A public address for the payment service"
+    answer: 1
+    why: "Without timeouts, each request keeps a thread waiting until none is left. With them, the request fails early and can be handled."
+task:
+  title: Find out where it stops
+  goal: Recognise the three errors and use the commands in the right order.
+  steps:
+    - "Start `python3 -m http.server 8000 --bind 127.0.0.1` and open it with `curl -v http://localhost:8000`."
+    - "Find the listening program with `ss -ltnp` (Linux) or `lsof -iTCP -sTCP:LISTEN` (macOS)."
+    - "Try the address of your computer in the network instead of `localhost`. Explain the result."
+    - "Restart it with `--bind 0.0.0.0` and compare."
+    - "Stop the server and try once more."
+  hint: "`ip addr` (Linux) or `ipconfig getifaddr en0` (many Macs) shows your address. A local firewall can turn a refusal into a timeout."
+  done: "For each attempt, you can say whether the name, the port or the application was the problem."
+card:
+  meaning: Addresses, ports and names that let programs find and reach each other.
+  purpose: "Connecting services, and finding out quickly why a connection fails."
+  example: "`nc -vz db.internal 3306` shows whether the port answers."

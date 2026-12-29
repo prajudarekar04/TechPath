@@ -1,0 +1,168 @@
+id: docker-compose
+intro: >-
+  Docker Compose starts a group of containers from one file, `compose.yaml`. The file names each service, its image, its
+  settings and its storage. `docker compose up` starts everything in a common network, and `docker compose down` removes it again. It is part of current Docker
+  installations and is called with a space: `docker compose`, not `docker-compose`.
+why: >-
+  An application with a database and a cache needs three long `docker run` commands, a network and the right order. Such commands
+  end up in a chat message, and everybody has a slightly different version. With a file in Git, a new colleague clones the project
+  and has the whole application running after one command.
+how:
+  steps:
+    - title: Services
+      text: "Each entry under `services` becomes a container. Use `image: redis:8-alpine` for ready-made software and `build: .` for your own Dockerfile. After a code change, run `docker compose up --build`. Without `--build`, Compose keeps using the old image."
+    - title: Service names as host names
+      text: "Compose creates one network for the project. Inside it, the **service name is the host name**: the API reaches the database at `db:3306`. It always uses the port inside the container, even if `ports` publishes another one on your computer."
+    - title: Publishing only what you need
+      text: "`ports` is only for access from outside, such as your browser. Containers in the same project do not need it. The database can stay without `ports`, and then nobody outside can reach it."
+    - title: "`healthcheck` and `depends_on`"
+      text: "`depends_on: [db]` waits only until the container has **started**. MySQL needs some seconds more before it accepts connections. Give it a `healthcheck` and wait for `condition: service_healthy`."
+    - title: Volumes and data
+      text: "A named volume keeps the database when containers are removed. `docker compose down` keeps volumes. `docker compose down -v` deletes them with all data."
+    - title: "Settings from `.env`"
+      text: "Compose reads `.env` next to the file and replaces `${DB_PASSWORD}`. This only fills in the file: a variable reaches a container only if you list it under `environment` or `env_file`. Commit an example file and keep the real `.env` out of Git."
+  deeper:
+    - title: Health checks that are true too early
+      text: "On its first start, the MySQL image runs a temporary server without network to set up the data. `mysqladmin ping` with `localhost` uses a local socket and reports success in this phase. With `-h 127.0.0.1` it uses the network and answers only when the real server is ready."
+    - title: The password does not change
+      text: "`MYSQL_ROOT_PASSWORD` and similar variables work only when the data folder is empty. If you change the value later, the server keeps the old password, and the API gets `Access denied`. Change it with SQL, or delete the volume if the data is only test data."
+    - title: Waiting at start is not enough
+      text: "`depends_on` helps only when the project starts. If the database restarts at noon, Compose does not restart the API. The application must open a new connection by itself, for example through a connection pool."
+diagram:
+  caption: Compose creates a common network. Only the API has a port on your computer.
+  nodes:
+    - { id: file, label: compose.yaml, note: "Describes services, network and volumes. It is in Git.", focus: true }
+    - { id: dev, label: Browser, note: "Opens http://localhost:8080 on your computer." }
+    - { id: api, label: "Service: api", note: "Built from your Dockerfile. Starts when db is healthy.", topic: docker-images }
+    - { id: db, label: "Service: db", note: "Reached as db:3306. It has no published port.", topic: mysql }
+    - { id: cache, label: "Service: cache", note: "Reached as cache:6379.", topic: redis }
+    - { id: hc, label: Health check, note: "Runs a small command in the container again and again until it succeeds.", focus: true }
+    - { id: vol, label: Volume db-data, note: "Stays after docker compose down.", topic: docker-containers }
+  edges:
+    - [file, api, docker compose up]
+    - [dev, api, "port 8080"]
+    - [api, db, "db:3306"]
+    - [api, cache, "cache:6379"]
+    - [db, hc, "healthy?"]
+    - [db, vol, stores]
+example:
+  title: "API, database and cache in one file"
+  text: >-
+    SmartDesk needs MySQL and Redis. The API waits until MySQL accepts connections over the network. The password comes from
+    `.env`, and Compose stops with a clear message if it is missing.
+  code:
+    lang: yaml
+    source: |
+      services:
+        api:
+          build: .
+          ports: ["127.0.0.1:8080:8080"]
+          environment:
+            SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/smartdesk
+            SPRING_DATASOURCE_USERNAME: root
+            SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set it in .env}
+            SPRING_DATA_REDIS_HOST: cache
+          depends_on:
+            db: { condition: service_healthy }
+            cache: { condition: service_started }
+        db:
+          image: mysql:8.4
+          environment:
+            MYSQL_DATABASE: smartdesk
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+          volumes: [db-data:/var/lib/mysql]
+          healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+            interval: 5s
+            retries: 20
+        cache:
+          image: redis:8-alpine
+      volumes:
+        db-data:
+  explain:
+    - "`db` and `cache` in the settings are the service names, not addresses you have to look up."
+    - "Start with `docker compose up -d --build`, read `docker compose logs -f api`, and stop with `docker compose down`."
+    - "The user `root` keeps this example short. A real application gets its own database user with fewer rights."
+    - "Older files begin with `version: \"3\"`. Current Compose ignores this line and prints a warning, so leave it out."
+related:
+  - { topic: docker-images, why: "`build: .` uses your Dockerfile." }
+  - { topic: docker-containers, why: "Compose manages ordinary containers, networks and volumes." }
+  - { topic: networking-basics, why: "Service names are DNS names in the network of the project." }
+  - { topic: kubernetes-basics, why: "Solves the same task for many machines, with far more effort." }
+pros:
+  - One command starts the whole environment.
+  - The setup is in Git and is the same for everybody.
+  - Good for integration tests with a real database.
+cons:
+  - It works on one machine only.
+  - It does not move containers when that machine fails.
+  - Development and production need different settings in the file.
+useWhen: "Use Compose for development, for tests in a pipeline and for small systems that fit on one server."
+avoidWhen: "Do not use it when the service must continue after a server fails. For a single container, `docker run` is enough."
+revision:
+  - "The service name is the host name: `db:3306`."
+  - "`depends_on` alone waits for the start, not for readiness."
+  - "`healthcheck` plus `condition: service_healthy` waits until it can be used."
+  - "`down` keeps volumes and `down -v` deletes them."
+  - "After code changes, use `up --build`."
+basics:
+  - q: "What is Docker Compose used for?"
+    options: ["Starting several containers together", "Writing source code", "Drawing diagrams of a network", "Making images smaller"]
+    answer: 0
+    why: "One file describes all services, and one command starts them."
+  - q: "Which command stops and removes the containers of a project?"
+    options: ["`docker compose up`", "`docker compose logs`", "`docker compose build`", "`docker compose down`"]
+    answer: 3
+    why: "`down` removes containers and the network. Named volumes stay."
+  - q: "What do you find under `services` in the file?"
+    options: ["The users of the application", "The containers to start", "The passwords of the team", "The errors of the last start"]
+    answer: 1
+    why: "Each service is described with its image, ports and settings."
+quiz:
+  - q: "In a Compose project, the database has `ports: [\"3307:3306\"]`. Which address does the API container use?"
+    options:
+      - "`localhost:3307`"
+      - "`db:3307`"
+      - "`db:3306`"
+      - "`localhost:3306`"
+    answer: 2
+    why: "Containers talk directly, so the port inside counts. 3307 exists only on your computer."
+  - q: "The API crashes at the first start with \"Communications link failure\" and works at the second. `depends_on: [db]` is set. What is the best correction?"
+    options:
+      - "Add `sleep 60` before the start command of the API"
+      - "Add a health check to `db` and wait for `service_healthy`"
+      - "Publish the port of the database on your computer"
+      - "Put the API above the database in the file"
+    answer: 1
+    why: "The container had started, but MySQL was not ready. A fixed sleep is too long on some days and too short on others."
+  - q: "You change `MYSQL_ROOT_PASSWORD` and restart. Now the API gets `Access denied`. Why?"
+    options:
+      - "The volume still holds a database with the old password"
+      - "Compose reads environment values only once a day"
+      - "The API is started before the new password is saved"
+      - "MySQL does not allow a second password for `root`"
+    answer: 0
+    why: "The variable is used only when an empty data folder is set up. Change the password with SQL, or remove the volume in a test environment."
+  - q: "A colleague wants to clean up and types `docker compose down -v` on a shared test server. What is the danger?"
+    options:
+      - "The images must be downloaded again"
+      - "The Compose file is removed from Git"
+      - "The containers of other projects stop too"
+      - "The database contents are deleted"
+    answer: 3
+    why: "`-v` removes the named volumes of the project. Without it, the data stays."
+task:
+  title: Start a project with one command
+  goal: Build a Compose file that works on a fresh computer.
+  steps:
+    - "Write a `compose.yaml` with your API, a database and a named volume."
+    - "Add a health check and `condition: service_healthy`."
+    - "Run `docker compose down -v` and then `docker compose up --build`. The first start must work without a second try."
+    - "Find the network name with `docker network ls`, and test the name `db` with `docker compose exec api getent hosts db`."
+    - "Remove `condition` for a moment and watch what happens on a fresh start."
+  hint: "`docker compose config` shows the file after all variables were filled in. It also finds mistakes in the YAML."
+  done: "Somebody else clones your repository, creates `.env` from the example and has a running application after one command."
+card:
+  meaning: A file and a command that start several containers as one project.
+  purpose: "The same complete environment for every developer and every test."
+  example: "`docker compose up -d` starts `api`, `db` and `cache`."

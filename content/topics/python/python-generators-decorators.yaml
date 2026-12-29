@@ -1,0 +1,176 @@
+id: python-generators-decorators
+intro: >-
+  A **generator** is a function that gives its values one at a time and pauses in between. A **decorator** is a function that
+  takes another function and returns a version with extra behaviour. You often use both before you write your own, for example `@dataclass` or a file read line by line.
+why: >-
+  A list of ten million log lines must fit into memory before the work can start. A generator holds only the current line. Decorators solve another problem: code for logging,
+  timing or permission checks would be repeated in many functions. A decorator contains it once, and one line above a function switches it on.
+analogy:
+  title: "Water from a tap or from bottles"
+  text: "A list is a store of full bottles. A generator is a tap that gives water when you open it."
+  match:
+    - ["Full bottles in a store", "a list in memory"]
+    - ["The tap", "a generator"]
+    - ["Opening the tap once", "`next()`"]
+  note: "A used-up generator does not start again."
+how:
+  steps:
+    - title: "`yield`"
+      text: "A function with `yield` is a generator function. The call runs **no** line of the body. It returns a generator object. Each `next()` runs the body up to the next `yield` and pauses there with all local names."
+    - title: Lazy evaluation
+      text: "`for`, `sum`, `list` and `next` ask for values. If a loop stops after the third value, the fourth is never calculated. An error in the body also appears only when a value is asked for, not at the call."
+    - title: Generator expressions
+      text: "`sum(len(line) for line in file)` looks like a comprehension with round brackets. It creates no list. Use it when you go through the values only once."
+    - title: Generators can be used once
+      text: "After the last value, the generator is empty. A second `sum(values)` gives 0, without any error. If you need the values twice, store them with `list(...)`."
+    - title: Decorators
+      text: "`@log_calls` above `def load()` means `load = log_calls(load)`. The decorator returns a new function, usually called `wrapper`, that does something before or after it calls the original."
+    - title: "`functools.wraps`"
+      text: "Without `@wraps(func)`, the new function has the name `wrapper` and no documentation text. Error reports and tools then show the wrong name. `wraps` copies this information."
+  deeper:
+    - title: Decorators with arguments
+      text: "`@retry(times=3)` first calls `retry(times=3)`, which must return the real decorator. So there are three levels of functions. If you write `@retry` without brackets for such a decorator, the function itself arrives as `times`."
+    - title: "`yield from`"
+      text: "`yield from other()` passes on all values of another iterable. It replaces a loop with a `yield` inside and is useful for trees and nested lists."
+    - title: "`functools.cache` and `lru_cache`"
+      text: "`@cache` stores the result for each set of arguments. The arguments must be hashable. `cache` never deletes anything, so use `lru_cache(maxsize=1000)` in a service that runs for a long time. On a method, the cache also keeps the objects alive."
+    - title: "`contextlib.contextmanager`"
+      text: "This decorator turns a generator into something for `with`. The part before `yield` runs at the start. Put the clean-up into `finally` after the `yield`, or it is skipped when the block raises an exception."
+diagram:
+  caption: A chain of lazy steps. The consumer asks, and one line at a time goes through.
+  nodes:
+    - { id: file, label: "Log file, 10 GB", note: "The file object is also lazy. It gives one line at a time.", topic: python-errors-files }
+    - { id: parse, label: "Generator: parse lines", note: "Splits one line and yields it.", focus: true }
+    - { id: filter, label: "Generator: only errors", note: "Asks for lines until one fits, then yields it.", focus: true }
+    - { id: next, label: "Loop or next()", note: "Asks for the next value. Nothing moves without this request." }
+    - { id: stop, label: "Stop after 10 errors", note: "The rest of the file is never read." }
+    - { id: list, label: "list(...)", note: "Reads everything and needs memory for all values.", topic: python-collections }
+  edges:
+    - [file, parse, one line]
+    - [parse, filter, one value]
+    - [filter, next, one match]
+    - [next, stop, enough]
+    - [filter, list, all matches]
+example:
+  title: Finding the first open ticket
+  text: >-
+    `open_tickets` is a generator that prints each line it checks, so you can see its laziness. `log_calls` is a decorator
+    that reports each call.
+  code:
+    lang: python
+    source: |
+      from functools import wraps
+
+      def log_calls(func):
+          @wraps(func)
+          def wrapper(*args, **kwargs):
+              print("call", func.__name__)
+              return func(*args, **kwargs)
+          return wrapper
+
+      def open_tickets(lines):
+          for line in lines:
+              number, state = line.split(",")
+              print("  checked", number)
+              if state == "OPEN":
+                  yield number
+
+      @log_calls
+      def first_open(lines):
+          return next(open_tickets(lines), None)
+
+      lines = ["TCK-101,RESOLVED", "TCK-103,OPEN", "TCK-105,OPEN"]
+      print(first_open(lines))
+      print(first_open.__name__)
+    output: |
+      call first_open
+        checked TCK-101
+        checked TCK-103
+      TCK-103
+      first_open
+  explain:
+    - "TCK-105 was never checked. After the first match, nobody asked for another value."
+    - "The second argument of `next` is returned when there is no match. Without it, `next` raises `StopIteration`."
+    - "Without `@wraps(func)`, the last line would print `wrapper`."
+related:
+  - { topic: python-functions, why: "A decorator needs inner functions, `*args` and `**kwargs`." }
+  - { topic: java-streams, why: "Java streams are also lazy and can be used only once." }
+  - { topic: python-web-api, why: "FastAPI connects functions with addresses through decorators." }
+  - { topic: caching, why: "`lru_cache` is a small cache inside one process." }
+pros:
+  - Generators handle data that is larger than the memory.
+  - The first result is available before the last one is calculated.
+  - Decorators keep logging, timing and checks out of the real work.
+cons:
+  - A generator has no length and no index, and it can be used only once.
+  - Errors in a generator appear far away from the call that created it.
+  - Several decorators on one function make it hard to see what really happens.
+useWhen: Use a generator for large files, long results and chains of steps. Use a decorator when many functions need the same extra behaviour.
+avoidWhen: "Do not use a generator for ten items that you need several times. A list is simpler. Do not write a decorator that is used once; a normal function call is easier to follow."
+revision:
+  - Calling a generator function does not run its body.
+  - "`yield` gives one value and pauses."
+  - A generator is empty after one use, and a second loop does nothing.
+  - "`@deco` above `def f` means `f = deco(f)`."
+  - "Always use `functools.wraps` in your own decorators."
+basics:
+  - q: "Which word makes a function a generator function?"
+    options: ["`return`", "`yield`", "`async`", "`lambda`"]
+    answer: 1
+    why: "A function that contains `yield` returns a generator object when you call it."
+  - q: "How many values does a generator hold in memory at a time?"
+    options: ["Usually one", "Always all", "Exactly ten", "Half of them"]
+    answer: 0
+    why: "It calculates the next value only when somebody asks for it."
+  - q: "What does a decorator receive?"
+    options: ["A file", "A number", "A function or class", "A database table"]
+    answer: 2
+    why: "It takes the function or class below it and returns what will be used in its place."
+quiz:
+  - q: "`rows = (r for r in data if r > 0)`, then `print(sum(rows))` and `print(max(rows))`. The second line fails with `ValueError`. Why?"
+    options:
+      - "`max` does not accept generators."
+      - "`sum` changed all values to 0."
+      - "`data` was closed by `sum`."
+      - "The generator was already used up."
+    answer: 3
+    why: "`sum` asked for all values. `max` found nothing. Use a list if you need the values twice."
+  - q: "`def load(path)` checks `if not path: raise ValueError` and has `yield` further below. `load(\"\")` shows no error. What is the reason?"
+    options:
+      - "The body has not started yet."
+      - "`raise` is ignored in generators."
+      - "An empty text counts as true."
+      - "`yield` catches the exception."
+    answer: 0
+    why: "The check runs at the first `next()`. For an early check, put it in a normal function that returns the generator."
+  - q: "All web functions in the error report are called `wrapper`. What is missing in the decorator?"
+    options:
+      - "`return func`"
+      - "`yield from func`"
+      - "`@wraps(func)`"
+      - "`global func`"
+    answer: 2
+    why: "`functools.wraps` copies the name and the documentation text of the original function."
+  - q: "After adding a decorator, `total()` returns `None`, although it returned a number before. What is the likely mistake?"
+    options:
+      - "The decorator uses `functools.wraps`."
+      - "The wrapper does not return the result of `func`."
+      - "The wrapper accepts `*args` and `**kwargs`."
+      - "The decorator is defined above `total`."
+    answer: 1
+    why: "The wrapper must write `return func(*args, **kwargs)`. Otherwise, it returns `None` like every function without `return`."
+task:
+  title: Count and time
+  goal: Write one generator and one decorator yourself.
+  steps:
+    - "Write a generator `numbers(n)` that yields 1 to `n` and prints each value before the `yield`."
+    - "Call `numbers(5)` without a loop. Then call `next()` on it twice."
+    - "Write a decorator `timed` that prints the time a function needs, with `time.perf_counter()`."
+    - "Use it on a function that sums a list of 5 million numbers, and on one that sums a generator expression."
+    - "Compare `sys.getsizeof` of the list and of the generator."
+  hint: "Store the result of `func(...)` in a name, print the time, and then return the result."
+  done: "The generator printed only two values in step 2, and it needs a few hundred bytes in the last step."
+card:
+  meaning: Generators calculate values on request. Decorators add behaviour around a function.
+  purpose: Saves memory with large data and avoids repeated code around functions.
+  example: "`next(open_tickets(lines), None)` reads only as far as the first match."

@@ -59,7 +59,7 @@ diagram:
   caption: The model proposes and a person decides. The backend runs only what was stored and approved.
   nodes:
     - { id: user, label: "meera's request", note: "'Please cancel TCK-103.'" }
-    - { id: llm, label: Model, note: "Suggests cancelTicket('TCK-103'). It cannot run it.", topic: function-calling }
+    - { id: llm, label: Model, note: "Suggests cancelTicket('TCK-103'). It cannot run it.", topic: tool-calling }
     - { id: pend, label: Pending action, note: "Database row with exact arguments, requester and expiry time.", focus: true }
     - { id: person, label: Person decides, note: "Sees real values from the database and clicks approve or reject.", focus: true }
     - { id: check, label: Backend checks again, note: "Approver's right, expiry and current state.", topic: authorisation }

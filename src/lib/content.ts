@@ -5,7 +5,7 @@ export type Tier = 'essential' | 'optional' | 'advanced'
 export type Layer = 'practice' | 'frontend' | 'backend' | 'ai' | 'knowledge' | 'tools' | 'data' | 'guard'
 
 export interface Topic { id: string; title: string; tier: Tier; layer: Layer; pre: string[]; summary: string; versions?: string; subject: string; index: number }
-export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; versions?: string; topics: Topic[]; maintain?: { title: string; text: string; links: [to: string, label: string, text: string][] } }
+export interface Subject { id: string; title: string; short: string; purpose: string; why: string; example: string; versions?: string; topics: Topic[]; maintain?: { title: string; text: string; links: [to: string, label: string, text: string][] } }
 export interface TitledText { title: string; text: string }
 export interface DiagramNode { id: string; label: string; note: string; topic?: string; focus?: boolean }
 export interface Diagram { caption: string; nodes: DiagramNode[]; edges: [string, string, string?][] }
@@ -57,6 +57,10 @@ export const topicHref = (id: string) => `/topics/${id}`
 type Bundle = { default: Record<string, unknown> }
 const loaders: Record<string, () => Promise<Bundle>> = {
   foundations: () => import('../bundles/foundations'),
+  web: () => import('../bundles/web'),
+  python: () => import('../bundles/python'),
+  dsa: () => import('../bundles/dsa'),
+  devops: () => import('../bundles/devops'),
   databases: () => import('../bundles/databases'),
   llm: () => import('../bundles/llm'),
   rag: () => import('../bundles/rag'),

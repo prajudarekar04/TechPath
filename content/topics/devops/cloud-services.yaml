@@ -1,0 +1,177 @@
+id: cloud-services
+intro: >-
+  A cloud provider rents out computers, databases, storage and many other services over the internet. You order them on a web page
+  or with a command, use them within minutes and pay for the time or the amount. The best-known providers are Amazon Web Services
+  (AWS), Microsoft Azure and Google Cloud. Their names differ, but the building blocks are much the same.
+why: >-
+  Buying a server takes weeks, and you have to guess how much power you will need in three years. Then somebody must replace broken disks and
+  install updates. With a cloud you can try an idea for a few hours, grow when users arrive, and hand over part of the operation. The new work is to
+  choose the right service, close it to strangers and watch the bill.
+analogy:
+  title: "Getting a pizza"
+  text: "You can bake it, order it, or eat in a restaurant. Each step leaves less work and less choice."
+  match:
+    - ["You rent a kitchen", "IaaS"]
+    - ["You bring only the topping", "PaaS"]
+    - ["You pay for each slice", "serverless"]
+    - ["You eat in the restaurant", "SaaS"]
+how:
+  steps:
+    - title: "IaaS: virtual machines"
+      text: "Infrastructure as a Service gives you a machine with an operating system. You can install everything, and you are responsible for updates, users and backups. Examples: Amazon EC2, Azure Virtual Machines, Google Compute Engine."
+    - title: "PaaS and managed services"
+      text: "Platform as a Service runs your code or container, and you do not see the machine. Examples: AWS Fargate, Azure App Service, Google Cloud Run. Managed databases work in the same way: Amazon RDS, Azure Database for MySQL and Google Cloud SQL do the installation, updates and backups."
+    - title: "Serverless functions"
+      text: "You upload one function, and it runs for each event, for example for every uploaded file. When nothing happens, it costs nothing or almost nothing. After a break, the first call is slower (a **cold start**), and the running time is limited. Examples: AWS Lambda, Azure Functions, Google Cloud Run functions."
+    - title: Regions and zones
+      text: "A **region** is a place such as Frankfurt or Mumbai. It decides the distance to your users and the country of the data. A region contains several **availability zones**, each with its own data centres. Two copies in two zones survive the failure of one data centre. Two copies in one zone may not."
+    - title: Shared responsibility
+      text: "The provider protects buildings, hardware and its own software. You are always responsible for your data, for access rights and for the settings. With a virtual machine you also have to update the operating system. Most data leaks in the cloud come from open storage, stolen keys or rights that are too wide."
+    - title: Identity and access
+      text: "Identity and Access Management (IAM) says who may do what. Protect the main account with a second factor and do not use it for daily work. Programs in the cloud should get a **role** (a managed identity) instead of a permanent key. Give each one only the rights it needs."
+    - title: Cost traps
+      text: "Typical surprises: a test system that runs at night, disks and addresses that remain after a server is deleted, traffic leaving the cloud, traffic between zones, and logs that are kept forever. Create a **budget alert** on the first day. Usually it only sends a message and does not stop anything."
+  deeper:
+    - title: "Backup or second copy?"
+      text: "A database with a standby copy in another zone survives a hardware failure. But a wrong `DELETE` is copied to the standby at once. For this you need backups to an earlier point in time, and you must have tried the restore."
+    - title: Automatic scaling moves the limit
+      text: "If 200 copies of a function start, they open 200 connections to the same database. Set an upper limit for the number of copies, use a connection pooler, and scale the slowest part first."
+    - title: Lock-in
+      text: "A container, MySQL and files can be moved to another provider. An application built on special queues, functions and rights of one provider cannot be moved easily. That can be a good deal, but decide it on purpose."
+diagram:
+  caption: A small web application in one region with two zones. Only the load balancer is public.
+  nodes:
+    - { id: user, label: Users, note: "Reach the application over HTTPS." }
+    - { id: lb, label: Load balancer, note: "The only public entry. Sends requests to healthy copies.", topic: networking-basics }
+    - { id: a, label: "App copy, zone A", note: "A container on a managed platform.", topic: docker-containers, focus: true }
+    - { id: b, label: "App copy, zone B", note: "Continues when zone A fails.", focus: true }
+    - { id: db, label: Managed database, note: "In a private network. The provider does updates and backups.", topic: relational-databases }
+    - { id: sb, label: Standby in zone B, note: "Takes over when the main database fails. It is not a backup." }
+    - { id: obj, label: Object storage, note: "Holds attachments. Must not be public.", topic: object-storage }
+    - { id: iam, label: Role for the app, note: "Allows exactly this storage. No permanent key in the code.", topic: authorisation }
+  edges:
+    - [user, lb, HTTPS]
+    - [lb, a]
+    - [lb, b]
+    - [a, db, private network]
+    - [b, db, private network]
+    - [db, sb, copies changes]
+    - [a, obj]
+    - [iam, obj, allows access]
+example:
+  title: What does a forgotten test system cost?
+  text: >-
+    A test environment has two servers and a database. It is needed only during working hours, but it runs all the time. The program
+    compares both cases. **All prices are invented**; real ones depend on provider, region and size.
+  code:
+    lang: python
+    source: |
+      # Invented prices in dollars, only to show the calculation
+      SERVER_HOUR = 0.10
+      DATABASE_HOUR = 0.16
+      DISK_GB_MONTH = 0.10
+      TRAFFIC_OUT_GB = 0.09
+
+      def month(hours):
+          machines = (2 * SERVER_HOUR + DATABASE_HOUR) * hours
+          disks = 200 * DISK_GB_MONTH          # paid even when machines are off
+          traffic = 300 * TRAFFIC_OUT_GB
+          return machines, disks, traffic
+
+      for name, hours in [("always on", 730), ("22 days x 10 h", 220), ("switched off", 0)]:
+          machines, disks, traffic = month(hours)
+          if hours == 0:
+              traffic = 0
+          total = machines + disks + traffic
+          print(f"{name:15} machines {machines:6.2f}  disks {disks:5.2f}  total {total:6.2f}")
+    output: |
+      always on       machines 262.80  disks 20.00  total 309.80
+      22 days x 10 h  machines  79.20  disks 20.00  total 126.20
+      switched off    machines   0.00  disks 20.00  total  20.00
+  explain:
+    - "A month has about 730 hours, but only about 220 working hours. A timer that stops test systems saves most of the cost. Both totals contain 27 dollars for traffic."
+    - "Machines that are switched off still cost money for their disks."
+    - "Use the price calculator of the provider before you create something, and look at the bill after one week."
+related:
+  - { topic: cloud-vs-onprem, why: "The question before this one: cloud, own data centre or both?" }
+  - { topic: object-storage, why: "Explains the storage service that almost every cloud application uses." }
+  - { topic: infrastructure-as-code, why: "Describes cloud resources in files instead of clicking them together." }
+  - { topic: kubernetes-basics, why: "Offered as a managed service by all large providers." }
+  - { topic: rbac, why: "Cloud rights are given to roles in the same way." }
+pros:
+  - Start in minutes and pay for what you use.
+  - Managed services take over updates, backups and hardware failures.
+  - "More places in the world and more power are available when you need them."
+cons:
+  - "Costs are hard to predict and grow without a warning."
+  - A wrong setting can make data public.
+  - Special services make it hard to change the provider.
+useWhen: "Use cloud services when load changes, when you want to start quickly, or when nobody can look after machines and databases."
+avoidWhen: "For one small website, a simple hosting package with a fixed price is cheaper and easier. Constant high load can also be cheaper on machines that you rent for a long time or own."
+revision:
+  - "IaaS: you run the system. PaaS: you bring the code. Serverless: you pay for each use."
+  - "Regions decide distance and law; two zones protect against the failure of one data centre."
+  - "You are always responsible for data, access and settings."
+  - "Roles instead of permanent keys, and only the rights that are needed."
+  - "Set a budget alert first, and delete what you no longer use."
+basics:
+  - q: "What does IaaS give you?"
+    options: ["A finished program for users", "A virtual machine that you manage", "A course about cloud computing", "A free internet connection"]
+    answer: 1
+    why: "Infrastructure as a Service provides the machine. You look after the operating system and everything on it."
+  - q: "What is a region in the cloud?"
+    options: ["A group of users with equal rights", "A type of database for maps", "A rule for passwords", "A place with data centres"]
+    answer: 3
+    why: "You choose where your data and programs are, for example Frankfurt or Mumbai."
+  - q: "Who decides which people may read your data in the cloud?"
+    options: ["You, through the access rights", "The provider, by contract", "The internet company", "Nobody, all data is public"]
+    answer: 0
+    why: "The provider offers the tools, but the access rules are your responsibility."
+quiz:
+  - q: "A database has a standby copy in a second zone. By mistake, a script deletes all orders. What helps?"
+    options:
+      - "Switching over to the standby copy"
+      - "Moving the database to another region"
+      - "Restoring a backup from before the script"
+      - "Starting a third copy in a new zone"
+    answer: 2
+    why: "The standby receives the deletion within moments. Only a backup of an earlier time still has the data."
+  - q: "An application on a cloud server needs to read files from object storage. What is the best way to give it access?"
+    options:
+      - "A role for the server that allows reading this storage"
+      - "The key of the main account in a settings file"
+      - "A public storage folder with a long, secret name"
+      - "A personal key of the developer in the image"
+    answer: 0
+    why: "A role gives short-lived access automatically, with only the needed rights. Permanent keys can be copied and stolen."
+  - q: "A company runs its own virtual machines in the cloud. An old, unpatched Linux library is used for an attack. Who had to update it?"
+    options:
+      - "The cloud provider, because it owns the hardware"
+      - "The authors of Linux, because it is their code"
+      - "Nobody, because cloud machines update themselves"
+      - "The company, because with IaaS it runs the system"
+    answer: 3
+    why: "With virtual machines, everything from the operating system upwards is the customer's job. Managed services take over part of it."
+  - q: "A function resizes images and runs about 50 times a day. Which offer fits best?"
+    options:
+      - "Two virtual machines in two regions"
+      - "A serverless function started by each upload"
+      - "A Kubernetes cluster with three machines"
+      - "A large server with a contract for three years"
+    answer: 1
+    why: "The function costs only for its short runs. All the others would wait for work nearly all day."
+task:
+  title: Plan a small application in the cloud
+  goal: Choose services on purpose and know the cost before you start.
+  steps:
+    - "Choose a provider and a region for the ticket application. Write down the reason for the region."
+    - "Choose a service for the program, for the database and for attachments. Note who does updates and backups for each."
+    - "Calculate the monthly cost with the price calculator, once with one zone and once with two."
+    - "List who and what needs access, and which rights are enough."
+    - "If you create an account: switch on the second factor and a budget alert before anything else."
+  hint: "Start with a managed container service and a managed database. Ask for each additional service what would be missing without it."
+  done: "You have one page with services, responsibilities, monthly cost and a list of what must be deleted at the end."
+card:
+  meaning: "Computers, databases and other services rented over the internet and paid by use."
+  purpose: "Running applications without buying and maintaining your own hardware."
+  example: "A container on Cloud Run or Fargate with a managed MySQL database."

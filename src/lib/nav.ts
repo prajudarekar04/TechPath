@@ -2,13 +2,13 @@ import { BookOpen, Hammer, Library, ListChecks, Waypoints } from 'lucide-react'
 
 /** The five areas of the site. The header, the area pages, the homepage and search all use this list. */
 export const AREAS = [
-  { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons in seven subjects, with suggested learning paths.', links: [
+  { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons by subject, with suggested learning paths.', links: [
     ['/subjects', 'Subjects', 'All lessons by subject, with filters.'],
     ['/paths', 'Learning paths', 'A suggested order of lessons for a goal.'],
   ] },
   { id: 'reference', label: 'Quick Reference', to: '/reference', icon: Library, hue: 'databases', text: 'Short answers: syntax, commands, examples and definitions.', links: [
     ['/reference', 'All references', 'Syntax, commands and tables by category.'],
-    ['/index', 'Index A–Z', 'Every term, method and keyword, with a link to the exact place that explains it.'],
+    ['/terms', 'Index A–Z', 'Every term, method and keyword, with a link to the exact place that explains it.'],
     ['/fix', 'VB.NET problem finder', 'Paste an error message or choose what you see: first checks, repair and proof.'],
     ['/revision/cards', 'Concept summaries', 'Every lesson topic in three sentences.'],
   ] },

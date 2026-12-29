@@ -41,7 +41,7 @@ diagram:
   nodes:
     - { id: root, label: "POST /chat - 9.1 s", note: "The root span. It includes all the others.", focus: true }
     - { id: ret, label: "search - 0.3 s", note: "Embedding and vector search for the question.", topic: retrieval-pipeline }
-    - { id: l1, label: "llm.call 1 - 1.9 s", note: "The model asks for the workflow status.", topic: function-calling }
+    - { id: l1, label: "llm.call 1 - 1.9 s", note: "The model asks for the workflow status.", topic: tool-calling }
     - { id: tool, label: "getWorkflowStatus - 4.6 s", note: "The slowest step. Not the model.", focus: true }
     - { id: sql, label: "SQL query - 4.5 s", note: "Child span of the tool. An index is missing here.", topic: indexing }
     - { id: l2, label: "llm.call 2 - 2.2 s", note: "The model writes the final answer.", topic: llms }

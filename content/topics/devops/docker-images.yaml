@@ -1,0 +1,190 @@
+id: docker-images
+intro: >-
+  A `Dockerfile` is a text file with the steps that build an image: which base to start from, which files to copy, which commands to
+  run. `docker build` executes it and gives you an image that runs on every machine with Docker. A first Dockerfile is easy to write. A good
+  one also builds in seconds, contains only what is needed and holds no secrets.
+why: >-
+  You could start a container, install everything by hand and save it. But nobody could later say what is inside or repeat it with a
+  security update. A Dockerfile is in Git, so changes are reviewed, and a new build brings updated base images. Small images are
+  copied faster and contain fewer programs that can have security holes.
+how:
+  steps:
+    - title: Layers
+      text: "Instructions such as `COPY` and `RUN` each create a layer with the changed files. An image is a stack of layers. A file deleted in a later layer is hidden, but it is still in the layer below and still counts for the size."
+    - title: Build cache and order
+      text: "Docker reuses a layer when the instruction and its files are unchanged. After the first change, all following layers of that stage are built again. So copy what changes rarely first: the list of dependencies, then the installation, then the source code."
+    - title: "`.dockerignore`"
+      text: "`COPY . .` copies the whole project folder. The file `.dockerignore` excludes `node_modules`, `.git`, `.env` and build results. This makes builds faster and keeps local secrets out of the image."
+    - title: Multi-stage builds
+      text: "A Dockerfile can have several `FROM` lines. The first stage contains compilers and test tools. The last stage takes only the finished files with `COPY --from=build`. Only the last stage becomes the image."
+    - title: A user without root rights
+      text: "By default, the program often runs as `root`. `USER 1000` runs it as a normal user, so a break-in can do less. The program must then not write to system folders. Files it has to write need the right owner, for example `COPY --chown=1000`."
+    - title: No secrets in images
+      text: "Everybody who can download the image can read all its layers. A key in `ENV`, in a copied file or in a build argument (`ARG`) stays readable, even after `RUN rm`. For a private package server, use `RUN --mount=type=secret,id=npm`. Settings of the running application come from outside at start."
+  deeper:
+    - title: "The two forms of `CMD`"
+      text: "`CMD [\"node\", \"server.js\"]` starts the program directly, so it receives the stop signal. `CMD node server.js` starts it through a shell, which may not pass the signal on. `ENTRYPOINT` sets the fixed program, and `CMD` can then hold its default arguments."
+    - title: Tags can move
+      text: "`node:26-slim` will be a newer image next month, which brings security updates. `latest` can even jump to a new main version, so avoid it. For an exact copy, add the digest: `node:26-slim@sha256:…`. Tools such as Dependabot or Renovate then propose updates."
+    - title: Small base images
+      text: "`-slim` images leave out documentation and many tools. Alpine images are smaller still, but use another C library (musl), which can cause trouble with ready-made Python or Node packages. Test before you save a few megabytes."
+    - title: "`apt-get update` in its own line"
+      text: "Write `RUN apt-get update && apt-get install -y curl` as one instruction. If they are separate, Docker may reuse an old `update` layer and the installation fails weeks later, because the old package versions no longer exist."
+change:
+  title: Using the cache for dependencies
+  before:
+    code: |
+      FROM node:26-slim
+      WORKDIR /src
+      COPY . .
+      RUN npm ci
+      RUN npm run build
+  action: copy the package lists first
+  after:
+    code: |
+      FROM node:26-slim
+      WORKDIR /src
+      COPY package.json package-lock.json ./
+      RUN npm ci
+      COPY . .
+      RUN npm run build
+  why: "Before, each change of a source file also changed the layer of `COPY . .`, so `npm ci` ran every time. Now it runs only when a package list changes."
+diagram:
+  caption: The build stage is large and is thrown away. Only the final stage is published.
+  nodes:
+    - { id: ctx, label: Project folder, note: "The files that Docker may copy. .dockerignore removes the rest." }
+    - { id: deps, label: "Layer: dependencies", note: "Built again only when a package list changes." }
+    - { id: src, label: "Layer: source code", note: "Changes with every commit, so it comes late." }
+    - { id: build, label: Build result, note: "Compiled files at the end of the build stage." }
+    - { id: base, label: Slim base image, note: "Runtime without compilers." }
+    - { id: final, label: Final image, note: "Base image, production packages and compiled files.", focus: true }
+    - { id: reg, label: Registry, note: "Servers and pipelines download the image from here.", topic: ci-cd }
+    - { id: run, label: Running container, note: "Gets its settings and secrets at start.", topic: docker-containers }
+  edges:
+    - [ctx, deps, package lists]
+    - [deps, src]
+    - [src, build, compile]
+    - [build, final, "COPY --from"]
+    - [base, final, FROM]
+    - [final, reg, push]
+    - [reg, run, pull and run]
+example:
+  title: A TypeScript service in two stages
+  text: >-
+    The service is written in TypeScript. The first stage compiles it. The second stage contains only Node.js, the packages for
+    production and the JavaScript files. A similar file for Java is in *Deployment basics*.
+  code:
+    lang: dockerfile
+    source: |
+      # syntax=docker/dockerfile:1
+      # Stage 1: everything that is needed to compile
+      FROM node:26-slim AS build
+      WORKDIR /src
+      COPY package.json package-lock.json ./
+      RUN npm ci
+      COPY tsconfig.json ./
+      COPY src ./src
+      RUN npm run build && npm prune --omit=dev
+
+      # Stage 2: only what is needed to run
+      FROM node:26-slim
+      ENV NODE_ENV=production
+      WORKDIR /app
+      COPY --from=build /src/package.json ./
+      COPY --from=build /src/node_modules ./node_modules
+      COPY --from=build /src/dist ./dist
+      USER 1000
+      EXPOSE 8080
+      CMD ["node", "dist/server.js"]
+
+      # Build and run:
+      # docker build -t ticket-api:1.4.0 .
+      # docker run -p 8080:8080 ticket-api:1.4.0
+  explain:
+    - "`npm ci` installs exactly the versions of the lock file."
+    - "`npm prune --omit=dev` removes the compiler and other development packages before the folder is copied."
+    - "`EXPOSE` is only documentation. The port is opened by `-p`."
+    - "If only a source file changes, `npm ci` comes from the cache."
+related:
+  - { topic: docker-containers, why: "An image does nothing until a container is started from it." }
+  - { topic: docker-compose, why: "`build: .` in a Compose file builds this image together with its neighbours." }
+  - { topic: ci-cd, why: "The pipeline builds the image once and pushes it to a registry." }
+  - { topic: js-modules-npm, why: "Explains `package.json`, the lock file and development packages." }
+  - { topic: sensitive-data, why: "Keys belong in a secret store, not in an image." }
+pros:
+  - The build is written down, reviewed and repeatable.
+  - Layers make repeated builds and downloads fast.
+  - The final image contains no build tools.
+cons:
+  - A careless order of instructions makes every build slow.
+  - Base images need regular rebuilds to get security updates.
+  - Layers keep deleted files, which surprises many people.
+useWhen: Write a Dockerfile when your application is deployed as a container, or when a team needs the same build everywhere.
+avoidWhen: "If your platform builds images from source code by itself (for example with buildpacks), start with that. Do not write your own image for MySQL or Redis, because the official ones are maintained."
+revision:
+  - "Copy dependency lists first, install, then copy the code."
+  - A file deleted in a later layer is still in the image.
+  - "Multi-stage: build in the first stage, copy the result into a small one."
+  - "Run as a normal user with `USER`."
+  - "No secrets in `ENV`, `ARG` or copied files."
+basics:
+  - q: "What is a `Dockerfile`?"
+    options: ["A list of running containers", "A backup of a stopped container", "The build steps of an image", "A log of the Docker program"]
+    answer: 2
+    why: "`docker build` reads it from top to bottom and creates the image."
+  - q: "What does the `FROM` line set?"
+    options: ["The name of the author", "The image to start from", "The folder with the source code", "The port of the program"]
+    answer: 1
+    why: "Every image is built on a base image, for example `node:26-slim`."
+  - q: "What is `.dockerignore` for?"
+    options: ["Leaving files out of the build", "Hiding error messages", "Stopping old containers", "Blocking other users"]
+    answer: 0
+    why: "It lists files that are not sent to the build, such as `.git` and `.env`."
+quiz:
+  - q: "Changing one line of code makes the build download all packages again. Where is the mistake?"
+    options:
+      - "The base image has no version number"
+      - "The build does not use a `.dockerignore` file"
+      - "The image has too many small layers"
+      - "All files are copied before the packages are installed"
+    answer: 3
+    why: "The changed file makes the copied layer new, so everything after it runs again. Copy the package list first and the code later."
+  - q: "A Dockerfile copies `id_rsa`, runs `git clone` and then `RUN rm id_rsa`. Is the key safe?"
+    options:
+      - "Yes, the file does not exist in the final container"
+      - "No, it can still be read from the earlier layer"
+      - "Yes, because image layers are encrypted"
+      - "No, but only the `root` user can read it"
+    answer: 1
+    why: "Each layer is stored completely. Use a secret mount for the step, and replace a key that was already published."
+  - q: "What is the main benefit of a second `FROM` in a Dockerfile for a Java or TypeScript project?"
+    options:
+      - "Compilers and test tools do not reach the final image"
+      - "Two versions of the application can run in one container"
+      - "The program can use the memory of two containers"
+      - "The build no longer needs an internet connection"
+    answer: 0
+    why: "Only the last stage becomes the image. It is smaller and gives an attacker fewer tools."
+  - q: "Stopping a container always takes 10 seconds. The Dockerfile ends with `CMD python app.py | tee app.log`. What is the reason?"
+    options:
+      - "The log file must first be copied to the host"
+      - "Python always needs 10 seconds to close"
+      - "The shell gets the stop signal, not the program"
+      - "`CMD` cannot be used for long-running programs"
+    answer: 2
+    why: "The shell is process 1 and does not pass the signal on, so Docker waits and then kills it. Use `CMD [\"python\", \"app.py\"]` and write logs to the normal output."
+task:
+  title: Make an image smaller and faster
+  goal: Measure the effect of order and stages.
+  steps:
+    - "Write the simplest Dockerfile for one of your projects, with one `FROM` and `COPY . .`."
+    - "Note the size (`docker images`) and the build time after a small code change."
+    - "Add a `.dockerignore` and copy the dependency list first. Measure again."
+    - "Add a second stage and a `USER` line. Measure again."
+    - "Look at the layers with `docker history IMAGE`."
+  hint: "`docker build --progress=plain .` shows `CACHED` next to the steps that were reused."
+  done: "A code change no longer installs the packages, `docker exec NAME id -u` does not print 0, and you can say which layer is the largest."
+card:
+  meaning: A repeatable recipe that packs an application and its runtime into layers.
+  purpose: "One small and safe package that runs the same in test and production."
+  example: "`FROM node:26-slim`, `COPY`, `RUN npm ci`, `CMD`"

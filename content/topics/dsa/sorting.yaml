@@ -1,0 +1,190 @@
+id: sorting
+intro: >-
+  Sorting puts items in order, for example tickets by priority or names by alphabet. Every language has a fast built-in
+  sort, and you should use it. The classic algorithms are still worth learning. They explain why sorting costs O(n log n),
+  why some sorts keep equal items in order, and where the memory goes.
+why: >-
+  Sorted data makes other work cheap: binary search, removing duplicates, merging files, showing the newest entries first.
+  Simple methods such as bubble sort compare too many pairs. For 100,000 items they need billions of steps. Merge sort and
+  quicksort split the data into parts, and this reduces the work to a few million steps.
+how:
+  steps:
+    - title: Insertion sort
+      text: "Take the next item and move it left until it is in the right place. This is O(n²) on average, but close to O(n) for data that is almost sorted. For very short lists it is one of the fastest methods."
+    - title: Merge sort
+      text: "Split the list in two halves, sort each half in the same way, and merge the two sorted halves. There are about log n levels, and merging costs O(n) on each level. The result is **always** O(n log n). It needs O(n) extra memory."
+    - title: Quicksort
+      text: "Choose one item as the **pivot**. Move smaller items to its left and larger ones to its right (partition). Then do the same with both sides. It is O(n log n) on average and needs little extra memory."
+    - title: The worst case of quicksort
+      text: "If the pivot is always the smallest or largest item, one side is empty and the cost is O(n²). This happens with sorted input when the pivot is the first or last item. A random pivot or the median of several items makes it very unlikely."
+    - title: Stability
+      text: "A stable sort keeps the order of items that compare as equal. If tickets are sorted by date and then **stably** by priority, tickets with the same priority are still in date order. Merge sort is stable. Quicksort and heapsort normally are not."
+    - title: The built-in sort
+      text: "Python's `sorted` and Java's sort for objects are stable, and both use the sorted parts that are already in the data. They need O(n log n) in the worst case and O(n) for sorted input."
+  deeper:
+    - title: "What the libraries promise"
+      text: "Java's `Arrays.sort` is stable for objects. For primitive types such as `int[]` it uses a version of quicksort, where stability has no meaning because equal numbers are identical. JavaScript's `sort` is stable since ES2019. C's `qsort` and C++'s `std::sort` do not promise stability; C++ has `std::stable_sort`."
+    - title: "Comparator rules"
+      text: "A comparator must be consistent: if a < b and b < c, then a < c. Do not write `a.x - b.x`, because the subtraction can overflow. Use `Integer.compare` or `Comparator.comparingInt`. A broken comparator can give a wrong order, and Java may throw *Comparison method violates its general contract*."
+    - title: "The O(n log n) limit, and sorting without comparisons"
+      text: "A sort that only compares items needs at least about n log n comparisons in the worst case. Counting sort does not compare. It counts how often each value appears and costs O(n + k) for `k` possible values, which is good for ages or marks."
+    - title: "Sorting in interviews"
+      text: "You are rarely asked to write bubble sort. Expect questions on stability, on the worst case of quicksort, and tasks that become easy after sorting, such as merging overlapping time ranges. If you call the built-in sort, include its O(n log n) in your answer."
+change:
+  title: One partition step of quicksort with pivot 5
+  before:
+    code: |
+      left:   7 2 9 4 1
+      pivot:  5
+      right:  (empty)
+  action: "partition around the last value, 5"
+  after:
+    code: |
+      left:   2 4 1
+      pivot:  5
+      right:  9 7
+  why: "5 is now at its final place. Both sides are still unsorted, and quicksort calls itself for each of them. 7 came before 9 and now comes after it. Such long swaps are the reason why quicksort is not stable."
+diagram:
+  caption: "Merge sort of 7, 2, 9, 4. It splits until one item is left and then merges sorted parts."
+  nodes:
+    - { id: all, label: "7 2 9 4", note: "The unsorted list." }
+    - { id: l, label: "First half: 7 2", note: "The left half is sorted first, by the same function.", topic: recursion }
+    - { id: r, label: "Second half: 9 4", note: "The right half is sorted in the same way.", topic: recursion }
+    - { id: ls, label: "2 7", note: "Two lists with one item each were merged." }
+    - { id: rs, label: "4 9", note: "Again a merge of two single items." }
+    - { id: m, label: Merge the halves, note: "Compare the first items and take the smaller one. If they are equal, take the left one: this makes the sort stable.", focus: true }
+    - { id: out, label: "2 4 7 9", note: "Each level costs O(n), and there are about log n levels.", topic: big-o }
+  edges:
+    - [all, l, split]
+    - [all, r, split]
+    - [l, ls, sort]
+    - [r, rs, sort]
+    - [ls, m]
+    - [rs, m]
+    - [m, out]
+example:
+  title: Merge sort for tickets, compared with the library
+  text: >-
+    The tickets arrive in the order of their numbers. After sorting by priority, tickets with the same priority must still be in this
+    order.
+  code:
+    lang: java
+    source: |
+      record Ticket(String number, int priority) {}
+
+      static void sort(Ticket[] a, Ticket[] temp, int from, int to) {   // to is not included
+          if (to - from < 2) return;                                    // base case
+          int mid = from + (to - from) / 2;
+          sort(a, temp, from, mid);
+          sort(a, temp, mid, to);
+          int left = from, right = mid;
+          for (int i = from; i < to; i++) {
+              boolean takeLeft = right == to
+                  || left < mid && a[left].priority() <= a[right].priority();   // <= keeps it stable
+              temp[i] = takeLeft ? a[left++] : a[right++];
+          }
+          System.arraycopy(temp, from, a, from, to - from);
+      }
+
+      public static void main(String[] args) {
+          Ticket[] mine = { new Ticket("TCK-101", 3), new Ticket("TCK-102", 1),
+                            new Ticket("TCK-103", 3), new Ticket("TCK-104", 1) };
+          Ticket[] library = mine.clone();
+          sort(mine, new Ticket[mine.length], 0, mine.length);
+          for (Ticket t : mine) System.out.println(t.priority() + " " + t.number());
+
+          Arrays.sort(library, Comparator.comparingInt(Ticket::priority));
+          System.out.println("same as library: " + Arrays.equals(mine, library));
+      }
+    output: |
+      1 TCK-102
+      1 TCK-104
+      3 TCK-101
+      3 TCK-103
+      same as library: true
+  explain:
+    - "With `<` instead of `<=`, the right half would win for equal priorities, and the sort would not be stable."
+    - "One `temp` array is created once and used by all calls. This is the O(n) extra memory."
+    - "The line with `Arrays.sort` does the same work. This is what belongs in a real program."
+related:
+  - { topic: recursion, why: "Both fast algorithms split the data and call themselves." }
+  - { topic: binary-search, why: "Needs sorted data and is the most common reason to sort once." }
+  - { topic: heaps, why: "If you need only the ten largest items, a heap is cheaper than a full sort." }
+  - { topic: sql-revision, why: "`ORDER BY` lets the database sort, and an index can avoid the sort." }
+pros:
+  - The built-in sorts are fast, tested and easy to call.
+  - Sorted data makes searching, grouping and merging simple.
+  - A stable sort allows sorting by several fields in separate steps.
+cons:
+  - "O(n log n) is wasted work if you only need the minimum or a few items."
+  - "Merge sort needs O(n) extra memory, simple quicksort has an O(n²) worst case."
+  - "Wrong comparators cause errors that appear only with some data."
+useWhen: "Sort when users need an order, or when many later steps use it. Use the sort of your language, with a key or comparator."
+avoidWhen: "Do not sort to find one maximum, and do not sort again after each insert. Do not load a million rows to sort them in the application when the database can do it with an index."
+revision:
+  - "Merge sort: always O(n log n), stable, O(n) memory."
+  - "Quicksort: O(n log n) on average, O(n²) worst case, normally not stable."
+  - Stable means that equal items keep their order.
+  - "Sorting with comparisons cannot be better than O(n log n) in the worst case."
+  - "Use the built-in sort, with `Integer.compare` and not a subtraction."
+basics:
+  - q: "What does a stable sort do with equal items?"
+    options: ["It removes them", "It puts them at the end", "It keeps their order", "It mixes their order"]
+    answer: 2
+    why: "Items that compare as equal stay in the same order as before."
+  - q: "What does merge sort do first?"
+    options: ["It splits the list in halves", "It looks for the largest item", "It chooses a pivot", "It swaps neighbours"]
+    answer: 0
+    why: "It splits until the parts have one item, and then merges sorted parts. The pivot belongs to quicksort."
+  - q: "What is the average time cost of good general sorting algorithms?"
+    options: ["O(1)", "O(log n)", "O(n²)", "O(n log n)"]
+    answer: 3
+    why: "Merge sort and quicksort both reach O(n log n) on average."
+quiz:
+  - q: "Tickets must be ordered by priority, and by creation date within each priority. The sort is stable. Which two steps work?"
+    options:
+      - "Sort by date first, then by priority."
+      - "Sort by priority first, then by date."
+      - "Sort by date twice in both directions."
+      - "Sort by priority twice in a row."
+    answer: 0
+    why: "The last sort decides the main order. A stable sort by priority keeps the date order inside each group. One comparator with `thenComparing` is clearer."
+  - q: "A self-written quicksort always uses the last item as the pivot. It is fast in tests with random data, but very slow for one customer. What is likely?"
+    options:
+      - "The customer has too many different values."
+      - "The customer's data is already sorted."
+      - "The customer's list has an odd length."
+      - "The customer's items are too large."
+    answer: 1
+    why: "With sorted data the last item is always the largest, so one side is empty: O(n²). Many equal values can cause the same problem in simple versions."
+  - q: "A comparator is written as `(a, b) -> a.balance - b.balance` with `int` values. When does it fail?"
+    options:
+      - "When two balances are equal"
+      - "When the list has more than 47 items"
+      - "When the subtraction overflows"
+      - "When the list is already sorted"
+    answer: 2
+    why: "With 2,000,000,000 and −2,000,000,000 the difference does not fit in an `int` and gets the wrong sign. `Integer.compare` is always correct."
+  - q: "You need the 10 newest out of 50 million log entries, which are read as a stream. What is the best approach?"
+    options:
+      - "Load all entries and call the built-in sort."
+      - "Use bubble sort and stop after ten passes."
+      - "Put all entries in a hash set."
+      - "Keep a heap with the 10 best entries so far."
+    answer: 3
+    why: "The heap costs O(n log 10) time and memory for 10 entries. A full sort must keep all 50 million entries."
+task:
+  title: Show stability and the worst case
+  goal: See two properties that the Big-O table only names.
+  steps:
+    - "Create 20 records with a priority from 1 to 3 and a number that gives their order."
+    - "Sort them with the built-in sort by priority. Check with code that the numbers rise inside each priority."
+    - "Write a quicksort that uses the last item as the pivot, and count its comparisons."
+    - "Run it with 500 random items and with 500 sorted items. Compare the counts."
+    - "Choose a random pivot and repeat."
+  hint: "For the sorted input expect about n²/2 comparisons. More items can reach the recursion limit in Python."
+  done: "You have about 125,000 comparisons for sorted input with the fixed pivot, and far fewer with the random one."
+card:
+  meaning: Methods that put items in order, usually in O(n log n).
+  purpose: Makes data readable for people and quick to search, group and merge.
+  example: "`sorted(tickets, key=lambda t: t.priority)` is stable: equal priorities keep their order."

@@ -39,14 +39,19 @@ export default function ReferenceList() {
             <p role="status" className="text-sm text-muted" data-testid="ref-count">{found.length} {found.length === 1 ? 'entry' : 'entries'}</p>
           </div>
           {!groups.length && <Empty>No entry{cat ? ` in ${cat.title}` : ''} matches “{q}”.{cat && <> <button type="button" className="link" onClick={() => choose('')}>Look in all categories</button></>}</Empty>}
-          <div className="space-y-8">
+          {!cat && !q ? (
+            <ul className="grid gap-4 sm:grid-cols-2">{categories.map((c) => { const list = references.filter((r) => r.category === c.id); return (
+              <li key={c.id} className={`s-${c.subject}`}><Link to={`/reference?c=${c.id}`} className="card block h-full border-l-4 border-l-[var(--mid)] p-5 hover:border-[var(--mid)]">
+                <h2 className="text-lg font-bold">{c.title}</h2><p className="mt-0.5 text-[0.95rem] text-muted">{c.text}</p><p className="mt-2 text-sm font-semibold text-[var(--strong)]">{list.length} entries</p>
+              </Link></li>) })}</ul>
+          ) : <div className="space-y-8">
             {groups.map(({ c, list }) => (
               <section key={c.id} aria-labelledby={`cat-${c.id}`} className={`s-${c.subject}`}>
                 <h2 id={`cat-${c.id}`} className="mb-2 text-xl font-bold">{c.title}</h2>
                 <ul className="card divide-y divide-line px-5">{list.map((r) => <li key={r.id} className="py-3"><Link to={`/reference/${r.id}`} className="font-semibold text-[var(--strong)] hover:underline">{r.title}</Link><p className="text-[0.95rem] text-muted"><Rich>{r.summary}</Rich></p></li>)}</ul>
               </section>
             ))}
-          </div>
+          </div>}
           </>}
         </div>
       </div>

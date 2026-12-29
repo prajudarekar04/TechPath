@@ -21,7 +21,7 @@
   uses: [Every web page]
   tip: Use one `h1`, keep heading levels in order, and use a `button` for actions and an `a` for navigation.
   related: [html-forms, css-flexbox, js-dom]
-  lessons: [json-api]
+  lessons: [html-structure, how-web-pages-load, json-api]
 - id: html-forms
   title: HTML forms
   summary: A form collects input. Labels, input types and `required` give you accessibility and basic checks without JavaScript.
@@ -37,7 +37,7 @@
   uses: [Login, Checkout, Search, Contact pages]
   tip: Browser checks are only a convenience. The server must validate everything again.
   related: [html-structure, js-fetch, http-methods-ref]
-  lessons: [input-validation]
+  lessons: [html-forms, input-validation]
 - id: css-selectors
   title: CSS selectors and specificity
   summary: A selector chooses elements. When two rules conflict, the more specific one wins, and then the later one.
@@ -61,7 +61,7 @@
   uses: [Styling components, States such as hover and focus]
   tip: Specificity order is id, then class, then tag name. Styling by class keeps rules easy to override.
   related: [css-flexbox, css-grid, html-structure]
-  lessons: [software-architecture]
+  lessons: [css-basics]
 - id: css-flexbox
   title: CSS flexbox
   summary: Flexbox arranges items in one direction, a row or a column, and shares out the free space.
@@ -86,7 +86,7 @@
   uses: [Toolbars, Centring, Lists of tags]
   tip: "Long text can push a flex item too wide. Set `min-width: 0` on that item."
   related: [css-grid, css-responsive, css-selectors]
-  lessons: [software-architecture]
+  lessons: [css-layout, css-basics]
 - id: css-grid
   title: CSS grid
   summary: Grid arranges items in rows and columns at the same time.
@@ -109,7 +109,7 @@
   uses: [Page layouts, Card galleries, Forms with aligned labels]
   tip: "Use flexbox for one direction and grid for two."
   related: [css-flexbox, css-responsive]
-  lessons: [software-architecture]
+  lessons: [css-layout]
 - id: css-responsive
   title: Responsive design and media queries
   summary: A responsive page adapts to the screen. Write the small layout first, then add rules for wider screens.
@@ -132,7 +132,7 @@
   uses: [Phones and desktops, Dark mode, Respecting user settings]
   tip: Without the viewport meta tag, phones show the page as a shrunken desktop page.
   related: [html-structure, css-grid, css-flexbox]
-  lessons: [software-architecture]
+  lessons: [css-layout, how-web-pages-load]
 - id: js-functions
   title: JavaScript variables and functions
   summary: Use `const` by default and `let` when a value must change. Arrow functions are the short form.
@@ -157,7 +157,7 @@
   uses: [All JavaScript code]
   tip: Compare with `===`. The `==` operator converts types first and gives surprising results.
   related: [js-array-methods, js-async, py-functions]
-  lessons: [json-api]
+  lessons: [js-basics, js-modules-npm, json-api]
 - id: js-array-methods
   title: JavaScript array methods
   summary: "`map`, `filter` and `reduce` create new values from an array and leave the original unchanged."
@@ -184,7 +184,7 @@
   uses: [Preparing data for a page, Totals, Searching]
   tip: "`sort()` without a function compares as text. Pass `(a, b) => a - b` for numbers."
   related: [js-functions, java-streams-ref, py-comprehensions]
-  lessons: [java-streams]
+  lessons: [js-basics, react-components, java-streams]
 - id: js-async
   title: "JavaScript promises and async/await"
   summary: A promise is a result that arrives later. `await` pauses the function until it is ready, without blocking the page.
@@ -215,7 +215,7 @@
   uses: [Network requests, Files, Timers]
   tip: Independent requests should start together with `Promise.all`. Awaiting them one by one is slower.
   related: [js-fetch, js-functions, os-process-thread]
-  lessons: [json-api]
+  lessons: [js-async, react-state, json-api]
 - id: js-fetch
   title: JavaScript fetch
   summary: "`fetch` sends an HTTP request from the browser or Node.js and returns a promise."
@@ -235,7 +235,7 @@
   uses: [Loading data, Sending forms, Calling REST APIs]
   tip: "`fetch` fails only on network errors. A 404 or 500 is a normal response, so check `response.ok`."
   related: [js-async, http-methods-ref, http-status, json-ref, cors]
-  lessons: [json-api, rest-api]
+  lessons: [js-async, react-state, json-api, rest-api]
 - id: js-dom
   title: JavaScript DOM and events
   summary: The DOM (Document Object Model) is the page as a tree of objects. You find elements, change them and react to events.
@@ -253,4 +253,4 @@
   uses: [Menus and dialogs, Live validation, Updating a page without reload]
   tip: Put user text in `textContent`. With `innerHTML` a user could insert a script, which is called cross-site scripting (XSS).
   related: [html-structure, js-functions, web-security]
-  lessons: [output-validation]
+  lessons: [js-dom, output-validation]

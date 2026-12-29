@@ -1,0 +1,177 @@
+id: hash-tables
+intro: >-
+  A hash table stores pairs of key and value. A hash function turns the key into a number, and the number gives a position
+  in an array. So the table can go almost directly to the entry for `TCK-102` without looking at the others. Java's
+  `HashMap` and `HashSet`, and Python's `dict` and `set`, are hash tables.
+why: >-
+  An array is fast only if you know the position. Real data has keys such as ticket numbers or e-mail addresses, and
+  searching a list for one of them checks item by item. Sorting helps, but new items must then be put in the right
+  place. A hash table calculates a position from the key, so finding, adding and deleting take about one step on average.
+analogy:
+  title: "Coats at a theatre"
+  text: "The last digit of your ticket decides the hook. The staff look only at that hook."
+  match:
+    - ["The ticket number", "the key"]
+    - ["Taking the last digit", "the hash function"]
+    - ["The hook", "the bucket"]
+    - ["Two coats on one hook", "a collision"]
+how:
+  steps:
+    - title: The hash function
+      text: "It turns a key into a number. The same key must always give the same number, and different keys should spread evenly. In Java every object has `hashCode()`, in Python you call `hash(key)`."
+    - title: Buckets
+      text: "The number is reduced to the size of the internal array, for example with a remainder. The result is the position, called a **bucket**."
+    - title: Collisions
+      text: "Different keys can get the same bucket. In Java `\"Aa\"` and `\"BB\"` even have the same hash code. The table therefore stores the key too and compares with `equals`. Java keeps several entries in one bucket (chaining). Python's `dict` tries other positions (open addressing)."
+    - title: Load factor and resizing
+      text: "When the table becomes too full, a larger array is created and all entries move. Java's `HashMap` starts with 16 buckets and doubles when it is more than 75 % full. One resize is O(n), but adding stays amortised O(1) on average."
+    - title: "`equals` and `hashCode` contract"
+      text: "Equal objects **must** have the same hash code. If a class overrides only `equals`, two equal keys usually land in different buckets, and the lookup finds nothing. Override both, or use a Java `record`, which does it for you."
+    - title: Immutable keys
+      text: "If a field used by `hashCode` changes after the insert, the entry stays in the old bucket and can no longer be found. Use immutable keys. Python refuses lists as keys for this reason: `TypeError: unhashable type`."
+  deeper:
+    - title: "Worst case O(n), and what limits it"
+      text: "If all keys land in one bucket, each lookup must check them all. Since Java 8, `HashMap` turns a bucket with many entries into a balanced tree, so the lookup is O(log n) when the keys are `Comparable`. Python uses a random start value for the hashes of strings, so that attackers cannot easily prepare keys that collide."
+    - title: Order of the entries
+      text: "`HashMap` promises no order, and the order can change after a resize. Use `LinkedHashMap` for insertion order and `TreeMap` for sorted keys. Python's `dict` keeps the insertion order since version 3.7, but `set` does not."
+    - title: Hash tables and threads
+      text: "A plain `HashMap` that is changed by several threads can lose entries. Use `ConcurrentHashMap` and its single-step methods such as `merge` and `computeIfAbsent`."
+    - title: "Hash tables in interviews"
+      text: "They answer *have I seen this before* and *how many of each*. Typical tasks are two numbers with a given sum, the first unique character, and grouping words with the same letters. Say *O(1) on average* and mention the O(n) memory. A common follow-up asks what happens when two keys collide."
+diagram:
+  caption: "A lookup with `get`. The hash chooses the bucket, and `equals` confirms the key."
+  nodes:
+    - { id: key, label: "Key: TCK-102", note: "The caller asks for the value that belongs to this key." }
+    - { id: hash, label: Hash function, note: "Calculates a number from the key. The same key always gives the same number.", focus: true }
+    - { id: bucket, label: "Bucket, e.g. number 6", note: "The number is reduced to a position in the internal array. Example number.", focus: true, topic: arrays-two-pointers }
+    - { id: eq, label: "Same key? Use equals", note: "Needed because different keys can share a bucket.", focus: true }
+    - { id: next, label: Next entry in the bucket, note: "After a collision, the other entries of this bucket are compared too.", topic: linked-lists }
+    - { id: val, label: "Value: ravi", note: "Found after about one step on average." }
+    - { id: none, label: No entry, note: "Java returns null from `get`. Python's `d[key]` raises `KeyError`." }
+  edges:
+    - [key, hash]
+    - [hash, bucket, "position"]
+    - [bucket, eq, has entries]
+    - [bucket, none, empty]
+    - [eq, val, "yes"]
+    - [eq, next, "no"]
+    - [next, none, no more entries]
+example:
+  title: A key class that breaks the contract
+  text: >-
+    `BrokenKey` has `equals` but no `hashCode`. `GoodKey` is a record, so Java creates both methods. The last line shows
+    the most common use of a map, counting.
+  code:
+    lang: java
+    source: |
+      class BrokenKey {
+          final String number;
+          BrokenKey(String number) { this.number = number; }
+          @Override public boolean equals(Object other) {
+              return other instanceof BrokenKey k && k.number.equals(number);
+          }
+      }
+      record GoodKey(String number) {}
+
+      Map<Object, String> owners = new HashMap<>();
+      owners.put(new BrokenKey("TCK-102"), "ravi");
+      owners.put(new GoodKey("TCK-103"), "meera");
+      System.out.println(new BrokenKey("TCK-102").equals(new BrokenKey("TCK-102")));
+      System.out.println(owners.get(new BrokenKey("TCK-102")));
+      System.out.println(owners.get(new GoodKey("TCK-103")));
+      System.out.println("Aa".hashCode() + " " + "BB".hashCode());
+
+      Map<String, Integer> perState = new TreeMap<>();
+      for (String s : List.of("OPEN", "RESOLVED", "OPEN", "OPEN")) perState.merge(s, 1, Integer::sum);
+      System.out.println(perState);
+    output: |
+      true
+      null
+      meera
+      2112 2112
+      {OPEN=3, RESOLVED=1}
+  explain:
+    - "The two `BrokenKey` objects are equal, but they inherit `hashCode` from `Object`, which normally differs for each object. So the map does not find the entry."
+    - "`Aa` and `BB` have the same hash code, but they are different keys. `equals` keeps them apart."
+    - "`merge` adds 1 or starts with 1. The counts are in a `TreeMap` only to print them in sorted order."
+related:
+  - { topic: core-java, why: "Explains `equals`, `hashCode` and records." }
+  - { topic: python-collections, why: "`dict` and `set` are the hash tables of Python." }
+  - { topic: trees, why: "`TreeMap` is slower for one key, but keeps the keys sorted." }
+  - { topic: redis, why: "A key-value store: the same idea as a separate server." }
+pros:
+  - "Find, insert and delete are O(1) on average."
+  - Any type with correct `equals` and `hashCode` can be a key.
+  - Every common language has a well-tested version.
+cons:
+  - "The worst case is O(n), or O(log n) in some libraries."
+  - "No sorted order: ranges and the *nearest smaller key* are not possible without looking at every key."
+  - Uses more memory than an array.
+useWhen: "Use a map or set to look up by exact key, count, group, remove duplicates or remember what you have already seen."
+avoidWhen: "Do not use it when you need sorted keys or ranges; use a `TreeMap` or sorted data. For small, dense numbers from 0 to n, a plain array is simpler. Do not write your own hash table for production."
+revision:
+  - "Key, hash, bucket, then `equals`."
+  - "O(1) on average, O(n) in the worst case."
+  - "Equal objects must have equal hash codes. Override both methods."
+  - Keys must not change while they are in the table.
+  - "`HashMap` has no order. Use `LinkedHashMap` or `TreeMap` if order matters."
+basics:
+  - q: "What does a hash function do?"
+    options: ["It sorts all the keys", "It deletes old entries", "It turns a key into a number", "It encrypts the values"]
+    answer: 2
+    why: "The number is used to calculate the position in the table."
+  - q: "What is a collision?"
+    options: ["Two keys get the same bucket", "Two values are equal", "Two threads stop each other", "Two tables have the same name"]
+    answer: 0
+    why: "Collisions are normal. The table compares the keys to find the right entry."
+  - q: "Which Python type is a hash table with keys and values?"
+    options: ["`list`", "`tuple`", "`str`", "`dict`"]
+    answer: 3
+    why: "`dict` maps keys to values. `set` uses the same technique but stores only keys."
+quiz:
+  - q: "A Java class overrides `equals` but not `hashCode`. What happens in a `HashSet`?"
+    options:
+      - "The code does not compile."
+      - "The set can contain two equal objects."
+      - "Every `add` throws an exception."
+      - "The set becomes sorted by the object address."
+    answer: 1
+    why: "The equal objects usually have different hash codes. The set looks in different buckets and never compares them."
+  - q: "An object is put in a `HashSet`. Later its `email` field, which is part of `hashCode`, changes. `set.contains(user)` now returns false. Why?"
+    options:
+      - "The set removes objects that have changed."
+      - "The set stores only copies of its objects."
+      - "The new hash code points to a different bucket."
+      - "`contains` works only directly after `add`."
+    answer: 2
+    why: "The object is still in the set, but in the bucket of its old hash code. It cannot be found or removed normally."
+  - q: "You need all tickets with numbers from 200 to 250 from a large in-memory map. Which map fits best?"
+    options:
+      - "A `HashMap`, because it is O(1)"
+      - "A `LinkedHashMap`, because it has an order"
+      - "A `ConcurrentHashMap`, because it is parallel"
+      - "A `TreeMap`, because its keys are sorted"
+    answer: 3
+    why: "`subMap` of a `TreeMap` goes to the start of the range and walks from there. The order of a `LinkedHashMap` is the insertion order, not the key order."
+  - q: "A program loads 10 million entries in a `HashMap`, and single `put` calls are sometimes very slow. What is a likely reason?"
+    options:
+      - "The map resizes and moves all entries."
+      - "The map sorts its keys from time to time."
+      - "The map checks all values for duplicates."
+      - "The map writes its entries to the disk."
+    answer: 0
+    why: "One resize is O(n). If you know the size, create the map with enough capacity. Java 19 and later have `HashMap.newHashMap(expectedSize)` for this."
+task:
+  title: Find two prices with a given sum
+  goal: Replace a loop inside a loop with one map.
+  steps:
+    - "Write a function that returns the positions of two prices that add up to a voucher value. The prices are not sorted."
+    - "First check all pairs and count the steps."
+    - "Then go through the list once. For each price, look for `voucher - price` in a map of earlier prices."
+    - "Test `[20, 35, 20]` with voucher 40, and voucher 70. The second one must not use the price 35 twice."
+  hint: "Search the map first and add the current price afterwards. Then a price can never be paired with itself."
+  done: "The function returns positions 0 and 2 for voucher 40 and no result for 70, and it visits each price only once."
+card:
+  meaning: A structure that calculates the position of an entry from its key.
+  purpose: "Finds, adds and deletes by key in O(1) on average."
+  example: "`owners.get(\"TCK-102\")` goes to one bucket instead of searching a list."

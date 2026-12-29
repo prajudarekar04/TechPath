@@ -1,0 +1,179 @@
+id: trees
+intro: >-
+  A tree stores data with parents and children. It starts at one node, the root, and every other node has exactly one
+  parent. Folders, HTML pages and company departments are trees. A binary search tree also keeps its values in order:
+  smaller values are on the left and larger ones on the right.
+why: >-
+  A sorted array is quick to search, but each insert moves many items. A linked list is quick to change, but slow to search.
+  A balanced search tree does both in O(log n), and it can list all values in sorted order. That is
+  why sorted maps in libraries and indexes in databases are trees.
+figure:
+  file: tree-balance
+  caption: "The same seven values. On the left, 3 comparisons are enough. On the right, the tree is only a chain."
+  alt: "Left: a balanced tree with root 40, children 20 and 60, and the leaves 10, 30, 50 and 70. Right: the values 10 to 70 inserted in sorted order, where each node has only a right child, so the tree has seven levels."
+how:
+  steps:
+    - title: "Root, leaf, height"
+      text: "The root is the top node. A leaf has no children. The height is the number of levels, in this lesson counted in nodes. In a **binary** tree each node has at most two children."
+    - title: The rule of a binary search tree
+      text: "For **every** node, all values in the left subtree are smaller and all values in the right subtree are larger. Equal values need a clear rule, for example that they are ignored."
+    - title: Searching and inserting
+      text: "Compare with the root and go left or right until you find the value or an empty place. A new value is put in this empty place. The cost is O(h), where `h` is the height."
+    - title: "Traversals: pre-order, in-order, post-order"
+      text: "They differ in when the node itself is visited. Pre-order: node, left, right (copying a tree). In-order: left, node, right (sorted output of a search tree). Post-order: left, right, node (folder sizes, deleting). All visit each node once: O(n)."
+    - title: Unbalanced trees
+      text: "If you insert sorted values into a simple search tree, every value goes to the right. The tree becomes a chain with height `n`, and each search costs O(n)."
+    - title: Self-balancing trees
+      text: "Red-black trees and AVL trees repair themselves after an insert or delete with small **rotations**. The height stays O(log n), also in the worst case. A rotation changes only a few links and keeps the order."
+  deeper:
+    - title: "`TreeMap` and other library trees"
+      text: "Java's `TreeMap` and `TreeSet` are red-black trees with `floorKey`, `ceilingKey` and `subMap`. C++ has `std::map` and `std::set`. Python has no sorted tree in the standard library. Use `bisect` with a list, or the package `sortedcontainers`."
+    - title: "`compareTo` decides, not `equals`"
+      text: "A `TreeSet` treats two objects as the same if the comparison returns 0. So `new BigDecimal(\"1.0\")` and `new BigDecimal(\"1.00\")` are one entry in a `TreeSet`, but two in a `HashSet`. If you compare tickets only by priority, the set keeps only one ticket for each priority."
+    - title: "B+ trees in databases"
+      text: "Reading a page from a disk is slow. A B+ tree stores hundreds of keys in one node, so a few levels are enough for millions of rows. The leaves are linked, which makes range queries fast."
+    - title: "Trees in interviews"
+      text: "Usual tasks are the height, a level-by-level output, the lowest common parent and checking a search tree. The last one has a trap: comparing each node only with its two children is not enough. Pass a lower and an upper limit down the tree."
+diagram:
+  caption: "Searching for 30 in the balanced tree of the figure. Each comparison removes one subtree."
+  nodes:
+    - { id: q, label: "Search for 30", note: "The search starts at the root." }
+    - { id: a, label: "40: go left", note: "30 is smaller than 40. The whole right subtree is ignored.", focus: true, topic: binary-search }
+    - { id: x, label: "60 and its subtree", note: "Never visited. This is where the time is saved." }
+    - { id: b, label: "20: go right", note: "30 is larger than 20, but all values here are smaller than 40.", focus: true }
+    - { id: y, label: "10", note: "Not visited either." }
+    - { id: c, label: "30: found", note: "Three comparisons for seven values. A missing value would end at an empty place." }
+  edges:
+    - [q, a]
+    - [a, b, smaller]
+    - [a, x, skipped]
+    - [b, c, larger]
+    - [b, y, skipped]
+example:
+  title: "Three traversals, and the effect of sorted input"
+  text: >-
+    The same `insert` function builds both trees. Only the order of the values is different.
+  code:
+    lang: python
+    source: |
+      class Node:
+          def __init__(self, value):
+              self.value, self.left, self.right = value, None, None
+
+      def insert(node, value):
+          if node is None:
+              return Node(value)
+          if value < node.value:
+              node.left = insert(node.left, value)
+          elif value > node.value:              # equal values are ignored
+              node.right = insert(node.right, value)
+          return node
+
+      def height(node):
+          return 0 if node is None else 1 + max(height(node.left), height(node.right))
+
+      def walk(node, order):
+          if node is None:
+              return []
+          left, right, me = walk(node.left, order), walk(node.right, order), [node.value]
+          return {"pre": me + left + right, "in": left + me + right, "post": left + right + me}[order]
+
+      good = chain = None
+      for value in [40, 20, 60, 10, 30, 50, 70]:
+          good = insert(good, value)
+      for value in [10, 20, 30, 40, 50, 60, 70]:
+          chain = insert(chain, value)
+      for order in ("pre", "in", "post"):
+          print(order, walk(good, order))
+      print("height:", height(good), "and", height(chain))
+    output: |
+      pre [40, 20, 10, 30, 60, 50, 70]
+      in [10, 20, 30, 40, 50, 60, 70]
+      post [10, 30, 20, 50, 70, 60, 40]
+      height: 3 and 7
+  explain:
+    - "In-order gives the sorted values for both trees, because both follow the rule of a search tree."
+    - "The height is 3 or 7 for the same data. With 1,000 sorted values, this recursive `insert` would reach Python's recursion limit."
+    - "`walk` creates many small lists, which is easy to read. For large trees, add to one shared list or write a generator."
+related:
+  - { topic: recursion, why: "Each subtree is a tree, so most tree functions are recursive." }
+  - { topic: heaps, why: "Also a tree, but it only keeps the smallest or largest value at the top." }
+  - { topic: graphs, why: "A tree is a connected graph without cycles." }
+  - { topic: hash-tables, why: "Faster for exact keys, but without order." }
+  - { topic: indexing, why: "Shows how a database uses B+ trees." }
+pros:
+  - "Search, insert and delete in O(log n) when balanced."
+  - "Keeps the data sorted: ranges, nearest keys, minimum and maximum."
+  - Shows real hierarchies directly.
+cons:
+  - "A simple search tree can become a chain with O(n) operations."
+  - "Slower than a hash table for exact lookups."
+  - "Each node needs memory for its links and is slow to load."
+useWhen: "Use a sorted map such as `TreeMap` when you need lookups **and** order, for example the last price before a given date. Use your own tree classes for data that is a hierarchy."
+avoidWhen: "If you only look up exact keys, use a hash table. If the data never changes, a sorted array with binary search is smaller and faster. Do not write a balanced tree yourself for production."
+revision:
+  - "Binary search tree: smaller values left, larger values right, for every node."
+  - "The cost is O(height): O(log n) if balanced, O(n) if it is a chain."
+  - "In-order traversal of a search tree gives sorted values."
+  - Sorted input is the worst case for a simple search tree.
+  - "Use `TreeMap` or `std::map`. In Python, use `bisect` or `sortedcontainers`."
+basics:
+  - q: "What is the top node of a tree called?"
+    options: ["Leaf", "Head", "Root", "Edge"]
+    answer: 2
+    why: "Every path in the tree starts at the root. A leaf is a node without children."
+  - q: "Where are smaller values in a binary search tree?"
+    options: ["In the left subtree", "In the right subtree", "Always in the root", "In any free place"]
+    answer: 0
+    why: "Smaller values are on the left and larger ones on the right. This is true for every node."
+  - q: "Which traversal of a binary search tree gives sorted values?"
+    options: ["Pre-order", "In-order", "Post-order", "Level by level"]
+    answer: 1
+    why: "In-order visits the smaller values first, then the node, then the larger values."
+quiz:
+  - q: "A self-written search tree is loaded with ticket IDs in rising order. Searches become slow. Why?"
+    options:
+      - "The IDs are too large for the nodes."
+      - "The tree must be sorted again after loading."
+      - "The tree has too many leaves on one level."
+      - "The tree is a chain with one node per level."
+    answer: 3
+    why: "Each new ID is larger than all others and goes to the right. The height is `n`. A self-balancing tree avoids this."
+  - q: "You must find the last exchange rate at or before a given time, and new rates arrive all the time. What fits best in Java?"
+    options:
+      - "`HashMap` with a loop over all times"
+      - "`TreeMap` with `floorEntry(time)`"
+      - "`ArrayList` that is sorted after each insert"
+      - "`HashSet` with `contains(time)`"
+    answer: 1
+    why: "`floorEntry` returns the entry with the largest key that is less than or equal to the given one, in O(log n). A hash map knows only exact keys."
+  - q: "A check for a valid search tree tests only `left.value < node.value < right.value` for each node. Which tree does it accept by mistake?"
+    options:
+      - "A tree with a 50 somewhere in the left part of root 40"
+      - "A tree with a single node and no children"
+      - "A tree where each node has only a right child"
+      - "A tree with a left child that is larger than its parent"
+    answer: 0
+    why: "50 can be the right child of 20 and pass the local test, but everything left of 40 must be smaller than 40. Pass limits down the tree."
+  - q: "You need the total size of every folder, including its subfolders. Which order of visits fits?"
+    options:
+      - "Pre-order, because the parent comes first"
+      - "In-order, because the sizes are sorted"
+      - "Post-order, because children come first"
+      - "Any order, because the sizes are added later"
+    answer: 2
+    why: "The size of a folder is known only after the sizes of its subfolders are known."
+task:
+  title: Check a binary search tree
+  goal: Write a check that finds hidden mistakes.
+  steps:
+    - "Copy the code of the example and add a function `contains(node, value)`."
+    - "Write `is_search_tree(node, low, high)`. Each node must be between the two limits, and the limits become tighter on the way down."
+    - "Build a correct tree. Then change one value deep in the left part to a value that is larger than the root."
+    - "Compare your function with a simple check of the two children."
+  hint: "Start with `None` for both limits. When you go left, the value of the node becomes the new upper limit."
+  done: "Your function rejects the changed tree, and the simple check accepts it."
+card:
+  meaning: A structure with one root in which every other node has exactly one parent.
+  purpose: "Stores hierarchies, and as a balanced search tree keeps data sorted with O(log n) operations."
+  example: "`TreeMap.floorKey(100)` finds the largest key that is not above 100."

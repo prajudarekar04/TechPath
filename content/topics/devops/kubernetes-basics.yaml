@@ -1,0 +1,186 @@
+id: kubernetes-basics
+intro: >-
+  Kubernetes runs containers on a group of machines, called a cluster. You describe the wanted state, for example "three copies of this image",
+  and Kubernetes works all the time to reach it. If a container crashes or a machine fails, it starts a replacement. The name is
+  often shortened to K8s.
+why: >-
+  Docker Compose works on one machine. If that machine fails, everything is down. With many services on many machines, somebody has
+  to decide where each container runs, restart it, replace versions without a pause and connect the copies. Kubernetes does this
+  automatically. The price is a large system that you have to learn and to operate.
+how:
+  steps:
+    - title: Cluster and nodes
+      text: "The machines are called **nodes**. The control plane stores the wanted state and makes the decisions. You talk to it with `kubectl` and YAML files. Most teams rent a managed cluster, for example Amazon EKS, Azure AKS or Google GKE."
+    - title: Pod
+      text: "A **pod** is the smallest unit: one container, or a few that belong closely together. Pods are replaced and never repaired. A new pod gets a new name and a new IP address, so nothing should depend on a single pod."
+    - title: Deployment
+      text: "A **Deployment** keeps the wanted number of equal pods running. If you change the image, it starts new pods, waits until they are ready and then stops old ones. `kubectl rollout undo deployment/ticket-api` goes back to the version before."
+    - title: Service
+      text: "A **Service** gives the changing pods one stable name and address. It finds its pods through **labels**: its `selector` must be equal to the labels of the pods. Other pods simply call `http://ticket-api`. For access from the internet, you add an Ingress, a Gateway or a load balancer."
+    - title: Probes
+      text: "The **readiness probe** asks: may this pod receive requests? If not, it gets no traffic. The **liveness probe** asks: is the process stuck? If so, the container is restarted. A **startup probe** gives slow programs time before the other two begin."
+    - title: "`requests` and `limits`"
+      text: "`requests` are reserved: Kubernetes looks for a node with this much free CPU and memory. `limits` are the maximum. Above the CPU limit the container is slowed down. Above the memory limit it is killed (`OOMKilled`)."
+    - title: ConfigMap and Secret
+      text: "Settings are kept in a **ConfigMap** and confidential values in a **Secret**, both outside the image. The values in a Secret are only encoded with Base64, not encrypted. Limit who may read Secrets, and switch on encryption for the storage of the cluster."
+  deeper:
+    - title: What the status of a pod tells you
+      text: "`Pending`: no node has enough free resources. `ImagePullBackOff`: wrong image name or no access to the registry. `CrashLoopBackOff`: the program starts and ends again and again. Look at the events with `kubectl describe pod NAME`, and at the last crash with `kubectl logs NAME --previous`."
+    - title: A liveness probe can make things worse
+      text: "If it checks the database, a short database problem restarts all pods at once. It should test only the process itself. Leave it out if you do not know a case in which a restart helps."
+    - title: Stopping without lost requests
+      text: "A pod that is stopped receives `SIGTERM` and has 30 seconds by default. At the same moment it is removed from the Service, but some requests can still arrive. The program should finish them. Many teams add a short wait before it stops."
+    - title: A failed machine is noticed late
+      text: "If a node disappears, its pods are normally replaced only after about five minutes. Until then, the other copies carry the load. So run at least two copies, and spread them over nodes and zones."
+change:
+  title: One machine fails
+  before:
+    boxes: [[svc, "Service ticket-api", 0.5, 0], [a, "Pod A on node 1", 0, 1], [b, "Pod B on node 2", 1, 1]]
+    links: [[svc, a, requests], [svc, b, requests]]
+  action: node 2 is switched off
+  after:
+    boxes: [[svc, "Service ticket-api", 0.5, 0], [a, "Pod A on node 1", 0, 1], [c, "Pod C on node 3", 1, 1]]
+    links: [[svc, a, requests], [svc, c, requests]]
+  why: "The Deployment wants two pods. Only one is left, so Kubernetes creates a new one on another node. The Service finds it through its label, and the callers do not change anything."
+diagram:
+  caption: You change the wanted state. Controllers make the cluster follow.
+  nodes:
+    - { id: yaml, label: YAML in Git, note: "Describes the Deployment and the Service.", topic: git-github }
+    - { id: api, label: Control plane, note: "Stores the wanted state and compares it with reality again and again.", focus: true }
+    - { id: dep, label: "Deployment: 3 copies", note: "Creates pods until three are running.", focus: true }
+    - { id: p1, label: Pod on node 1, note: "Ready, so it receives requests.", topic: docker-containers }
+    - { id: p2, label: Pod on node 2, note: "Not ready yet: the readiness probe fails, so there is no traffic." }
+    - { id: svc, label: Service, note: "Stable name. Knows the pods with the right label that are ready.", focus: true }
+    - { id: ing, label: Ingress or Gateway, note: "Brings HTTPS requests from outside into the cluster." }
+    - { id: user, label: Users, note: "See one address, never a single pod.", topic: networking-basics }
+  edges:
+    - [yaml, api, kubectl apply]
+    - [api, dep]
+    - [dep, p1, creates]
+    - [dep, p2, creates]
+    - [user, ing, HTTPS]
+    - [ing, svc]
+    - [svc, p1, requests]
+example:
+  title: Three copies behind one name
+  text: >-
+    The file contains a Deployment and a Service. `kubectl apply -f app.yaml` creates both. Applying it again after a change
+    updates only what is different.
+  code:
+    lang: yaml
+    source: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: ticket-api }
+      spec:
+        replicas: 3
+        selector:
+          matchLabels: { app: ticket-api }
+        template:
+          metadata:
+            labels: { app: ticket-api }
+          spec:
+            containers:
+              - name: api
+                image: ghcr.io/example/ticket-api:1.4.0
+                ports: [{ containerPort: 8080 }]
+                readinessProbe:
+                  httpGet: { path: /health, port: 8080 }
+                resources:
+                  requests: { cpu: 100m, memory: 128Mi }
+                  limits: { memory: 256Mi }
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata: { name: ticket-api }
+      spec:
+        selector: { app: ticket-api }
+        ports: [{ port: 80, targetPort: 8080 }]
+  explain:
+    - "`100m` is a tenth of a CPU core. `128Mi` is 128 mebibytes."
+    - "`port` is the port of the Service, `targetPort` the one inside the container."
+    - "With an image tag that does not exist, the new pod shows `ErrImagePull`. The three old pods continue to answer, because the new one is never ready."
+    - "If the Service gives no answer, run `kubectl get endpointslices`. An empty list usually means that selector and labels differ."
+related:
+  - { topic: docker-compose, why: "The simple solution for one machine. Try it first." }
+  - { topic: docker-images, why: "Kubernetes runs the images that you build. Use fixed version tags." }
+  - { topic: cloud-services, why: "A managed container service gives many of the benefits with far less work." }
+  - { topic: observability, why: "With many short-lived pods you need central logs and metrics." }
+  - { topic: deployment-basics, why: "Explains readiness, rollback and database changes for every platform." }
+pros:
+  - "Crashed containers and failed machines are replaced automatically."
+  - Updates without a pause, and a quick way back.
+  - The same description works with every large provider.
+cons:
+  - Many new terms, and mistakes are spread over many places.
+  - "The cluster itself needs updates several times a year."
+  - Costs for machines and people, even when there is little load.
+useWhen: "It is worth it when you have many services, several teams or strict availability goals, and people who can operate the cluster."
+avoidWhen: "It is too much for one or two services, for a small team without operations experience and for a prototype. Use Compose on one server or a managed container service such as Cloud Run, Azure Container Apps or AWS Fargate."
+revision:
+  - "You describe the wanted state, and Kubernetes keeps it."
+  - "Deployment = number and version of pods. Service = stable name for them."
+  - "Readiness controls traffic; liveness restarts."
+  - "`requests` decide where a pod fits. Above the memory limit it is killed."
+  - "`kubectl describe` and `kubectl logs --previous` explain most start problems."
+basics:
+  - q: "What is a pod in Kubernetes?"
+    options: ["A large data centre with many nodes", "The smallest unit that is started", "A backup of the whole cluster", "A user with access to the cluster"]
+    answer: 1
+    why: "Usually a pod holds one container of your application."
+  - q: "What does a Deployment do?"
+    options: ["It writes the program code", "It stores passwords", "It draws a map of the network", "It keeps a number of equal pods running"]
+    answer: 3
+    why: "If a pod disappears, the Deployment has a new one created."
+  - q: "Why do you need a Service?"
+    options: ["Pods come and go, but the name must stay", "Pods cannot use the network without a user", "It makes the images smaller", "It translates the program into another language"]
+    answer: 0
+    why: "Callers use the stable name of the Service and do not need the address of a pod."
+quiz:
+  - q: "A pod is `Running`, but the Service sends it no requests. The labels are correct. What is the most likely reason?"
+    options:
+      - "The image has a version number instead of `latest`"
+      - "The pod has no liveness probe"
+      - "The readiness probe is failing"
+      - "The Deployment has more than one copy"
+    answer: 2
+    why: "`Running` means only that the process was started. Traffic arrives after the readiness probe succeeds."
+  - q: "New pods stay `Pending`. `kubectl describe pod` says `Insufficient memory`. What does it mean?"
+    options:
+      - "No node has as much free memory as the pod requests"
+      - "The program has used more memory than its limit"
+      - "The image is too large for the registry"
+      - "The Service has too many connections"
+    answer: 0
+    why: "The scheduler counts the `requests`. Lower them if they are too high, or add a node. Reaching the limit would show `OOMKilled`."
+  - q: "The database is slow for one minute, and suddenly all API pods restart. Which setting caused this?"
+    options:
+      - "A Service with a wrong port"
+      - "A Deployment with three copies"
+      - "A memory request that is too low"
+      - "A liveness probe that queries the database"
+    answer: 3
+    why: "A restart does not repair the database, and it removes all copies at the same time. Liveness should test only the process."
+  - q: "Three developers run a web application with one database and 200 users. Which start makes sense?"
+    options:
+      - "Their own Kubernetes cluster with three control planes"
+      - "A managed container service and a managed database"
+      - "One Kubernetes cluster for each developer"
+      - "Kubernetes on one single server"
+    answer: 1
+    why: "It gives restarts and updates without a pause, and nobody has to operate a cluster. The images can move to Kubernetes later."
+task:
+  title: Break a small cluster on purpose
+  goal: See how Kubernetes repairs itself, and read the messages when it cannot.
+  steps:
+    - "Install `kubectl` and `kind`, which runs a cluster in Docker containers. Create one with `kind create cluster`."
+    - "Apply the example with an image you built. Load it with `kind load docker-image NAME:TAG`."
+    - "Delete a pod and watch `kubectl get pods -w`."
+    - "Set an image tag that does not exist. Check that the old pods still answer, then use `kubectl rollout undo`."
+    - "Request 500 CPUs and find the reason for `Pending`. Delete the cluster with `kind delete cluster`."
+  hint: "Your image needs an address `/health` on port 8080, or the probe never succeeds. `kubectl port-forward service/ticket-api 8080:80` makes the Service available on your computer."
+  done: "You have seen a replaced pod, `ErrImagePull` or `ImagePullBackOff`, and `Pending`, and you can name the cause of each."
+card:
+  meaning: A system that keeps a described number of containers running on many machines.
+  purpose: "Automatic replacement, updates without a pause and stable names for changing copies."
+  example: "`replicas: 3` in a Deployment, with a Service in front of it."

@@ -1,0 +1,164 @@
+id: big-o
+intro: >-
+  Big-O notation describes how the work of a program grows when its input grows. It does not tell you the time in
+  seconds. It tells you what happens when 1,000 tickets become 2,000: the same work, twice the work, or four times the
+  work. With this you can compare two solutions before you write them.
+why: >-
+  A time measurement depends on the computer, the language and the test data. Code that needs 5 milliseconds with 100
+  rows can need several minutes with 100,000 rows, and the small test does not show it. Developers needed a way to
+  describe the solution itself. Big-O does this by counting steps and looking only at how the count grows.
+how:
+  steps:
+    - title: "The input size n"
+      text: "Decide what grows: the number of tickets, characters or connections. Call it `n`. If two sizes grow independently, use two letters. Comparing every ticket with every user is O(n × m), not O(n²)."
+    - title: Counting steps
+      text: "One loop over the input makes about `n` steps. A loop inside a loop over the same input makes about `n²`. Two loops one after the other make `2n`, which is still linear."
+    - title: Constant factors and small terms
+      text: "Keep the part that grows fastest and drop its factor. `3n² + 50n + 200` becomes O(n²). For large `n` the other parts hardly matter."
+    - title: "The common classes"
+      text: "From slow to fast growth: O(1) constant, O(log n) logarithmic, O(n) linear, O(n log n), O(n²) quadratic, O(2ⁿ) exponential. Halving the data in every step gives log n: a million items need about 20 steps."
+    - title: "Best, average and worst case"
+      text: "The same code can have different costs. A linear search may find the value first (1 step) or last (`n` steps). Always say which case you mean. A hash table lookup is O(1) on average, but O(n) in the worst case."
+    - title: Space complexity
+      text: "Big-O also describes extra memory. A set of all seen values makes a search faster and costs O(n) memory. Recursion uses memory too: one stack frame for each open call."
+  deeper:
+    - title: Amortised cost
+      text: "Adding to a dynamic array is usually one step, but sometimes the array is full and all items are copied to a larger one. The copies are rare. Over `n` additions the total is O(n), so one addition is **amortised** O(1). This is a guarantee for the whole sequence and not a statement about chance, but a single call can still be slow."
+    - title: Hidden loops
+      text: "A line without a loop can still be O(n): `x in some_list`, `list.insert(0, x)` or a slice `items[1:]` in Python, and `list.contains(x)` or `list.remove(0)` on a Java `ArrayList`. Inside a loop they make the code quadratic."
+    - title: "O, Ω and Θ"
+      text: "Strictly, O is an upper limit, Ω a lower limit and Θ both. In daily use people say O and mean the tight limit. An O(n) algorithm is formally also O(n²), but that answer helps nobody."
+    - title: "Complexity questions in interviews"
+      text: "After almost every coding task comes the question about time and space. State both, name the case, and say what `n` is. A good answer starts with the simple solution and its cost, and then explains which repeated work can be removed."
+diagram:
+  caption: How to find the Big-O of a piece of code. The last step is to check whether the growth matters for your data.
+  nodes:
+    - { id: code, label: Piece of code, note: "For example a function that searches for duplicate tickets." }
+    - { id: n, label: "Choose the input size n", note: "Say what grows: tickets, characters, connections." }
+    - { id: loops, label: Loops and hidden loops, note: "Nested loops multiply, loops one after the other add. Library calls such as `contains` count too.", topic: arrays-two-pointers }
+    - { id: rec, label: Recursive calls, note: "Count how many calls there are and how much work each one does.", topic: recursion }
+    - { id: sum, label: "Step count, e.g. 3n² + 50n", note: "The exact numbers are not important." }
+    - { id: o, label: "Big-O: O(n²)", note: "Only the fastest growing part, without its factor.", focus: true }
+    - { id: decide, label: "Fast enough for real data?", note: "1,000 items: a million steps, no problem. A million items: 10¹² steps, much too slow." }
+  edges:
+    - [code, n]
+    - [n, loops]
+    - [n, rec]
+    - [loops, sum]
+    - [rec, sum]
+    - [sum, o, drop small parts]
+    - [o, decide]
+example:
+  title: Two ways to find a duplicate, counted
+  text: >-
+    Both functions look for a repeated ticket number and return the number of loop steps. The data has no duplicate. This is the
+    worst case, because neither function can stop early.
+  code:
+    lang: python
+    source: |
+      def compare_pairs(items):              # O(n²) time, O(1) memory
+          steps = 0
+          for i in range(len(items)):
+              for j in range(i + 1, len(items)):
+                  steps += 1
+                  if items[i] == items[j]:
+                      return steps
+          return steps
+
+      def remember_seen(items):              # O(n) time on average, O(n) memory
+          steps, seen = 0, set()
+          for item in items:
+              steps += 1
+              if item in seen:
+                  return steps
+              seen.add(item)
+          return steps
+
+      for n in (100, 200, 400):
+          numbers = list(range(n))
+          print(n, compare_pairs(numbers), remember_seen(numbers))
+    output: |
+      100 4950 100
+      200 19900 200
+      400 79800 400
+  explain:
+    - "When `n` doubles, the first count grows about four times and the second one doubles. That is the difference between O(n²) and O(n)."
+    - "The inner loop makes n(n − 1)/2 steps. The factor ½ and the smaller part disappear in Big-O."
+    - "The second solution uses memory to save time. This exchange is very common."
+related:
+  - { topic: hash-tables, why: "A set or map is the most common way to turn O(n²) into O(n)." }
+  - { topic: binary-search, why: "The standard example of O(log n)." }
+  - { topic: sorting, why: "Shows why O(n log n) is so much better than O(n²)." }
+  - { topic: indexing, why: "A database index replaces an O(n) table scan with an O(log n) search." }
+pros:
+  - Compares solutions before any code is written.
+  - Does not depend on the computer or the language.
+  - Shows problems that small test data hides.
+cons:
+  - It hides constant factors, which can matter more than the class for small inputs.
+  - "It counts all steps as equal, although a network call costs far more than an addition."
+  - It says nothing about how often the worst case really happens.
+useWhen: "Use it when data can grow, when code has nested loops or runs in a request, and to choose between data structures."
+avoidWhen: "Do not optimise by Big-O alone for small, fixed inputs. For 20 items a simple loop is fine. When real speed matters, measure with a profiler as well."
+revision:
+  - "Big-O describes growth, not seconds."
+  - Keep the fastest growing part and drop constant factors.
+  - "Nested loops multiply, loops in sequence add."
+  - "Say which case you mean: best, average, worst or amortised."
+  - State time and extra memory together.
+basics:
+  - q: "What does Big-O notation describe?"
+    options: ["How many lines the code has", "How work grows with the input", "How many seconds the code runs", "How many bugs the code has"]
+    answer: 1
+    why: "Big-O looks at growth. The exact time depends on the computer."
+  - q: "What is the cost of one loop over n items with a fixed amount of work in each step?"
+    options: ["O(1)", "O(log n)", "O(n²)", "O(n)"]
+    answer: 3
+    why: "The loop runs `n` times, so the work grows in step with `n`."
+  - q: "Which cost grows most slowly for large n?"
+    options: ["O(log n)", "O(n log n)", "O(n²)", "O(n)"]
+    answer: 0
+    why: "With O(log n), doubling the data adds only about one step."
+quiz:
+  - q: "A Python function loops over 50,000 numbers and runs `if x in done_list` each time. `done_list` also grows to 50,000. What is the time cost?"
+    options:
+      - "O(n), because there is only one loop"
+      - "O(n log n), because the list is searched"
+      - "O(n²), because `in` walks through the list"
+      - "O(1), because `in` is a built-in operator"
+    answer: 2
+    why: "`in` on a list compares item by item. It is a hidden loop inside your loop. A set makes the whole function O(n) on average."
+  - q: "An export makes `n²` steps and takes 2 seconds for 10,000 rows. About how long will 40,000 rows take?"
+    options: ["32 seconds", "8 seconds", "4 seconds", "160 seconds"]
+    answer: 0
+    why: "Four times the data means 4² = 16 times the work: 16 × 2 = 32 seconds."
+  - q: "Why is adding to the end of an `ArrayList` called amortised O(1)?"
+    options:
+      - "Every single call takes the same time."
+      - "It is O(1) only when the list is sorted."
+      - "The rare copies are spread over many cheap calls."
+      - "The list never has to copy its items."
+    answer: 2
+    why: "A full array is copied to a larger one, which costs O(n). This happens so rarely that the total for `n` additions stays O(n)."
+  - q: "Solution A is O(n²), solution B is O(n log n). For lists of 15 items, A is measured to be faster. What explains this?"
+    options:
+      - "The measurement must be wrong, because B has the better class."
+      - "B has larger constant costs, which matter for small n."
+      - "Big-O is only valid for sorted lists."
+      - "O(n²) is always faster when the data fits in memory."
+    answer: 1
+    why: "Big-O ignores constant factors. That is why real sort functions use insertion sort for very short parts."
+task:
+  title: See the growth in your own measurements
+  goal: Connect the step count with real time.
+  steps:
+    - "Run the example and add `n = 800`. Predict both counts before you run it."
+    - "Measure both functions with `time.perf_counter()` for 1,000, 2,000 and 4,000 items."
+    - "Divide each time by the one before it. Look for a factor near 4 and near 2."
+    - "Replace the set by a list and measure again. Explain the result."
+  hint: "Very short times are not stable. Repeat each measurement several times and use the smallest value."
+  done: "You can show the factors 4 and 2 in your own numbers and explain why the list version became quadratic."
+card:
+  meaning: A notation for how the time or memory of an algorithm grows with the input.
+  purpose: Shows early which solution will still work when the data becomes large.
+  example: "Comparing all pairs is O(n²), using a set is O(n) on average."

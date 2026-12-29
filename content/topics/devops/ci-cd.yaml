@@ -1,0 +1,178 @@
+id: ci-cd
+intro: >-
+  Continuous Integration (CI) builds and tests every change automatically. Continuous Delivery (CD) keeps each tested version ready for release,
+  and continuous deployment also releases it without a manual step. The steps are written in a file next to the code and are
+  called a pipeline.
+why: >-
+  If tests run only on somebody's laptop, they are forgotten on busy days. If a release is a list of 20 manual steps, one is missed
+  sooner or later. Teams then release rarely, each release becomes large, and errors are hard to find among many changes. A pipeline
+  does the same steps every time, so small and frequent releases become possible.
+how:
+  steps:
+    - title: Workflow, job and step
+      text: "In GitHub Actions, a **workflow** is a YAML file in `.github/workflows`. `on` names the events that start it. It contains **jobs**, and each job has **steps**. A step runs a command (`run`) or a ready-made action (`uses`). Each job gets a fresh machine, so files from one job are not in the next one."
+    - title: Order and conditions
+      text: "Jobs run at the same time unless you connect them with `needs`. With `if` a job runs only in certain cases, for example on the `main` branch. A step that ends with an exit code other than 0 stops the job."
+    - title: Caching dependencies
+      text: "Downloading packages often takes longer than the tests. A cache keeps them between runs, with the lock file or `pom.xml` as the key. A cache only saves time: the pipeline must also work when it is empty."
+    - title: Secrets and permissions
+      text: "Keys are stored in the settings of the repository or of an environment, and are read with `${{ secrets.NAME }}`. Give the automatic `GITHUB_TOKEN` only the rights that the job needs. Many clouds also accept a short-lived identity (OpenID Connect, OIDC) from the pipeline. Then no permanent key exists that could be stolen."
+    - title: One version for every stage
+      text: "Build the package or image once and give it the commit ID as its tag. Test and production then run the same image, and you can always tell which code is running."
+    - title: Deployment strategies
+      text: "**Rolling** replaces copies one after another. **Blue-green** prepares a second environment and switches the traffic. **Canary** sends a few percent of the users to the new version first and compares the error rate. All of them need a health check, and for some time both versions run together."
+    - title: Rollback and database migrations
+      text: "To roll back, deploy the previous image again. This is safe only if the old code works with the current database. So first **expand** (add the new column) and **contract** (remove the old one) some releases later, when nobody wants to go back."
+  deeper:
+    - title: Pull requests from strangers
+      text: "Everybody can change the workflow or a test in a pull request from a fork. For this reason, GitHub does not give secrets to the `pull_request` event from forks. The event `pull_request_target` does have secrets, so never check out and run the foreign code there."
+    - title: Actions are foreign code
+      text: "`uses: some/action@v2` runs code of other people, with access to your job. The owner can move the tag `v2` to another commit. For actions outside your trust, write the full commit ID instead of the tag, and let a tool propose updates."
+    - title: Text from users in `run`
+      text: "`run: echo \"${{ github.event.pull_request.title }}\"` puts the title into the script before the shell starts, so a title can contain commands. Pass it as an environment variable under `env` and use `\"$TITLE\"`."
+    - title: "`run` and pipes"
+      text: "On Linux, a step without a `shell` setting stops at errors, but does not use `pipefail`. In `./test.sh | tee log.txt`, a failed test is not noticed. Write `shell: bash`, which switches `pipefail` on."
+diagram:
+  caption: Every change is tested. Only a commit on the main branch goes further.
+  nodes:
+    - { id: pr, label: Pull request, note: "A change proposal starts the pipeline.", topic: branching-merging }
+    - { id: test, label: "Job: test", note: "Builds the code and runs all tests on a fresh machine.", topic: testing, focus: true }
+    - { id: main, label: Merge to main, note: "Allowed only when the tests have passed and somebody has reviewed the change." }
+    - { id: img, label: "Image with commit ID", note: "Built once and stored in the registry.", topic: docker-images, focus: true }
+    - { id: ok, label: Approval, note: "Optional. The production environment can wait for a person." }
+    - { id: prod, label: Production, note: "Migration first, then the new version step by step.", topic: deployment-basics }
+    - { id: check, label: Health and errors, note: "The numbers after the release decide whether it stays.", topic: observability }
+    - { id: back, label: Previous image, note: "Rollback: deploy the last good commit ID again." }
+  edges:
+    - [pr, test]
+    - [test, main, tests passed]
+    - [main, img]
+    - [img, ok]
+    - [ok, prod]
+    - [prod, check]
+    - [check, back, error rate rises]
+example:
+  title: Test every change, release the main branch
+  text: >-
+    The job `test` runs for pull requests and for `main`. The job `release` runs only on `main`, builds one image and
+    calls the team's own script `deploy.sh`.
+  code:
+    lang: yaml
+    source: |
+      name: release
+      on:
+        pull_request:
+        push: { branches: [main] }
+      permissions: { contents: read }
+      env:
+        IMAGE: ghcr.io/example/smartdesk:${{ github.sha }}
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-java@v6
+              with: { distribution: temurin, java-version: 21, cache: maven }
+            - run: ./mvnw -B verify
+        release:
+          needs: test
+          if: github.ref == 'refs/heads/main'
+          runs-on: ubuntu-latest
+          environment: production
+          concurrency: production
+          permissions: { contents: read, packages: write }
+          steps:
+            - uses: actions/checkout@v7
+            - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+            - run: docker build -t "$IMAGE" . && docker push "$IMAGE"
+            - run: ./deploy.sh "$IMAGE"
+              env: { DEPLOY_KEY: "${{ secrets.DEPLOY_KEY }}" }
+  explain:
+    - "`concurrency: production` prevents two releases at the same time."
+    - "`environment: production` can ask for an approval and can have its own secrets."
+    - "For a rollback, the script runs again with the ID of an older commit. Nothing is compiled."
+    - "The version numbers of the actions are from December 2026. Look up the current ones before you copy them."
+related:
+  - { topic: testing, why: "A pipeline is only as good as the tests it runs." }
+  - { topic: branching-merging, why: "Protected branches accept a merge only when the pipeline is green." }
+  - { topic: docker-images, why: "The image is the package that the pipeline produces." }
+  - { topic: deployment-basics, why: "Explains the release itself: health checks, settings and database steps." }
+  - { topic: infrastructure-as-code, why: "Servers and networks can go through the same review and pipeline." }
+pros:
+  - Errors are found minutes after the change, while the author still knows it.
+  - Every release follows the same tested steps.
+  - It is recorded who released which version and when.
+cons:
+  - Slow or unreliable tests make people ignore the result.
+  - The pipeline holds powerful keys, so it is a target for attackers.
+  - Workflow files differ between providers, so a move costs work.
+useWhen: "Start with automatic tests for each pull request, even in a project with one person. Automate the release when you do it more than now and then."
+avoidWhen: "Do not deploy automatically to production without tests, a health check and a tried way back. A prototype that you throw away needs no pipeline."
+revision:
+  - "CI tests every change; CD keeps each version ready or releases it."
+  - "Workflow > job > step. `needs` sets the order of jobs."
+  - "Build one image and use its commit ID in every environment."
+  - "Secrets come from the settings, with as few rights as possible."
+  - "Add to the database first and remove later, so that a rollback works."
+basics:
+  - q: "What does continuous integration do?"
+    options: ["It writes the program code", "It builds and tests every change", "It stores the passwords of users", "It connects two databases"]
+    answer: 1
+    why: "Each change is checked automatically, so errors are found early."
+  - q: "Where are GitHub Actions workflows stored?"
+    options: ["In the settings of your browser", "In a table of the database", "On the production server", "In the folder `.github/workflows`"]
+    answer: 3
+    why: "The workflow is a YAML file next to the code, so it is reviewed like the code."
+  - q: "Where does an access key for the pipeline belong?"
+    options: ["In the secret settings", "In the workflow file", "In a comment in the code", "In the README file"]
+    answer: 0
+    why: "Files in Git are visible to everybody with access, also in old versions. Secret settings are not."
+quiz:
+  - q: "Release 2.0 deleted a database column. Its error rate rises, and the team deploys the image of 1.9 again. What happens?"
+    options:
+      - "The old image brings the deleted column back"
+      - "The registry refuses to start an older image"
+      - "Version 1.9 fails because it still needs the column"
+      - "Users see 1.9 only after their cache has expired"
+    answer: 2
+    why: "A rollback changes the code and not the data. Remove a column only when no version you may return to uses it."
+  - q: "The step `./run-tests.sh | tee result.txt` is green, although the log shows failed tests. What is missing?"
+    options:
+      - "`pipefail`, for example through `shell: bash`"
+      - "A second job with `needs: test`"
+      - "A cache for the file `result.txt`"
+      - "The right to write to the repository"
+    answer: 0
+    why: "Without `pipefail`, the step has the exit code of `tee`, which succeeded."
+  - q: "A build job creates `app.jar`. The next job cannot find the file. Why?"
+    options:
+      - "Files created by `run` are deleted after each step"
+      - "The file name is missing in the `.gitignore` file"
+      - "The second job has no permission to read contents"
+      - "Each job runs on its own fresh machine"
+    answer: 3
+    why: "Use the actions for uploading and downloading artifacts, or do both steps in one job."
+  - q: "You want to notice a faulty release while it affects only a small part of the users. Which strategy fits?"
+    options:
+      - "Stopping all servers and starting the new version"
+      - "A canary release with a comparison of error rates"
+      - "A blue-green switch of all traffic at midnight"
+      - "A rolling update without a health check"
+    answer: 1
+    why: "The canary receives a few percent of the traffic. If its numbers are worse, it is removed before most users see it."
+task:
+  title: A pipeline for one of your projects
+  goal: Let each change be tested before it reaches the main branch.
+  steps:
+    - "Add a workflow that builds the project and runs its tests for `pull_request` and for `main`."
+    - "Open a pull request with a broken test, and watch the result."
+    - "In the settings, protect `main` so that a merge needs a green pipeline."
+    - "Switch on the dependency cache and compare the time of two runs."
+    - "Add a job that builds an image with the commit ID as its tag, only on `main`."
+  hint: "The free program `actionlint` finds many mistakes in workflow files before you push them."
+  done: "A change with a failing test cannot be merged, and every commit on `main` has its own image."
+card:
+  meaning: An automatic chain of steps that builds, tests and releases every change.
+  purpose: "Finds errors early and makes releases small and repeatable."
+  example: "Push to `main` → tests → image with commit ID → deployment."

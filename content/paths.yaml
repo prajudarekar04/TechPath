@@ -28,7 +28,7 @@
   for: You want a model to use live data and complete tasks in several steps.
   outcome: You can offer tools to a model and keep risky actions under human control.
   subject: ai-apps
-  topics: [ai-chatbots, function-calling, tool-calling, read-only-tools, action-tools, human-approval, ai-agents, multi-step-tasks, ai-app-architecture]
+  topics: [ai-chatbots, tool-calling, read-only-tools, action-tools, human-approval, ai-agents, multi-step-tasks, ai-app-architecture]
 - id: production
   title: Secure and run it
   for: Your application works and now has to be safe and reliable for real users.
@@ -47,3 +47,27 @@
   outcome: You can find the right line, change it safely, explain errors at the customer and decide what to modernize.
   subject: vbnet
   topics: [vbnet-unknown-code, vbnet-framework, vbnet-dependencies, vbnet-debugging, vbnet-production-errors, vbnet-safe-change, vbnet-data-safety, vbnet-performance, vbnet-modernization]
+- id: web-page
+  title: Build a web page and a React app
+  for: You are new to the web, or you write backends and want to understand the browser.
+  outcome: You can build a page that loads live data, first by hand and then with React.
+  subject: web
+  topics: [how-web-pages-load, html-structure, html-forms, css-basics, css-layout, js-basics, js-dom, js-async, js-modules-npm, typescript, react-components, react-state]
+- id: python-start
+  title: Learn Python
+  for: You start with programming, or you know another language.
+  outcome: You can write a tested Python program with its own packages.
+  subject: python
+  topics: [python-basics, python-control-flow, python-functions, python-collections, python-errors-files, python-classes, python-environments, python-typing-testing]
+- id: interview
+  title: Prepare for coding interviews
+  for: You know one programming language and want to solve typical tasks.
+  outcome: You can choose a data structure and explain the cost of your solution.
+  subject: dsa
+  topics: [big-o, arrays-two-pointers, hash-tables, linked-lists, stacks-queues, recursion, binary-search, sorting, trees, graphs]
+- id: ship-it
+  title: From your computer to the cloud
+  for: Your program works on your computer and should run somewhere else.
+  outcome: You can package an application, test it on every change and run it in the cloud.
+  subject: devops
+  topics: [linux-command-line, networking-basics, docker-containers, docker-images, docker-compose, ci-cd, cloud-services, deployment-basics]

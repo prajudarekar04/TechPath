@@ -6,7 +6,7 @@ This guide covers lessons first, then references, learning paths and case studie
 # Lessons
 
 One lesson = one YAML file: `content/topics/<subject>/<topic-id>.yaml`.
-The topic must also be listed in `content/subjects.yaml`.
+The topic must also be listed in `content/subjects.yaml`. If you add a whole subject, see point 22 in `docs/ARCHITECTURE.md`.
 Run `npm run validate` after every change; the build fails if a lesson is broken.
 
 ## Who we write for

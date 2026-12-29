@@ -6,7 +6,6 @@
 # pre  : ids of topics that should be understood first
 
 - id: foundations
-  number: 1
   title: Software Engineering Foundations
   short: Foundations
   purpose: Understand how to build, connect, test and maintain software applications.
@@ -30,8 +29,67 @@
     - { id: testing, title: Unit and integration testing, tier: essential, layer: practice, pre: [layered-architecture], summary: "Small programs that prove your code works, and keep proving it after every change." }
     - { id: software-architecture, title: Software architecture basics, tier: optional, layer: backend, pre: [layered-architecture, rest-api], summary: "The big decisions about how a system is divided and how its parts talk to each other." }
 
+- id: web
+  title: Web Development
+  short: Web
+  purpose: Understand how pages and user interfaces are built, from the first HTML tag to React.
+  why: Almost every application is used through a browser. Knowing what the browser does makes every framework easier to learn.
+  example: "Build the ticket page of a support application: first as plain HTML, then with live data, then as React components."
+  topics:
+    - { id: how-web-pages-load, title: "How a web page loads", tier: essential, layer: frontend, pre: [], summary: "What happens between typing an address and seeing a page." }
+    - { id: html-structure, title: "HTML structure and meaning", tier: essential, layer: frontend, pre: [how-web-pages-load], summary: "Describing content with elements that say what it is, not how it looks." }
+    - { id: html-forms, title: "Forms and accessibility", tier: essential, layer: frontend, pre: [html-structure], summary: "Collecting input in a way that works with a mouse, a keyboard and a screen reader." }
+    - { id: css-basics, title: "CSS rules and the box model", tier: essential, layer: frontend, pre: [html-structure], summary: "How the browser decides which style wins and how much space an element takes." }
+    - { id: css-layout, title: "Flexbox, grid and responsive layout", tier: essential, layer: frontend, pre: [css-basics], summary: "Arranging a page so that it fits a phone and a large screen." }
+    - { id: js-basics, title: "JavaScript values, functions and objects", tier: essential, layer: frontend, pre: [html-structure], summary: "The language of the browser: values, functions, objects and arrays." }
+    - { id: js-dom, title: "The page as objects: DOM and events", tier: essential, layer: frontend, pre: [js-basics], summary: "Reading and changing a page with JavaScript when the user does something." }
+    - { id: js-async, title: "Promises, async and fetch", tier: essential, layer: frontend, pre: [js-dom, http-methods], summary: "Waiting for data without freezing the page." }
+    - { id: js-modules-npm, title: "Modules, npm and build tools", tier: essential, layer: frontend, pre: [js-basics], summary: "Splitting code into files, using packages and preparing them for the browser." }
+    - { id: typescript, title: "TypeScript", tier: essential, layer: frontend, pre: [js-modules-npm], summary: "JavaScript with types that are checked before the program runs." }
+    - { id: react-components, title: "React components and props", tier: essential, layer: frontend, pre: [js-dom, js-modules-npm], summary: "Building a user interface from small functions that return a part of the page." }
+    - { id: react-state, title: "React state and effects", tier: essential, layer: frontend, pre: [react-components, js-async], summary: "Data that changes over time, and keeping the page in step with it." }
+
+- id: python
+  title: Python
+  short: Python
+  purpose: Write clear Python for scripts, tools, web services and data.
+  why: Python is short to read and has a library for almost every task. It is the usual first choice for automation, data and AI work.
+  example: "Read a list of support tickets from a file, find the late ones and publish the result as a small web API."
+  versions: "Python {{python}}"
+  topics:
+    - { id: python-basics, title: "Python values and strings", tier: essential, layer: backend, pre: [], summary: "Names, numbers, text and the first small program." }
+    - { id: python-control-flow, title: "Conditions and loops in Python", tier: essential, layer: backend, pre: [python-basics], summary: "Making decisions and repeating work, with indentation in place of brackets." }
+    - { id: python-functions, title: "Python functions and arguments", tier: essential, layer: backend, pre: [python-control-flow], summary: "Giving a name to a piece of work and passing values to it." }
+    - { id: python-collections, title: "Lists, tuples, dictionaries and sets", tier: essential, layer: backend, pre: [python-control-flow], summary: "The four built-in containers and how to choose between them." }
+    - { id: python-errors-files, title: "Errors and files in Python", tier: essential, layer: backend, pre: [python-functions, python-collections], summary: "Handling what can go wrong and reading or writing files safely." }
+    - { id: python-classes, title: "Python classes and dataclasses", tier: essential, layer: backend, pre: [python-functions, python-collections], summary: "Keeping data and the functions that belong to it together." }
+    - { id: python-environments, title: "Modules, packages and virtual environments", tier: essential, layer: practice, pre: [python-functions], summary: "Using other people's code without mixing up the versions of different projects." }
+    - { id: python-generators-decorators, title: "Generators and decorators", tier: optional, layer: backend, pre: [python-functions, python-collections], summary: "Producing values one at a time, and adding behaviour around a function." }
+    - { id: python-typing-testing, title: "Type hints and pytest", tier: essential, layer: practice, pre: [python-classes, python-environments], summary: "Finding mistakes before users do, with type checks and small tests." }
+    - { id: python-web-api, title: "A web API with Python", tier: optional, layer: backend, pre: [python-environments, python-typing-testing, rest-api], summary: "Offering functions over HTTP, with checked input and clear errors." }
+    - { id: python-pandas, title: "Working with tables in pandas", tier: optional, layer: data, pre: [python-collections, python-environments], summary: "Loading, cleaning, grouping and joining tables in a few lines." }
+
+- id: dsa
+  title: Data Structures and Algorithms
+  short: Algorithms
+  purpose: Choose the right structure for data and judge how fast a solution is.
+  why: The same task can take a millisecond or an hour. The difference is usually the data structure, not the computer. Interviews ask about this for the same reason.
+  example: "Find duplicate tickets, the shortest path between two servers and the ten most urgent requests, and explain the cost of each."
+  topics:
+    - { id: big-o, title: "Big-O: how work grows", tier: essential, layer: practice, pre: [], summary: "Describing how the running time grows when the data grows." }
+    - { id: arrays-two-pointers, title: "Arrays, strings and two pointers", tier: essential, layer: practice, pre: [big-o], summary: "Values side by side in memory, and walking through them only once." }
+    - { id: hash-tables, title: "Hash tables", tier: essential, layer: practice, pre: [arrays-two-pointers], summary: "Turning a key into a position, so that a lookup needs about one step." }
+    - { id: linked-lists, title: "Linked lists", tier: essential, layer: practice, pre: [big-o], summary: "Elements that know only their neighbour." }
+    - { id: stacks-queues, title: "Stacks and queues", tier: essential, layer: practice, pre: [linked-lists], summary: "Last in, first out, and first in, first out." }
+    - { id: recursion, title: "Recursion", tier: essential, layer: practice, pre: [stacks-queues], summary: "Solving a problem with a smaller version of the same problem." }
+    - { id: binary-search, title: "Binary search", tier: essential, layer: practice, pre: [arrays-two-pointers], summary: "Halving a sorted range until only the answer is left." }
+    - { id: sorting, title: "Sorting algorithms", tier: essential, layer: practice, pre: [recursion, big-o], summary: "How merge sort and quicksort work, and when the built-in sort is enough." }
+    - { id: trees, title: "Trees and binary search trees", tier: essential, layer: practice, pre: [recursion, binary-search], summary: "Data with parents and children, and three ways to walk through it." }
+    - { id: heaps, title: "Heaps and priority queues", tier: optional, layer: practice, pre: [trees], summary: "Always having the smallest or largest value at hand." }
+    - { id: graphs, title: "Graphs, BFS and DFS", tier: essential, layer: practice, pre: [stacks-queues, trees], summary: "Things with connections, and searching them level by level or in depth." }
+    - { id: dynamic-programming, title: "Dynamic programming", tier: advanced, layer: practice, pre: [recursion, hash-tables], summary: "Remembering the answers of small problems to solve a large one." }
+
 - id: databases
-  number: 2
   title: Databases and Data Engineering
   short: Databases
   purpose: Understand how different types of data are stored, retrieved and managed.
@@ -58,8 +116,24 @@
     - { id: graph-databases, title: Graph databases, tier: advanced, layer: data, pre: [tables-joins], summary: "Databases where relationships are first-class, so many-step connections are easy to follow." }
     - { id: time-series-databases, title: Time-series databases, tier: advanced, layer: data, pre: [indexing], summary: "Databases tuned for measurements that arrive constantly with a timestamp." }
 
+- id: devops
+  title: DevOps and Cloud
+  short: DevOps
+  purpose: Bring code from your computer to a running service, in small and repeatable steps.
+  why: Code helps nobody until it runs somewhere. Repeatable steps make releases boring, and boring releases are safe releases.
+  example: "Package the ticket service as a container, test it on every push and run it in the cloud."
+  topics:
+    - { id: linux-command-line, title: "The Linux command line", tier: essential, layer: practice, pre: [], summary: "Finding files, reading logs and combining small commands." }
+    - { id: networking-basics, title: "Networking basics", tier: essential, layer: practice, pre: [], summary: "IP addresses, ports, DNS and what to check when nothing answers." }
+    - { id: docker-containers, title: "Containers with Docker", tier: essential, layer: practice, pre: [linux-command-line, networking-basics], summary: "Running an application together with everything it needs." }
+    - { id: docker-images, title: "Building Docker images", tier: essential, layer: practice, pre: [docker-containers], summary: "Writing a Dockerfile that gives small, safe and quickly built images." }
+    - { id: docker-compose, title: "Several containers with Compose", tier: essential, layer: practice, pre: [docker-images], summary: "Starting an application, its database and its cache with one command." }
+    - { id: ci-cd, title: "CI/CD pipelines", tier: essential, layer: practice, pre: [git-github, testing], summary: "Testing and releasing every change automatically." }
+    - { id: cloud-services, title: "Cloud services", tier: essential, layer: practice, pre: [networking-basics], summary: "Renting servers, databases and storage, and knowing who is responsible for what." }
+    - { id: infrastructure-as-code, title: "Infrastructure as code", tier: optional, layer: practice, pre: [cloud-services, git-github], summary: "Describing servers and networks in files that can be reviewed and repeated." }
+    - { id: kubernetes-basics, title: "Kubernetes basics", tier: advanced, layer: practice, pre: [docker-compose, cloud-services], summary: "Keeping many containers running on many machines." }
+
 - id: llm
-  number: 3
   title: AI and LLM Fundamentals
   short: AI & LLMs
   purpose: Understand how modern AI models work and how applications communicate with them.
@@ -86,7 +160,6 @@
     - { id: api-cost-latency, title: API cost and latency, tier: essential, layer: ai, pre: [tokens, llm-requests-responses], summary: "Why model calls cost money and take seconds, and how to keep both under control." }
 
 - id: rag
-  number: 4
   title: Knowledge Retrieval and RAG
   short: RAG
   purpose: Understand how AI applications use external documents and company-specific information.
@@ -112,7 +185,6 @@
     - { id: improving-retrieval, title: Improving retrieval quality, tier: advanced, layer: knowledge, pre: [rag-limitations, full-text-search], summary: "Measuring retrieval first, then improving it with hybrid search, re-ranking and better chunks." }
 
 - id: ai-apps
-  number: 5
   title: AI Application Development
   short: AI Apps & Agents
   purpose: Understand how AI moves beyond answering questions and starts interacting with software systems.
@@ -121,8 +193,7 @@
   topics:
     - { id: ai-chatbots, title: AI chatbots, tier: essential, layer: ai, pre: [llm-requests-responses, system-prompts], summary: "A conversation interface around an LLM, with the history managed by your application." }
     - { id: tools-functions, title: Tools and functions, tier: essential, layer: tools, pre: [ai-chatbots, layered-architecture], summary: "Ordinary methods in your backend that you choose to offer to a model." }
-    - { id: function-calling, title: Function calling, tier: essential, layer: tools, pre: [tools-functions, structured-output], summary: "The model returns the name and arguments of a function; your code decides whether to run it." }
-    - { id: tool-calling, title: Tool calling, tier: essential, layer: tools, pre: [function-calling], summary: "The full round trip: the model requests a tool, your code runs it, the result goes back." }
+    - { id: tool-calling, title: Tool calling (function calling), tier: essential, layer: tools, pre: [tools-functions, structured-output], summary: "The model asks for a function with its arguments, your code checks and runs it, and the result goes back." }
     - { id: connecting-apis, title: Connecting APIs with LLMs, tier: essential, layer: tools, pre: [tool-calling, rest-api], summary: "Wrapping existing REST APIs so a model can use them simply and safely." }
     - { id: read-only-tools, title: Read-only tools, tier: essential, layer: tools, pre: [tool-calling], summary: "Tools that only look things up, and the safest place to begin." }
     - { id: action-tools, title: Action-taking tools, tier: essential, layer: tools, pre: [read-only-tools], summary: "Tools that change something, and so need permission checks, confirmation and an audit trail." }
@@ -137,7 +208,6 @@
     - { id: multi-agent, title: Multi-agent concepts, tier: advanced, layer: ai, pre: [agent-orchestration], summary: "Several specialised agents sharing a job, and why one is usually enough." }
 
 - id: security
-  number: 6
   title: "Security, Reliability and Deployment"
   short: Security & Ops
   purpose: Understand how to build safe, reliable and maintainable AI applications.
@@ -167,7 +237,6 @@
     - { id: cloud-vs-onprem, title: Cloud vs On-premise deployment, tier: optional, layer: guard, pre: [deployment-basics, sensitive-data], summary: "Who runs the machines and the model, and what that means for data, cost and effort." }
 
 - id: vbnet
-  number: 7
   title: VB.NET Development
   short: VB.NET
   purpose: Understand, maintain and modernize VB.NET applications, from the first line to a move to modern .NET.

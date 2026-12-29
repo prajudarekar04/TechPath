@@ -1,0 +1,172 @@
+id: python-control-flow
+intro: >-
+  Control flow is the order in which a program runs its lines. `if` runs a block only when a condition is true. `for` runs a
+  block once for each item, and `while` repeats it as long as a condition is true. Python marks a block with indentation, not with brackets.
+why: >-
+  Without conditions and loops, a program could do the same steps only once, in a fixed order. In languages with curly brackets,
+  the indentation can say one thing and the brackets another, and readers trust the wrong one. In Python the indentation is the
+  structure, so the code does what it looks like.
+how:
+  steps:
+    - title: "`if`, `elif` and `else`"
+      text: "Python checks the conditions from top to bottom and runs only the first block that fits. Put the most special case first. If `hours > 24` comes before `hours > 72`, the second one is never reached."
+    - title: Indentation
+      text: "A line that ends with `:` starts a block. Indent the block by four spaces. Mixing tabs and spaces can raise `TabError`. One line with the wrong indentation can belong to the wrong block without any error."
+    - title: Truth values
+      text: "`0`, `\"\"`, `[]`, `{}` and `None` count as false. Most other values count as true, also the text `\"False\"`. `if tickets:` means the list is not empty."
+    - title: "`and`, `or` and `not`"
+      text: "`state == \"OPEN\" or \"RESOLVED\"` is always true, because a text that is not empty counts as true. Write `state in (\"OPEN\", \"RESOLVED\")`. You can also chain comparisons: `24 < hours <= 72`."
+    - title: "`for` loops"
+      text: "`for ticket in tickets` gives you the items directly. You need no counter. Use `enumerate(tickets, start=1)` if you also need the position, and `zip(a, b)` to go through two lists together. `range(3)` gives 0, 1 and 2."
+    - title: "`while`, `break` and `continue`"
+      text: "Use `while` when you do not know the number of rounds, for example to try again. `break` leaves the loop. `continue` starts the next round. Something in a `while` block must make the condition false, or the loop never ends."
+  deeper:
+    - title: Changing a list during a loop
+      text: "If you remove items from a list while you loop over it, the loop skips items. `for x in [1, 2, 2, 3]` with a `remove` of every 2 leaves one 2 in the list. Build a new list instead: `[x for x in items if x != 2]`. For a dictionary, adding or removing a key raises `RuntimeError`."
+    - title: "`else` after a loop"
+      text: "A `for` or `while` loop can have an `else` block. It runs when the loop ended without `break`. It fits a search: `break` when you find the item, `else` when you do not."
+    - title: "`match`"
+      text: "Since Python 3.10, `match` compares a value with patterns, for example the shape of a dictionary. A plain name in a `case` matches everything and stores the value. `case OPEN:` therefore does not compare with a constant called `OPEN`."
+    - title: "`zip` stops early"
+      text: "`zip` stops at the shorter list and says nothing. `zip(a, b, strict=True)` raises `ValueError` when the lengths differ. This exists since Python 3.10."
+diagram:
+  caption: One round of the loop. Every item goes through the same decisions.
+  nodes:
+    - { id: list, label: "List of tickets", note: "The loop takes the items from here, one after the other.", topic: python-collections }
+    - { id: loop, label: "for ticket in tickets", note: "Gives the next item a name and runs the block.", focus: true }
+    - { id: skip, label: "Already resolved?", note: "A condition at the top removes cases that need no work.", focus: true }
+    - { id: test, label: "Waiting over 72 hours?", note: "The most special condition is checked first.", focus: true }
+    - { id: late, label: "Mark as late", note: "Only the first block that fits runs." }
+    - { id: ok, label: "Mark as in time", note: "The else block runs when no condition was true." }
+    - { id: end, label: "Code after the loop", note: "Runs once, when no items are left." }
+  edges:
+    - [list, loop]
+    - [loop, skip, next item]
+    - [skip, loop, "yes: continue"]
+    - [skip, test, "no"]
+    - [test, late, "yes"]
+    - [test, ok, "no"]
+    - [loop, end, no items left]
+example:
+  title: Which tickets are late?
+  text: >-
+    The program goes through three tickets. It skips resolved tickets, gives the others a label and counts the late ones.
+    A second loop looks for one ticket and uses `else` for the case that it is not there.
+  code:
+    lang: python
+    source: |
+      tickets = [
+          ("TCK-101", "RESOLVED", 90),
+          ("TCK-102", "UNDER_REVIEW", 216),
+          ("TCK-103", "OPEN", 30),
+      ]
+      late = 0
+      for number, state, hours in tickets:
+          if state in ("RESOLVED", "CANCELLED"):
+              continue
+          if hours > 72:
+              label = "late"
+              late += 1
+          elif hours > 24:
+              label = "soon late"
+          else:
+              label = "in time"
+          print(number, label)
+      print("late:", late)
+
+      for number, _, _ in tickets:
+          if number == "TCK-999":
+              break
+      else:
+          print("TCK-999 not found")
+    output: |
+      TCK-102 late
+      TCK-103 soon late
+      late: 1
+      TCK-999 not found
+  explain:
+    - "`for number, state, hours in tickets` takes each group of three values apart."
+    - "`continue` handles the simple case first. The rest of the block needs no extra level of indentation."
+    - "The name `_` tells the reader that the value is not used."
+related:
+  - { topic: python-basics, why: "Conditions compare the values and strings from that lesson." }
+  - { topic: python-collections, why: "Loops usually go through a list, a dictionary or a set." }
+  - { topic: python-functions, why: "A long loop body becomes readable when you move it into a function." }
+  - { topic: big-o, why: "A loop inside a loop is a common reason for slow programs." }
+pros:
+  - The layout on the screen always shows the real structure.
+  - Loops over items need no index, so mistakes at the first or last item are rare.
+  - "`in`, `enumerate` and `zip` cover most common loops."
+cons:
+  - Wrong indentation can change the meaning without an error message.
+  - Many nested levels are hard to read, because there is no closing bracket.
+  - Loops over millions of numbers are slow in pure Python.
+useWhen: "Use `for` for a known collection and `while` for waiting, trying again or reading until something ends."
+avoidWhen: "Do not write a loop for something that a built-in function does, such as `sum`, `max`, `any` or `sorted`. For many `if` branches that only map one value to another, use a dictionary."
+revision:
+  - Only the first condition that is true runs its block.
+  - Empty values, zero and `None` count as false.
+  - "Write `x in (\"A\", \"B\")`, not `x == \"A\" or \"B\"`."
+  - "`enumerate` gives position and item. `zip` goes through two lists together."
+  - Never remove items from the list that you are looping over.
+basics:
+  - q: "How does Python know which lines belong to an `if`?"
+    options: ["By curly brackets", "By the word `end`", "By the indentation", "By empty lines"]
+    answer: 2
+    why: "The lines of a block have the same indentation. Four spaces are the usual width."
+  - q: "Which numbers does `range(3)` give?"
+    options: ["1, 2, 3", "0, 1, 2", "0, 1, 2, 3", "3, 2, 1"]
+    answer: 1
+    why: "`range` starts at 0 and leaves out the end."
+  - q: "What does `break` do?"
+    options: ["It leaves the loop", "It skips one item", "It stops the program", "It starts the loop again"]
+    answer: 0
+    why: "The program continues after the loop. `continue` is the word that skips to the next item."
+quiz:
+  - q: "`if role == \"admin\" or \"editor\":` lets every user in. What is the reason?"
+    options:
+      - "`or` has to be written as `||` for text."
+      - "`==` ignores the second text."
+      - "`role` was changed by the comparison."
+      - "`\"editor\"` alone always counts as true."
+    answer: 3
+    why: "Python reads `(role == \"admin\") or \"editor\"`. Write `role in (\"admin\", \"editor\")`."
+  - q: "A field `discount` may be `0`. The code says `if discount: use(discount) else: use(10)`. What goes wrong?"
+    options:
+      - "A discount of 0 becomes 10."
+      - "The code raises a `TypeError`."
+      - "Every discount becomes 10."
+      - "Both blocks run for 0."
+    answer: 0
+    why: "`0` counts as false. If only a missing value should become 10, write `if discount is not None`."
+  - q: "A loop deletes cancelled orders from the list it goes through. Some stay in the list. Why?"
+    options:
+      - "`remove` works only on the first item."
+      - "The list is read-only inside a loop."
+      - "After a removal, the next item is skipped."
+      - "The loop runs on a copy of the list."
+    answer: 2
+    why: "The items move one place to the left, but the loop goes on to the next position. Build a new list with the orders you keep."
+  - q: "A script compares a list of 500 names with 498 e-mail addresses by `zip`. It shows no error. What happened?"
+    options:
+      - "The missing addresses became `None`."
+      - "The last two names were ignored."
+      - "The first two names were ignored."
+      - "The addresses started again from the top."
+    answer: 1
+    why: "`zip` ends with the shorter list. `strict=True` turns the different lengths into an error."
+task:
+  title: Count the states
+  goal: Practise conditions, loops and the search with `else`.
+  steps:
+    - "Copy the ticket list of the example and add TCK-105 to TCK-107 with different states and hours."
+    - "Print the position of each ticket with `enumerate`, starting at 1."
+    - "Count the tickets that are `OPEN` or `UNDER_REVIEW`."
+    - "Swap the conditions `hours > 72` and `hours > 24` and look at the result."
+    - "Search for a ticket that exists, and then for one that does not."
+  hint: "`print(f\"{position}. {number}\")` is enough for the list."
+  done: "You can explain why no ticket is late after you swapped the conditions."
+card:
+  meaning: Conditions choose which lines run, and loops repeat lines.
+  purpose: Lets one program handle many items and different cases.
+  example: "`for number, state in tickets: if state == \"OPEN\": …`"

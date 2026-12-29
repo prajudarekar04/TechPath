@@ -14,9 +14,11 @@ const dist = path.join(root, 'dist')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' }
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname)
-  const f = path.join(dist, p.replace(/^\/TechUnfold\//, '/').replace(/\/$/, '/index.html'))
-  if (!p.startsWith('/TechUnfold/') || !f.startsWith(dist) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }
-  r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r)
+  // Like GitHub Pages: "/reference" is the file reference.html, and an unknown address shows 404.html.
+  const at = path.join(dist, p.replace(/^\/TechUnfold\//, '/')), found = [at, `${at}.html`, path.join(at, 'index.html')].find((x) => x.startsWith(dist) && fs.existsSync(x) && fs.statSync(x).isFile())
+  if (!p.startsWith('/TechUnfold/')) { r.writeHead(404); return r.end() }
+  const f = found ?? path.join(dist, '404.html')
+  r.writeHead(found ? 200 : 404, { 'content-type': types[path.extname(f)] ?? 'text/plain' }); fs.createReadStream(f).pipe(r)
 })
 let base = process.env.BASE_URL
 if (!base) { await new Promise((ok) => server.listen(0, ok)); base = `http://localhost:${server.address().port}/TechUnfold/` }
@@ -41,10 +43,11 @@ async function open(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts })
   const page = await ctx.newPage()
   page.setDefaultTimeout(8000)
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(`console ${m.type()} at ${page.url()}: ${m.text().slice(0, 200)}`) })
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().startsWith('Failed to load resource')) problems.push(`console ${m.type()} at ${page.url()}: ${m.text().slice(0, 200)}`) })
   page.on('pageerror', (e) => problems.push(`page error at ${page.url()}: ${e.message}`))
-  page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`) })
-  page.go = async (h) => { await page.goto(`${base}#${h}`); await page.locator('main h1').waitFor(); await page.getByText('Loading…').waitFor({ state: 'detached' }) }
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('nonsense')) problems.push(`HTTP ${r.status()} ${r.url()}`) })
+  page.go = async (h) => { // The first page is loaded from the server. After that the address changes as with a link, which is much faster.
+    if (page.url().startsWith(base)) await page.evaluate((to) => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')) }, base + h.slice(1)); else await page.goto(base + h.slice(1)); await page.waitForFunction(() => document.querySelector('link[rel=canonical]')?.href.endsWith(location.pathname)); await page.locator('main h1').waitFor(); await page.getByText('Loading…').waitFor({ state: 'detached' }) }
   return page
 }
 const test = async (name, fn, opts) => {
@@ -82,7 +85,7 @@ const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
 const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
-  '/index', '/index?s=databases', '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
+  '/terms', '/terms?s=databases', '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
   '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
   '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
 
@@ -108,6 +111,17 @@ const jobs = [
       ok((await overflow(p)) <= 0, `${t.id}: page scrolls sideways`)
       const cut = await p.locator('.node').evaluateAll((a) => a.filter((x) => x.scrollHeight > x.clientHeight + 2 || x.scrollWidth > x.clientWidth + 2).map((x) => x.innerText))
       ok(!cut.length, `${t.id}: diagram text cut: ${cut}`)
+      const size = p.viewportSize()
+      for (const w of [size.width, 390]) {
+        await p.setViewportSize({ ...size, width: w }); await p.waitForTimeout(w === 390 ? 200 : 60)
+        const bad = await p.evaluate(() => { // Lines must go around the boxes, and labels must stay inside of the frame.
+          const frame = document.querySelector('.react-flow').getBoundingClientRect(), boxes = [...document.querySelectorAll('.react-flow__node')].map((e) => [e.innerText, e.getBoundingClientRect()]), out = []
+          for (const path of document.querySelectorAll('.react-flow__edge-path')) for (let i = 1, m = path.getScreenCTM(), l = path.getTotalLength(); i < 40; i++) { const q = path.getPointAtLength((l * i) / 40).matrixTransform(m); for (const [name, r] of boxes) if (q.x > r.left + 4 && q.x < r.right - 4 && q.y > r.top + 4 && q.y < r.bottom - 4) out.push(`a line crosses "${name}"`) }
+          for (const e of document.querySelectorAll('.react-flow__edge-text, .react-flow__node')) { const r = e.getBoundingClientRect(); if (r.left < frame.left || r.right > frame.right || r.top < frame.top || r.bottom > frame.bottom) out.push(`"${e.textContent}" is cut off`) }
+          return [...new Set(out)] })
+        ok(!bad.length, `${t.id} at ${w}px: ${bad}`)
+      }
+      await p.setViewportSize(size)
       const l = lessons.find((x) => x.id === t.id)
       ok((await p.locator('article section h2 button[aria-expanded]').count()) === 11 + !!l.analogy + !!l.change, `${t.id}: sections missing`)
       ok((await p.getByTestId('match').locator('dt').count()) === (l.analogy?.match.length ?? 0), `${t.id}: analogy pairs missing`)
@@ -146,11 +160,11 @@ const jobs = [
     await p.reload(); await p.locator('main h1').waitFor();
     await p.getByRole('button', { name: /Knowledge check/ }).waitFor()
     ok(await p.getByText('This session: Basics 2 of 2, Real-world 2 of 3').count() === 1, 'session result lost on reload')
-    ok((await p.evaluate(() => localStorage.length)) === 0, 'something is stored permanently')
+    ok((await p.evaluate(() => Object.keys(localStorage).join())) === 'techpath:recent', 'something else is stored permanently')
     await p.go('/revision/mistakes'); await p.getByRole('button', { name: /Practise 1 question/ }).click()
     await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: 'See my score' }).click()
     await p.getByRole('button', { name: 'Close quiz' }).click(); ok(await p.getByText('No open mistakes').isVisible(), 'mistake not cleared')
-    const other = await p.context().newPage(); await other.goto(`${base}#/quizzes`); await other.locator('main h1').waitFor(); ok((await other.evaluate(() => sessionStorage.length)) === 0, 'results leak into a new tab')
+    const other = await p.context().newPage(); await other.goto(`${base}quizzes`); await other.locator('main h1').waitFor(); ok((await other.evaluate(() => sessionStorage.length)) === 0, 'results leak into a new tab')
     await p.go('/topics/redis?open=task'); ok(await p.getByRole('button', { name: /Practical task/ }).getAttribute('aria-expanded') === 'true', 'task link does not open the task')
   }],
   ['works without storage', async (p) => {
@@ -163,7 +177,7 @@ const jobs = [
     const look = (page = p) => page.evaluate(() => [document.body, document.querySelector('.react-flow [data-id^="t-"] .node')].map((e) => { if (!e) return ''; let x = e, c; do { c = getComputedStyle(x).backgroundColor; x = x.parentElement } while (x && c === 'rgba(0, 0, 0, 0)'); return c.match(/\d+/g).slice(0, 3).reduce((a, v) => a + +v, 0) > 382 ? 'light' : 'dark' }).join())
     const want = choice.toLowerCase(), pick = async (n) => { await p.getByRole('button', { name: 'Theme' }).click(); await p.getByRole('radio', { name: n }).check(); await p.keyboard.press('Escape'); await p.waitForTimeout(250) }
     await p.go('/mindmaps/databases'); ok(await look() === `${system},${system}`, `does not follow a ${system} system: ${await look()}`)
-    const other = await p.context().newPage(); await other.goto(`${base}#/`); await other.locator('main h1').waitFor()
+    const other = await p.context().newPage(); await other.goto(`${base}`); await other.locator('main h1').waitFor()
     await pick(choice); ok(await look() === `${want},${want}`, `${choice} not applied: ${await look()}`)
     await other.waitForTimeout(250); ok((await look(other)).startsWith(want), 'other tab does not follow')
     await p.reload(); await p.locator('.react-flow__node').first().waitFor(); ok(await look() === `${want},${want}`, `${choice} lost on reload`)
@@ -199,17 +213,17 @@ const jobs = [
     await box.fill('kubernetes'); await p.getByText('Not in this lesson').waitFor(); await box.press('Escape'); await count.waitFor({ state: 'detached' }); ok(!(await here.count()), 'marks stay after Escape')
     await p.getByRole('navigation', { name: 'In this lesson' }).getByRole('link', { name: 'Removing while looping' }).click(); await p.waitForTimeout(400); ok(await visible(p.locator('[data-place="deep.1"]')), 'contents link to a technical detail')
     await p.goto('about:blank'); await p.go('/topics/collections-exceptions?open=how.0&find=hashmap'); await here.waitFor(); ok(/^\d+ of/.test(await count.innerText()), 'a shared link does not find the word'); await p.waitForTimeout(300); ok(await visible(here), 'a shared link does not go to the place')
-    await p.go('/index'); await p.getByLabel('Filter the index').fill('hash map'); const row = p.locator('dl > div').filter({ has: p.locator('dt', { hasText: /^HashMap$/ }) }); await row.waitFor()
+    await p.go('/terms'); await p.getByLabel('Filter the index').fill('hash map'); const row = p.locator('dl > div').filter({ has: p.locator('dt', { hasText: /^HashMap$/ }) }); await row.waitFor()
     ok(await row.getByRole('link', { name: 'Java HashMap', exact: true }).isVisible(), 'index: reference missing'); await row.getByRole('link', { name: 'Collections and exception handling' }).click(); await here.waitFor(); await p.waitForTimeout(300); ok(await visible(here), 'index does not open the place')
     await p.goBack(); ok((await p.getByLabel('Filter the index').inputValue()) === 'hash map', 'filter lost'); await p.getByLabel('Filter the index').fill(''); await p.getByRole('button', { name: 'Go to T', exact: true }).click(); await p.waitForTimeout(300); ok((await p.locator('#letter-T').boundingBox()).y < 200, 'letter link')
     // Every link of the index that opens a place must name one that exists.
-    if (!k) { const places = new Set(); for (const h of await p.locator('dd a').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) if (h.includes('open=')) places.add(h.slice(2).split('&find')[0]); for (const x of places) { const u = new URL(x, 'http://x/'), l = lessons.find((y) => u.pathname === `/topics/${y.id}`), [s, i] = u.searchParams.get('open').split('.'); ok(l && (s === 'how' ? i === 'db' ? l.database : l.how.steps[i] : s === 'deep' ? l.how.deeper?.[i] : s === 'change' ? l.change : ['intro', 'why', 'example', 'proscons', 'revision', 'diagram'].includes(s)), `index: bad place ${x}`) } }
+    if (!k) { const places = new Set(); for (const h of await p.locator('dd a').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) if (h.includes('open=')) places.add(h.replace('/TechUnfold', '').split('&find')[0]); for (const x of places) { const u = new URL(x, 'http://x/'), l = lessons.find((y) => u.pathname === `/topics/${y.id}`), [s, i] = u.searchParams.get('open').split('.'); ok(l && (s === 'how' ? i === 'db' ? l.database : l.how.steps[i] : s === 'deep' ? l.how.deeper?.[i] : s === 'change' ? l.change : ['intro', 'why', 'example', 'proscons', 'revision', 'diagram'].includes(s)), `index: bad place ${x}`) } }
     ok((await overflow(p)) <= 0, 'index scrolls sideways')
   }, o]),
   ['versions', async (p) => {
     const v = parse(fs.readFileSync(VERSIONS_FILE, 'utf8')), vb = subjects.find((s) => s.id === 'vbnet')
     for (const [to, wanted] of [['/subjects/vbnet', `Visual Basic ${v.vb}, .NET ${v.dotnet}`], ['/reference/vb-cli', `.NET ${v.dotnet}`], ['/topics/vbnet-framework', `.NET Framework ${v.framework}`], ...vb.topics.map((t) => [`/topics/${t.id}`, t.versions ?? vb.versions])]) {
-      await p.go(to); ok((await p.locator('.written-for').textContent()).includes(wanted), `${to} does not say: ${wanted}`)
+      await p.go(to); ok(await p.locator('.written-for', { hasText: wanted }).waitFor({ timeout: 5000 }).then(() => true, () => false), `${to} does not say: ${wanted}`)
       if (to.startsWith('/topics')) { await p.getByRole('button', { name: 'Open all sections' }).click(); await p.getByRole('button', { name: 'Show technical details' }).click() }
       ok(!/\{\{[a-z_]+\}\}/.test(await p.locator('main').textContent()), `${to} shows an unfilled version name`)
     }
@@ -238,14 +252,34 @@ const jobs = [
     for (const l of width >= 1024 ? [star, icon] : [star]) ok(await l.getAttribute('href') === repo && await l.getAttribute('target') === '_blank', 'GitHub link target')
     ok((await overflow(p)) <= 0, 'page scrolls sideways'); ok((await p.locator('header').boundingBox()).height <= 66, 'header wraps')
     await p.context().route('https://github.com/**', (r) => r.fulfill({ body: 'GitHub' }))
-    const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('#/reference'), 'TechUnfold was left')
+    const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('/TechUnfold/reference'), 'TechUnfold was left')
   }, { viewport: { width, height: 800 } }]),
-  ['old addresses', async (p) => { for (const [from, to] of [['/roadmap', '/paths'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url().endsWith(`#${to}`), `${from} leads to ${p.url()}`) }
-    await p.go('/nonsense'); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
+  ['old addresses', async (p) => { await p.go('/'); for (const [from, to] of [['/roadmap', '/paths'], ['/index', '/terms'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url() === base + to.slice(1), `${from} leads to ${p.url()}`) }
+    await p.go('/topics/function-calling'); ok(p.url() === `${base}topics/tool-calling`, 'merged lesson')
+    // Links from before December 2026 have "#/" in them.
+    for (const to of ['topics/redis?open=how', 'reference?c=git', 'nonsense']) { await p.goto('about:blank'); await p.goto(`${base}#/${to}`); await p.locator('main h1').waitFor(); ok(p.url() === base + to, `old link #/${to} leads to ${p.url()}`) }
+    await p.goto(`${base}reference/`); await p.locator('main h1').waitFor(); ok(p.url() === `${base}reference`, 'address with / at the end')
+    await p.goto(`${base}nonsense`, { waitUntil: 'load' }); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
+  ['own address for every page', async () => {
+    const titles = new Map(), all = (await (await fetch(`${base}sitemap.xml`)).text()).match(/<loc>[^<]+/g).map((x) => x.split('/TechUnfold')[1])
+    for (const x of new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), ...refs.map((x) => `/reference/${x.id}`)].map((x) => x.split('?')[0]))) ok(all.includes(x), `${x} is not in the sitemap`)
+    await Promise.all(Array.from({ length: 8 }, async () => { for (let to; (to = all.pop());) {
+      const res = await fetch(base + to.slice(1)), html = await res.text(), title = html.match(/<title>(.*?)<\/title>/)?.[1], meta = (n) => html.match(new RegExp(`(?:name|property|rel)="${n}" (?:content|href)="([^"]+)"`))?.[1]
+      ok(res.status === 200, `${to}: HTTP ${res.status}`); ok(!titles.has(title), `${to} and ${titles.get(title)} have the same title`); titles.set(title, to)
+      ok(meta('canonical')?.endsWith(`/TechUnfold${to}`) && meta('og:title') === title && meta('description')?.length > 15 && meta('og:image'), `${to}: link preview is incomplete`)
+    } }))
+    ok((await fetch(`${base}preview.png`)).status === 200, 'preview picture')
+    const res = await fetch(`${base}topics/transactions`); ok((await res.text()).includes('Isolation levels'), 'text of a lesson without JavaScript')
+  }],
+  ['continue where you stopped', async (p) => {
+    const nav = p.getByRole('navigation', { name: 'Continue' }); await p.go('/'); ok(!(await nav.count()), 'list without a visit')
+    for (const id of ['redis', 'oop', 'big-o', 'redis', 'tokens']) await p.go(`/topics/${id}`)
+    await p.goto(base); await nav.waitFor(); ok((await nav.getByRole('link').allInnerTexts()).join() === ['tokens', 'redis', 'big-o'].map((id) => topics.find((t) => t.id === id).title).join(), 'last lessons'); await nav.getByRole('button', { name: 'Clear list' }).click(); await nav.waitFor({ state: 'detached' }); ok((await p.evaluate(() => localStorage.length)) === 0, 'list is not deleted')
+  }],
   ['quick reference', async (p) => {
     await p.go('/'); await p.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Quick Reference' }).click(); await p.getByTestId('ref-count').waitFor()
     ok((await p.getByTestId('ref-count').innerText()) === `${refs.length} entries`, 'reference count')
-    await p.getByRole('navigation', { name: 'Categories' }).getByRole('link', { name: 'Git and GitHub' }).click(); await p.getByRole('heading', { name: 'Java and OOP' }).waitFor({ state: 'detached' }); ok((await p.getByTestId('ref-count').innerText()) === '7 entries', 'category filter')
+    await p.getByRole('navigation', { name: 'Categories' }).getByRole('link', { name: 'Git and GitHub' }).click(); await p.getByRole('heading', { name: 'Git branches' }).or(p.getByRole('link', { name: 'Undo things in Git' })).first().waitFor(); ok((await p.getByTestId('ref-count').innerText()) === '7 entries', 'category filter')
     await p.reload(); await p.getByTestId('ref-count').waitFor(); ok((await p.getByTestId('ref-count').innerText()) === '7 entries', 'category lost on refresh')
     await p.getByLabel('Filter references').pressSequentially('undo'); ok(await p.getByRole('link', { name: 'Undo things in Git' }).isVisible(), 'filter misses git-undo')
     await p.getByLabel('Filter references').fill('pointer'); ok(await p.getByText('No entry in Git and GitHub').isVisible(), 'no empty state'); await p.getByRole('button', { name: 'Look in all categories' }).click(); await p.getByRole('link', { name: 'C pointers' }).click()
@@ -351,7 +385,7 @@ const jobs = [
     await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
     ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
     const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
-    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 1], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="#/"]').first().isVisible(), `${to} has no way back`) }
+    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 1], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
   }],
   ['problem finder', async (p) => {
     await p.go('/subjects/vbnet'); await p.getByRole('link', { name: 'I have an error or a strange behaviour' }).click(); await p.getByRole('heading', { level: 1, name: 'VB.NET problem finder' }).waitFor()
@@ -364,7 +398,7 @@ const jobs = [
       ["Cross-thread operation not valid: Control 'Grid' accessed from a thread other than the thread it was created on.", 'cross-thread'], ['Transaction (Process ID 71) was deadlocked on lock resources with another process', 'deadlock'],
       ['screen hangs when loading data', 'frozen-window'], ['user changes get overwritten', 'concurrency'], ['excel not installed', 'com-not-registered'],
     ]
-    for (const [text, id] of samples) { await box.fill(text); ok(await found.first().waitFor().then(() => p.waitForFunction((i) => document.querySelector('[data-testid=found] a')?.getAttribute('href') === `#/fix/${i}`, id, { timeout: 3000 })).then(() => true, () => false), `problem finder: "${text.slice(0, 40)}" does not lead to ${id}`) }
+    for (const [text, id] of samples) { await box.fill(text); ok(await found.first().waitFor().then(() => p.waitForFunction((i) => document.querySelector('[data-testid=found] a')?.getAttribute('href') === `/TechUnfold/fix/${i}`, id, { timeout: 3000 })).then(() => true, () => false), `problem finder: "${text.slice(0, 40)}" does not lead to ${id}`) }
     await box.fill('xyzzy'); await p.getByText('No match.').waitFor(); ok(await found.count() === 0, 'problem finder shows something for nonsense'); ok(await status.count() === 1, 'no status text')
     await box.fill('was deadlocked'); await found.first().click(); await p.getByRole('heading', { name: 'The repair that makes it worse' }).waitFor(); ok(!p.url().includes('was'), 'pasted text is in the address')
     await p.getByRole('link', { name: 'VB.NET problem finder' }).first().click(); ok(await box.inputValue() === 'was deadlocked', 'text is lost on the way back'); ok(await p.evaluate(() => !JSON.stringify({ ...localStorage, ...sessionStorage }).includes('deadlocked')), 'pasted text is stored')
@@ -381,7 +415,7 @@ await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) })
 
 // Every internal link found anywhere must point to a real page.
 const known = new Set([...routes, ...evolution.flatMap((t) => t.features.map((f) => `/reference?c=${t.category}&view=versions&tech=${t.id}&v=${f.until ?? f.since}&f=${f.id}`)), ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
-for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+for (const h of links) if (h.startsWith('/')) { const r = h.replace(/^\/TechUnfold(?=\/)/, '').replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, '').replace(/^\/samples\/.*/, (f) => (fs.existsSync(path.join(root, 'public', f)) ? '/' : f)); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)

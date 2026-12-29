@@ -1,0 +1,164 @@
+id: js-dom
+intro: >-
+  The DOM (Document Object Model) is the page as a tree of objects. The browser builds it from the HTML. JavaScript can
+  find an element in the tree, read it, change it, or add a new one, and the screen follows. An event tells your code that
+  something happened, for example a click, a key or a sent form.
+why: >-
+  Without the DOM, every change on a page needs a new page from the server. With it, a script can show a message, open a
+  menu or add one row in place. React and other libraries also change the DOM in the end. If you know it, you can find
+  problems that the library hides.
+how:
+  steps:
+    - title: "`querySelector`"
+      text: "`document.querySelector(\"#tickets\")` returns the first element that fits a CSS selector, or `null`. `querySelectorAll` returns all of them. The error \"Cannot read properties of null\" often means that the selector is wrong or that the script ran before the element existed."
+    - title: "`textContent` and `classList`"
+      text: "`textContent` reads or sets the text. `value` is the content of an input field. `classList.toggle(\"open\")` adds or removes a class. Change classes and let CSS describe the look, and do not write many single styles from the script."
+    - title: "`createElement` and `append`"
+      text: "`document.createElement(\"li\")` makes an element that is not on the page yet. `list.append(item)` puts it there. `item.remove()` takes it away. An element can be in one place only, so appending it again moves it."
+    - title: "`addEventListener`"
+      text: "`button.addEventListener(\"click\", save)` registers a function that the browser calls later. Pass the function itself. With `save()` you would call it at once and register its result."
+    - title: "The event object and `preventDefault`"
+      text: "The function receives an object with details, such as `event.target` or `event.key`. `event.preventDefault()` stops the normal action of the browser, for example that a form loads a new page."
+    - title: "Bubbling and event delegation"
+      text: "After the target, an event moves up through all parents. So one listener on the list can handle clicks on all rows, also on rows that are added later. `event.target.closest(\"button\")` finds the button, even if the user hit an icon inside it."
+  deeper:
+    - title: "`innerHTML` and XSS"
+      text: "`innerHTML` reads a string as HTML. If the string contains user input, an attacker can add `<img src=x onerror=\"...\">`, and the browser runs the code with the rights of the logged-in user. This is XSS (cross-site scripting). Use `textContent` for all data. If users may write formatted text, clean it with a maintained sanitizer library."
+    - title: "`target` and `currentTarget`"
+      text: "`event.target` is the innermost element that was hit. `event.currentTarget` is the element whose listener runs now. In a delegated listener the first is the icon or button, the second is the list."
+    - title: "Attributes and properties"
+      text: "The attribute `value` in the HTML is only the start value. When a user types, the **property** `input.value` changes, and the attribute stays. Attributes such as `data-number=\"TCK-102\"` are available as `element.dataset.number`, always as text."
+    - title: "Reading and writing in a loop"
+      text: "If a loop changes a style and then reads `offsetHeight`, the browser must calculate the layout again in every round. Read all values first, then write. For many new rows, collect the elements and call `append(...rows)` once."
+diagram:
+  caption: From a click to a changed page. One listener on the list serves all rows.
+  nodes:
+    - { id: html, label: HTML, note: "The start state of the page.", topic: html-structure }
+    - { id: dom, label: DOM tree, note: "Objects for all elements. Scripts change this tree, not the HTML file.", focus: true }
+    - { id: user, label: Click on a button, note: "The user presses Remove in one row." }
+    - { id: ev, label: Event bubbles up, note: "The event starts at the button and moves to the row, the list and the document.", focus: true }
+    - { id: fn, label: Listener on the list, note: "Finds the button with closest() and decides what to do.", topic: js-basics }
+    - { id: chg, label: Change of the DOM, note: "append, remove, textContent or classList." }
+    - { id: paint, label: New picture, note: "The browser calculates the layout and paints what changed.", topic: how-web-pages-load }
+  edges:
+    - [html, dom, parsed]
+    - [dom, user, shown on screen]
+    - [user, ev]
+    - [ev, fn, calls function]
+    - [fn, chg]
+    - [chg, paint]
+example:
+  title: Add and remove tickets in a list
+  text: >-
+    The page has a form `#new-ticket` with a field `title`, and an empty list `#tickets`. The script adds a row for each
+    sent form and removes a row when its button is pressed.
+  code:
+    lang: javascript
+    source: |
+      const form = document.querySelector("#new-ticket");
+      const list = document.querySelector("#tickets");
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault(); // stay on this page
+        const title = new FormData(form).get("title").trim();
+        if (!title) return;
+
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Remove";
+        button.setAttribute("aria-label", `Remove ${title}`);
+        row.append(title, " ", button); // text stays text
+        list.append(row);
+        form.reset();
+      });
+
+      list.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (button) button.closest("li").remove();
+      });
+  explain:
+    - "Listen to `submit` on the form, not to `click` on the button. Then the Enter key works too."
+    - "`append` with a string creates text. A title such as `<img src=x onerror=...>` appears as these characters and does nothing."
+    - "The click listener is registered once and also works for rows that did not exist at that moment."
+related:
+  - { topic: html-structure, why: "The elements and attributes in the HTML become the objects of the DOM." }
+  - { topic: js-async, why: "The next step: get the data for the page from a server." }
+  - { topic: react-components, why: "React calculates the DOM changes from your data, so you do not write them yourself." }
+  - { topic: output-validation, why: "Text from users and from AI models must be shown as text, not as HTML." }
+pros:
+  - Works in every browser without a library.
+  - Changes one part of the page and keeps the rest.
+  - Events separate the user action from the code that reacts.
+cons:
+  - With many states, the code for all changes becomes hard to follow.
+  - The page and your data can disagree if you forget one update.
+  - Errors with selectors appear only when the code runs.
+useWhen: Use the DOM directly for small additions to a page, such as a menu, a filter, a copy button or a form that sends without a reload.
+avoidWhen: Do not build a large application with many connected views this way. When the same data appears in several places, a library such as React saves work.
+revision:
+  - The DOM is the page as a tree of objects.
+  - "`querySelector` returns `null` if nothing fits."
+  - "Show data with `textContent`, never with `innerHTML`."
+  - "`preventDefault` stops the normal action of the browser."
+  - "Events bubble up, so one listener on the parent can serve all children."
+basics:
+  - q: "What does `document.querySelector(\".note\")` return?"
+    options: ["All elements with this class", "The first element with this class", "The text of the element", "The style of the class"]
+    answer: 1
+    why: "It returns the first match or `null`. For all matches there is `querySelectorAll`."
+  - q: "Which function registers code for a click?"
+    options: ["`createElement`", "`querySelector`", "`append`", "`addEventListener`"]
+    answer: 3
+    why: "`element.addEventListener(\"click\", fn)` tells the browser to call `fn` at each click."
+  - q: "Which property is safe for showing user text?"
+    options: ["`textContent`", "`innerHTML`", "`outerHTML`", "`style`"]
+    answer: 0
+    why: "`textContent` treats everything as plain text. `innerHTML` reads the string as HTML."
+quiz:
+  - q: "`button.addEventListener(\"click\", save())` runs `save` when the page loads, and later clicks do nothing. Why?"
+    options:
+      - "The brackets call `save` at once, and its result is registered."
+      - "`save` must be written as an arrow function."
+      - "A click event needs `preventDefault` before it can run."
+      - "The listener must be registered on the document."
+    answer: 0
+    why: "Pass the function without brackets. If you need arguments, write `() => save(id)`."
+  - q: "Each row has a delete button with its own listener. Rows that are added later do not react. What is the best design?"
+    options:
+      - "Reload the page after each new row."
+      - "Search for new buttons with a timer every second."
+      - "Put one click listener on the list and use `closest`."
+      - "Write the listener as `onclick` text into each row."
+    answer: 2
+    why: "Clicks bubble up to the list. One listener there handles all rows, old and new."
+  - q: "A comment page uses `box.innerHTML = comment.text`. What can an attacker do?"
+    options:
+      - "Only change the colour of the comment"
+      - "Run a script in the browser of other users"
+      - "Read the database password from the server"
+      - "Nothing, because browsers never run inserted code"
+    answer: 1
+    why: "An attribute such as `onerror` runs inserted code, and this code can act as the user who reads the page. Use `textContent`."
+  - q: "A script sends a form with `fetch`, but the page reloads and the result is lost. What is missing?"
+    options:
+      - "`form.reset()` before the request"
+      - "`type=\"button\"` on the form element"
+      - "`event.stopPropagation()` in the listener"
+      - "`event.preventDefault()` in the submit listener"
+    answer: 3
+    why: "The browser still does its normal action and loads the `action` address. `stopPropagation` only stops the way up to the parents."
+task:
+  title: A list with a counter and a filter
+  goal: Practise events, new elements and safe text.
+  steps:
+    - "Write a page with the form and the list from the example, and load the script with `defer`."
+    - "Show the number of rows above the list. It must be right after adding and after removing."
+    - "Add a text field that hides rows without the typed text. Use the `input` event and the `hidden` property."
+    - "Add a ticket with the title `<b>bold</b>`. Check that the characters are shown and nothing becomes bold."
+  hint: "Write one function `update()` that counts and filters, and call it after every change."
+  done: "The counter is never wrong, and no title can change the look of the page."
+card:
+  meaning: The page as a tree of objects that JavaScript can read and change, with events for user actions.
+  purpose: Lets a page react without loading a new one.
+  example: "`list.append(row)` adds a row. `row.remove()` deletes it."

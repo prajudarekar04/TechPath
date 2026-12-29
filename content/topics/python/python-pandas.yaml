@@ -1,0 +1,194 @@
+id: python-pandas
+intro: >-
+  pandas is a Python library for tables. A table is called a `DataFrame`, and one column is a `Series`. You load a file, clean
+  the values, group and join tables, and write the result, usually with one line for each step.
+why: >-
+  With lists and loops, a simple question such as "hours for each owner" already needs ten lines, and empty cells need extra code. A spreadsheet is quick, but nobody
+  can see later which cells were changed by hand. A pandas script documents each step and gives the same result again next month.
+how:
+  steps:
+    - title: "`read_csv` and a first look"
+      text: "`pd.read_csv(\"tickets.csv\")` creates a `DataFrame`. Check it with `df.head()`, `df.dtypes` and `df.isna().sum()`. pandas guesses the types: the postcode `01234` becomes the number 1234. Prevent this with `dtype={\"postcode\": \"str\"}`."
+    - title: Selecting with `loc`
+      text: "`df[\"hours\"]` is one column. `df.loc[df[\"state\"] == \"OPEN\", [\"number\", \"hours\"]]` selects rows and columns. Combine conditions with `&` and `|`, not with `and` and `or`, and put brackets around each one."
+    - title: Missing values
+      text: "Empty cells appear as `NaN`. `sum` and `mean` skip them without a message. `fillna(0)` replaces them, and `dropna(subset=[\"owner\"])` removes rows. Decide what an empty cell means: 0 hours and unknown hours give different averages."
+    - title: "`groupby`"
+      text: "`df.groupby(\"owner\")[\"hours\"].sum()` splits the rows by owner and calculates one value for each group. Rows without an owner are **left out** by default. `dropna=False` keeps them as a group."
+    - title: "`merge`"
+      text: "`tickets.merge(owners, on=\"owner\", how=\"left\")` joins two tables like SQL. The default is `how=\"inner\"`, which drops rows without a partner. If a key occurs twice on the right, rows on the left are doubled, and sums are too high."
+    - title: Chained assignment
+      text: "`df[df[\"state\"] == \"OPEN\"][\"hours\"] = 0` does not change `df`, because the first step creates a new object. Use one step: `df.loc[df[\"state\"] == \"OPEN\", \"hours\"] = 0`."
+  deeper:
+    - title: "`validate` and `indicator` in `merge`"
+      text: "`validate=\"many_to_one\"` raises `MergeError` when a key occurs twice on the right. `indicator=True` adds the column `_merge`, which shows rows without a partner. Both cost one argument and find most join mistakes."
+    - title: Changes in pandas 3
+      text: "This lesson was tested with pandas 3.1. Since version 3.0, selecting always behaves like a copy (*Copy-on-Write*), and text columns have the type `str` in place of `object`. In pandas 2, a chained assignment sometimes worked and gave a `SettingWithCopyWarning`. `loc` is right in both."
+    - title: Columns in place of loops
+      text: "`df[\"hours\"] * 50` calculates a whole column in compiled code. `iterrows()` and `apply(axis=1)` call Python for each row, and are often many times slower. Look for a column operation first."
+    - title: Whole numbers with gaps
+      text: "A column of whole numbers with an empty cell becomes `float64`, so 5 is shown as 5.0. The type `Int64` with a capital I keeps whole numbers and missing values together."
+change:
+  title: Joining tickets with the teams of the owners
+  before:
+    tables:
+      - name: tickets
+        head: [number, owner, hours]
+        rows:
+          - ["TCK-101", "asha", "5"]
+          - ["TCK-102", "ravi", "8"]
+          - ["TCK-104", "neha", "3"]
+      - name: owners
+        head: [owner, team]
+        rows:
+          - ["asha", "Web"]
+          - ["ravi", "Shop"]
+  action: "`tickets.merge(owners, on=\"owner\", how=\"left\")`"
+  after:
+    tables:
+      - name: result
+        head: [number, owner, hours, team]
+        rows:
+          - ["TCK-101", "asha", "5", "Web"]
+          - ["TCK-102", "ravi", "8", "Shop"]
+          - ["TCK-104", "neha", "3", "NaN"]
+  why: "`how=\"left\"` keeps every ticket. There is no team for neha, so the cell is `NaN`. With the default `inner`, TCK-104 would be missing."
+diagram:
+  caption: A typical pandas script. Checks after loading and after joining prevent wrong totals.
+  nodes:
+    - { id: csv, label: "CSV or database", note: "read_csv, read_excel and read_sql create a DataFrame.", topic: relational-databases }
+    - { id: df, label: "DataFrame", note: "Named columns, each with one type.", focus: true }
+    - { id: check, label: "Check types and gaps", note: "dtypes and isna().sum() show wrong types and empty cells.", focus: true }
+    - { id: clean, label: "Clean values", note: "fillna, dropna, astype and loc." }
+    - { id: join, label: merge, note: "Adds columns of another table. Compare the number of rows before and after.", focus: true, topic: tables-joins }
+    - { id: grp, label: groupby, note: "One result for each group.", focus: true }
+    - { id: out, label: "Report or file", note: "to_csv(index=False) writes the result without the row numbers." }
+  edges:
+    - [csv, df]
+    - [df, check]
+    - [check, clean]
+    - [clean, join]
+    - [join, grp]
+    - [grp, out]
+example:
+  title: Hours for each team
+  text: >-
+    One ticket has no hours yet, and one owner has no team. The script makes both cases visible before it calculates the
+    totals. `StringIO` stands for a file, so that the example runs without one.
+  code:
+    lang: python
+    source: |
+      from io import StringIO
+      import pandas as pd
+
+      tickets = pd.read_csv(StringIO("""number,state,owner,hours
+      TCK-101,RESOLVED,asha,5
+      TCK-102,UNDER_REVIEW,ravi,
+      TCK-103,OPEN,meera,2
+      TCK-104,OPEN,neha,3
+      """))
+      owners = pd.DataFrame({"owner": ["asha", "ravi", "meera"], "team": ["Web", "Shop", "Web"]})
+
+      print("missing hours:", tickets["hours"].isna().sum())
+      tickets.loc[tickets["state"] == "UNDER_REVIEW", "hours"] = 1
+
+      joined = tickets.merge(owners, on="owner", how="left", validate="many_to_one")
+      joined["team"] = joined["team"].fillna("no team")
+
+      report = joined.groupby("team")["hours"].agg(["count", "sum"])
+      print(report)
+      print("rows:", len(tickets), len(joined), "total:", report["sum"].sum())
+    output: |
+      missing hours: 1
+               count  sum
+      team
+      Shop         1  1.0
+      Web          2  7.0
+      no team      1  3.0
+      rows: 4 4 total: 11.0
+  explain:
+    - "Without `fillna(\"no team\")`, `groupby` would leave out TCK-104, and the total would be 8."
+    - "The hours are shown as `1.0`, because the empty cell turned the column into `float64`."
+    - "The last line compares the number of rows before and after the join. Do this in your own scripts too."
+related:
+  - { topic: tables-joins, why: "`merge` uses the same join types as SQL." }
+  - { topic: sql-revision, why: "If the data is already in a database, let SQL filter and group it first." }
+  - { topic: python-collections, why: "Lists and dictionaries are enough for small data." }
+  - { topic: python-environments, why: "pandas is not part of Python and needs an environment." }
+pros:
+  - Loading, cleaning, grouping and joining need one line each.
+  - Column operations are fast for tables with millions of rows.
+  - It reads and writes CSV, Excel, SQL and Parquet.
+cons:
+  - The data must normally fit into memory.
+  - Missing keys and double keys change results without a message.
+  - There are several ways to do the same thing, and old examples may not work with version 3.
+useWhen: Use pandas to explore, clean and combine tables that fit into memory, and for reports that you repeat.
+avoidWhen: "For one sum over a small file, the `csv` module is enough. For data that is larger than memory or already in a database, use SQL or a tool such as DuckDB. Do not use pandas as storage for a web application."
+revision:
+  - "Check `dtypes`, `isna().sum()` and the number of rows after loading."
+  - "`groupby` leaves out rows without a key. `dropna=False` keeps them."
+  - "`merge` is an inner join by default and can lose or double rows."
+  - "Change values with one `df.loc[rows, column] = value`."
+  - Use column operations, not loops over rows.
+basics:
+  - q: "What is a `DataFrame`?"
+    options: ["A picture of data", "A single number", "A database server", "A table with named columns"]
+    answer: 3
+    why: "Each column of a `DataFrame` is a `Series` with one type."
+  - q: "How does pandas show an empty cell in a column of numbers?"
+    options: ["`0`", "`NaN`", "`-1`", "`EMPTY`"]
+    answer: 1
+    why: "`NaN` means *not a number*. `isna()` finds these cells."
+  - q: "What does `groupby(\"team\")` prepare?"
+    options: ["One group of rows for each team", "A new file for each team", "A list sorted by hours", "A chart of all teams"]
+    answer: 0
+    why: "After it, you say what to calculate for each group, such as `sum()`."
+quiz:
+  - q: "After `orders.merge(customers, on=\"customer\")`, the total of the orders is higher than before. What is the likely reason?"
+    options:
+      - "`merge` rounds the values up."
+      - "The orders were sorted differently."
+      - "Some customers occur twice on the right."
+      - "Missing prices were replaced by 1."
+    answer: 2
+    why: "Each order is repeated for every matching customer row. `validate=\"many_to_one\"` finds this at once."
+  - q: "`df[df[\"stock\"] < 0][\"stock\"] = 0` runs in pandas 3, but the negative values stay. Which line works?"
+    options:
+      - "`df.loc[df[\"stock\"] < 0, \"stock\"] = 0`"
+      - "`df[\"stock\"][df[\"stock\"] < 0] = 0`"
+      - "`df[df[\"stock\"] < 0].stock = 0`"
+      - "`df.copy()[df[\"stock\"] < 0] = 0`"
+    answer: 0
+    why: "`loc` selects and assigns in one step on `df` itself. The other lines change a temporary object."
+  - q: "A report by region has a lower total than the table. Some rows have no region. What is the best change?"
+    options:
+      - "Sort the table by region first."
+      - "Convert the total to `int`."
+      - "Group twice and add both totals."
+      - "Use `groupby(\"region\", dropna=False)`."
+    answer: 3
+    why: "By default, rows with a missing key are not in any group. `dropna=False` shows them as their own group."
+  - q: "The average delivery time looks good. 40% of the cells are empty, because these parcels have not arrived. What went wrong?"
+    options:
+      - "`mean()` counted empty cells as 0."
+      - "`mean()` skipped the parcels that are still on the way."
+      - "`mean()` works only without decimals."
+      - "`mean()` used only the first rows."
+    answer: 1
+    why: "pandas ignores `NaN`. Here the gaps have a meaning, so report their number next to the average."
+task:
+  title: A report with gaps
+  goal: Load, clean, join and group a small table without losing rows.
+  steps:
+    - "Install pandas in a virtual environment and run the example."
+    - "Remove the line with `fillna` and compare the totals."
+    - "Add a second row for asha to `owners` and read the error."
+    - "Remove `validate` and look at the number of rows and the total."
+    - "Write the report to `report.csv` and open it."
+  hint: "`report.to_csv(\"report.csv\")` keeps the team here, because the team is the index of the report."
+  done: "You can explain why the total was 8 in step 2 and why it was too high in step 4."
+card:
+  meaning: A Python library for loading, cleaning, joining and grouping tables.
+  purpose: Turns raw files into reports that can be repeated and checked.
+  example: "`df.groupby(\"owner\")[\"hours\"].sum()` gives the hours for each owner."

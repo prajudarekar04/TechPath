@@ -1,0 +1,172 @@
+id: typescript
+intro: >-
+  TypeScript is JavaScript with types. You write which kind of value a function expects and returns, and a checker compares
+  this with all the places where the function is used. Mistakes such as a wrong property name appear in the editor before
+  the program runs. For the browser the types are removed, and normal JavaScript remains.
+why: >-
+  In JavaScript, `ticket.titel` is no error. The result is `undefined`, and perhaps a user finds the empty field weeks
+  later. In a small script you see such a mistake quickly. In a project with 300 files and five developers nobody can
+  check every use of an object after a change. TypeScript does it in seconds.
+how:
+  steps:
+    - title: "Type annotations and inference"
+      text: "Write types for parameters: `function age(days: number): string`. Most other types are found by TypeScript itself: after `const n = 5`, it knows that `n` is a number. Annotate the edges of your code, not every variable."
+    - title: "Object types"
+      text: "`type Ticket = { number: string; owner?: string }` describes a shape. The `?` marks a property that can be missing. An `interface` does nearly the same. TypeScript compares the **shape**, not the name: any object with fitting properties is accepted."
+    - title: "Union types"
+      text: "`type State = \"OPEN\" | \"RESOLVED\"` allows exactly these texts. A typing mistake such as `\"RESOLVD\"` is an error, and the editor offers the valid values. `string | null` says that the value can be missing."
+    - title: "Narrowing"
+      text: "With `string | null` you cannot call `.trim()` directly. After `if (owner !== null)`, TypeScript knows that it is a `string` in this block. `typeof`, `in` and a comparison of a fixed property work the same way."
+    - title: "Strict mode"
+      text: "`\"strict\": true` in `tsconfig.json` turns on the important checks: `null` must be handled, and a parameter without a known type is an error. Since TypeScript 6.0 this is the default. Older projects may have it switched off."
+    - title: "Generics"
+      text: "`Array<Ticket>`, also written `Ticket[]`, is a list of tickets. `Promise<Ticket>` is a ticket that comes later. Your own function can keep the type too: `function first<T>(list: T[]): T | undefined`."
+    - title: "Type checking and removing types"
+      text: "`tsc --noEmit` only checks. Vite and other fast tools only **remove** the types and do not check them. A project therefore needs `tsc` as its own step before the build, otherwise code with type errors reaches users."
+  deeper:
+    - title: "Types do not exist at run time"
+      text: "`const t = (await response.json()) as Ticket` checks nothing. `as` tells the checker to believe you. If the server sends something else, the error appears later at another place. Check data from outside with code, or with a schema library such as Zod."
+    - title: "`unknown` in place of `any`"
+      text: "`any` switches off the checks, and it spreads to everything you make from it. `unknown` also accepts every value, but you must narrow it before use. `response.json()` returns `any`, so give the result a checked type at once."
+    - title: "Discriminated unions"
+      text: "`type Result = { ok: true; data: Ticket } | { ok: false; error: string }`. After `if (result.ok)`, only `data` is available. States that cannot exist, such as data and error together, cannot be written."
+    - title: "Reading an array index"
+      text: "Even in strict mode, `list[0]` has the type `Ticket`, although the list can be empty. The extra option `noUncheckedIndexedAccess` makes it `Ticket | undefined`."
+diagram:
+  caption: Two separate ways. One checks the types, the other removes them. Only the second one creates files for the browser.
+  nodes:
+    - { id: ts, label: "Source: .ts and .tsx", note: "JavaScript with type annotations.", focus: true }
+    - { id: edit, label: Editor, note: "Shows errors and valid values while you type." }
+    - { id: tsc, label: "tsc --noEmit", note: "Checks the whole project. Run it before each merge.", topic: ci-cd, focus: true }
+    - { id: err, label: Type error, note: "Names the file, the line and the reason. The build stops." }
+    - { id: strip, label: Build tool, note: "Removes the types without checking them.", topic: js-modules-npm }
+    - { id: js, label: JavaScript, note: "The types are gone. Data from outside is not checked here.", topic: js-basics }
+    - { id: api, label: Data from a server, note: "Can differ from your type. Check it with code when it arrives.", topic: json-api }
+  edges:
+    - [ts, edit]
+    - [ts, tsc, check]
+    - [tsc, err, problem found]
+    - [tsc, strip, no errors]
+    - [ts, strip]
+    - [strip, js]
+    - [api, js, at run time]
+example:
+  title: A type for a ticket, and a check for real data
+  text: >-
+    The states of a ticket are a union type. The function `isTicket` checks data from a server at run time. Its return
+    type `value is Ticket` tells TypeScript what the check has proved.
+  code:
+    lang: typescript
+    source: |
+      type State = "OPEN" | "UNDER_REVIEW" | "RESOLVED";
+      type Ticket = { number: string; state: State; owner?: string };
+
+      function label(ticket: Ticket): string {
+        // ticket.owner.toUpperCase() would be an error: 'ticket.owner' is possibly 'undefined'
+        const owner = ticket.owner?.toUpperCase() ?? "nobody";
+        return `${ticket.number} (${ticket.state}): ${owner}`;
+      }
+
+      const states: readonly unknown[] = ["OPEN", "UNDER_REVIEW", "RESOLVED"];
+
+      function isTicket(value: unknown): value is Ticket {
+        if (typeof value !== "object" || value === null) return false;
+        const t = value as Record<string, unknown>;
+        return typeof t.number === "string" && states.includes(t.state)
+          && (t.owner === undefined || typeof t.owner === "string");
+      }
+
+      export async function loadLabel(url: string): Promise<string> {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data: unknown = await response.json();
+        if (!isTicket(data)) throw new Error("Unexpected data from the server");
+        return label(data); // here data is a Ticket
+      }
+  explain:
+    - "The error message in the comment is the real one. `?.` and `??` handle the missing owner."
+    - "`data: unknown` forces a check. With `any`, the line `label(data)` would be accepted without one."
+    - "TypeScript believes the result of `isTicket`. If you forget a property there, nobody tells you."
+related:
+  - { topic: js-basics, why: "TypeScript adds types, but the behaviour is the one of JavaScript." }
+  - { topic: js-modules-npm, why: "The checker is an npm package and runs before the build." }
+  - { topic: react-components, why: "The props of a component are a type, so a missing one is found at once." }
+  - { topic: input-validation, why: "Types do not check data from outside. That needs code at run time." }
+  - { topic: python-typing-testing, why: "Python has type hints with the same idea: a separate tool checks them." }
+pros:
+  - Finds wrong names, missing values and forgotten cases before the program runs.
+  - The editor suggests valid properties, and renaming is safe.
+  - Types are a description of the data that stays correct.
+cons:
+  - Extra syntax and a checking step.
+  - Complicated types can be harder to read than the code.
+  - "A false feeling of safety, if `any` and `as` are used often."
+useWhen: Use it for projects that live longer than a few weeks, have several developers or share data types between many files.
+avoidWhen: It is not needed for a short script or a first experiment. For a small JavaScript project, `// @ts-check` with comments gives some checks without a build.
+revision:
+  - Types are checked before the program runs and then removed.
+  - "Strict mode forces you to handle `null` and `undefined`."
+  - Union types list the allowed values.
+  - "`as` checks nothing. `unknown` with a check is safe."
+  - "Run `tsc --noEmit` yourself, because most build tools do not check types."
+basics:
+  - q: "What happens to the types when the code runs in the browser?"
+    options: ["The browser checks them", "They become comments on the page", "They are gone", "They are sent to the server"]
+    answer: 2
+    why: "The build removes them. Only JavaScript remains."
+  - q: "What does the `?` mean in `owner?: string`?"
+    options: ["The property can be missing", "The property is secret", "The property is a question", "The property cannot change"]
+    answer: 0
+    why: "In strict mode TypeScript then makes you handle `undefined`."
+  - q: "Which values does `type Size = \"S\" | \"M\"` allow?"
+    options: ["Every text", "Only `\"S\"` and `\"M\"`", "Texts with one letter", "Only `\"S | M\"`"]
+    answer: 1
+    why: "It is a union type of two fixed texts."
+quiz:
+  - q: "`const user = (await response.json()) as User` compiles, but the page crashes because `user.address` is `undefined`. Why did TypeScript not find it?"
+    options:
+      - "Strict mode checks only numbers and texts."
+      - "`fetch` changes the type of the answer."
+      - "The type `User` must be an `interface`."
+      - "`as` is a statement by you and not a check."
+    answer: 3
+    why: "The checker never sees the real answer. Read it as `unknown` and check it when it arrives."
+  - q: "A team uses Vite. The build is successful, although the editor shows a type error. What is missing?"
+    options:
+      - "A step in the build that runs `tsc --noEmit`"
+      - "A newer version of the browser"
+      - "The ending `.tsx` for all files"
+      - "An `export default` in the file with the error"
+    answer: 0
+    why: "Vite removes the types but does not check them. The check must be its own command, for example in the CI pipeline."
+  - q: "`function show(name: string | null) { return name.trim(); }` gives an error. Which repair is correct?"
+    options:
+      - "Change the type of `name` to `any`."
+      - "Write `(name as string).trim()`."
+      - "Return `\"\"` first if `name` is `null`."
+      - "Turn off strict mode in `tsconfig.json`."
+    answer: 2
+    why: "The check handles the real case, and after it TypeScript knows that `name` is a string. The other three only hide the problem."
+  - q: "A new state `\"CANCELLED\"` is added to a union type. What is the benefit for the rest of the project?"
+    options:
+      - "Old tickets in the database are updated."
+      - "Lists that must name every state are reported as incomplete."
+      - "The server refuses unknown states from now on."
+      - "The browser shows a message for the new state."
+    answer: 1
+    why: "For example, a `Record<State, string>` with labels needs an entry for each state. The checker shows every such place."
+task:
+  title: Add types to a small script
+  goal: Let the checker find mistakes that you make on purpose.
+  steps:
+    - "In a new folder run `npm init -y`, `npm pkg set type=module`, `npm install -D typescript` and `npx tsc --init`."
+    - "Copy the example into `ticket.ts` and run `npx tsc --noEmit`. There should be no error."
+    - "Misspell a property and a state. Read both messages completely."
+    - "Add the state `CANCELLED`, and create `const labels: Record<State, string>`. Leave out one entry and check again."
+    - "Replace `unknown` by `any` and remove the check with `isTicket`. Note that the error disappears, although the risk stays."
+  hint: "Without `type=module`, the checker reads the file as an old CommonJS module and refuses the word `export`."
+  done: You have read at least three error messages and can say what each of them protects you from.
+card:
+  meaning: JavaScript with types that a tool checks before the program runs.
+  purpose: Finds wrong names, missing values and forgotten cases early.
+  example: "`type State = \"OPEN\" | \"RESOLVED\"` refuses `\"RESOLVD\"`."

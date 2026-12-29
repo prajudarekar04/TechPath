@@ -1,0 +1,192 @@
+id: react-state
+intro: >-
+  **State** is data that a component remembers and that can change, such as the text in a search field or an open menu.
+  When you set new state, React calls the component again, and the page shows the new value. An **effect** connects a
+  component with something outside React, such as a server, a timer or a browser event.
+why: >-
+  A normal variable in a component does not work for this: it starts again at each call, and React does not notice its
+  change. `useState` solves both. Many real problems come from two mistakes: state that is changed in place, and effects
+  that are used for things that need no effect.
+how:
+  steps:
+    - title: "`useState`"
+      text: "`const [count, setCount] = useState(0)` gives the current value and a function to set a new one. Functions that start with `use` are **hooks**. Call them at the top of a component, never inside an `if` or a loop, because React identifies them by their order."
+    - title: "State is a snapshot"
+      text: "`setCount(count + 1)` does not change the variable `count`. It asks for a new render, and there `count` has the new value. Two such calls in one click therefore add only 1. If the new value depends on the old one, pass a function: `setCount((c) => c + 1)`."
+    - title: "Replace objects and arrays"
+      text: "React compares the old and the new value with `Object.is`. After `tickets.push(x)`, it is still the same array, and React may skip the update. Create a new one: `setTickets([...tickets, x])`, or `map` and `filter` to change and remove."
+    - title: "Lifting state up"
+      text: "If two components need the same value, keep it in their nearest common parent and pass it down. A second copy in a child gets old sooner or later. For state in the address, such as a search, use the URL."
+    - title: "`useEffect` and its dependencies"
+      text: "React runs the effect **after** the page was updated. The list at the end says when to run it again: `[state]` when `state` changes, `[]` once after the first display, no list after every render. All values from the component that the effect reads belong into the list."
+    - title: "Cleanup"
+      text: "An effect can return a function that ends its work: stop the timer, remove the listener, cancel the request. React calls it before the effect runs again and when the component disappears."
+    - title: "When you need no effect"
+      text: "Values that follow from state or props are calculated during rendering: `const open = tickets.filter(isOpen)`. Reactions to a click belong into the event handler. An effect that only sets other state causes an extra render and is a common source of errors."
+  deeper:
+    - title: "Strict Mode runs effects twice"
+      text: "In development, `<StrictMode>` starts each new effect, cleans it up and starts it again. So you see two requests. This is a test of your cleanup and does not happen in the production build. Repair the cleanup, and do not remove Strict Mode."
+    - title: "Endless loops"
+      text: "An object that is created during rendering is new each time. If it is in the dependency list of an effect that sets state, the effect runs again after every render. Create the object inside the effect, or depend on a simple value such as an id."
+    - title: "Reset state with `key`"
+      text: "A form for ticket A keeps its text when the page changes to ticket B, because it is the same component at the same place. `<TicketForm key={ticket.number} />` tells React that it is another one, so it starts with new state."
+    - title: "Loading data in real projects"
+      text: "The effect in the example has no cache and no retry. Frameworks load data before the page is displayed, and libraries such as TanStack Query handle caching and repeated requests. Know the plain version, so that you understand what they do."
+change:
+  title: Marking a ticket as resolved
+  before:
+    code: |
+      function resolve(number: string) {
+        const ticket = tickets.find((t) => t.number === number);
+        ticket!.state = "RESOLVED";
+        setTickets(tickets);
+      }
+  action: create a new array and a new object
+  after:
+    code: |
+      function resolve(number: string) {
+        setTickets((old) => old.map((t) =>
+          t.number === number ? { ...t, state: "RESOLVED" } : t,
+        ));
+      }
+  why: "In the first version `setTickets` receives the array it already has, so React sees no change and the page stays old. The second version creates a new array and a new object for the changed ticket. All other tickets are reused."
+diagram:
+  caption: The cycle of a component. An effect runs after the page is updated and ends its earlier work first.
+  nodes:
+    - { id: ev, label: User action, note: "For example another choice in the filter.", topic: js-dom }
+    - { id: set, label: setState, note: "Asks for a new render with a new value. The variable of this render stays the same.", focus: true }
+    - { id: render, label: Render, note: "React calls the component. Values such as a total are calculated here.", topic: react-components }
+    - { id: dom, label: Page is updated, note: "Only the differences are written to the DOM." }
+    - { id: clean, label: Cleanup, note: "Ends the work of the last effect, for example cancels the old request.", focus: true }
+    - { id: eff, label: Effect, note: "Runs if a value in its list has changed.", focus: true }
+    - { id: srv, label: Server, note: "Sends the data. The answer sets state and starts the cycle again.", topic: js-async }
+  edges:
+    - [ev, set]
+    - [set, render]
+    - [render, dom, differences]
+    - [dom, clean, list has changed]
+    - [clean, eff]
+    - [eff, srv, fetch]
+    - [srv, set, answer]
+example:
+  title: Load tickets for the chosen state
+  text: >-
+    The user chooses a state, and the component loads the matching tickets. The type `Ticket` has `number`, `title` and
+    `priority`. If the user changes the choice quickly, the old request is cancelled.
+  code:
+    lang: tsx
+    source: |
+      export function TicketSearch() {
+        const [state, setState] = useState("OPEN");
+        const [tickets, setTickets] = useState<Ticket[]>([]);
+        const [error, setError] = useState("");
+
+        useEffect(() => {
+          const controller = new AbortController();
+          fetch(`/api/tickets?state=${state}`, { signal: controller.signal })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+            .then((data: Ticket[]) => { setTickets(data); setError(""); })
+            .catch((e: Error) => { if (!controller.signal.aborted) setError(e.message); });
+          return () => controller.abort(); // cleanup
+        }, [state]);
+
+        const urgent = tickets.filter((t) => t.priority === "HIGH").length; // no state
+
+        return (
+          <section>
+            <label>State{" "}
+              <select value={state} onChange={(e) => setState(e.target.value)}>
+                <option>OPEN</option><option>RESOLVED</option>
+              </select>
+            </label>
+            {error ? <p role="alert">Could not load: {error}</p> : <p>{urgent} urgent</p>}
+            <ul>{tickets.map((t) => <li key={t.number}>{t.title}</li>)}</ul>
+          </section>
+        );
+      }
+  explain:
+    - "Without the cleanup, a slow answer for `OPEN` could arrive after the one for `RESOLVED` and show the wrong list."
+    - "`urgent` is calculated from `tickets`. As its own state, it could be different from the list."
+    - "`value` with `onChange` makes a **controlled** field: the state decides what it shows. A real page also shows that it is loading."
+related:
+  - { topic: react-components, why: "State of a parent becomes the props of its children." }
+  - { topic: js-async, why: "`fetch`, `response.ok` and cancelling work here in the same way." }
+  - { topic: js-basics, why: "Spread, `map` and `filter` create the new objects and arrays that React needs." }
+  - { topic: caching, why: "Libraries for loading data keep answers in a cache and must decide when these are too old." }
+pros:
+  - The page always follows the data, with no update code of your own.
+  - State belongs to one place, so you can find who changes it.
+  - Each effect holds the start and the end of its work together.
+cons:
+  - The rules for snapshots and dependencies need practice.
+  - Unneeded effects cause extra renders and loops.
+  - Passing state through many levels is tiring. Then context or a state library helps.
+useWhen: Use state for values that change over time and influence the page. Use an effect only to stay connected with something outside React.
+avoidWhen: Do not store values that you can calculate from props or other state. Do not use an effect to react to a click or to copy props into state.
+revision:
+  - "`setX` asks for a new render. The current variable does not change."
+  - Replace objects and arrays. Do not change them in place.
+  - "Use `setX((old) => ...)` if the new value depends on the old one."
+  - Calculate values during rendering if you can. No effect is needed for this.
+  - An effect that starts something returns a function that ends it.
+basics:
+  - q: "What does `useState(0)` give you?"
+    options: ["The value and a function to set it", "Only the number 0", "A new component", "A connection to the server"]
+    answer: 0
+    why: "You usually write `const [count, setCount] = useState(0)`."
+  - q: "What happens after you set new state?"
+    options: ["The page is loaded again", "The server is started again", "Nothing until the next click", "React renders the component again"]
+    answer: 3
+    why: "The function runs again with the new value, and React updates the page."
+  - q: "What is an effect for?"
+    options: ["Animating a button", "Working with something outside React", "Changing the colour of a text", "Naming a component"]
+    answer: 1
+    why: "Examples are requests, timers and listeners on the window."
+quiz:
+  - q: "A click handler has `setCount(count + 1); setCount(count + 1);`. The count was 5. What does the page show?"
+    options:
+      - "7, because both calls run"
+      - "5, because the calls cancel each other"
+      - "6, because both calls use the same `count`"
+      - "An error, because one click allows one call"
+    answer: 2
+    why: "In this render `count` is 5 for both calls, so both ask for 6. `setCount((c) => c + 1)` twice gives 7."
+  - q: "`user.name = \"Asha\"; setUser(user);` does not update the page. What is the correct form?"
+    options:
+      - "`setUser({ ...user, name: \"Asha\" })`"
+      - "`setUser(user, true)`"
+      - "`await setUser(user)`"
+      - "`useEffect(() => setUser(user))`"
+    answer: 0
+    why: "React compares the reference. Only a new object counts as a change."
+  - q: "A component shows items and a total. The total is state, and an effect sets it when `items` changes. What is better?"
+    options:
+      - "Leave out the dependency list of the effect."
+      - "Store the total in a variable outside the component."
+      - "Set the total in a second effect as well."
+      - "Calculate the total from `items` during rendering."
+    answer: 3
+    why: "The total follows from `items`. A calculation is always correct and saves one render and one state."
+  - q: "An effect calls `window.addEventListener(\"resize\", update)`. After the user opened the view ten times, `update` runs ten times for each change of size. What is missing?"
+    options:
+      - "`useState` for the size of the window"
+      - "A returned function that removes the listener"
+      - "A `key` on the component"
+      - "The word `async` before the effect"
+    answer: 1
+    why: "Each display adds a listener that stays. The cleanup must call `removeEventListener` with the same function."
+task:
+  title: Build a small editor for tickets
+  goal: Practise new objects, calculated values and cleanup.
+  steps:
+    - "Keep a list of three tickets in state. Add a button that marks a ticket as resolved."
+    - "Show the number of open tickets without a second state and without an effect."
+    - "Write the wrong version with `ticket.state = ...` once, and see that the page does not change."
+    - "Add an effect that shows the current time each second with `setInterval`. Return the cleanup."
+    - "Remove the cleanup, count the ticks with `console.log` in development, and then put it back."
+  hint: "A project from the React template of Vite uses Strict Mode, so a missing cleanup shows up at once as double ticks."
+  done: "The page is right after every click, and the console shows exactly one tick each second."
+card:
+  meaning: State is data that a component remembers. Effects connect the component with things outside React.
+  purpose: Keeps the page in step with data that changes.
+  example: "`setTickets((old) => old.filter((t) => t.number !== number))`"

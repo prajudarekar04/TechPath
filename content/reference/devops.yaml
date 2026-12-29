@@ -15,7 +15,7 @@
   uses: [The same environment everywhere, Local databases for development]
   tip: Files inside a container disappear with it. Keep data in a volume with `-v name:/path`.
   related: [dockerfile, kubernetes, env-config]
-  lessons: [deployment-basics]
+  lessons: [docker-containers, docker-compose, docker-images, deployment-basics]
 - id: dockerfile
   title: Dockerfile
   summary: A Dockerfile is the recipe for an image. A build in two stages keeps build tools out of the final image.
@@ -38,7 +38,7 @@
   uses: [Packaging a service, Repeatable builds]
   tip: Copy the dependency list before the source code. Docker then reuses the downloaded dependencies when only the code changes.
   related: [docker-commands, ci-cd, env-config]
-  lessons: [deployment-basics]
+  lessons: [docker-images, docker-containers, deployment-basics]
 - id: kubernetes
   title: Kubernetes terms
   summary: Kubernetes keeps containers running on a group of machines. You describe the wanted state and it works towards it.
@@ -63,7 +63,7 @@
   uses: [Many services, Automatic restarts, Updates without downtime]
   tip: One or two services rarely need Kubernetes. A managed container service is simpler.
   related: [docker-commands, scaling, load-balancer]
-  lessons: [deployment-basics, cloud-vs-onprem]
+  lessons: [kubernetes-basics, deployment-basics, cloud-vs-onprem]
 - id: ci-cd
   title: CI/CD pipeline
   summary: Continuous integration builds and tests each change. Continuous delivery keeps the result ready to release, and continuous deployment also releases it automatically.
@@ -86,7 +86,7 @@
   uses: [Finding errors early, Repeatable releases]
   tip: Store keys as repository secrets. Never write them in the workflow file.
   related: [pull-request, testing-pyramid, deploy-strategies, dockerfile]
-  lessons: [deployment-basics, testing]
+  lessons: [ci-cd, deployment-basics, testing]
 - id: deploy-strategies
   title: Deployment strategies
   summary: These are ways to replace a running version with little risk.
@@ -112,7 +112,7 @@
   uses: [Releases of important services]
   tip: Database changes must work with the old and the new version at the same time, or you cannot go back.
   related: [ci-cd, kubernetes, monitoring-ref]
-  lessons: [deployment-basics]
+  lessons: [ci-cd, deployment-basics, kubernetes-basics]
 - id: cloud-models
   title: "IaaS, PaaS, SaaS and serverless"
   summary: The models differ in how much the provider manages for you.
@@ -127,7 +127,7 @@
   uses: [Choosing a hosting model, Comparing costs]
   tip: In every model you remain responsible for your data and for who has access.
   related: [scaling, docker-commands, env-config]
-  lessons: [cloud-vs-onprem, object-storage]
+  lessons: [cloud-services, cloud-vs-onprem, object-storage]
 - id: env-config
   title: Environment variables and secrets
   summary: Settings that differ between environments stay outside the code. The same build then runs in test and production.
@@ -144,7 +144,7 @@
   uses: [Database addresses, API keys, Feature switches]
   tip: Commit an `.env.example` without real values. Never commit `.env`.
   related: [gitignore, docker-commands, web-security]
-  lessons: [sensitive-data, deployment-basics]
+  lessons: [docker-compose, sensitive-data, deployment-basics]
 - id: monitoring-ref
   title: "Logs, metrics and traces"
   summary: These three signals show what a running system does. Metrics say that something is wrong, traces show where, and logs explain why.
@@ -173,4 +173,4 @@
   uses: [Growing traffic, High availability]
   tip: Measure first. Often one missing index is the problem, not the size of the server.
   related: [load-balancer, caching-ref, kubernetes, sql-index]
-  lessons: [software-architecture, caching]
+  lessons: [software-architecture, caching, cloud-services, kubernetes-basics]

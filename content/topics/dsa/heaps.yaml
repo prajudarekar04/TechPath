@@ -1,0 +1,183 @@
+id: heaps
+intro: >-
+  A heap always has its smallest value (min-heap) or its largest value (max-heap) at the top. The other values are only
+  partly ordered. This is less work than full sorting. A priority queue is the usual use: it returns the most urgent item
+  next, no matter when it arrived.
+why: >-
+  Sometimes you need the smallest item again and again while new items arrive: the next job, the nearest place, the
+  earliest timer. An unsorted list must be searched each time, which is O(n). A sorted list makes each insert O(n). A
+  heap does both in O(log n), because it keeps only the order that is needed.
+how:
+  steps:
+    - title: The heap rule
+      text: "In a min-heap no child is smaller than its parent. So the minimum is at the top. Between the left and the right child there is no rule."
+    - title: A tree inside an array
+      text: "The tree is filled level by level without gaps, so an array is enough and no links are needed. The children of index `i` are at `2i + 1` and `2i + 2`. The parent is at `(i - 1) / 2`, rounded down."
+    - title: "Push: move up"
+      text: "Put the new value at the end of the array. While it is smaller than its parent, swap the two. The tree has about log n levels, so this is O(log n)."
+    - title: "Pop: move down"
+      text: "Take the top value. Move the last value of the array to the top. While a child is smaller, swap with the **smaller** child. This is O(log n). Reading the top without removing it is O(1)."
+    - title: Top k with a heap
+      text: "To find the `k` largest of `n` values, keep a **min**-heap with `k` entries. Its top is the weakest of the best. If a new value is larger, it replaces the top. The cost is O(n log k) time and O(k) memory."
+    - title: "`PriorityQueue` and `heapq`"
+      text: "Java has `PriorityQueue`, a min-heap that accepts a comparator. Python has the module `heapq`, with functions that work on a normal list as a min-heap. C++ has `std::priority_queue`, which is a max-heap by default."
+  deeper:
+    - title: Building a heap is O(n)
+      text: "Pushing `n` values one by one costs up to O(n log n). `heapq.heapify(items)` needs only O(n): it works from the bottom to the top, and most nodes are near the bottom, so they move only a few levels."
+    - title: "A heap is not sorted"
+      text: "Printing a `PriorityQueue` or looping over it shows the order of the array, not the sorted order. For sorted output, remove items one by one. Removing all items is heapsort, O(n log n). `contains` and `remove(object)` are O(n)."
+    - title: Equal priorities
+      text: "A heap does not promise that equal items come out in the order of arrival. Store a counter as a second key: `(priority, counter, item)`. In Python this also prevents a `TypeError` when two items cannot be compared."
+    - title: "Heaps in interviews"
+      text: "The words *top k*, *k-th largest*, *closest* and *merge k sorted lists* are the hints. The median of a stream uses two heaps, a max-heap for the smaller half and a min-heap for the larger half. For a max-heap in Python the usual way is to store negative numbers. Python 3.14 added functions such as `heappush_max`."
+change:
+  title: "Push 2 into a min-heap"
+  before:
+    tables:
+      - name: heap array
+        head: [Index, Value, Index of the parent]
+        rows: [["0", "3", "none"], ["1", "5", "0"], ["2", "8", "0"], ["3", "9", "1"]]
+  action: "`push(2)`"
+  after:
+    tables:
+      - name: heap array
+        head: [Index, Value, Index of the parent]
+        rows: [["0", "2", "none"], ["1", "3", "0"], ["2", "8", "0"], ["3", "9", "1"], ["4", "5", "1"]]
+  why: "2 starts at index 4. It is smaller than its parent 5, so they swap. It is also smaller than 3, so they swap again. Only the values on the path to the top move. 8 and 9 stay where they are."
+diagram:
+  caption: "Finding the k largest values of a stream with a small min-heap."
+  nodes:
+    - { id: s, label: Stream of n values, note: "The stream can be longer than the memory allows." }
+    - { id: cmp, label: "Larger than the top?", note: "The top is the smallest of the k values that we keep.", focus: true }
+    - { id: drop, label: Ignore it, note: "At least k values are as large or larger. O(1) for this value." }
+    - { id: rep, label: "Replace the top", note: "The old top is no longer one of the k largest. O(log k)." }
+    - { id: heap, label: "Min-heap with k values", note: "Never holds more than k entries, so the memory is O(k).", focus: true, topic: trees }
+    - { id: out, label: "Sort the k values", note: "Only at the end, and only for the output.", topic: sorting }
+  edges:
+    - [s, cmp]
+    - [cmp, drop, "no"]
+    - [cmp, rep, "yes"]
+    - [rep, heap]
+    - [heap, out, at the end]
+example:
+  title: The three most urgent tickets
+  text: >-
+    Each ticket has a score. The method never keeps more than `k` tickets in the heap. The second part shows that a heap
+    is not sorted inside.
+  code:
+    lang: java
+    source: |
+      record Ticket(String number, int score) {}
+
+      static List<Ticket> top(List<Ticket> all, int k) {
+          Comparator<Ticket> byScore = Comparator.comparingInt(Ticket::score);
+          PriorityQueue<Ticket> best = new PriorityQueue<>(byScore);   // lowest score on top
+          for (Ticket t : all) {
+              best.offer(t);
+              if (best.size() > k) best.poll();                        // remove the weakest
+          }
+          List<Ticket> result = new ArrayList<>(best);
+          result.sort(byScore.reversed());
+          return result;
+      }
+
+      public static void main(String[] args) {
+          List<Ticket> all = List.of(new Ticket("TCK-101", 20), new Ticket("TCK-102", 90),
+                  new Ticket("TCK-103", 55), new Ticket("TCK-104", 70), new Ticket("TCK-105", 10));
+          for (Ticket t : top(all, 3)) System.out.println(t.number() + " " + t.score());
+
+          PriorityQueue<Integer> heap = new PriorityQueue<>();
+          for (int n : new int[] {3, 5, 8, 9, 2}) heap.offer(n);
+          System.out.print(heap + " but in order:");
+          while (!heap.isEmpty()) System.out.print(" " + heap.poll());
+      }
+    output: |
+      TCK-102 90
+      TCK-104 70
+      TCK-103 55
+      [2, 3, 8, 9, 5] but in order: 2 3 5 8 9
+  explain:
+    - "For the **largest** scores we use a **min**-heap, because the entry to remove is always the smallest one."
+    - "`offer`, then `poll` keeps the code short. The size is never more than k + 1."
+    - "In Python, `heapq.nlargest(3, tickets, key=...)` does this in one line."
+related:
+  - { topic: trees, why: "A heap is a binary tree with a weaker order rule." }
+  - { topic: stacks-queues, why: "A normal queue returns the oldest item, a priority queue the most urgent one." }
+  - { topic: sorting, why: "Heapsort uses a heap, and top k is cheaper than a full sort." }
+  - { topic: graphs, why: "Dijkstra's shortest path takes the nearest node from a priority queue." }
+pros:
+  - "The smallest or largest value is available in O(1)."
+  - "Push and pop are O(log n), also in the worst case."
+  - "Stored in one array without links."
+cons:
+  - "Searching for any other value is O(n)."
+  - It does not give a sorted list without removing the items.
+  - Equal priorities have no fixed order unless you add one.
+useWhen: "Use a heap for priority queues, timers, the k largest or smallest values of a large input, and merging many sorted lists."
+avoidWhen: "For one single minimum, a loop is enough. If you need both ends, ranges or a sorted view at all times, use a sorted map. Use the heap of your library and do not write your own in production."
+revision:
+  - "Min-heap: no child is smaller than its parent, so the minimum is on top."
+  - "Push and pop are O(log n), reading the top is O(1), building is O(n)."
+  - "Top k largest: a min-heap with k entries, O(n log k)."
+  - A heap is not a sorted list.
+  - "Java: `PriorityQueue`. Python: `heapq`. Both are min-heaps by default."
+basics:
+  - q: "Which value is at the top of a min-heap?"
+    options: ["The newest one", "The oldest one", "The smallest one", "The middle one"]
+    answer: 2
+    why: "No child is smaller than its parent, so nothing can be smaller than the top."
+  - q: "What does a priority queue return next?"
+    options: ["The item with the highest priority", "The item that was added first", "The item that was added last", "A random item"]
+    answer: 0
+    why: "The order of arrival does not decide. This is the difference from a normal queue."
+  - q: "What is the cost of adding a value to a heap in the worst case?"
+    options: ["O(1)", "O(n)", "O(n²)", "O(log n)"]
+    answer: 3
+    why: "The value moves up at most the height of the tree, which is about log n."
+quiz:
+  - q: "You need the 100 largest values from a file with 2 billion numbers. Which design fits?"
+    options:
+      - "A max-heap with all numbers"
+      - "A min-heap with 100 numbers"
+      - "A max-heap with 100 numbers"
+      - "A sorted array with all numbers"
+    answer: 1
+    why: "The min-heap shows the weakest of the best 100 at the top, so it can be replaced quickly. A max-heap with 100 entries would show the strongest one, which must stay."
+  - q: "A developer prints a Java `PriorityQueue` and reports: *the queue is broken, 9 comes before 5*. What is right?"
+    options:
+      - "The comparator returns the wrong sign."
+      - "The queue must be sorted after each insert."
+      - "Printing shows the internal array, not the poll order."
+      - "The queue was changed by two threads."
+    answer: 2
+    why: "Only the top is sure to be the smallest. Items come out in the right order when you remove them with `poll`."
+  - q: "In Python, `heappush(heap, (2, ticket))` works for hours and then raises `TypeError: '<' not supported`. What happened?"
+    options:
+      - "Two priorities were equal, so the tickets were compared."
+      - "The heap reached its maximum size."
+      - "The priority changed from a number to a text."
+      - "The heap was not sorted before the push."
+    answer: 0
+    why: "Tuples compare the second part when the first parts are equal. Put a counter between them: `(2, next(counter), ticket)`."
+  - q: "The priority field of a ticket is changed while the ticket is in a `PriorityQueue`. What happens?"
+    options:
+      - "The queue moves the ticket automatically."
+      - "The queue throws an exception at once."
+      - "The ticket is removed from the queue."
+      - "The ticket stays in its place, and the order may be wrong."
+    answer: 3
+    why: "The heap checks the order only during push and pop. Remove the item (O(n)) and add it again, or add a new entry and ignore the old one later."
+task:
+  title: Merge sorted log files
+  goal: Use a heap to merge many sorted sources.
+  steps:
+    - "Create three lists of log lines. Each line starts with a time such as `09:15`, and each list is sorted."
+    - "Put the first line of each list in a heap as `(line, list number, position)`."
+    - "Remove the smallest entry, print it, and push the next line of the same list."
+    - "Continue until the heap is empty. Compare the result with `heapq.merge`."
+  hint: "The heap never has more than three entries, one for each list."
+  done: "The output is sorted by time, and you can explain why the cost is O(n log k) for `k` lists."
+card:
+  meaning: A tree stored in an array that always has the smallest or largest value at the top.
+  purpose: "Gives the next most important item in O(log n) while new items arrive."
+  example: "`PriorityQueue.poll()` returns the ticket with the lowest number for its priority."

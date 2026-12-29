@@ -1,0 +1,184 @@
+id: js-async
+intro: >-
+  A request to a server takes time, often 50 to 500 milliseconds. JavaScript does not stop and wait. It starts the
+  request, continues with other work, and comes back when the answer is there. A **promise** is an object for a result that
+  comes later. `async` and `await` let you write this almost like normal code, and `fetch` is the function for HTTP
+  requests.
+why: >-
+  In a browser one thread runs your JavaScript and also handles clicks and drawing. If it waited half a second for a
+  server, the page would be frozen for half a second. Earlier, the solution was a callback inside a callback inside a
+  callback, each with its own error handling. Promises replaced this with one chain and one place for errors.
+analogy:
+  title: "The number at a service desk"
+  text: "You take a number, sit down and read. When your number appears, you go to the desk."
+  match:
+    - ["The number", "the promise"]
+    - ["Reading while you wait", "other code runs"]
+    - ["Your number appears", "the promise is settled"]
+    - ["What you get at the desk", "the value or the error"]
+how:
+  steps:
+    - title: "Promises"
+      text: "A promise is **pending** first. Then it is **fulfilled** with a value or **rejected** with an error, and this never changes again. `fetch(url)` returns a promise at once, long before the answer arrives."
+    - title: "`async` and `await`"
+      text: "`await` pauses only the function it is in, until the promise is settled. The rest of the page continues to work. It is allowed in `async` functions and at the top level of modules. An `async` function always returns a promise, so its caller must `await` it too."
+    - title: "`fetch` and `Response`"
+      text: "`await fetch(url)` gives a `Response` when the status and the headers are there. The body comes after that, so `response.json()` returns a promise as well and also needs `await`."
+    - title: "`response.ok`: 404 is not an error for `fetch`"
+      text: "`fetch` rejects only if there is no usable answer, for example without a connection, after a timeout, or when the browser blocks the request because of CORS (cross-origin resource sharing) rules. A `404` or `500` is an answer, and the promise is fulfilled. Check `response.ok`, which is `true` for 200 to 299, and throw your own error."
+    - title: "`try` and `catch`"
+      text: "`await` turns a rejected promise into an exception, so `try/catch` works. This catches only what you `await`. If you forget the `await`, the error is reported in the console as an unhandled rejection."
+    - title: "`Promise.all`"
+      text: "Two `await` lines after each other wait for the sum of both times. If the requests do not need each other, start them together: `await Promise.all([a(), b()])` takes only as long as the slower one. It rejects as soon as one of them fails. `Promise.allSettled` waits for all and reports each result."
+    - title: "Loading, error, empty, data"
+      text: "Every request has four results for the user. Show that something is loading, show an error with a way to try again, and say clearly when the list is empty. Many pages handle only the last one, the data."
+  deeper:
+    - title: "The event loop"
+      text: "The browser takes one task from a queue, such as a click or a timer, runs it to the end, and then handles all waiting promise continuations (**microtasks**) before the next task. A long calculation blocks everything, and `async` does not change this. Move heavy work into a Web Worker."
+    - title: "`AbortController` and timeouts"
+      text: "`fetch` has no short timeout of its own. Pass `signal: AbortSignal.timeout(5000)`, or use an `AbortController` and call `abort()` when the user leaves the view. The promise is then rejected."
+    - title: "Old answers after new ones"
+      text: "A user types \"ca\" and then \"cat\". The answer for \"ca\" can arrive last and replace the right one. Cancel the older request, or compare a request number before you show the result."
+    - title: "`forEach` does not wait"
+      text: "`items.forEach(async (x) => await save(x))` starts all calls and continues at once, and errors get lost. Use `for (const x of items) await save(x)` for one after the other, or `Promise.all(items.map(save))` for all together."
+diagram:
+  caption: One request from the click to the page. The answer with status 404 needs a check of its own.
+  nodes:
+    - { id: click, label: Click, note: "The user opens a ticket.", topic: js-dom }
+    - { id: fetch, label: "fetch(url)", note: "Starts the request and returns a promise at once.", focus: true }
+    - { id: free, label: Page stays usable, note: "While the promise is pending, other events and drawing continue." }
+    - { id: srv, label: Server, note: "Sends a status, headers and a JSON body.", topic: rest-api }
+    - { id: ok, label: "response.ok?", note: "true for 200 to 299. A 404 or 500 also arrives here.", focus: true }
+    - { id: json, label: "response.json()", note: "Reads the body and converts it. This is a second await.", topic: json-api }
+    - { id: err, label: catch block, note: "Receives network errors, your own error for a bad status, and invalid JSON." }
+    - { id: show, label: Show the result, note: "The ticket, or a message that the user understands." }
+  edges:
+    - [click, fetch]
+    - [fetch, free, await]
+    - [fetch, srv, request]
+    - [srv, ok, any status]
+    - [srv, err, no answer]
+    - [ok, json, "yes"]
+    - [ok, err, "no: throw"]
+    - [json, show]
+    - [err, show, message]
+example:
+  title: Load a ticket and handle a 404
+  text: >-
+    So that the example runs alone, it starts a small server first. The function `loadTicket` is the same as in a browser.
+    The server knows only TCK-102.
+  code:
+    lang: javascript
+    source: |
+      import { createServer } from "node:http";
+
+      const server = createServer((request, response) => {
+        const found = request.url === "/api/tickets/TCK-102";
+        response.writeHead(found ? 200 : 404, { "Content-Type": "application/json" });
+        response.end(JSON.stringify(found ? { state: "UNDER_REVIEW" } : { error: "not found" }));
+      });
+      await new Promise((ready) => server.listen(0, ready));
+      const base = `http://localhost:${server.address().port}/api/tickets/`;
+
+      async function loadTicket(number) {
+        const response = await fetch(base + number, { signal: AbortSignal.timeout(5000) });
+        if (!response.ok) throw new Error(`${number}: HTTP ${response.status}`);
+        return response.json();
+      }
+
+      try {
+        console.log((await loadTicket("TCK-102")).state);
+        await loadTicket("TCK-999");
+      } catch (error) {
+        console.log("Could not load.", error.message);
+      }
+      server.close();
+    output: |
+      UNDER_REVIEW
+      Could not load. TCK-999: HTTP 404
+  explain:
+    - "Without the `ok` check, the program would treat `{ error: \"not found\" }` as a ticket, and `state` would be `undefined`."
+    - "`loadTicket` throws and does not show anything. The caller decides how to tell the user."
+    - "`AbortSignal.timeout(5000)` ends the request after five seconds. It then arrives in the same `catch`."
+related:
+  - { topic: http-methods, why: "The status codes tell you which kind of answer you have received." }
+  - { topic: json-api, why: "Most answers are JSON and must be checked before use." }
+  - { topic: react-state, why: "In React the result of a request becomes state." }
+  - { topic: vbnet-async, why: "The same idea with `Async` and `Await` in desktop programs." }
+pros:
+  - The page stays usable during slow work.
+  - "`await` reads from top to bottom, and `try/catch` handles the errors."
+  - Independent requests can run at the same time.
+cons:
+  - A forgotten `await` gives a promise in place of a value, often without an error at that place.
+  - Every caller of an `async` function must be asynchronous too.
+  - Answers can arrive in another order than the requests.
+useWhen: Use promises for everything that waits, such as requests, files and timers. Write `async/await` as the normal form.
+avoidWhen: "`async` does not make calculations faster. Do not mark functions as `async` if they do not wait for anything."
+revision:
+  - A promise is pending, then fulfilled or rejected.
+  - "`await` pauses the function, not the page."
+  - "`fetch` does not reject on 404 or 500. Check `response.ok`."
+  - "Start independent requests together with `Promise.all`."
+  - "Show four states: loading, error, empty and data."
+basics:
+  - q: "What is a promise?"
+    options: ["A result that comes later", "A faster kind of loop", "A list of requests", "A password for a server"]
+    answer: 0
+    why: "The object exists at once. The value or the error arrives later."
+  - q: "What does `await` do?"
+    options: ["It stops the whole page", "It repeats a request", "It pauses the function until the result is there", "It makes a function private"]
+    answer: 2
+    why: "Only this function waits. Clicks and drawing continue."
+  - q: "Which property tells you that the status is between 200 and 299?"
+    options: ["`response.body`", "`response.url`", "`response.json`", "`response.ok`"]
+    answer: 3
+    why: "`ok` is `true` only for these success codes."
+quiz:
+  - q: "The server answers with status 500. The code has `try { await fetch(url); showSuccess(); } catch { showError(); }`. What does the user see?"
+    options:
+      - "The error message"
+      - "The success message"
+      - "Both messages, one after the other"
+      - "No message, because the promise stays pending"
+    answer: 1
+    why: "For `fetch`, an answer with status 500 is still an answer. Without a check of `response.ok`, the code continues as if everything worked."
+  - q: "A page loads user, orders and news with three `await` lines, 300 ms each. The requests do not need each other. How do you make it faster?"
+    options:
+      - "Remove the three `await` keywords."
+      - "Put each request into its own `try` block."
+      - "Write the shortest request as the first line."
+      - "Start all three and wait with `Promise.all`."
+    answer: 3
+    why: "Then the time is about 300 ms and not 900 ms. Without `await` you would have promises and no data."
+  - q: "`const user = loadUser(); console.log(user.name)` prints `undefined`, although the server sends a name. What is wrong?"
+    options:
+      - "`user` is a promise, because `await` is missing."
+      - "`console.log` cannot show values from a server."
+      - "The name was removed by `JSON.stringify`."
+      - "`loadUser` must be called two times."
+    answer: 0
+    why: "An `async` function returns a promise. A promise has no property `name`, so the result is `undefined`."
+  - q: "In a search field, results for an older text sometimes replace the newer results. What is the cause?"
+    options:
+      - "The browser sends requests in alphabetical order."
+      - "`fetch` stores the first answer for ever."
+      - "An older request was answered later than the newer one."
+      - "The event loop runs two functions at the same time."
+    answer: 2
+    why: "The network does not keep the order. Cancel the older request with an `AbortController`, or ignore its result."
+task:
+  title: Handle a request that goes wrong
+  goal: See the difference between a bad status and a missing connection.
+  steps:
+    - "Save the example as `load.mjs` and run it with `node load.mjs`."
+    - "Remove the line with `response.ok`. Note what the program prints now."
+    - "Put the line back. Let the server wait seven seconds for one number with `setTimeout`, and read the error of the timeout."
+    - "Request a port where no server runs. Compare this error with the one for status 404."
+    - "Load two tickets, first after each other and then with `Promise.all`. Measure both with `performance.now()`."
+  hint: "Let the server wait 300 ms for each answer, so that the difference in the last step is easy to see."
+  done: "You can name three different failures, and your code shows a clear message for each of them."
+card:
+  meaning: Promises stand for results that come later. `await` waits for them without freezing the page.
+  purpose: Loads and sends data while the user continues to work.
+  example: "`const response = await fetch(url); if (!response.ok) throw new Error(...)`"

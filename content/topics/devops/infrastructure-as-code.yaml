@@ -1,0 +1,172 @@
+id: infrastructure-as-code
+intro: >-
+  Infrastructure as code (IaC) means that servers, networks, databases and access rights are described in text files. A tool
+  reads the files and creates or changes the real things. Terraform and OpenTofu are widely used tools for this. OpenTofu is an open-source continuation of
+  Terraform, and for the basics in this lesson both work alike: write `terraform` or `tofu`.
+why: >-
+  Clicking a server together on a web page is quick once. After a year, nobody remembers which settings were chosen, and the test
+  environment differs from production in ways that nobody knows. Files can be reviewed, compared and used again. If an environment is lost, you can
+  build it again in the same way.
+how:
+  steps:
+    - title: Describe the result
+      text: "The files say **what** should exist, not the steps to get there. This is called declarative. You can apply the same files ten times. If everything is already right, nothing happens."
+    - title: Providers and resources
+      text: "A **provider** is a plug-in for one platform, for example AWS, Azure, Google Cloud or Docker. A **resource** is one thing it manages. `tofu init` downloads the providers and writes their exact versions to `.terraform.lock.hcl`. Commit this file."
+    - title: "`plan`"
+      text: "`tofu plan` compares files and reality and shows the difference: `+` create, `~` change, `-` destroy and `-/+` **replace**. Read the last line and look for every `destroy`. Replacing a database means that a new, empty one is created."
+    - title: "`apply`"
+      text: "`tofu apply` shows the plan again, asks and carries it out. In a pipeline, save the plan with `tofu plan -out=tf.plan` and run `tofu apply tf.plan`. Then exactly the reviewed changes are made."
+    - title: State
+      text: "The tool remembers in a **state** file which resource in the files belongs to which real object. If the state is lost, the tool thinks that nothing exists and wants to create everything again. A team stores it in one shared place (a **backend**, such as object storage) with locking, so that two people cannot change it at the same time."
+    - title: Drift
+      text: "Somebody changes a firewall rule by hand. Files and reality now differ; this is drift. The next `plan` shows it, and `apply` would undo the manual change. Either write the change into the files or let the tool remove it."
+    - title: Review before change
+      text: "Keep the files in Git. For each pull request, the pipeline runs `plan` and shows the result, a colleague reads it, and only then does `apply` run. Use the same modules for test and production, with different variables and **separate state files**."
+  deeper:
+    - title: Secrets in the state
+      text: "The state contains the values of the resources in readable text, often also passwords. Never put it into Git, encrypt the storage and limit who can read it. OpenTofu 1.7 and later can also encrypt the state itself."
+    - title: Renaming means replacing
+      text: "If you rename a resource in the file, the tool sees one that disappeared and one that is new. A `moved` block tells it that both are the same. For databases, `prevent_destroy = true` in a `lifecycle` block stops a plan that would delete them."
+    - title: Existing resources
+      text: "What was created by hand is not in the state, so `plan` does not see it. An `import` block (Terraform 1.5 and later, OpenTofu) takes it under management. Start with one small part, not with the whole company."
+    - title: Terraform and OpenTofu
+      text: "In 2023, Terraform changed to a licence that limits competing products. The community continued the last open version as OpenTofu. New features now differ in part, so use one of them in a project and write down which."
+diagram:
+  caption: "`plan` compares three things: the files, the state and the real world."
+  nodes:
+    - { id: files, label: Files in Git, note: "Describe the wanted state. Changed through pull requests.", topic: git-github, focus: true }
+    - { id: state, label: State file, note: "Connects each resource in the files with a real object. Shared and locked." }
+    - { id: real, label: Real resources, note: "The current situation, read from the provider.", topic: cloud-services }
+    - { id: plan, label: "`plan`", note: "Shows what would be created, changed, replaced or destroyed.", focus: true }
+    - { id: review, label: Review, note: "A person looks for replaced and destroyed resources." }
+    - { id: apply, label: "`apply`", note: "Calls the provider and writes the result to the state.", focus: true }
+    - { id: new, label: Updated infrastructure, note: "Files, state and reality are equal again." }
+  edges:
+    - [files, plan, wanted]
+    - [state, plan, known]
+    - [real, plan, current]
+    - [plan, review, differences]
+    - [review, apply, approved]
+    - [apply, new]
+example:
+  title: A web server you can try without a cloud account
+  text: >-
+    The Docker provider manages containers on your own computer, so practice costs nothing. The commands are the same as for a cloud. With an AWS provider,
+    the resources would be servers and networks instead.
+  code:
+    lang: hcl
+    source: |
+      terraform {
+        required_providers {
+          docker = {
+            source  = "kreuzwerker/docker"
+            version = "~> 4.0"
+          }
+        }
+      }
+
+      variable "web_port" {
+        type    = number
+        default = 8081
+      }
+
+      resource "docker_image" "web" {
+        name = "nginx:alpine"
+      }
+
+      resource "docker_container" "web" {
+        name  = "smartdesk-web"
+        image = docker_image.web.image_id
+        ports {
+          internal = 80
+          external = var.web_port
+        }
+      }
+  explain:
+    - "The first `tofu plan` ends with `Plan: 2 to add, 0 to change, 0 to destroy.`"
+    - "`docker_image.web.image_id` is a reference. From it the tool knows that the image must come first."
+    - "After `apply`, a new `plan` says `No changes`. With `-var web_port=8082` it shows `-/+` and `must be replaced`, because the port of an existing container cannot be changed."
+    - "Delete the container with `docker rm -f smartdesk-web`, and the next `plan` wants to create it again. `tofu destroy` removes everything at the end."
+related:
+  - { topic: cloud-services, why: "The usual target: servers, databases, networks and rights in the cloud." }
+  - { topic: git-github, why: "The files live in Git, so every change has an author and a reason." }
+  - { topic: ci-cd, why: "The pipeline runs `plan` for each change and `apply` after the review." }
+  - { topic: kubernetes-basics, why: "Uses the same idea: describe the wanted state and let a tool establish it." }
+pros:
+  - Changes are visible and reviewed before they happen.
+  - Test and production are built from the same files.
+  - The files document what exists.
+cons:
+  - The state must be protected and never lost.
+  - One careless `apply` can delete a database.
+  - Changes by hand and by tool do not mix well.
+useWhen: "Use it when you have several environments, when more than one person changes the infrastructure, or when you must be able to build it again."
+avoidWhen: "For one small server or a first experiment, clicking and a short note are enough. For installing programs inside a machine, an image or a tool such as Ansible fits better."
+revision:
+  - "Files describe the wanted result, and the tool finds the steps."
+  - "`plan` shows, `apply` changes. Read every `-/+` and `-`."
+  - "The state connects files and real objects: shared, locked, never in Git."
+  - "Drift is a difference between files and reality."
+  - "Protect databases with `prevent_destroy`."
+basics:
+  - q: "What is infrastructure as code?"
+    options: ["Servers and networks described in files", "A programming language for web pages", "A list of server passwords", "A drawing of a data centre"]
+    answer: 0
+    why: "A tool reads the files and creates the real resources from them."
+  - q: "Which command shows changes without making them?"
+    options: ["`tofu apply`", "`tofu destroy`", "`tofu plan`", "`tofu init`"]
+    answer: 2
+    why: "`plan` only compares and reports. `apply` makes the changes."
+  - q: "What does `+` in front of a resource in a plan mean?"
+    options: ["It is very important", "It will be deleted", "It costs more money", "It will be created"]
+    answer: 3
+    why: "`+` is create, `-` is destroy and `~` is a change."
+quiz:
+  - q: "You change only the name of a database resource in the file. The plan says `1 to add, 1 to destroy`. What do you do?"
+    options:
+      - "Apply it, because only the name was changed"
+      - "Add a `moved` block and run `plan` again"
+      - "Delete the state file and run `plan` again"
+      - "Apply it twice, so that the data is copied"
+    answer: 1
+    why: "The tool sees the renamed resource as a new one and would delete the old database. `moved` says that they are the same."
+  - q: "The files describe a firewall rule for port 443. At night, a colleague changed this rule by hand to port 8443. What happens at the next `apply` with unchanged files?"
+    options:
+      - "The rule is set back to port 443"
+      - "The files are changed to port 8443"
+      - "The state is deleted and rebuilt"
+      - "The rule stays on port 8443"
+    answer: 0
+    why: "The tool restores what the files describe. If the change is needed, write it into the files."
+  - q: "Two people run `apply` at the same time, each with the state file on their own laptop. What is the main danger?"
+    options:
+      - "Both must pay for a second licence"
+      - "The provider permits one login a day"
+      - "The files in Git are overwritten"
+      - "Each tool knows only part of what exists"
+    answer: 3
+    why: "The two states differ, so resources are created twice or deleted by mistake. Use a shared backend with locking."
+  - q: "Why should the pipeline apply a saved plan (`-out`) and not simply run `apply` later?"
+    options:
+      - "A saved plan runs without access rights"
+      - "Without a file, `apply` cannot delete anything"
+      - "Only the changes that were reviewed are made"
+      - "The state is then no longer necessary"
+    answer: 2
+    why: "Between review and `apply`, files or reality can change. A saved plan is either carried out as reviewed or refused as out of date."
+task:
+  title: Create, change and destroy
+  goal: Read a plan with confidence before you use it on a cloud.
+  steps:
+    - "Install OpenTofu or Terraform and Docker. Save the example as `main.tf`."
+    - "Run `tofu init`, `tofu plan` and `tofu apply`, and open `http://localhost:8081`."
+    - "Stop and delete the container by hand. What does `plan` say?"
+    - "Change the port and find the line that forces the replacement."
+    - "Add `prevent_destroy = true` to the container and try to destroy it. Remove it and clean up."
+  hint: "A `lifecycle { prevent_destroy = true }` block goes inside the resource. Open `terraform.tfstate` in an editor to see what the tool remembers."
+  done: "You can predict the last line of a plan (`Plan: … to add, … to change, … to destroy`) before you run it."
+card:
+  meaning: "Servers, networks and rights described in files that a tool turns into real resources."
+  purpose: "Makes infrastructure reviewable, repeatable and the same in every environment."
+  example: "`tofu plan` → review → `tofu apply`"

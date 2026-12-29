@@ -1,0 +1,172 @@
+id: dynamic-programming
+intro: >-
+  Dynamic programming (DP) solves a large problem by solving smaller versions of it and storing each answer. When the
+  same small problem appears again, the stored answer is used. This can turn a program that would run for years into
+  one that needs a fraction of a second. The name is old and has nothing to do with dynamic languages.
+why: >-
+  Some recursive solutions are correct but calculate the same thing again and again. The number of calls then grows
+  exponentially. At the same time, always taking the choice that looks best now (a **greedy** solution) can give a
+  wrong result. Dynamic programming tries all choices, but solves each small problem only once.
+how:
+  steps:
+    - title: Overlapping subproblems
+      text: "The same small problems must appear many times. For `fib(5)`, the value `fib(2)` is needed three times. If all small problems are different, as in merge sort, storing them brings nothing."
+    - title: Optimal substructure
+      text: "The best answer must consist of best answers of smaller problems. The fewest coins for 6 are one coin plus the fewest coins for the rest."
+    - title: "State and recurrence"
+      text: "The **state** is what you must know to describe a small problem, for example the amount that is left. The **recurrence** is the rule that calculates one state from smaller ones: `best(a) = 1 + min(best(a - coin))` over all coins that fit."
+    - title: "Memoization (top-down)"
+      text: "Write the normal recursion and store each result in a map or array. Before calculating, look there. It solves only the states that are needed, but it uses the call stack."
+    - title: "Tabulation (bottom-up)"
+      text: "Fill a table with a loop, from the smallest state to the largest. There is no recursion and no stack limit. You must choose an order in which all needed values are already known."
+    - title: Cost of a DP solution
+      text: "Multiply the number of states by the work for each state. For coins: the amount times the number of coin types. The memory is the number of stored states."
+  deeper:
+    - title: Saving memory in the table
+      text: "Often a state needs only the last row or the last few values. Then you can keep just those. Fibonacci needs two numbers. But if you must show **how** the best result is reached, store the choice for each state too."
+    - title: "Tools: `functools.cache` and `lru_cache`"
+      text: "In Python the decorator `@cache` (since 3.9) or `@lru_cache(maxsize=None)` adds memoization in one line. The arguments must be hashable. The recursion limit still applies. In Java, do not call `computeIfAbsent` recursively on the same `HashMap`: since Java 9 this can throw `ConcurrentModificationException`. Use an array, or `get` and `put`."
+    - title: "Where DP is used in practice"
+      text: "Typical uses are the differences between two texts, spelling correction with edit distance, comparing DNA sequences, and planning with limited resources. Usually you call a library, for example Python's `difflib` to compare texts or OR-Tools for planning problems."
+    - title: "Dynamic programming in interviews"
+      text: "Words such as *number of ways*, *fewest*, *longest* or *can it be reached* are hints. Work in this order: simple recursion, state, stored results, then a table. Common tasks are climbing stairs, coin change, longest common subsequence and the knapsack problem."
+diagram:
+  caption: How to come from a slow recursion to a dynamic programming solution.
+  nodes:
+    - { id: rec, label: Simple recursion, note: "Correct, but it may need exponential time.", topic: recursion }
+    - { id: ask, label: "Do inputs repeat?", note: "Print the arguments for a small example and look for repeats." }
+    - { id: no, label: "Normal recursion is enough", note: "Without repeats there is nothing to store. Merge sort is an example.", topic: sorting }
+    - { id: state, label: Define the state, note: "The few values that describe a small problem completely.", focus: true }
+    - { id: memo, label: "Memoization, top-down", note: "Recursion plus stored results. Quick to write.", focus: true, topic: hash-tables }
+    - { id: tab, label: "Tabulation, bottom-up", note: "A loop fills a table from small to large. No recursion limit.", focus: true }
+    - { id: cost, label: "States × work per state", note: "The time cost of both versions.", topic: big-o }
+  edges:
+    - [rec, ask]
+    - [ask, no, "no"]
+    - [ask, state, "yes"]
+    - [state, memo]
+    - [state, tab]
+    - [memo, cost]
+    - [tab, cost]
+example:
+  title: The fewest coins for an amount
+  text: >-
+    A machine has coins of 1, 3 and 4. For the amount 6, the greedy way takes the largest coin first and gives 4 + 1 + 1. The best answer
+    is 3 + 3.
+  code:
+    lang: python
+    source: |
+      from functools import cache
+
+      COINS = (4, 3, 1)
+
+      def greedy(amount):
+          used = 0
+          for coin in COINS:
+              used += amount // coin
+              amount %= coin
+          return used
+
+      @cache
+      def top_down(amount):                  # memoization
+          if amount == 0:
+              return 0
+          return 1 + min(top_down(amount - c) for c in COINS if c <= amount)
+
+      def bottom_up(amount):                 # tabulation
+          best = [0] + [float("inf")] * amount
+          for a in range(1, amount + 1):
+              for coin in COINS:
+                  if coin <= a:
+                      best[a] = min(best[a], 1 + best[a - coin])
+          return best[amount]
+
+      print("greedy:", greedy(6))
+      print("top-down:", top_down(6), "- states:", top_down.cache_info().currsize)
+      print("bottom-up:", bottom_up(6), "and for 10,000:", bottom_up(10_000))
+    output: |
+      greedy: 3
+      top-down: 2 - states: 7
+      bottom-up: 2 and for 10,000: 2500
+  explain:
+    - "Seven states (0 to 6) are enough. Each one is calculated once and tries three coins."
+    - "`top_down(10_000)` would raise `RecursionError`, because the calls are nested thousands of levels deep. The loop has no such limit."
+    - "`top_down` relies on the coin 1. Without it some amounts are impossible, and `min` of nothing raises `ValueError`. `bottom_up` returns `inf` in this case."
+related:
+  - { topic: recursion, why: "Every memoized solution starts as a recursion." }
+  - { topic: hash-tables, why: "A map stores the answer for each state." }
+  - { topic: big-o, why: "Shows the step from exponential to polynomial time." }
+  - { topic: caching, why: "The same idea between systems: store a result and use it again." }
+pros:
+  - "Can turn exponential time into O(states × work per state)."
+  - "Finds the real best answer, where greedy choices can fail."
+  - Memoization needs only a small change to a working recursion.
+cons:
+  - Finding the right state is difficult and needs practice.
+  - "The table can need a lot of memory with two or more dimensions."
+  - Finished code is hard to read without a comment on the state.
+useWhen: "Use it when you look for a best value or a number of ways, when choices build on each other, and when the same small problems repeat."
+avoidWhen: "Do not use it if the small problems do not repeat, or if a greedy solution is proven to be correct. For large planning problems, use a tested solver instead of your own code."
+revision:
+  - "DP stores the answers of small problems and uses them again."
+  - "It needs repeating subproblems and an optimal substructure."
+  - "Memoization: recursion with stored results. Tabulation: a loop that fills a table."
+  - "Cost: number of states × work for each state."
+  - Greedy is simpler, but only correct for some problems.
+basics:
+  - q: "What is the main idea of dynamic programming?"
+    options: ["Create new code at run time", "Use several threads", "Store answers of small problems", "Always take the largest value"]
+    answer: 2
+    why: "Each small problem is solved once. After that its stored answer is used."
+  - q: "What is memoization?"
+    options: ["Recursion that stores its results", "A loop without a table", "A way to sort numbers", "A test of the memory"]
+    answer: 0
+    why: "Before calculating, the function checks if the result for this input is already stored."
+  - q: "How does tabulation work?"
+    options: ["It guesses the best answer", "It fills a table from small to large", "It splits the table in halves", "It calls itself until the end"]
+    answer: 1
+    why: "It starts with the smallest problem. Each new entry uses entries that are already known."
+quiz:
+  - q: "A recursive function `ways(x, y)` counts paths in a grid of 30 × 30 and never finishes. The code is correct. What is the smallest good change?"
+    options:
+      - "Raise the recursion limit."
+      - "Run the two calls in parallel threads."
+      - "Store the result for each pair `(x, y)`."
+      - "Return an estimate for large grids."
+    answer: 2
+    why: "There are only 900 different pairs, but the simple recursion visits them again and again along every path. With stored results each pair is solved once."
+  - q: "Your DP solution has the states `(item, weight left)`, with 200 items and weights up to 10,000. Each state needs O(1) work. How many steps are needed?"
+    options: ["About 10,200", "About 2²⁰⁰", "About 200", "About 2 million"]
+    answer: 3
+    why: "States × work: 200 × 10,000 × O(1) = 2 million."
+  - q: "A memoized function works for 500 and raises `RecursionError` for 50,000. All needed states are small numbers. What is the best change?"
+    options:
+      - "Clear the cache after each call."
+      - "Fill a table from the smallest state upwards."
+      - "Store the results in a list and not in a map."
+      - "Catch the error and use a greedy result."
+    answer: 1
+    why: "The stored results reduce the time, not the depth of the first calls. Tabulation uses a loop, so the call stack does not grow."
+  - q: "For which task does storing results of small problems bring almost nothing?"
+    options:
+      - "Merge sort of a list with a million items"
+      - "The fewest coins for a given amount"
+      - "The number of ways to climb 50 stairs"
+      - "The edit distance between two words"
+    answer: 0
+    why: "The halves in merge sort are different parts of the list, so no small problem repeats. The other three meet the same states many times."
+task:
+  title: "Climbing stairs in three versions"
+  goal: Go through all steps from recursion to a small loop.
+  steps:
+    - "You climb `n` stairs and take 1 or 2 at a time. Write a recursion for the number of ways. For 5 stairs the answer is 8."
+    - "Count the calls for `n = 25`."
+    - "Add a dictionary for the results and count again."
+    - "Write a table version. Then keep only the last two values."
+    - "Change the rule: stair 7 is broken and may not be used. Adapt your code."
+  hint: "The last step comes from stair n − 1 or from stair n − 2. So `ways(n) = ways(n - 1) + ways(n - 2)`."
+  done: "All versions agree for 1 to 25, and the number of calls falls from more than 100,000 to about 50."
+card:
+  meaning: Solving a problem from the stored answers of its smaller versions.
+  purpose: Avoids repeated work and finds the best answer without trying everything again.
+  example: "Fewest coins for 6 with coins 1, 3, 4: best(6) = 1 + best(3) = 2."

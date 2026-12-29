@@ -12,6 +12,7 @@ import LessonFind from '../components/LessonFind'
 import Quiz, { LevelSwitch } from '../components/Quiz'
 import Figure from '../components/Figure'
 import VersionLinks from '../components/VersionLinks'
+import { remember } from '../lib/recent'
 import { placeHref, sectionOf } from '../lib/places'
 import { technologies } from '../lib/evolution'
 import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
@@ -26,6 +27,7 @@ export default function TopicPage() {
 
 function Topic_({ t }: { t: Topic }) {
   usePageTitle(t.title)
+  useEffect(() => remember(t.id), [t.id])
   const { data, error } = useLessons([t.subject])
   const lesson = data?.get(t.id)
   const subject = subjectById(t.subject)!
@@ -53,13 +55,11 @@ function Topic_({ t }: { t: Topic }) {
       <h1 className="text-3xl font-bold sm:text-4xl">{t.title}</h1>
       <p className="prose-tp mt-2 text-lg text-muted">{t.summary}</p>
       <WrittenFor versions={t.versions} />
-      <div className="mt-6"><YouAreHere layer={t.layer} subject={t.subject} /></div>
       <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div className="min-w-0">
           {!lesson ? <Loading error={error || !!data} /> : (
             <>
-              <LessonFind root={root} query={find} at={place} onQuery={search} onOpen={(x) => setOpen(new Set(x))} />
-              <div className="mb-2 flex justify-end"><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : sections))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></div>
+              <LessonFind root={root} query={find} at={place} onQuery={search} onOpen={(x) => setOpen(new Set(x))}><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : sections))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></LessonFind>
               <div ref={root} className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={nextSubjectTopic} deep={deep || !!find} setDeep={setDeep} /></div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                 {prev ? <Link className="btn" to={topicHref(prev.id)}><ArrowLeft size={16} aria-hidden />{prev.title}</Link> : <span />}
@@ -71,6 +71,7 @@ function Topic_({ t }: { t: Topic }) {
         <aside className="space-y-7 lg:sticky lg:top-24 lg:self-start">
           {lesson && <Contents t={t} l={lesson} />}
           {lesson && <section><h2 className="mb-1 font-bold">Why am I learning this?</h2><p className="text-[0.95rem] text-muted"><Rich>{lesson.card.purpose}</Rich></p></section>}
+          <section><h2 className="mb-2 font-bold">Where it fits</h2><YouAreHere layer={t.layer} subject={t.subject} /></section>
           {t.pre.length > 0 && <section><h2 className="mb-2 font-bold">Know these first</h2><div className="flex flex-wrap gap-1.5">{t.pre.map((p) => <TopicLink key={p} topic={topicById(p)!} />)}</div></section>}
           {refs.length > 0 && <section><h2 className="mb-1 font-bold">Quick references</h2><ul>{refs.map((r) => <li key={r.id}><Link className="link inline-flex min-h-8 items-center" to={`/reference/${r.id}`}>{r.title}</Link></li>)}</ul></section>}
           <VersionLinks of={technologies.filter((x) => x.lessons.includes(t.id))} />

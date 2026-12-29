@@ -15,9 +15,9 @@ practical knowledge, all in one place.
 
 | Area | Content |
 |---|---|
-| **Learn** | 128 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 8 suggested learning paths. Where something changes, a before-and-after view shows it |
-| **Quick Reference** | 137 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
-| **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
+| **Learn** | 171 lessons in 11 subjects (software engineering, web development, Python, data structures and algorithms, databases, DevOps and cloud, AI and LLMs, RAG, AI applications, security, VB.NET) and 12 suggested learning paths. Where something changes, a before-and-after view shows it |
+| **Quick Reference** | 139 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
+| **Visualize** | Architecture Explorer, 12 mind maps, concept connections and step-by-step walkthroughs |
 | **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
 
@@ -26,7 +26,7 @@ Search (Ctrl K) covers all five areas, opens a lesson at the place that explains
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 
 The site follows the light or dark setting of your device. The button in the header lets you choose Light, Dark or System.
-Only this choice is remembered in the browser (`localStorage`).
+The browser remembers this choice and the last three lessons you opened (`localStorage`), so that the homepage can offer *Continue*. *Clear list* deletes them. Nothing is sent anywhere.
 
 ## Run it locally
 
@@ -83,7 +83,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 |---|---|
 | `npm run dev` | Starts the site for development |
 | `npm run validate` | Checks all content files and the links between them |
-| `npm run build` | Validates, checks types and builds into `dist/` |
+| `npm run build` | Validates, checks types, builds into `dist/` and writes one HTML file per page |
 | `npm run preview` | Serves the built site |
 | `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
 | `npm run test:search` | Types the searches of `tests/search.yaml` and checks the results. Also part of the build |

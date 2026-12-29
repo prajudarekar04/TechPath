@@ -233,7 +233,7 @@ versions:
     goal: The assistant can answer questions about live records.
     subject: ai-apps
     build: "Two tools, `getTicket` and `getWorkflowStatus`, served by a mock service with sample data. The model may request them. The backend checks and runs them."
-    concepts: [tools-functions, function-calling, tool-calling, read-only-tools, connecting-apis]
+    concepts: [tools-functions, tool-calling, read-only-tools, connecting-apis]
     tech: [Tool calling of your LLM provider, JSON Schema, A mock REST service]
     adds: [tools]
     change: "The model can now ask for live data. Documents explain how things work, and tools show the current state."

@@ -1,0 +1,165 @@
+id: html-forms
+intro: >-
+  A form collects input from the user and sends it to a server. The browser already gives you text fields, checkboxes,
+  lists, a submit button and simple checks. Accessibility means that everybody can use the page, also with a keyboard, a
+  screen reader or a large font. With forms, most of it comes from two habits: a label for every field and clear messages.
+why: >-
+  Forms are the place where users give up. A field without a label, an error shown only by a red border, or a custom list
+  that ignores the keyboard can stop a person completely. In many countries public websites, and more and more shops, must
+  also be accessible by law. Repairing this later is much more work than using the right elements from the start.
+how:
+  steps:
+    - title: "`form` and `name`"
+      text: "`action` is the address and `method` is `get` or `post`. The browser sends each field as `name=value`. **A field without `name` is not sent.** `id` is only for the page itself, for example for the label."
+    - title: "`label`"
+      text: "`<label for=\"email\">` belongs to the field with `id=\"email\"`. A click on the label puts the cursor into the field, and a screen reader says the label. A `placeholder` is no replacement: it disappears while the user types."
+    - title: "Input types and `autocomplete`"
+      text: "`type=\"email\"`, `type=\"date\"` and `type=\"tel\"` bring the right keyboard on phones. `autocomplete=\"email\"` lets the browser fill in known data. Use `type=\"number\"` only for amounts, not for card or phone numbers: these are texts of digits, and `number` drops leading zeros."
+    - title: "Groups: `fieldset` and `legend`"
+      text: "Radio buttons with the same `name` are one question. Put them into a `<fieldset>`, and write the question into `<legend>`. Without it a screen reader user hears \"High\" but not that this is about the priority."
+    - title: "Browser validation"
+      text: "`required`, `minlength`, `max` and `type` are checked before the form is sent. The browser shows a message and moves the focus to the first wrong field. The CSS selector `:user-invalid` matches a wrong field only after the user has worked with it."
+    - title: "Error messages"
+      text: "Write the message as text next to the field, and say how to correct it. Connect it with `aria-describedby`, and set `aria-invalid=\"true\"`, so that a screen reader reads it with the field. Keep what the user has typed."
+    - title: "Server validation"
+      text: "Anyone can send a request without your page. The server must check every value again, also hidden fields, prices and user ids. The checks in the browser only save the user time."
+  deeper:
+    - title: "`get` or `post`"
+      text: "With `get` the values are part of the address, such as `/tickets?state=OPEN`. That is right for searches, because the result can be saved as a bookmark. Use `post` for changes and for private data, because addresses stay in the history and in server logs. A form with a file also needs `enctype=\"multipart/form-data\"`."
+    - title: "The default type of a button is `submit`"
+      text: "A `<button>` inside a form sends the form, even if it is meant to open a calendar. Write `type=\"button\"` for every other action. The good side: with a submit button, Enter in a text field sends the form."
+    - title: "`disabled` or `readonly`"
+      text: "A `disabled` field cannot get the focus and is **not sent**. A `readonly` text field can be focused and is sent. A disabled submit button also does not tell the user what is missing. It is often better to let users press it, and then show the errors."
+    - title: "Visible focus"
+      text: "Keyboard users see the current field by its outline. Do not remove it with `outline: none`. If the default does not fit the design, set your own with `:focus-visible`."
+diagram:
+  caption: What happens with the input. The check in the browser helps the user. The check on the server protects the data.
+  nodes:
+    - { id: user, label: User input, note: "Mouse, touch, keyboard, screen reader or the autofill of the browser." }
+    - { id: fields, label: Labelled fields, note: "Each field has a label, a type and a name.", focus: true }
+    - { id: check, label: Browser check, note: "required, type and length. Fast feedback without a request.", focus: true }
+    - { id: msg, label: Message at the field, note: "Text that says how to correct the value, connected with aria-describedby." }
+    - { id: post, label: POST request, note: "Contains name=value for each field that has a name and is not disabled.", topic: http-methods }
+    - { id: server, label: Server check, note: "Checks everything again. This is the only check an attacker cannot skip.", topic: input-validation }
+    - { id: save, label: Data is saved, note: "Only valid data reaches the database.", topic: transactions }
+  edges:
+    - [user, fields, types]
+    - [fields, check, submit]
+    - [check, msg, not valid]
+    - [check, post, valid]
+    - [post, server]
+    - [server, msg, not valid]
+    - [server, save, valid]
+example:
+  title: A form for a new ticket
+  text: >-
+    SmartDesk is a support application. This form creates a ticket. It works without JavaScript. The error text is shown
+    here as the server would send it back after a title that was too short.
+  code:
+    lang: html
+    source: |
+      <form action="/tickets" method="post">
+        <label for="title">Title</label>
+        <input id="title" name="title" required minlength="5" value="Help"
+               aria-invalid="true" aria-describedby="title-error">
+        <p id="title-error">Write at least 5 characters, for example "Printer offline".</p>
+
+        <label for="email">Email for the answer</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+
+        <fieldset>
+          <legend>Priority</legend>
+          <label><input type="radio" name="priority" value="NORMAL" checked> Normal</label>
+          <label><input type="radio" name="priority" value="HIGH"> High</label>
+        </fieldset>
+
+        <button type="submit">Create ticket</button>
+      </form>
+  explain:
+    - "The radio buttons share one `name`, so only one can be chosen. A label can also surround its field; then no `for` is needed."
+    - "The browser sends `title=...&email=...&priority=NORMAL`. The ids are not sent."
+    - "The browser checks `minlength` only after the user has edited the field. The unchanged value `Help` would be sent, so the server must check the length too."
+    - "A real form should show errors only after the user has sent it or left the field, not on the first view."
+related:
+  - { topic: html-structure, why: "Forms depend on the same rule: use the element that has the right meaning." }
+  - { topic: input-validation, why: "The server has to check every value again." }
+  - { topic: http-methods, why: "`get` and `post` decide how the values travel and whether a repeat is safe." }
+  - { topic: js-dom, why: "A script can listen to the `submit` event and send the data without a new page." }
+  - { topic: css-basics, why: "Styles for focus and errors must stay visible and must not depend on colour alone." }
+pros:
+  - Works with keyboard, touch and screen readers without a library.
+  - Autofill and the right phone keyboard save the user work.
+  - Simple checks need no JavaScript.
+cons:
+  - The message bubbles of the browser cannot be styled and differ between browsers.
+  - Date fields and lists look different in each browser.
+  - Rules between two fields, such as start before end, need a script or the server.
+useWhen: Start every input page with a plain `<form>`, labels and the built-in types. Add a script when it makes the form clearly easier to use.
+avoidWhen: Do not rebuild a checkbox, a radio button or a simple list from `<div>` elements only for the look. Style the real element, or use a component that is tested for accessibility.
+revision:
+  - Every field needs a `label`. A `placeholder` is not a label.
+  - "`name` is sent to the server. `id` is not."
+  - Group radio buttons with `fieldset` and `legend`.
+  - Write errors as text and connect them with `aria-describedby`.
+  - Browser checks are for comfort. The server decides.
+basics:
+  - q: "What does a `<label>` do?"
+    options: ["It sends the form", "It names a form field", "It checks the password", "It adds a border"]
+    answer: 1
+    why: "The label says what belongs into the field. A click on it also puts the cursor there."
+  - q: "What does `required` mean on an input?"
+    options: ["The field is hidden", "The field is encrypted", "The field is sent first", "The field must not be empty"]
+    answer: 3
+    why: "The browser does not send the form until the field has a value."
+  - q: "Which attribute gives a field its name in the request?"
+    options: ["`name`", "`id`", "`class`", "`for`"]
+    answer: 0
+    why: "The browser sends `name=value`. The `id` is used only inside the page."
+quiz:
+  - q: "A form is sent, but the server never receives the phone number. The field is `<input id=\"phone\" type=\"tel\">`. What is wrong?"
+    options:
+      - "`type=\"tel\"` is sent only from a phone."
+      - "The field has no `name` attribute."
+      - "The `id` must be the same as the label text."
+      - "The form needs `autocomplete` to send the value."
+    answer: 1
+    why: "Only fields with a `name` are part of the request. The `id` connects the label."
+  - q: "In a form, a button opens a help window. Each time a user presses it, the form is sent. What is the smallest fix?"
+    options:
+      - "Move the button to the end of the page."
+      - "Set `disabled` on the button."
+      - "Use a link with `href=\"#\"`."
+      - "Add `type=\"button\"` to the button."
+    answer: 3
+    why: "The default type inside a form is `submit`. `type=\"button\"` has no action of its own."
+  - q: "The price of a product is in a hidden field, and the page has a script that checks it. Why is this not safe?"
+    options:
+      - "A user can change the field and send any price."
+      - "Hidden fields are never sent to the server."
+      - "Hidden fields are visible in the address bar."
+      - "The browser rounds numbers in hidden fields."
+    answer: 0
+    why: "Everything in the browser can be changed. The server must take the price from its own database."
+  - q: "After an error, the wrong field gets a red border and nothing else. Who has a problem with this?"
+    options:
+      - "Only users with an old browser version."
+      - "Only users who have a slow connection."
+      - "Users who cannot see the colour, and everyone who asks what is wrong."
+      - "Nobody, because red is the standard colour for errors."
+    answer: 2
+    why: "Colour alone does not reach everybody and does not explain the mistake. Add a text and connect it to the field."
+task:
+  title: Fill in a form with the keyboard only
+  goal: Check a form for the most common accessibility mistakes.
+  steps:
+    - "Save the example form as an HTML file and open it in a browser."
+    - "Fill in and send it with Tab, the arrow keys, Space and Enter only."
+    - "Click on each label text. The field must get the cursor or change its state."
+    - "Send it with a wrong email address, and read the message of the browser."
+    - "Remove the `for` attribute of one label and repeat the test. Describe what changed."
+  hint: "The arrow keys move between radio buttons of one group. Tab moves to the next group or field."
+  done: You can use the whole form without a mouse, and every field has a name in the Accessibility panel.
+card:
+  meaning: Form elements collect and send input. Labels and clear messages make them usable for everybody.
+  purpose: Gets correct data from the user with little code.
+  example: "`<label for=\"email\">Email</label> <input id=\"email\" name=\"email\" type=\"email\">`"

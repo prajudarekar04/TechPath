@@ -1,0 +1,168 @@
+id: python-typing-testing
+intro: >-
+  A **type hint** says which kind of value a function expects, for example `days: int`. A type checker such as mypy or
+  Pyright reads the hints and finds mistakes without running the program. **pytest** runs small functions that check your code with real values.
+why: >-
+  In Python, a wrong type shows up only when the line runs, sometimes weeks later at a customer. Hints let the editor warn you
+  while you type. But a checker cannot know whether a calculation is right. That is the task of tests. The standard library has
+  `unittest`, but it needs classes and special methods. With pytest, a function and `assert` are enough.
+how:
+  steps:
+    - title: Type hints
+      text: "`def late_fee(days: int, rate: float = 2.0) -> float:` describes arguments and result. For collections, write `list[str]` or `dict[str, int]`. `str | None` means that the value can be missing."
+    - title: Hints are not enforced
+      text: "Python does not check hints at runtime. `late_fee(\"5\")` starts normally and fails later, or gives a wrong result. Only a type checker or your own check finds it."
+    - title: Type checkers
+      text: "`mypy src` reports, for example, `Argument 1 to \"late_fee\" has incompatible type \"str\"; expected \"int\"`. Run it in the editor and on the test server. By default, mypy does not check the body of a function that has no hints."
+    - title: "pytest and `assert`"
+      text: "pytest collects files named `test_*.py` or `*_test.py` and runs the functions that start with `test`. A failed `assert` shows both values. `python -m pytest` also puts the current folder on the import path."
+    - title: "`parametrize`"
+      text: "`@pytest.mark.parametrize` runs one test with many inputs. Each row is a test of its own, so one failure does not hide the next one. Choose values at the limits: 0, the last allowed value and the first value above it."
+    - title: Fixtures
+      text: "A fixture prepares something for a test, such as a ticket or a database connection. A test gets it by naming it as a parameter. By default, every test receives a new one. With `yield`, the lines after it clean up."
+  deeper:
+    - title: "Comparing `float` values"
+      text: "`assert 0.1 + 0.2 == 0.3` fails. Write `assert total == pytest.approx(0.3)`. By default, it accepts a relative difference of one millionth."
+    - title: "Where to use `monkeypatch`"
+      text: "The fixture `monkeypatch` replaces a function or an environment variable for one test. Replace the name where it is **used**. If `report.py` has `from clock import now`, change `report.now`, not `clock.now`."
+    - title: "`Any` switches the check off"
+      text: "A value of the type `Any` fits everywhere and is not checked. It often comes from `json.loads` or from packages without hints. Convert such data early into a dataclass or a checked model."
+    - title: "`Protocol`"
+      text: "`typing.Protocol` describes which methods an object must have. A class does not need to inherit from it. This fits a test replacement: any object with a `send` method can stand for the mail sender."
+diagram:
+  caption: Three checks with different strengths. Each one finds mistakes that the others miss.
+  nodes:
+    - { id: code, label: "Code with type hints", note: "The hints are written next to the code, so they are updated with it.", focus: true }
+    - { id: ed, label: "Editor", note: "Shows a wrong type while you type." }
+    - { id: mypy, label: "mypy or Pyright", note: "Checks the whole project without running it.", focus: true }
+    - { id: test, label: pytest, note: "Runs the code with real values and compares the results.", focus: true, topic: testing }
+    - { id: ci, label: "Test server", note: "Runs both checks for every change.", topic: ci-cd }
+    - { id: fix, label: "Correct the code", note: "The message names the file, the line and the two values.", topic: debugging }
+    - { id: merge, label: "Merge the change", note: "Only when all checks are green.", topic: git-github }
+  edges:
+    - [code, ed]
+    - [code, mypy]
+    - [code, test]
+    - [mypy, ci]
+    - [test, ci]
+    - [ci, merge, all passed]
+    - [ci, fix, a check failed]
+example:
+  title: Testing a late fee
+  text: >-
+    The fee grows each day and has an upper limit. In a real project, the function is in `fees.py` and the tests are in `test_fees.py`. Here, both are in
+    one file, `test_fees.py`. Run it with `python -m pytest`. pytest reports five passed tests.
+  code:
+    lang: python
+    source: |
+      import pytest
+
+      def late_fee(days: int, rate: float = 2.0, limit: float = 20.0) -> float:
+          if days < 0:
+              raise ValueError("days must not be negative")
+          return min(days * rate, limit)
+
+      @pytest.mark.parametrize("days, expected", [
+          (0, 0),        # nothing is late
+          (10, 20),      # exactly the limit
+          (11, 20),      # above the limit
+      ])
+      def test_late_fee(days, expected):
+          assert late_fee(days) == expected
+
+      def test_negative_days_are_rejected():
+          with pytest.raises(ValueError, match="negative"):
+              late_fee(-1)
+
+      @pytest.fixture
+      def rates() -> dict[str, float]:
+          return {"basic": 0.1, "express": 5.0}
+
+      def test_basic_rate(rates):
+          assert late_fee(3, rates["basic"]) == pytest.approx(0.3)
+  explain:
+    - "The three rows of `parametrize` count as three tests."
+    - "`pytest.raises` fails when no `ValueError` is raised, or when the message does not contain `negative`."
+    - "Every test that names `rates` gets its own dictionary. A change in one test cannot disturb another."
+related:
+  - { topic: testing, why: "Explains unit tests, integration tests and how many of each you need." }
+  - { topic: typescript, why: "TypeScript adds types to JavaScript in a similar way. They are also not checked at runtime." }
+  - { topic: python-classes, why: "Dataclasses use type hints to define their fields." }
+  - { topic: ci-cd, why: "Checks help most when they run automatically for every change." }
+pros:
+  - Hints explain a function and let the editor suggest the right names.
+  - Tests allow you to change code without fear of breaking it unnoticed.
+  - "pytest needs little extra code: a function and `assert`."
+cons:
+  - Hints can be wrong, and Python does not complain at runtime.
+  - Tests cost time, and they must change with the behaviour.
+  - A test that replaces too much proves only that the replacements work.
+useWhen: Write hints for all functions that other files call, and tests for calculations, rules and every bug that you repair.
+avoidWhen: "A script that you run once needs neither. Do not test the library or Python itself, and do not write difficult types only to satisfy the checker."
+revision:
+  - Python ignores type hints at runtime.
+  - A type checker finds wrong types, and a test finds wrong results.
+  - "pytest finds functions that start with `test` in files named `test_*.py`."
+  - "`parametrize` runs one test with many values."
+  - "A fixture gives each test a fresh start. Compare `float` values with `pytest.approx`."
+basics:
+  - q: "What does `-> str` mean in a function definition?"
+    options: ["The function expects text", "The function is a test", "The function prints text", "The function returns text"]
+    answer: 3
+    why: "The arrow describes the type of the result. Hints for arguments come after a colon."
+  - q: "How does a pytest test check a result?"
+    options: ["With `print`", "With `assert`", "With `import`", "With `yield`"]
+    answer: 1
+    why: "If the condition after `assert` is false, the test fails."
+  - q: "What is a fixture in pytest?"
+    options: ["Prepared data or setup for tests", "A repaired bug", "A list of failed tests", "A type of comment"]
+    answer: 0
+    why: "A test names the fixture as a parameter and receives what it returns."
+quiz:
+  - q: "`def ship(order_id: int)` is called with text from a web form. What does Python do at the call?"
+    options:
+      - "It raises a `TypeError` for the hint."
+      - "It converts the text to a number."
+      - "It accepts the text without a check."
+      - "It prints a warning and goes on."
+    answer: 2
+    why: "Hints are information for tools and readers. Check or convert data from outside yourself."
+  - q: "`python -m pytest` says `no tests ran`. The file `checks.py` has the function `test_total`. What is the reason?"
+    options:
+      - "The function has no type hints."
+      - "The file name does not fit the pattern."
+      - "The function needs a fixture."
+      - "pytest runs only classes."
+    answer: 1
+    why: "By default, pytest looks for `test_*.py` and `*_test.py`. Rename the file to `test_checks.py`."
+  - q: "Tests pass alone but fail when they run together. They all change one global list. What is the best repair?"
+    options:
+      - "Create the list in a fixture."
+      - "Run the tests in another order."
+      - "Put all checks into one test."
+      - "Add a type hint to the list."
+    answer: 0
+    why: "A fixture gives each test a new list, so the order no longer matters."
+  - q: "A discount applies to orders of 100 and more. Which rows are the most useful for `parametrize`?"
+    options:
+      - "10, 20 and 30"
+      - "500, 600 and 700"
+      - "1, 1000 and 10000"
+      - "99, 100 and 101"
+    answer: 3
+    why: "Mistakes such as `>` in place of `>=` appear exactly at the limit."
+task:
+  title: Find two mistakes with two tools
+  goal: See what a type checker finds and what a test finds.
+  steps:
+    - "Install pytest and mypy in a virtual environment, and save the example as `test_fees.py`."
+    - "Run `python -m pytest` and check that five tests pass."
+    - "Add the line `late_fee(\"5\")` in a new function `def demo() -> None:` and run `python -m mypy test_fees.py`."
+    - "Change `min` to `max` in `late_fee`. Run both tools again."
+    - "Undo the changes and add one more row to `parametrize`."
+  hint: "Read the line that starts with `E` in the output of pytest. It shows both values."
+  done: "You can say which tool found which mistake, and why the other one could not."
+card:
+  meaning: Type hints describe values for tools, and pytest checks behaviour with small functions.
+  purpose: Finds mistakes on your computer and not at the user.
+  example: "`assert late_fee(11) == 20` checks the upper limit."

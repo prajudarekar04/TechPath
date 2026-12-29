@@ -56,7 +56,7 @@ diagram:
   caption: Two sources, one gate. Values from a model get no special trust.
   nodes:
     - { id: form, label: Web form or client, note: "Data typed by a person or sent by a script." }
-    - { id: llm, label: "Model's tool arguments", note: "JSON written by the model. It can be wrong, invented or influenced by an attacker.", topic: function-calling }
+    - { id: llm, label: "Model's tool arguments", note: "JSON written by the model. It can be wrong, invented or influenced by an attacker.", topic: tool-calling }
     - { id: parse, label: Parse into a record, note: "Types and enum values are checked by the JSON library.", topic: json-api }
     - { id: val, label: Validation rules, note: "Required, length, range, pattern. The same rules for both sources.", focus: true }
     - { id: bad, label: "400 or tool error", note: "Says which field is wrong. Contains no internal details." }
@@ -109,7 +109,7 @@ example:
 related:
   - { topic: api-security, why: "Validation is one of its layers." }
   - { topic: output-validation, why: "The same thinking, applied to the final answer of the model." }
-  - { topic: function-calling, why: "The source of the arguments that must be checked." }
+  - { topic: tool-calling, why: "The source of the arguments that must be checked." }
   - { topic: collections-exceptions, why: "Failed validation needs clear and controlled error handling." }
 pros:
   - Errors appear at the door, with a clear reason.

@@ -39,7 +39,7 @@ diagram:
   caption: The agent loop for TCK-102. The one return edge is what makes it an agent.
   nodes:
     - { id: goal, label: Goal and limits, note: "Investigate why TCK-102 is delayed. Example limit: 8 steps." }
-    - { id: llm, label: "LLM: choose next step", note: "Decides which tool fits the evidence so far, or that the goal is reached.", focus: true, topic: function-calling }
+    - { id: llm, label: "LLM: choose next step", note: "Decides which tool fits the evidence so far, or that the goal is reached.", focus: true, topic: tool-calling }
     - { id: be, label: "Backend: check and run", note: "Validates, checks permission, executes and logs. The only part that touches systems.", topic: tool-calling }
     - { id: live, label: Live data tools, note: "Ticket status, workflow step and log search.", topic: read-only-tools }
     - { id: rag, label: Document search tool, note: "RAG as a tool: finds TG-07 section 4.2 for a disabled assignee.", topic: what-is-rag }

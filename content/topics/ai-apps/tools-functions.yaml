@@ -85,7 +85,7 @@ example:
     - The error text helps the model correct its next request.
     - "`TicketSummary` is a small record, so internal columns do not reach the model by accident."
 related:
-  - { topic: function-calling, why: "This is the message format the model uses to ask for one of your tools." }
+  - { topic: tool-calling, why: "This is the message format the model uses to ask for one of your tools." }
   - { topic: layered-architecture, why: "Tools sit beside controllers and call the same service layer." }
   - { topic: connecting-apis, why: "Many tools are thin wrappers around REST APIs you already have." }
   - { topic: input-validation, why: "Arguments from a model need the same checks as input from a web form." }

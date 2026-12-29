@@ -1,0 +1,171 @@
+id: arrays-two-pointers
+intro: >-
+  An array stores its values side by side in memory. The computer can calculate the place of any element, so reading by
+  position is immediate. Strings are built on arrays of characters. Two pointers is a technique for both: two positions
+  move through the data, and one pass often replaces a loop inside a loop.
+why: >-
+  Many tasks ask about pairs or about parts of a list: two prices with a given sum, the busiest week, a text without
+  repeated letters. The direct solution tries every combination, which is O(n²). Often this repeats work. If each
+  pointer only moves forward or only moves inward, the whole task needs at most a few passes, which is O(n).
+how:
+  steps:
+    - title: Access by index
+      text: "The address of element `i` is the start address plus `i` times the element size. No search is needed, so reading and writing by index is O(1). The first index is 0 in Java, Python, C and JavaScript."
+    - title: Inserting and deleting in an array
+      text: "The values have no gaps. If you insert at the front or in the middle, all later items move by one place, which is O(n). Adding at the end of a dynamic array (`ArrayList`, Python `list`) is amortised O(1)."
+    - title: Two pointers from both ends
+      text: "Start at the first and the last element of **sorted** data. If the sum is too small, move the left pointer to a larger value. If it is too large, move the right pointer. Each step rules out one element for good."
+    - title: Read and write pointers
+      text: "Both start at the front. The read pointer visits every element. The write pointer marks where the next element to keep belongs. This filters an array in place, without a second array."
+    - title: Sliding window
+      text: "Keep a range of neighbours and its current result. When the window moves, add the value that enters and subtract the value that leaves. You do not add up the whole range again."
+  deeper:
+    - title: Memory order and speed
+      text: "Processors load memory in blocks called cache lines, often 64 bytes. With side-by-side values the next elements are already loaded. This is why an array scan is usually much faster than walking a linked list, although both are O(n). A Java `int[]` holds the numbers themselves. An `ArrayList<Integer>` holds references to objects."
+    - title: Immutable strings
+      text: "Java and Python strings cannot change. `text += part` creates a new string, so doing it in a loop can cost O(n²) in total. Use `StringBuilder` in Java and `\"\".join(parts)` in Python."
+    - title: "Characters are not always one unit"
+      text: "Java's `length()` counts 16-bit units, so many emoji count as 2. Python's `len()` counts code points, but one visible sign can consist of several. Reversing a text unit by unit can break such signs."
+    - title: "Two pointers in interviews"
+      text: "Typical tasks are a pair with a given sum, removing duplicates in place, and the longest part without repeats. The words *sorted*, *in place* and *contiguous* (side by side) are hints. Ask about empty input and duplicates before you write code."
+diagram:
+  caption: Which two-pointer pattern fits. All three visit each element only a fixed number of times.
+  nodes:
+    - { id: task, label: "Question about an array", note: "First write down the simple solution and its cost, often O(n²).", topic: big-o }
+    - { id: pair, label: "Pair in sorted data?", note: "The order tells you which pointer to move. Unsorted data must be sorted first." }
+    - { id: place, label: "Filter in place?", note: "Remove or keep elements without a second array." }
+    - { id: range, label: "Range of neighbours?", note: "The answer is a contiguous part, for example seven days in a row." }
+    - { id: ends, label: Pointers from both ends, note: "They move towards each other and stop when they meet.", focus: true }
+    - { id: rw, label: Read and write pointer, note: "The read pointer is never behind the write pointer, so nothing unread is lost.", focus: true }
+    - { id: win, label: Sliding window, note: "Update the result when the window moves, do not calculate it again.", focus: true }
+    - { id: done, label: "One pass: O(n)", note: "Extra memory is usually O(1)." }
+  edges:
+    - [task, pair]
+    - [task, place]
+    - [task, range]
+    - [pair, ends]
+    - [place, rw]
+    - [range, win]
+    - [ends, done]
+    - [rw, done]
+    - [win, done]
+example:
+  title: Remove repeats in place, and find the busiest days
+  text: >-
+    The first method uses a read and a write pointer on sorted numbers. The second one moves a window over the
+    number of tickets per day.
+  code:
+    lang: java
+    source: |
+      static int removeRepeats(int[] a) {            // a must be sorted
+          int write = 0;
+          for (int read = 0; read < a.length; read++)
+              if (read == 0 || a[read] != a[read - 1]) a[write++] = a[read];
+          return write;                              // number of values kept
+      }
+
+      static int busiest(int[] perDay, int days) {   // needs 1 <= days <= length
+          int sum = 0;
+          for (int i = 0; i < days; i++) sum += perDay[i];
+          int best = sum;
+          for (int i = days; i < perDay.length; i++) {
+              sum += perDay[i] - perDay[i - days];   // one enters, one leaves
+              best = Math.max(best, sum);
+          }
+          return best;
+      }
+
+      public static void main(String[] args) {
+          int[] ids = {101, 101, 102, 104, 104, 104, 107};
+          int kept = removeRepeats(ids);
+          System.out.println(kept + " " + Arrays.toString(Arrays.copyOf(ids, kept)));
+          System.out.println(busiest(new int[] {4, 2, 9, 7, 1, 8, 3}, 3));
+      }
+    output: |
+      4 [101, 102, 104, 107]
+      18
+  explain:
+    - "`removeRepeats` compares with `a[read - 1]`. This is safe: `write` is never ahead of `read`, so position `read - 1` can only have been overwritten with its own value."
+    - "A Java array cannot shrink. The method returns how many values are valid, and the rest of the array is ignored."
+    - "The best three days are 2 + 9 + 7 = 18. Each day is added once and subtracted at most once, so the cost is O(n) for any window size."
+related:
+  - { topic: hash-tables, why: "For pairs in unsorted data, a map finds the partner in one pass." }
+  - { topic: binary-search, why: "Also uses two positions in a sorted array, but halves the range each time." }
+  - { topic: linked-lists, why: "The opposite design: cheap changes at a known place, no access by index." }
+  - { topic: collections-exceptions, why: "`ArrayList` is the dynamic array that Java programs use every day." }
+pros:
+  - Immediate access to any position.
+  - Very fast scans, because the values are neighbours in memory.
+  - Two pointers often need no extra memory.
+cons:
+  - Inserting or deleting at the front or in the middle is O(n).
+  - "The both-ends pattern needs sorted data. Sorting costs O(n log n)."
+  - Boundary mistakes are easy to make and easy to miss in tests.
+useWhen: "Use a dynamic array as the default for any ordered group of values. Try two pointers when the task is about sorted pairs, in-place filtering or contiguous ranges."
+avoidWhen: "Do not use an array as a queue that removes from the front, or for many lookups by key. In production, prefer library calls such as `removeIf` or `stream().distinct()` when they say the same thing."
+revision:
+  - "Access by index is O(1), inserting in the middle is O(n)."
+  - "Adding at the end of a dynamic array is amortised O(1)."
+  - Pointers from both ends need sorted data.
+  - A sliding window adds what enters and subtracts what leaves.
+  - Build long strings with `StringBuilder` or `join`.
+basics:
+  - q: "How are the values of an array stored?"
+    options: ["Each one in its own file", "Side by side in memory", "Always in sorted order", "In random places with links"]
+    answer: 1
+    why: "This is why the place of each element can be calculated from its index."
+  - q: "An array has 5 elements. What is the index of the last one in Java and Python?"
+    options: ["5", "6", "0", "4"]
+    answer: 3
+    why: "The first index is 0, so five elements have the indexes 0 to 4."
+  - q: "What is a sliding window?"
+    options: ["A range that moves over the data", "A sorted copy of the array", "A part of the user interface", "A list of all possible pairs"]
+    answer: 0
+    why: "The range keeps its result up to date while it moves, so nothing is added up twice."
+quiz:
+  - q: "You must find two prices that add up to a voucher. The prices are **not** sorted, and you must return their original positions. What is a good O(n) solution?"
+    options:
+      - "Two pointers from both ends of the unsorted array"
+      - "One pass with a map from price to position"
+      - "A sliding window with a fixed size of two"
+      - "A loop inside a loop with an early stop"
+    answer: 1
+    why: "Two pointers need sorted data, and sorting would lose the positions. A hash map finds the missing partner in one step on average."
+  - q: "A service reads 200,000 lines and builds a report with `report += line` in a Java loop. It becomes slower and slower. Why?"
+    options:
+      - "The garbage collector does not collect strings."
+      - "Java sorts the characters after each step."
+      - "Each `+=` copies the whole text built so far."
+      - "The string changes from an array to a linked list."
+    answer: 2
+    why: "Strings are immutable, so every step creates a new and longer string. `StringBuilder` adds at the end of a buffer in amortised O(1)."
+  - q: "In the both-ends pattern on ascending prices, the sum is too large. Which move is right?"
+    options:
+      - "Move the right pointer one step left."
+      - "Move the left pointer one step right."
+      - "Move both pointers one step inward."
+      - "Start again with the next left value."
+    answer: 0
+    why: "The left value is the smallest one that is left. If even this sum is too large, the right value cannot be part of any pair."
+  - q: "A window sum over an array gives wrong results only for the last window. Which mistake is most likely?"
+    options:
+      - "The array was sorted before the loop."
+      - "The sum is stored in a `long`."
+      - "The first window was added up twice."
+      - "The loop ends at `length - 1` instead of `length`."
+    answer: 3
+    why: "With `i < length - 1` the last element never enters the window. This is a typical off-by-one mistake."
+task:
+  title: The longest text without repeated letters
+  goal: Write a window that grows and shrinks.
+  steps:
+    - "Write a function that returns the length of the longest part of a string without a repeated character. For `abcabcbb` the answer is 3."
+    - "Start with the simple version: check every start position."
+    - "Now use two pointers. The right one adds a character to a set. While the new character is already in the set, the left one removes characters."
+    - "Test both versions with an empty string, `aaaa`, `abba` and 1,000 random strings. The results must be equal."
+  hint: "The left pointer never moves back. So each character enters and leaves the set at most once, which makes the cost O(n)."
+  done: "Both versions agree on all random strings, and you can explain why a loop inside a loop is still O(n) here."
+card:
+  meaning: Values side by side in memory, and a technique that walks through them with two positions.
+  purpose: Turns many tasks about pairs and ranges from O(n²) into O(n).
+  example: "Best three days in a row: add the new day, subtract the oldest one."

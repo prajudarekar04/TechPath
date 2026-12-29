@@ -14,7 +14,7 @@
   uses: [Comparing solutions, Coding interviews, Predicting growth]
   tip: For small inputs the constant factor matters more. A simple loop often beats a clever structure.
   related: [binary-search, sorting, dsa-hash-table, sql-index]
-  lessons: [collections-exceptions, indexing]
+  lessons: [big-o, collections-exceptions, indexing]
 - id: dsa-array
   title: Array
   summary: An array stores items next to each other in memory. Access by index is immediate, but inserting in the middle moves everything after it.
@@ -46,7 +46,7 @@
       (20, 35)
   uses: [Default choice for lists, Numeric data]
   related: [dsa-linked-list, binary-search, big-o]
-  lessons: [collections-exceptions]
+  lessons: [arrays-two-pointers, collections-exceptions]
 - id: dsa-linked-list
   title: Linked list
   summary: Each node holds a value and a link to the next node. Adding at the front is cheap, but reaching an item means walking there.
@@ -90,7 +90,7 @@
   uses: [Caches that drop the oldest entry, Teaching pointers]
   tip: In practice an array list is usually faster, because its items are next to each other in memory.
   related: [dsa-array, dsa-stack-queue, c-struct]
-  lessons: [collections-exceptions]
+  lessons: [linked-lists, collections-exceptions]
 - id: dsa-stack-queue
   title: Stack and queue
   summary: A stack returns the newest item first (LIFO, last in first out). A queue returns the oldest first (FIFO, first in first out).
@@ -114,7 +114,7 @@
   uses: ["Stack: undo, function calls, parsing", "Queue: print jobs, messages, breadth-first search"]
   tip: In Python use `collections.deque` for a queue. `list.pop(0)` moves all other items.
   related: [dsa-array, graph-search, message-queue]
-  lessons: [collections-exceptions]
+  lessons: [stacks-queues, collections-exceptions]
 - id: dsa-hash-table
   title: Hash table
   summary: A hash function turns a key into a position in an array, so a value is found without searching.
@@ -142,7 +142,7 @@
   uses: [Lookups, Counting, Removing duplicates, Caches]
   tip: Keys must not change while they are in the table. In Java, override `equals` and `hashCode` together.
   related: [java-collections, py-collections, big-o, caching-ref]
-  lessons: [collections-exceptions, redis]
+  lessons: [hash-tables, collections-exceptions, redis]
 - id: dsa-tree
   title: Trees and binary search trees
   summary: A tree is a hierarchy that starts at one root. In a binary search tree, smaller values are on the left and larger ones on the right.
@@ -177,7 +177,7 @@
   uses: [Sorted sets and maps, Folder structures, Database indexes]
   tip: Search is O(log n) only while the tree is balanced. Inserting sorted data into a simple tree makes it a list.
   related: [binary-search, recursion, graph-search, sql-index]
-  lessons: [indexing]
+  lessons: [trees, heaps, indexing]
 - id: binary-search
   title: Binary search
   summary: In sorted data, look at the middle and drop the half that cannot contain the value. Repeat.
@@ -204,7 +204,7 @@
   uses: [Sorted lists, "Finding the first bad version (`git bisect`)"]
   tip: "It costs O(log n), but the data must be sorted. The standard libraries have it: `bisect`, `Collections.binarySearch`, `std::lower_bound`."
   related: [big-o, sorting, dsa-tree, sql-index]
-  lessons: [indexing]
+  lessons: [binary-search, indexing]
 - id: sorting
   title: Sorting algorithms
   summary: Real programs use the built-in sort. Knowing the classic algorithms helps you understand cost and stability.
@@ -247,7 +247,7 @@
   uses: [Reports, Preparing data for binary search, Interviews]
   tip: "Stable means that equal items keep their order. That matters when you sort by date and then by customer."
   related: [big-o, binary-search, recursion]
-  lessons: [collections-exceptions]
+  lessons: [sorting, collections-exceptions]
 - id: recursion
   title: Recursion
   summary: A recursive function calls itself on a smaller problem until it reaches a case it can answer directly.
@@ -270,7 +270,7 @@
   uses: [Trees and folders, Divide and conquer, Parsing]
   tip: Without a base case the program ends with a stack overflow. If the same small problem repeats, store its result (memoization).
   related: [dsa-tree, sorting, graph-search]
-  lessons: [debugging]
+  lessons: [recursion, dynamic-programming, debugging]
 - id: graph-search
   title: "Graph search: BFS and DFS"
   summary: Breadth-first search (BFS) visits near nodes first and finds the shortest path by number of steps. Depth-first search (DFS) follows one path to its end.
@@ -301,4 +301,4 @@
   uses: [Routes, Social networks, Dependency checks]
   tip: Always remember visited nodes, or a cycle never ends. Use Dijkstra's algorithm when the steps have different costs.
   related: [dsa-stack-queue, dsa-tree, recursion]
-  lessons: [graph-databases]
+  lessons: [graphs, graph-databases]

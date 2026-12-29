@@ -8,7 +8,7 @@
     "dev": "vite",
     "validate": "node scripts/validate-content.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run validate && npm run typecheck && npm run test:search && vite build",
+    "build": "npm run validate && npm run typecheck && npm run test:search && vite build && node scripts/pages.mjs",
     "preview": "vite preview --port 4173",
     "test:search": "node tests/search.mjs",
     "test:versions": "node scripts/check-versions.mjs",

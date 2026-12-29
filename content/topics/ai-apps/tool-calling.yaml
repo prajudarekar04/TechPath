@@ -1,12 +1,13 @@
 id: tool-calling
 intro: >-
-  Tool calling is the complete round trip between a Large Language Model (LLM) and your code. The model asks for a tool, your backend runs it,
-  the result goes back to the model, and the model uses it in the answer. That means at least two model calls for one
-  question. The model is the one who asks and explains. Your backend is the one who checks and does.
+  Tool calling, also named **function calling**, lets a Large Language Model (LLM) ask your code for data or an action. The model
+  does not run anything. It returns the name of a tool and its arguments as JSON (JavaScript Object Notation). Your backend checks the request, runs the tool and
+  sends the result back, and the model writes the answer. One question therefore needs at least two model calls.
 why: >-
-  A function call on its own is just a piece of JSON that nobody has acted on. The user wants an answer, not a request
-  object. So the result has to return to the model, which can then explain it or notice that it needs something else.
-  Tool calling defines this conversation, including the difficult parts: several calls at once, slow systems and errors.
+  Before this feature, developers asked the model to write lines like `ACTION: getStatus TCK-102` and parsed them with
+  regular expressions. That failed whenever the model added a friendly sentence. A tool request is a separate,
+  machine-readable part of the response. The result must also return to the model, because the user wants an answer and not a request
+  object. Tool calling defines this whole conversation, including several calls at once, slow systems and errors.
 analogy:
   title: "A doctor orders a lab test"
   text: "The doctor writes the order, the lab runs the test, and the doctor explains the report."
@@ -19,16 +20,22 @@ analogy:
 how:
   steps:
     - title: Send the question and the tool definitions
-      text: "The backend calls the model with the messages and the tools this user may use."
+      text: "The backend calls the model with the messages and the tools this user may use. Each tool has a name, a description and a parameter schema, usually JSON Schema."
+    - title: The model decides whether a tool is needed
+      text: "For \"What is a ticket?\" it answers in text. For \"What is the state of TCK-102?\" it sees that it lacks the data and that `getTicket` fits."
     - title: Receive a tool request
-      text: "The response contains one or more tool calls and a stop reason that means \"I am waiting for results\"."
+      text: "The response contains something like `getTicket` with `{\"number\": \"TCK-102\"}`, a call id, and a stop reason that means \"I am waiting for results\". Nothing has run yet."
     - title: Check and execute
-      text: "Your code validates the arguments, checks permission for the logged-in user and runs the method with a timeout."
+      text: "Your code checks that the name is known, validates every argument, checks permission for the logged-in user and runs the method with a timeout. Or it refuses."
     - title: Send the result back
       text: "You call the model again with the earlier messages, the model's tool request, and the result linked by call id. The model is stateless, so the request itself must be included."
     - title: Read the final answer, or repeat
       text: "The model answers in text, or asks for another tool. A limit on the number of rounds prevents an endless exchange."
   deeper:
+    - title: Valid JSON is not a correct value
+      text: "Some providers offer a strict mode that forces the output to match the schema. That guarantees the shape, not the truth. The model can still send `TCK-120` instead of `TCK-102`, or invent a date the user never gave. Validate values against your own rules and data."
+    - title: Tool choice
+      text: "Most APIs have a setting, often called **tool choice**. Typical options are: let the model decide, force it to use some tool, force one named tool, or allow none. Forcing one named tool is also a common way to get structured output."
     - title: Parallel calls
       text: "A model can request several independent tools in one response, for example status and logs. Your backend may run them at the same time, for instance with `CompletableFuture`. Return one result per call id. Do not run calls in parallel if one changes data that another reads."
     - title: Errors are results too
@@ -40,7 +47,7 @@ diagram:
   nodes:
     - { id: u, label: Engineer, note: "Asks: how long has TCK-102 been waiting?" }
     - { id: be, label: "Backend: call 1", note: "Sends the question and the allowed tools to the model.", topic: layered-architecture }
-    - { id: l1, label: "LLM: chooses a tool", note: "Returns getWorkflowStatus with TCK-102. Runs nothing.", topic: function-calling }
+    - { id: l1, label: "LLM: chooses a tool", note: "Returns getWorkflowStatus with TCK-102. Runs nothing."}
     - { id: ex, label: Backend runs the tool, note: "Validates arguments, checks the user's permission, executes with a timeout.", focus: true }
     - { id: wf, label: Workflow data, note: "Returns step Technical Review, waiting 9 days." }
     - { id: be2, label: "Backend: call 2", note: "Sends the full exchange plus the tool result back to the model.", focus: true }
@@ -90,11 +97,11 @@ example:
     - "`safeMessage()` is a fixed text we wrote, so no internal detail leaks into the prompt."
     - The limit of 5 rounds is an example. Choose it for your task.
 related:
-  - { topic: function-calling, why: "The first half of the trip: how the model expresses its request." }
+  - { topic: structured-output, why: "A tool request is structured output with a purpose: its shape describes something to run." }
+  - { topic: input-validation, why: "Arguments from the model are untrusted input and need checks on the server." }
   - { topic: ai-agents, why: "Let the model repeat this trip freely towards a goal and you have an agent." }
   - { topic: read-only-tools, why: "Begin with tools that cannot change anything." }
   - { topic: what-is-rag, why: "RAG (Retrieval-Augmented Generation) normally searches before the model is called. A search can also be offered as a tool." }
-  - { topic: api-cost-latency, why: "Each round is another model call that resends the conversation." }
 pros:
   - Answers are based on live data instead of model memory.
   - The backend keeps full control over every execution.
@@ -110,7 +117,7 @@ revision:
   - The model asks. The backend executes.
   - Link each result to its call id and resend the exchange.
   - Report tool errors honestly, in short and safe text.
-  - Provider-run tools execute on the provider's servers, outside your checks.
+  - A valid shape does not mean a correct value.
 basics:
   - q: "What happens after your program has run a tool?"
     options: ["Nothing else can be asked", "The model is deleted", "The user must restart the computer", "The result goes back to the model"]
@@ -120,7 +127,19 @@ basics:
     options: ["Answer, question, tool result, tool request", "Tool result, question, answer, tool request", "Tool request, answer, question, tool result", "Question, tool request, tool result, answer"]
     answer: 3
     why: "The model first sees the question, then asks for data, then answers."
+  - q: "Which question is a good reason to call a function?"
+    options: ["\"Say hello.\"", "\"What is the state of ticket TCK-101?\"", "\"Write a short poem.\"", "\"What does the word cat mean?\""]
+    answer: 1
+    why: "The state is current data that the model cannot know by itself."
 quiz:
+  - q: "Strict schema mode is on, and the model returns `{\"number\": \"TCK-999\"}` for a ticket that does not exist. Why did strict mode not prevent this?"
+    options:
+      - It checks the shape and type, not whether the value is true.
+      - It works only for functions with two or more parameters.
+      - It is applied after the function has been executed.
+      - It is switched off when the question contains a number.
+    answer: 0
+    why: "`TCK-999` is a valid string in the right field. Only your data can tell you that the record does not exist."
   - q: "Your code runs the tool but sends only `9 days` to the model, without the earlier messages. What is wrong?"
     options:
       - The result must first be converted to an embedding.

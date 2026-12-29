@@ -1,0 +1,175 @@
+id: linux-command-line
+intro: >-
+  The command line is a program, called a shell, that reads commands as text and runs them. Most servers, containers and
+  build pipelines run Linux and have no graphical desktop, so the shell is how you look inside them. Each command does one
+  small job. You combine commands to answer larger questions.
+why: >-
+  A server may be thousands of kilometres away, and there may be fifty of them. Clicking through windows does not work
+  there. Text commands can be sent over the network, written down, reviewed and repeated exactly. That is why deployment
+  scripts, Dockerfiles and pipeline steps all use shell commands.
+how:
+  steps:
+    - title: Paths and options
+      text: "`/var/log/app.log` is an absolute path and starts at the root `/`. `logs/app.log` is relative to the current folder, which `pwd` shows. Options change a command: `ls -la` lists all files with details. `man ls` or `ls --help` explains them."
+    - title: Reading logs
+      text: "Use `less app.log` to page through a large file and `/ERROR` inside it to search. `tail -n 50 app.log` shows the last 50 lines, and `tail -F app.log` keeps following, even when the log file is replaced by a new one."
+    - title: Pipes and redirection
+      text: "Every program has an input, a normal output (`stdout`) and an error output (`stderr`). `|` sends `stdout` to the next program. `> file` replaces a file, `>> file` adds to it, and `2> file` catches the errors. For both in one file, write `> all.log 2>&1` in this order."
+    - title: Permissions
+      text: "Each file has read, write and execute rights for the owner, the group and others. A script needs the execute right: `chmod u+x deploy.sh`. On a folder, execute means that you may enter it. So `Permission denied` can also come from a folder above the file."
+    - title: Processes and signals
+      text: "A running program is a process with a number, the PID. `kill PID` sends the signal `SIGTERM`, so the program can finish its work and close files. `kill -9 PID` sends `SIGKILL`, which ends it at once with no clean-up. Use it only when the first one does not help."
+    - title: Exit codes
+      text: "Each command ends with a number. 0 means success and anything else is a failure. `$?` holds the last one. `a && b` runs `b` only if `a` succeeded. Pipelines and Docker use the same number to decide whether a step failed."
+    - title: "Safe scripts with `set -euo pipefail`"
+      text: "By default, a Bash script continues after an error. `-e` stops at a failed command, `-u` stops at an unknown variable, and `pipefail` makes a pipe fail if any part of it fails. Put variables in quotes: `\"$file\"`. Without quotes, `my file.txt` becomes two names."
+  deeper:
+    - title: "Limits of `set -e`"
+      text: "It is switched off inside a condition. In `if deploy; then`, a failed command within the function `deploy` does not stop the function. `local x=$(cmd)` also hides the failure of `cmd`, so declare first and assign on the next line. And `grep` ends with 1 when it finds nothing, which stops the script unless you handle it."
+    - title: Exit codes above 125
+      text: "126 means the file was found but may not be executed. 127 means command not found. A process ended by a signal gives 128 plus the signal number in the shell: 143 for `SIGTERM` (15) and 137 for `SIGKILL` (9). In containers, 137 often means that the memory limit was reached."
+    - title: The disk is full, but no file is large
+      text: "If you delete a log while a program still has it open, the space is not free yet. `du` no longer counts the file, but `df` still does. `lsof +L1` lists such files. Restart the program or make it reopen its log."
+    - title: Deleting with a variable
+      text: "`rm -rf \"$DIR/\"*` with an empty `DIR` starts at the root folder. `\"${DIR:?}\"` stops the script with an error if the variable is empty or missing."
+diagram:
+  caption: A pipe connects small programs. The exit code tells the shell whether the work succeeded.
+  nodes:
+    - { id: log, label: app.log, note: "A text file with one event on each line.", topic: logging }
+    - { id: grep, label: "grep ' ERROR '", note: "Passes on only the lines that contain the text." }
+    - { id: awk, label: "awk '{print $3}'", note: "Takes the third column, here the error code." }
+    - { id: sort, label: "sort | uniq -c", note: "Puts equal lines together and counts them. uniq only sees neighbours, so sort comes first." }
+    - { id: out, label: stdout, note: "The result. It goes to the screen, into a file or to the next program.", focus: true }
+    - { id: err, label: stderr, note: "Error messages use a separate channel, so they do not mix with the data.", focus: true }
+    - { id: code, label: Exit code, note: "0 is success. Pipelines stop when a step ends with another number.", topic: ci-cd, focus: true }
+  edges:
+    - [log, grep]
+    - [grep, awk, "error lines"]
+    - [awk, sort, codes]
+    - [sort, out, counts]
+    - [grep, err, "file not readable"]
+    - [out, code]
+    - [err, code]
+example:
+  title: Which error happens most often?
+  text: >-
+    The first part writes a small script and makes it executable. The script checks its argument, sends its complaint to
+    `stderr` and counts the error codes in a log. It is then started with a good and with a wrong file name.
+  code:
+    lang: bash
+    source: |
+      cat > count-errors.sh <<'EOF'
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      log="${1:?usage: count-errors.sh LOGFILE}"
+      [[ -r "$log" ]] || { echo "cannot read $log" >&2; exit 2; }
+
+      echo "Errors in $log"
+      grep ' ERROR ' "$log" | awk '{print $3}' | sort | uniq -c | sort -rn
+      EOF
+      chmod u+x count-errors.sh
+
+      cat > app.log <<'EOF'
+      09:01 INFO TCK-101 opened
+      09:02 ERROR WF-2041 Task assignee is disabled
+      09:05 ERROR DB-1205 Lock wait timeout
+      09:07 ERROR WF-2041 Task assignee is disabled
+      EOF
+
+      ./count-errors.sh app.log
+      ./count-errors.sh wrong.log 2> errors.txt || echo "exit code $?"
+      cat errors.txt
+    output: |
+      Errors in app.log
+            2 WF-2041
+            1 DB-1205
+      exit code 2
+      cannot read wrong.log
+  explain:
+    - "`${1:?…}` stops with a clear message when the argument is missing."
+    - "`uniq -c` counts equal lines that follow each other. Without `sort` before it, `WF-2041` would appear twice."
+    - "`2> errors.txt` catches only the message on `stderr`."
+    - "ShellCheck is a free program that finds missing quotes and similar mistakes in scripts."
+related:
+  - { topic: docker-containers, why: "`docker exec` gives you a shell inside a container, where these commands help again." }
+  - { topic: ci-cd, why: "Each pipeline step is a shell command, and its exit code decides about the next step." }
+  - { topic: logging, why: "Logs with a fixed structure are easy to filter with `grep` and `awk`." }
+  - { topic: networking-basics, why: "`curl`, `ss` and `dig` find connection problems from the same command line." }
+pros:
+  - Works in the same way on a laptop, a server and in a container.
+  - A command can be saved, reviewed and repeated.
+  - Small tools combine into answers that nobody had to program before.
+cons:
+  - There is no undo. A deleted or overwritten file is gone.
+  - Options differ between Linux and macOS, for example in `sed` and `date`.
+  - Bash handles errors poorly unless you switch on stricter rules.
+useWhen: Use the shell to inspect servers and containers, to search logs and to connect a few programs in a short script.
+avoidWhen: "Do not write long programs in Bash. When you need data structures, tests or careful error handling, use a language such as Python."
+revision:
+  - "`|` passes on `stdout`; `2>` catches `stderr`."
+  - "Exit code 0 is success, everything else is a failure."
+  - "Try `kill` first, and `kill -9` only if that fails."
+  - "Start Bash scripts with `set -euo pipefail` and quote your variables."
+  - "`chmod 777` hides a permission problem. Give the right to the right user instead."
+basics:
+  - q: "What does the `|` sign do between two commands?"
+    options: ["It saves the output in a file", "It runs the second command as administrator", "It sends the output of the first to the second", "It repeats the first command"]
+    answer: 2
+    why: "This is a pipe. For example, `ls | wc -l` counts the lines that `ls` prints."
+  - q: "Which exit code means that a command was successful?"
+    options: ["0", "1", "100", "255"]
+    answer: 0
+    why: "Zero is success. Any other number is a kind of failure."
+  - q: "Which command follows a log file while new lines are added?"
+    options: ["`cat app.log`", "`tail -F app.log`", "`ls app.log`", "`chmod app.log`"]
+    answer: 1
+    why: "`tail` shows the end of a file, and `-F` keeps showing new lines."
+quiz:
+  - q: "A backup script runs `pg_dump shop | gzip > shop.gz`. The dump fails, but the script reports success. Why?"
+    options:
+      - "`gzip` repaired the damaged output of the dump"
+      - "Error messages are never written to the terminal"
+      - "Redirection with `>` always resets the exit code to 1"
+      - "A pipe returns the exit code of its last command"
+    answer: 3
+    why: "`gzip` succeeded with an empty input. With `set -o pipefail` the pipe fails when `pg_dump` fails."
+  - q: "`./deploy.sh` answers `Permission denied`, although `cat deploy.sh` works. What do you do?"
+    options:
+      - "Add the execute right with `chmod u+x deploy.sh`"
+      - "Give all rights to all users with `chmod 777 deploy.sh`"
+      - "Rename the file so that it has no extension"
+      - "Restart the server to refresh the permissions"
+    answer: 0
+    why: "You may read the file but not execute it. Only the owner needs the additional right."
+  - q: "You ran `job > out.txt 2>&1`. A colleague writes `job 2>&1 > out.txt`. What is different?"
+    options:
+      - "Nothing, the order has no meaning"
+      - "The file now contains only the errors"
+      - "The errors still go to the screen"
+      - "The file is no longer replaced but extended"
+    answer: 2
+    why: "Redirections are read from left to right. `2>&1` copies the place where `stdout` points at that moment, and that is still the screen."
+  - q: "A service must be stopped on a server. Why is `kill -9` a bad first choice?"
+    options:
+      - "It also stops all other services of the same user"
+      - "The program cannot finish requests or close its files"
+      - "It works only for programs that were started in this shell"
+      - "The process starts again automatically a few seconds later"
+    answer: 1
+    why: "A program cannot react to `SIGKILL`. Plain `kill` sends `SIGTERM`, which it can handle."
+task:
+  title: Write a small log report
+  goal: Combine commands and make a script that fails clearly.
+  steps:
+    - "Create a log with at least 20 lines and three different error codes."
+    - "Print the number of errors for each hour with one line of commands."
+    - "Put the line into `report.sh` with `set -euo pipefail` and a check of the argument."
+    - "Run it with a file name that contains a space, and with a file that has no errors."
+    - "Check the script with ShellCheck."
+  hint: "`cut -c1-2` keeps the first two characters of each line, for example the hour."
+  done: "The script works with a space in the name, says something useful when there are no errors, and ends with a code other than 0 when the file is missing."
+card:
+  meaning: A text interface in which small programs are started, combined and automated.
+  purpose: "Working on servers and in containers, reading logs and writing repeatable scripts."
+  example: "`grep ERROR app.log | sort | uniq -c`"

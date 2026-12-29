@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 232">
+<text x="6" y="18" font-size="14" font-weight="700" fill="var(--color-ink)">Loading one page (example times)</text>
+<line x1="80" y1="32" x2="80" y2="184" stroke="var(--color-line)" stroke-width="1"/>
+<text x="80" y="202" text-anchor="middle" font-size="12" fill="var(--color-muted)">0 ms</text>
+<line x1="170" y1="32" x2="170" y2="184" stroke="var(--color-line)" stroke-width="1"/>
+<text x="170" y="202" text-anchor="middle" font-size="12" fill="var(--color-muted)">200 ms</text>
+<line x1="260" y1="32" x2="260" y2="184" stroke="var(--color-line)" stroke-width="1"/>
+<text x="260" y="202" text-anchor="middle" font-size="12" fill="var(--color-muted)">400 ms</text>
+<line x1="350" y1="32" x2="350" y2="184" stroke="var(--color-line)" stroke-width="1"/>
+<text x="350" y="202" text-anchor="middle" font-size="12" fill="var(--color-muted)">600 ms</text>
+<text x="6" y="57" font-size="13" font-weight="600" fill="var(--color-ink)">HTML</text>
+<rect class="s-databases" x="80" y="40" width="90" height="24" rx="5" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="6" y="93" font-size="13" font-weight="600" fill="var(--color-ink)">CSS</text>
+<rect class="s-llm" x="170" y="76" width="67.5" height="24" rx="5" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="6" y="129" font-size="13" font-weight="600" fill="var(--color-ink)">Script</text>
+<rect class="s-rag" x="170" y="112" width="112.5" height="24" rx="5" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text x="6" y="165" font-size="13" font-weight="600" fill="var(--color-ink)">Image</text>
+<rect class="s-foundations" x="179" y="148" width="180" height="24" rx="5" fill="var(--soft)" stroke="var(--mid)" stroke-width="1.5"/>
+<text class="s-rag" x="178" y="129" font-size="12" font-weight="600" fill="var(--strong)">defer</text>
+<line x1="242" y1="32" x2="242" y2="184" stroke="var(--color-good)" stroke-width="2.5" stroke-dasharray="5 3"/>
+<text x="248" y="56" font-size="13" font-weight="700" fill="var(--color-good)">First paint</text>
+<text x="6" y="225" font-size="13" fill="var(--color-muted)">The first paint needs the HTML and the CSS.</text></svg>

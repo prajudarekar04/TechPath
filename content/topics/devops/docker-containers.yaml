@@ -1,0 +1,171 @@
+id: docker-containers
+intro: >-
+  A container is a running program that is separated from the other programs on the machine and brings its own files:
+  libraries, runtime and settings. Docker is the best-known tool for building and running containers. The files come from an
+  image, which is a read-only template. From one image you can start as many containers as you need.
+why: >-
+  An application needs more than its own code: a certain Java or Python version, system libraries, a database. Installing all of this
+  by hand differs from machine to machine, and two projects may need different versions. With containers, each project brings what
+  it needs. A database for development is ready with one command and leaves nothing behind when you delete it.
+analogy:
+  title: "A recipe and the dishes"
+  text: "One recipe gives many dishes. Changing one dish does not change the recipe."
+  match:
+    - ["The recipe", "the image"]
+    - ["A dish on the table", "a container"]
+    - ["The fridge that stays", "a volume"]
+figure:
+  file: container-localhost
+  caption: "Each container has its own localhost. Containers reach each other by name, and the host uses a published port."
+  alt: "A computer with two containers in one Docker network. The api container reaches the database as db on port 3306, but localhost port 3306 inside the api container leads back to the api container itself. A browser on the computer reaches the api container through published port 8080."
+how:
+  steps:
+    - title: Image and container
+      text: "`docker run mysql:8.4` downloads the image if it is missing and starts a container from it. The part after the colon is the **tag**, usually a version. A container adds a thin writable layer on top of the image. The image itself never changes."
+    - title: Isolation, not a virtual machine
+      text: "A container is a normal process on the host. The Linux kernel limits what it can see (namespaces) and how much it can use (cgroups). All containers share the kernel of the host, so they start fast and are small, but the wall between them is thinner than with virtual machines. On Windows and macOS, Docker runs them inside a small Linux virtual machine."
+    - title: Publishing ports
+      text: "A container has its own network. `-p 8080:80` connects port 8080 of the host to port 80 inside; the host comes first. The program inside must listen on `0.0.0.0`. If it listens on its own `127.0.0.1`, the published port does not reach it."
+    - title: "`localhost` inside a container"
+      text: "It means the container itself, not your computer and not the container next to it. Put containers into one network with `docker network create shop` and `--network shop`. Then they reach each other by container name, for example `db:3306`."
+    - title: Volumes
+      text: "The writable layer is deleted together with the container. Data that must stay belongs in a **volume**: `-v ticket-data:/var/lib/mysql`. Docker manages it, and the next container can use it again. A bind mount such as `-v ./config:/app/config` shows a folder of the host inside the container."
+    - title: Looking inside
+      text: "`docker ps -a` lists containers, also stopped ones, with their exit code. `docker logs NAME` shows the output. `docker exec -it NAME sh` opens a shell in a running container. Do not repair things there: the change is lost with the container. Change the image instead."
+  deeper:
+    - title: A container lives as long as its main process
+      text: "When process number 1 ends, the container stops. `docker stop` sends `SIGTERM` to it, waits 10 seconds and then uses `SIGKILL`. A program started through `sh -c` often never receives the first signal. If every stop takes 10 seconds, this is the reason."
+    - title: Exit code 137
+      text: "The process was ended by `SIGKILL`. Often it used more memory than its limit, for example `--memory 512m`. `docker inspect NAME` then shows `\"OOMKilled\": true`. Without a limit, one container can use the memory of the whole host."
+    - title: Published ports and firewalls
+      text: "`-p 3306:3306` opens the port on all addresses of the machine. On Linux, Docker writes its own firewall rules, so simple tools such as `ufw` may not block it. For local work, write `-p 127.0.0.1:3306:3306`."
+    - title: Reaching a program on the host
+      text: "Docker Desktop provides the name `host.docker.internal`. On Linux, add `--add-host=host.docker.internal:host-gateway`. The program on the host must then listen on an address that the container can reach, not only on `127.0.0.1`."
+diagram:
+  caption: Images are stored and shared. Containers come and go, and the volume keeps the data.
+  nodes:
+    - { id: reg, label: Registry, note: "Stores images under a name and a tag, for example mysql:8.4." }
+    - { id: img, label: Image, note: "Read-only files and a start command.", topic: docker-images, focus: true }
+    - { id: c1, label: "Container, first run", note: "A process with its own files and network. Deleted after use.", focus: true }
+    - { id: c2, label: "Container, second run", note: "A new container from the same image. It finds the old data in the volume." }
+    - { id: vol, label: Volume, note: "Storage outside the containers. It stays when they are deleted.", focus: true }
+    - { id: port, label: "Host port 3306", note: "Tools on your computer connect here.", topic: networking-basics }
+  edges:
+    - [reg, img, docker pull]
+    - [img, c1, docker run]
+    - [img, c2, docker run]
+    - [c1, vol, writes data]
+    - [vol, c2, same data]
+    - [port, c2, "-p"]
+example:
+  title: A database that survives its container
+  text: >-
+    SmartDesk needs MySQL for development. The database runs in a container and its files are in a volume. The container is
+    deleted and started again, and the ticket is still there.
+  code:
+    lang: bash
+    source: |
+      start_db() {
+        docker run -d --name ticket-db \
+          -e MYSQL_ROOT_PASSWORD=dev-only -e MYSQL_DATABASE=smartdesk \
+          -p 127.0.0.1:3306:3306 \
+          -v ticket-data:/var/lib/mysql \
+          mysql:8.4
+      }
+      sql() { docker exec ticket-db mysql -uroot -pdev-only smartdesk -e "$1"; }
+
+      start_db
+      docker logs -f ticket-db      # wait for "ready for connections ... port: 3306", then Ctrl+C
+      sql "CREATE TABLE ticket (number VARCHAR(20))"
+      sql "INSERT INTO ticket VALUES ('TCK-101')"
+
+      docker rm -f ticket-db        # the container is gone, the volume is not
+      start_db
+      docker logs -f ticket-db
+      sql "SELECT number FROM ticket"   # TCK-101
+  explain:
+    - "Without the `-v` line, the new container would start with an empty database."
+    - "The password is only for a local test. `-e` values are visible in `docker inspect`, so real secrets need a better place."
+    - "`docker volume rm ticket-data` deletes the data for good."
+related:
+  - { topic: docker-images, why: "The next step: packing your own application into an image." }
+  - { topic: docker-compose, why: "Describes several containers, networks and volumes in one file." }
+  - { topic: networking-basics, why: "Explains ports, `localhost` and the errors you see when a container is not reachable." }
+  - { topic: deployment-basics, why: "The same image runs in test and in production." }
+pros:
+  - The same versions run on every computer of the team.
+  - Projects with different versions do not disturb each other.
+  - Starting and deleting takes seconds.
+cons:
+  - Networks, volumes and permissions add new kinds of mistakes.
+  - Containers share the host's kernel, so they isolate less than virtual machines.
+  - Old images and volumes fill the disk until somebody removes them.
+useWhen: "Use containers for local databases, for equal environments in a team and as the package for deployment."
+avoidWhen: "One small script or a single application on one server may not need them. Containers also do not replace backups: a volume is still one copy on one disk."
+revision:
+  - "An image is the template, a container is the running copy."
+  - "`-p host:container` publishes a port."
+  - "`localhost` inside a container is the container itself."
+  - Data that must stay belongs in a volume.
+  - "Do not repair a container by hand. Change the image and start a new one."
+basics:
+  - q: "What is the relation between an image and a container?"
+    options: ["They are two names for the same thing", "An image is a screenshot of a container", "A container is started from an image", "A container is always larger than its image"]
+    answer: 2
+    why: "The image is the template, and one image can start many containers."
+  - q: "Where should a database in a container keep its data?"
+    options: ["In a volume", "In the image", "In the container's log", "In an environment variable"]
+    answer: 0
+    why: "A volume stays when the container is deleted."
+  - q: "Which command shows the output of a container?"
+    options: ["`docker pull`", "`docker logs`", "`docker build`", "`docker stop`"]
+    answer: 1
+    why: "`docker logs NAME` prints what the program wrote to its output."
+quiz:
+  - q: "An API in a container uses the address `localhost:3306` and gets `Connection refused`. MySQL runs in another container and is healthy. What is the right correction?"
+    options:
+      - "Publish port 3306 of the API container as well"
+      - "Restart both containers in the opposite order"
+      - "Start MySQL and the API in the same container"
+      - "Use a common network and the name of the MySQL container"
+    answer: 3
+    why: "`localhost` is the API container, where no database runs. In a common network, the name leads to the right container."
+  - q: "A container runs with `-p 8080:5000`. The program inside logs `Listening on 127.0.0.1:5000`, but the browser gets no page. Why?"
+    options:
+      - "The two port numbers must always be equal"
+      - "The program accepts connections only from inside the container"
+      - "Ports below 8080 cannot be published by Docker"
+      - "The browser must use the container's name"
+    answer: 1
+    why: "Published traffic arrives through the container's network address. The program must listen on `0.0.0.0`."
+  - q: "Somebody fixed a configuration file with `docker exec` last month. After today's update the error is back. What happened?"
+    options:
+      - "The new container came from the image, without the manual change"
+      - "Docker restores changed files every few weeks"
+      - "The volume overwrote the changed file with an old copy"
+      - "`docker exec` changes are kept only for the root user"
+    answer: 0
+    why: "The change was in the writable layer of the old container. Put it into the image or into a mounted file."
+  - q: "`docker ps -a` shows `Exited (137)` for a report job that handles large files. What do you check first?"
+    options:
+      - "Whether the port is used by another program"
+      - "Whether the image has the correct tag"
+      - "Whether the job reached its memory limit"
+      - "Whether the volume has the right name"
+    answer: 2
+    why: "137 is 128 plus 9, so the process was killed. With large files, memory is the first suspect. `docker inspect` shows `OOMKilled`."
+task:
+  title: Two containers that talk
+  goal: Use a network, a volume and a published port together.
+  steps:
+    - "Create a network `shop` and start a Redis container `cache` in it, without `-p`."
+    - "Start a second container in the same network: `docker run --rm -it --network shop redis:8 redis-cli -h cache`."
+    - "Store a value. Then try `-h localhost` and explain the error."
+    - "Delete `cache`, start it again and look for the value. Repeat with a volume on `/data`."
+    - "Remove the containers, the network and the volume."
+  hint: "Redis saves to disk when it is stopped with `docker stop`. `docker rm -f` does not give it time to save."
+  done: "You can explain why the name `cache` works and `localhost` does not, and the value is still there after a new start."
+card:
+  meaning: A separated process that is started from an image and brings its own files.
+  purpose: "Running software the same way everywhere, without installing its parts on the machine."
+  example: "`docker run -d -p 8080:80 nginx`"

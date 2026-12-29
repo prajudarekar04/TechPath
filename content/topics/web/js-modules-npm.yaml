@@ -1,0 +1,168 @@
+id: js-modules-npm
+intro: >-
+  A module is a JavaScript file that says what it offers with `export` and what it needs with `import`. npm is the package
+  manager of Node.js. It downloads code that other people have published as packages. A build tool, such as Vite, turns
+  your modules and the packages into a few small files for the browser.
+why: >-
+  Early pages loaded ten scripts one after another. All of them shared the same global names, and the order in the HTML had to
+  be right. Libraries were copied into the project by hand, and nobody knew their version. Modules give each file its own
+  names, npm records the versions, and the build tool prepares everything for users.
+analogy:
+  title: "A shopping list and the receipt"
+  text: "The list says: milk, any brand. The receipt shows exactly what you bought."
+  match:
+    - ["The shopping list", "`package.json`"]
+    - ["The receipt", "`package-lock.json`"]
+    - ["The bags at home", "`node_modules`"]
+    - ["Buying exactly the same again", "`npm ci`"]
+how:
+  steps:
+    - title: "`export` and `import`"
+      text: "`export function formatAge() { ... }` offers a function, and `import { formatAge } from \"./format.js\"` uses it. The names in the curly brackets must match. A file can also have one `export default`; the importing file then chooses the name."
+    - title: "Module scope"
+      text: "Names in a module are private until you export them. A module runs only once, even if ten files import it. In the HTML it is loaded with `<script type=\"module\">`, and it runs after the page is parsed, as with `defer`."
+    - title: "`package.json`"
+      text: "`npm init` creates this file. `dependencies` are packages that the application needs. `devDependencies` are tools for development, such as TypeScript or test programs. `scripts` gives commands a name: `npm run build` runs the line with the name `build`."
+    - title: "Version ranges and `package-lock.json`"
+      text: "Versions have three parts: major, minor, patch. `^4.2.1` allows newer versions below 5.0.0. The lock file stores the exact version of every package, also of the packages of your packages. **Commit the lock file**, but not `node_modules`."
+    - title: "`npm install` and `npm ci`"
+      text: "`npm install date-fns` adds a package and updates both files. `npm ci` deletes `node_modules` and installs exactly what the lock file says. Use it on build servers, so that everyone tests the same versions."
+    - title: "Development server and build"
+      text: "While you work, the development server of Vite translates files on request and updates the browser after each save. `npm run build` creates the folder `dist`: joined and shortened files with a hash in the name. Upload `dist`, not `src`."
+  deeper:
+    - title: "Tree shaking and code splitting"
+      text: "**Tree shaking** leaves out exports that nobody imports. It works with `import`, not reliably with the older `require`. **Code splitting** makes separate files: `await import(\"./chart.js\")` loads the chart only when a user opens it."
+    - title: "ES modules and CommonJS"
+      text: "Older Node.js code uses `require()` and `module.exports`, called CommonJS. With `\"type\": \"module\"` in `package.json`, Node.js reads `.js` files as ES modules. In Node.js and in browsers, a relative import then needs the file ending: `./format.js`."
+    - title: "Secrets in the browser"
+      text: "Everything in the built files can be read by every user. An API key in an environment variable is copied into the code when the build tool replaces the variable. In Vite this happens for names that start with `VITE_`. Keep secrets on the server."
+    - title: "Packages are foreign code"
+      text: "A package can run scripts during installation and has full access to your page. Check the exact name, the maintenance and the size before you add one. `npm audit` reports known security problems, and `npm ls NAME` shows why a package is there."
+diagram:
+  caption: From the source files to the browser. The lock file makes the result the same on every computer.
+  nodes:
+    - { id: src, label: Your modules, note: "Files in src with import and export.", topic: js-basics, focus: true }
+    - { id: pkg, label: package.json, note: "Names of the packages with allowed version ranges, and the scripts.", focus: true }
+    - { id: lock, label: package-lock.json, note: "The exact version of every package. It belongs into Git.", topic: git-github, focus: true }
+    - { id: nm, label: node_modules, note: "The downloaded packages. This folder can be created again at any time." }
+    - { id: build, label: Build tool, note: "Follows all imports, translates TypeScript and JSX, joins and shortens the code." }
+    - { id: dist, label: "dist: files with hash", note: "For example app-4f3a.js. The name changes when the content changes.", topic: caching }
+    - { id: web, label: Browser, note: "Loads the HTML and the few files that it names.", topic: how-web-pages-load }
+  edges:
+    - [pkg, lock, exact versions]
+    - [lock, nm, npm ci]
+    - [src, build, import]
+    - [nm, build, packages]
+    - [build, dist, npm run build]
+    - [dist, web]
+example:
+  title: Two modules and one package
+  text: >-
+    A ticket page shows how old a ticket is. The project was created with `npm create vite@latest`, and the package was
+    added with `npm install date-fns`. The block shows two files.
+  code:
+    lang: javascript
+    source: |
+      // ---------- src/age.js ----------
+      import { formatDistance } from "date-fns"; // a package: no path
+
+      export function ticketAge(createdAt, now = new Date()) {
+        return formatDistance(new Date(createdAt), now, { addSuffix: true });
+      }
+
+      // ---------- src/main.js ----------
+      import { ticketAge } from "./age.js";      // your own file: a path
+
+      document.querySelector("#age").textContent = ticketAge("2026-03-09");
+
+      document.querySelector("#show-chart").addEventListener("click", async () => {
+        const { drawChart } = await import("./chart.js"); // loaded on demand
+        drawChart(document.querySelector("#chart"));
+      });
+  explain:
+    - "A name without `./` is a package from `node_modules`. The browser alone cannot find it; the build tool replaces the import."
+    - "Only `formatDistance` and what it needs is in the result, not all of `date-fns`."
+    - "`chart.js` becomes its own file in `dist`. Users who never open the chart never download it."
+related:
+  - { topic: js-basics, why: "Modules contain the functions and values you already know." }
+  - { topic: typescript, why: "TypeScript is a development package that checks the same modules." }
+  - { topic: react-components, why: "React itself is a package, and each component is usually one module." }
+  - { topic: ci-cd, why: "A build server runs `npm ci`, the tests and the build." }
+  - { topic: python-environments, why: "Python solves the same problem with virtual environments and pip." }
+pros:
+  - Each file shows at the top what it depends on.
+  - Tested packages for many common tasks.
+  - The build makes downloads small and allows long caching.
+cons:
+  - One package can bring many others that nobody has looked at.
+  - Configuration and tools change often.
+  - A page with modules needs a server. Opening the file by double-click does not work.
+useWhen: Use modules in every project with more than one script. Add npm and a build tool when you need packages, TypeScript or React.
+avoidWhen: Leave out the build for a page with one small script; browsers load modules directly. Do not add a package for a function you can write in five lines.
+revision:
+  - "`export` offers, `import` uses. Everything else in the file is private."
+  - "`package.json` has ranges. The lock file has exact versions."
+  - "Commit the lock file, not `node_modules`."
+  - "Use `npm ci` on build servers."
+  - Everything in the built files is public.
+basics:
+  - q: "Which keyword makes a function available to other modules?"
+    options: ["`import`", "`export`", "`return`", "`public`"]
+    answer: 1
+    why: "`export` offers the function. Other files get it with `import`."
+  - q: "Where does npm put the downloaded packages?"
+    options: ["In `package.json`", "In `dist`", "In `src`", "In `node_modules`"]
+    answer: 3
+    why: "The folder can be created again from the lock file, so it is not stored in Git."
+  - q: "What does a build tool such as Vite create?"
+    options: ["Files that are ready for the browser", "A database for the project", "A new version of Node.js", "A backup of the source code"]
+    answer: 0
+    why: "It joins and shortens the modules and writes them to the folder `dist`."
+quiz:
+  - q: "The build works on your computer but fails on the server. Your `package.json` has `^3.1.0`, and the lock file is in `.gitignore`. What is the most likely cause?"
+    options:
+      - "The server cannot read version ranges such as `^3.1.0` in this file."
+      - "`^3.1.0` always installs exactly 3.1.0."
+      - "The server installed a newer version than you have."
+      - "`package.json` must not be stored in Git."
+    answer: 2
+    why: "The range allows every newer 3.x version. With the lock file in Git and `npm ci`, both computers get the same one."
+  - q: "A developer stores the key of a paid service in `VITE_MAP_KEY`, because it is not in the source code then. What is wrong?"
+    options:
+      - "The build copies the value into the files that every user can read."
+      - "Variables with this name are not available in the browser."
+      - "The value is deleted after each build."
+      - "Environment variables may contain only numbers."
+    answer: 0
+    why: "The value ends up in the JavaScript in `dist`. Requests that need a secret must go through your own server."
+  - q: "The browser reports that it cannot resolve the module name \"date-fns\". You opened the source file without a build. Why does this happen?"
+    options:
+      - "The package supports only Node.js."
+      - "Modules can load only files that have the ending `.mjs`."
+      - "The package must be written with a capital letter."
+      - "A browser does not look into `node_modules` by itself."
+    answer: 3
+    why: "Browsers need a path or a URL, or an import map that translates the name. Usually the development server or the build does it."
+  - q: "A page uses a large chart library that only few users open. How do you keep the first load small?"
+    options:
+      - "Copy the library into your own `src` folder and remove the package."
+      - "Load it with `await import(...)` when it is needed."
+      - "Move it to `devDependencies` in `package.json`."
+      - "Import it at the top of every module."
+    answer: 1
+    why: "The dynamic import becomes a separate file. `devDependencies` does not change what the build includes."
+task:
+  title: Create, build and inspect a project
+  goal: See what a build tool makes from your files.
+  steps:
+    - "Create a project with `npm create vite@latest` and choose the *Vanilla* template with JavaScript."
+    - "Add a module with one exported function, and use it in the main file."
+    - "Run `npm run build`, and look at the names and sizes of the files in `dist`."
+    - "Add a second exported function that nobody uses, with a text you can recognise. Build again and search for the text in `dist`."
+    - "Delete `node_modules`, run `npm ci`, and check that the project still works."
+  hint: "`npm run preview` starts a small server that shows the content of `dist`."
+  done: "You can explain why the unused function is missing in `dist`, and what each entry in `package.json` is for."
+card:
+  meaning: Modules divide code into files, npm installs packages, and a build tool prepares both for the browser.
+  purpose: Keeps names separate, versions repeatable and downloads small.
+  example: "`import { formatDistance } from \"date-fns\"`"

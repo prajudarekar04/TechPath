@@ -8,6 +8,7 @@ import type { Reference } from './src/lib/reference'
 import { PLACE_WEIGHT, placesOf, sectionOf } from './src/lib/places'
 import { words } from './src/lib/text'
 import type { Evolution } from './src/lib/evolution'
+import { base } from './scripts/site.mjs'
 import { VERSIONS_FILE, parseContent } from './scripts/yaml.mjs'
 
 const LESSON_WORDS = '\0lesson-words', TERMS = '\0term-index', content = path.resolve(import.meta.dirname, 'content')
@@ -99,7 +100,7 @@ const yaml = (): Plugin => ({
 })
 
 export default defineConfig({
-  base: './', // relative paths: works under any GitHub Pages repository name
+  base, // absolute, because pages such as /topics/redis are one level deeper
   plugins: [yaml(), react(), tailwindcss()],
   // third-party-licenses.md lists the notices of the libraries inside the published files.
   build: { chunkSizeWarningLimit: 700, license: { fileName: 'third-party-licenses.md' } },

@@ -9,7 +9,7 @@ interface Version { version: number; title: string; goal: string; subject: strin
 const project = raw as { name: string; tagline: string; scenario: string; adapt: string; samples: { file: string; label: string; from: number }[]; components: Record<string, string>; versions: Version[] }
 
 function Sample({ x }: { x: { file: string; label: string } }) {
-  return <a className="link inline-flex min-h-9 items-center gap-1.5" href={`./${x.file}`} download><Download size={15} aria-hidden />{x.label}</a>
+  return <a className="link inline-flex min-h-9 items-center gap-1.5" href={import.meta.env.BASE_URL + x.file} download><Download size={15} aria-hidden />{x.label}</a>
 }
 
 export default function Project() {

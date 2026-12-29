@@ -1,0 +1,175 @@
+id: stacks-queues
+intro: >-
+  A stack and a queue both hold waiting items, and they differ in which one comes out next. A stack returns the newest
+  item first: last in, first out (LIFO). A queue returns the oldest item first: first in, first out (FIFO).
+  You can only add and remove at the ends, so each operation is cheap and the order is always clear.
+why: >-
+  A list lets you take any element, so the reader must check the code to see which order is meant. Many tasks need only one
+  simple order. Undo must reverse the **latest** change first. Print jobs and messages should be handled in the order in
+  which they arrived. A structure with only the needed operations makes the order part of the design and prevents mistakes.
+analogy:
+  title: "Plates and people"
+  text: "You take the plate from the top of the pile. In a shop, the person who came first is served first."
+  match:
+    - ["The pile of plates", "a stack"]
+    - ["The line in the shop", "a queue"]
+how:
+  steps:
+    - title: "Stack: `push`, `pop` and `peek`"
+      text: "`push` puts an item on top, `pop` removes the top item, and `peek` only looks at it. All are O(1), or amortised O(1) when the stack is a dynamic array."
+    - title: "Queue: add at the back, take from the front"
+      text: "The usual names are *enqueue* and *dequeue*. In Java they are `offer` and `poll`, in Python's `deque` they are `append` and `popleft`. Both are O(1)."
+    - title: "Deque: both ends"
+      text: "A double-ended queue (deque) adds and removes at both ends. It can be used as a stack and as a queue, so most libraries offer this one type."
+    - title: Ring buffer
+      text: "A queue in an array would waste the places that become free at the front. A ring buffer uses them again: after the last position, the index goes back to 0. Java's `ArrayDeque` works like this."
+    - title: The call stack
+      text: "Each function call puts a frame with its local variables on a stack, and `return` removes it. A stack trace shows these frames, in Java with the newest call first."
+  deeper:
+    - title: "Right type in Java: `ArrayDeque`, not `Stack`"
+      text: "The old class `java.util.Stack` is synchronized and allows access by index. Its documentation recommends `Deque` instead. Use `Deque<String> stack = new ArrayDeque<>()`. An `ArrayDeque` does not accept `null`."
+    - title: "Right type in Python: `deque`, not `list.pop(0)`"
+      text: "A Python `list` is a good stack with `append` and `pop()`. As a queue it is slow, because `pop(0)` moves all other items, which is O(n). `collections.deque` does it in O(1), but access in its middle is O(n)."
+    - title: "Queues between threads, and bounded queues"
+      text: "Use a `BlockingQueue` in Java or `queue.Queue` in Python to pass work between threads. Give it a maximum size. If producers are faster than consumers, a queue without a limit grows until the memory is full."
+    - title: "Stacks and queues in interviews"
+      text: "Typical tasks are matching brackets, a queue made of two stacks, a stack that also knows its minimum, and the *next larger value* for each element with a stack that stays sorted (monotonic stack). If the newest open item must be closed first, think of a stack."
+diagram:
+  caption: The same three items leave a stack and a queue in opposite order.
+  nodes:
+    - { id: in, label: "Items arrive: A, B, C", note: "A comes first, C comes last." }
+    - { id: stack, label: "Stack (LIFO)", note: "Items are added and removed at the top.", focus: true }
+    - { id: queue, label: "Queue (FIFO)", note: "Items are added at the back and removed at the front.", focus: true }
+    - { id: so, label: "Out: C, B, A", note: "The newest item leaves first." }
+    - { id: qo, label: "Out: A, B, C", note: "The oldest item leaves first." }
+    - { id: dfs, label: "Calls, undo, depth-first", note: "Go back to the latest open point.", topic: recursion }
+    - { id: bfs, label: "Jobs, breadth-first search", note: "Handle things in the order of their arrival.", topic: graphs }
+  edges:
+    - [in, stack, push]
+    - [in, queue, append]
+    - [stack, so, pop]
+    - [queue, qo, popleft]
+    - [so, dfs, used for]
+    - [qo, bfs, used for]
+example:
+  title: Undo with two stacks, and a queue of tickets
+  text: >-
+    The editor keeps old texts on an undo stack. A ticket queue gives each ticket a short turn and puts unfinished
+    ones at the back.
+  code:
+    lang: python
+    source: |
+      from collections import deque
+
+      text, undo, redo = "", [], []
+
+      def write(new):
+          global text
+          undo.append(text)
+          redo.clear()                  # a new change makes the old redo steps invalid
+          text = new
+
+      def go_back():
+          global text
+          if undo:                      # pop() on an empty list raises IndexError
+              redo.append(text)
+              text = undo.pop()
+
+      write("Hello"); write("Hello Ravi"); write("Hello Asha")
+      go_back(); go_back()
+      print(text, "|", redo)
+
+      queue = deque([("TCK-101", 1), ("TCK-102", 2), ("TCK-103", 1)])
+      while queue:
+          ticket, turns = queue.popleft()
+          print(ticket, "done" if turns == 1 else "back in the queue")
+          if turns > 1:
+              queue.append((ticket, turns - 1))
+    output: |
+      Hello | ['Hello Asha', 'Hello Ravi']
+      TCK-101 done
+      TCK-102 back in the queue
+      TCK-103 done
+      TCK-102 done
+  explain:
+    - "`undo` and `redo` are normal lists used only at the end, so every step is amortised O(1)."
+    - "Check for empty before `pop`. A stack or queue without this check is a very common error."
+    - "A ticket with more work goes to the back, so TCK-103 does not wait for all of TCK-102. This is called round robin."
+related:
+  - { topic: linked-lists, why: "One way to build a stack or a queue with O(1) operations." }
+  - { topic: recursion, why: "Every recursive function uses the call stack." }
+  - { topic: graphs, why: "A queue gives breadth-first search, a stack gives depth-first search." }
+  - { topic: heaps, why: "A priority queue returns the most urgent item instead of the oldest one." }
+pros:
+  - "Add, remove and look are O(1)."
+  - The order is clear from the type.
+  - Easy to test and hard to use in the wrong way.
+cons:
+  - You cannot search or change the middle quickly.
+  - An unlimited queue hides overload until the memory is full.
+  - A simple FIFO queue cannot put urgent items first.
+useWhen: "Use a stack when the latest item must be handled first: undo, nested structures, depth-first search. Use a queue when the order of arrival counts: jobs, messages, breadth-first search."
+avoidWhen: "If urgency decides, use a priority queue. If you need to find items by key, use a map. If jobs must survive a restart, use a message broker or a database table and not a queue in memory."
+revision:
+  - "Stack: last in, first out. Queue: first in, first out."
+  - A deque can do both.
+  - "Java: `ArrayDeque`. Python: `list` as a stack, `deque` as a queue."
+  - "`list.pop(0)` is O(n)."
+  - Check for empty before you remove, and limit queues between threads.
+basics:
+  - q: "You push A, then B, then C on a stack. What does `pop` return?"
+    options: ["A", "B", "C", "All three"]
+    answer: 2
+    why: "A stack returns the newest item first."
+  - q: "What does FIFO mean?"
+    options: ["First in, first out", "Fast in, fast out", "First in, final out", "Find it, fix it, open it"]
+    answer: 0
+    why: "The item that waits the longest leaves first, as in a queue."
+  - q: "Which feature of a program is a typical use of a stack?"
+    options: ["Print jobs", "User search", "Sorting by name", "Undo"]
+    answer: 3
+    why: "Undo reverses the latest change first, so last in, first out is the right order."
+quiz:
+  - q: "A Python worker uses `jobs.pop(0)` on a list with 300,000 jobs and becomes slow. What is the best change?"
+    options:
+      - "Use `jobs.pop()` on the same list."
+      - "Use a `deque` and call `popleft()`."
+      - "Sort the list before each `pop(0)`."
+      - "Split the list with `jobs[1:]` instead."
+    answer: 1
+    why: "`popleft()` is O(1). `pop()` would be fast too, but it takes the newest job. The slice copies the list each time."
+  - q: "You check whether the brackets in `{[()]}` match. Why does a counter for each bracket type not work?"
+    options:
+      - "It is slower than a stack for long texts."
+      - "It needs more memory than a stack."
+      - "It cannot count more than one type."
+      - "It accepts `([)]`, where the order is wrong."
+    answer: 3
+    why: "Each closing bracket must match the **latest** open one. A counter knows how many are open, but not which one was opened last."
+  - q: "A web service puts log entries in a queue in memory. The writer is slower than the producers. What happens if the queue has no limit?"
+    options:
+      - "The queue grows until memory runs out."
+      - "The producers wait automatically."
+      - "The oldest entries are removed."
+      - "The writer becomes faster with time."
+    answer: 0
+    why: "Without a limit nothing slows the producers down. With a bounded queue you decide what happens: wait, reject or drop entries."
+  - q: "Which type should new Java code use for a stack in one thread?"
+    options: ["`java.util.Stack`", "`Vector`", "`ArrayDeque`", "`PriorityQueue`"]
+    answer: 2
+    why: "The documentation of `Stack` itself recommends `Deque`. A `PriorityQueue` returns the smallest item, not the newest."
+task:
+  title: Check brackets with good error messages
+  goal: Use a stack for nested structures.
+  steps:
+    - "Write a function that checks `()`, `[]` and `{}` in a text and ignores all other characters."
+    - "Push each opening bracket **with its position**."
+    - "For each closing bracket, compare it with the top of the stack. Handle the empty stack."
+    - "At the end, report brackets that are still open."
+    - "Test `{[()]}`, `(]`, `)`, `((` and an empty text."
+  hint: "There are three different errors: wrong type, nothing open, and never closed."
+  done: "For `((` your message names the position of a bracket that was never closed."
+card:
+  meaning: "Two structures for waiting items: newest first (stack) or oldest first (queue)."
+  purpose: Give a clear order with O(1) add and remove.
+  example: "Undo uses a stack, print jobs use a queue."
