@@ -40,3 +40,4 @@
 | *Function calling* and *Tool calling* are one lesson | Vendors use both names for the same thing, and the two lessons repeated each other. The old address leads to the new lesson. |
 | The Quick Reference opens with categories, not with all entries | The full list was about 12,000 pixels long. The filter still searches all entries. |
 | A lesson starts with its text | The position in a system and the prerequisites moved to the side, because readers had to pass them before the first sentence. |
+| Search tools share one menu next to search | The index from A to Z was hidden in a tab of the Quick Reference, where few readers would look for it. One small button on the homepage and in the header now holds all of these tools, and the tabs of the Quick Reference are gone. |

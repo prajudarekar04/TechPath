@@ -260,6 +260,19 @@ const jobs = [
     for (const to of ['topics/redis?open=how', 'reference?c=git', 'nonsense']) { await p.goto('about:blank'); await p.goto(`${base}#/${to}`); await p.locator('main h1').waitFor(); ok(p.url() === base + to, `old link #/${to} leads to ${p.url()}`) }
     await p.goto(`${base}reference/`); await p.locator('main h1').waitFor(); ok(p.url() === `${base}reference`, 'address with / at the end')
     await p.goto(`${base}nonsense`, { waitUntil: 'load' }); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
+  ...[{ width: 1280, height: 900 }, { width: 375, height: 600 }].map((viewport) => [`more ways to search at ${viewport.width}px`, async (p) => {
+    await p.go('/'); const more = p.locator('main').getByRole('button', { name: 'More ways to search' }), menu = p.locator('#find-home')
+    await more.click(); await menu.waitFor(); const box = await menu.boundingBox()
+    ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height, 'menu of search is outside of the screen')
+    const ways = await menu.getByRole('link').evaluateAll((a) => a.map((x) => x.getAttribute('href').replace('/TechUnfold', ''))); ok(ways.length === 6, `${ways.length} ways to search`)
+    await p.keyboard.press('Escape'); ok(!(await menu.isVisible()), 'Escape does not close the menu')
+    await more.click(); await menu.getByRole('link', { name: 'Index A–Z' }).click(); await p.getByLabel('Filter the index').waitFor(); ok(!(await menu.isVisible()), 'menu stays open')
+    for (const to of ways) { // The window of the empty search offers the same list, on every page and on phones.
+      await p.keyboard.press('Control+k'); const list = p.getByRole('dialog').getByRole('navigation', { name: 'More ways to search' }); await list.locator(`a[href="/TechUnfold${to}"]`).click()
+      await p.waitForFunction((u) => location.pathname + location.search === `/TechUnfold${u}`, to); ok(!(await list.isVisible()), `${to}: search stays open`)
+    }
+    if (viewport.width > 1000) { await p.locator('header').getByRole('button', { name: 'More ways to search' }).click(); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).click(); ok(p.url().endsWith('/reference?view=versions'), 'menu in the header') }
+  }, { viewport }]),
   ['own address for every page', async () => {
     const titles = new Map(), all = (await (await fetch(`${base}sitemap.xml`)).text()).match(/<loc>[^<]+/g).map((x) => x.split('/TechUnfold')[1])
     for (const x of new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), ...refs.map((x) => `/reference/${x.id}`)].map((x) => x.split('?')[0]))) ok(all.includes(x), `${x} is not in the sitemap`)
@@ -385,7 +398,7 @@ const jobs = [
     await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
     ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
     const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
-    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 1], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
+    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 0], ['/reference', 0], ['/reference?c=vbnet', 0], ['/terms', 0], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs && to.split('/').length > 2) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
   }],
   ['problem finder', async (p) => {
     await p.go('/subjects/vbnet'); await p.getByRole('link', { name: 'I have an error or a strange behaviour' }).click(); await p.getByRole('heading', { level: 1, name: 'VB.NET problem finder' }).waitFor()

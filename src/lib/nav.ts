@@ -1,4 +1,4 @@
-import { BookOpen, Hammer, Library, ListChecks, Waypoints } from 'lucide-react'
+import { ArrowDownAZ, BookOpen, Database, FileText, Hammer, History, Library, ListChecks, Share2, Waypoints, Wrench } from 'lucide-react'
 
 /** The five areas of the site. The header, the area pages, the homepage and search all use this list. */
 export const AREAS = [
@@ -34,6 +34,19 @@ export const AREAS = [
   ] },
 ] as const satisfies { id: string; label: string; to: string; icon: unknown; hue: string; text: string; links: readonly (readonly [string, string, string])[] }[]
 export type Area = (typeof AREAS)[number]
+
+/** Small tools that help to find something. They stand in one menu next to search instead of in tabs of their own. */
+export const WAYS = [
+  { to: '/terms', label: 'Index A–Z', text: 'Look up a term, method or keyword', icon: ArrowDownAZ },
+  { to: '/revision/cards', label: 'Concept summaries', text: 'Any topic in three sentences', icon: FileText },
+  { to: '/reference?view=versions', label: 'Compare versions', text: 'What changed in Java, Python or .NET', icon: History },
+  { to: '/fix', label: 'Find an error', text: 'First checks for a VB.NET error message', icon: Wrench },
+  { to: '/labs/databases', label: 'Choose a database', text: 'Say what you store and see what fits', icon: Database },
+  { to: '/mindmaps/connect', label: 'Find connections', text: 'See what a concept uses and supports', icon: Share2 },
+]
+
+/** The tools of the Quick Reference are in the menu next to search, so that area has no tabs. */
+export const hasTabs = (area: Area, path: string) => area.id !== 'reference' && !isDetail(path)
 
 /** A page about one single thing, such as one reference or lesson. It has its own link back, so the tabs of the area are hidden. */
 export const isDetail = (path: string) => /^\/(topics|reference|fix|subjects|quizzes|case-studies|mindmaps)\/./.test(path) && path !== '/mindmaps/connect'

@@ -17,7 +17,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 10. `src/components/Figure.tsx` loads a drawing from `content/figures/` when its section opens, and places it as SVG in the page so that it follows the theme.
 11. `scripts/validate-content.mjs` runs before each build and stops it when content or a link is broken.
 12. Every lesson has two question lists: `basics` and `quiz` (shown as *Real-world*). `LEVELS` in `src/lib/content.ts` names them. The level of a subject quiz is in the address: `/quizzes/rag?level=real`.
-13. The tabs below the header are shown on overview pages only. `isDetail` in `src/lib/nav.ts` lists the pages about one single thing.
+13. The tabs below the header are shown on overview pages only. `isDetail` in `src/lib/nav.ts` lists the pages about one single thing. The Quick Reference has no tabs (`hasTabs`): `WAYS` in the same file lists the tools that help to find something. `src/components/FindMenu.tsx` shows them in the menu next to search and in the empty search window. Add a new small search tool there, not as a tab.
 14. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
 15. `src/lib/problems.ts` finds entries of `content/problems.yaml` for a pasted error message: first by the patterns in `match`, then by words. `src/pages/ProblemFinder.tsx` shows the list and one problem (`/fix/<id>`).
 16. `maintain` of a subject in `content/subjects.yaml` adds the box with a second entrance to its page.

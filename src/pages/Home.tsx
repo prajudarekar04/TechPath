@@ -4,6 +4,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { subjects, topics } from '../lib/content'
 import { AREAS } from '../lib/nav'
 import { BigPicture } from '../components/BigPicture'
+import FindMenu from '../components/FindMenu'
 import { useOpenSearch } from '../components/Layout'
 import { usePageTitle } from '../components/ui'
 import { forget, useRecent } from '../lib/recent'
@@ -21,7 +22,10 @@ export default function Home() {
         <div>
         <h1 className="max-w-[22ch] text-4xl font-bold sm:text-5xl">Understand technology. Look it up. Build with it.</h1>
         <p className="prose-tp mt-4 text-lg text-muted">TechUnfold is a free, open-source place for students, developers and technology enthusiasts to find technical information quickly, understand concepts visually and practise their skills.</p>
-        <button type="button" onClick={() => openSearch()} className="mt-6 flex min-h-14 w-full max-w-2xl items-center gap-3 rounded-2xl border-2 border-edge bg-surface px-5 text-left text-lg text-muted hover:border-brand"><Search size={20} aria-hidden />Search a topic or command</button>
+        <div className="mt-6 flex max-w-2xl rounded-2xl border-2 border-edge bg-surface text-muted hover:border-brand">
+          <button type="button" onClick={() => openSearch()} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-l-2xl pl-5 pr-2 text-left text-lg"><Search size={20} aria-hidden className="shrink-0" />Search a topic or command</button>
+          <FindMenu id="find-home" label="More ways" className="m-1.5 flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-[0.95rem] font-semibold hover:bg-hover hover:text-ink" />
+        </div>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 text-[0.95rem] text-muted">Try {TRY.map((t) => <button key={t} type="button" className="link min-h-8" onClick={() => openSearch(t)}>{t}</button>)}</p>
         {recent.length > 0 && (
           <nav aria-label="Continue" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem]">

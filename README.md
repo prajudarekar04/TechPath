@@ -21,7 +21,7 @@ practical knowledge, all in one place.
 | **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
 
-Search (Ctrl K) covers all five areas, opens a lesson at the place that explains your words, and also suggests related pages. *Index A–Z* lists every term with links to the exact places, and each lesson has its own search box.
+Search (Ctrl K) covers all five areas, opens a lesson at the place that explains your words, and also suggests related pages. The small button next to search opens more ways to find something: the *Index A–Z* of all terms, concept summaries, a comparison of versions, a VB.NET error finder, a database chooser and connections between concepts. Each lesson also has its own search box.
 
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 
