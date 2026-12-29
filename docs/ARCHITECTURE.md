@@ -23,5 +23,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 16. `maintain` of a subject in `content/subjects.yaml` adds the box with a second entrance to its page.
 17. `src/lib/evolution.ts` and `src/components/Versions.tsx` show the tab *Versions & Evolution*. The address holds the choice: `/reference?c=java&view=versions&tech=java&v=8&to=17`. `vite.config.ts` makes a short list of all technologies (`virtual:versions-brief`) for links and search, and adds the results of `_checks.json` to each file.
 18. `src/lib/search.ts` ranks by field, by how rare a word is, and by technology: pages of another technology than the one typed go down. `virtual:lesson-words` gives it the words of all lessons without loading the lessons.
+19. `src/lib/places.ts` divides a lesson into places (`how.0`, `deep.1`, `example`). Search, index and *In this lesson* link to them: `/topics/transactions?open=deep.0&find=isolation`. `src/components/LessonFind.tsx` reads `find`, opens the sections with the word and marks it.
+20. `virtual:term-index` in `vite.config.ts` builds the terms for `src/pages/TermIndex.tsx` (`/index`).
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

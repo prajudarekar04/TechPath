@@ -53,7 +53,7 @@
 - id: java-collections
   title: "Java collections: List, Set, Map"
   summary: A `List` keeps order and allows repeats, a `Set` holds each value once, and a `Map` finds a value by its key.
-  keywords: [ArrayList, HashMap, HashSet, Deque, array list, dictionary]
+  keywords: [ArrayList, List, Deque, ArrayDeque, array list, dictionary, collection]
   table:
     head: [Need, Use, Lookup cost]
     rows:
@@ -74,7 +74,81 @@
       4 0
   uses: [Counting, Grouping, Caching small lookups, Removing duplicates]
   tip: "`List.of(...)` creates a list that cannot be changed. Wrap it in `new ArrayList<>(...)` if you need to edit it."
-  related: [java-streams-ref, dsa-hash-table, py-collections]
+  related: [java-hashmap, java-hashset, java-streams-ref, dsa-hash-table, py-collections]
+  lessons: [collections-exceptions]
+- id: java-hashmap
+  title: Java HashMap
+  summary: A `HashMap` stores pairs of a key and a value and finds a value by its key, without looking at the other entries.
+  keywords: [HashMap, Map, key value, put, get, getOrDefault, containsKey, computeIfAbsent, entrySet, TreeMap, hashCode, equals]
+  table:
+    head: [Task, Write]
+    rows:
+      - [Store or replace, "`map.put(key, value)`"]
+      - [Read, "`map.get(key)`, which gives `null` for an unknown key"]
+      - [Read with a default, "`map.getOrDefault(key, 0)`"]
+      - [Add only if missing, "`map.putIfAbsent(key, value)`"]
+      - [Count, "`map.merge(key, 1, Integer::sum)`"]
+      - [Go through all, "`for (Map.Entry<K, V> e : map.entrySet())`"]
+      - [Keep the order of adding, "`LinkedHashMap`"]
+      - [Keep keys sorted, "`TreeMap`"]
+      - [Use in several threads, "`ConcurrentHashMap`"]
+  example:
+    lang: java
+    source: |
+      Map<String, Integer> words = new HashMap<>();
+      for (String w : "red blue red".split(" ")) words.merge(w, 1, Integer::sum);
+
+      System.out.println(words.get("red"));
+      System.out.println(words.get("green"));
+      System.out.println(words.getOrDefault("green", 0));
+
+      Map<String, List<String>> byShop = new TreeMap<>();
+      byShop.computeIfAbsent("Pune", k -> new ArrayList<>()).add("laptop");
+      byShop.computeIfAbsent("Pune", k -> new ArrayList<>()).add("mouse");
+      System.out.println(byShop);
+    output: |
+      2
+      null
+      0
+      {Pune=[laptop, mouse]}
+  uses: [Finding a record by its number, Counting, Grouping]
+  tip: "A `HashMap` has no fixed order. If your own class is the key, write `equals` and `hashCode`, or use a record. Otherwise an equal key is not found."
+  related: [java-collections, java-hashset, dsa-hash-table, java-records]
+  lessons: [collections-exceptions, core-java]
+- id: java-hashset
+  title: Java HashSet and Set
+  summary: A `Set` holds each value once. `HashSet` is the usual one and answers "is this value in it?" quickly.
+  keywords: [Set, HashSet, TreeSet, unique, contains, retainAll, union, intersection, remove duplicates]
+  table:
+    head: [Task, Write]
+    rows:
+      - [Add, "`set.add(x)`, which returns `false` if it was there already"]
+      - [Look up, "`set.contains(x)`"]
+      - [Remove repeats from a list, "`new LinkedHashSet<>(list)`, which keeps the order"]
+      - [Values in both sets, "`a.retainAll(b)`"]
+      - [Values of both sets together, "`a.addAll(b)`"]
+      - [Keep values sorted, "`TreeSet`"]
+  example:
+    lang: java
+    source: |
+      Set<String> seen = new HashSet<>();
+      System.out.println(seen.add("TCK-1"));
+      System.out.println(seen.add("TCK-1"));
+
+      List<String> states = List.of("open", "paid", "open");
+      System.out.println(new LinkedHashSet<>(states));
+
+      Set<Integer> a = new TreeSet<>(List.of(1, 2, 3));
+      a.retainAll(Set.of(2, 3, 4));
+      System.out.println(a);
+    output: |
+      true
+      false
+      [open, paid]
+      [2, 3]
+  uses: [Removing duplicates, Checking what was handled already, Comparing two lists]
+  tip: "`list.contains(x)` in a loop checks every item each time. Put the values into a `HashSet` first."
+  related: [java-collections, java-hashmap, dsa-hash-table]
   lessons: [collections-exceptions]
 - id: java-streams-ref
   title: Java streams

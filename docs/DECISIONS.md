@@ -34,3 +34,6 @@
 | Version samples are run in the real versions, and the page shows the result | A claim such as "not in Java 9" can then be trusted. Results are stored, because the build cannot start 11 products. |
 | Search says when no page fits | A wrong page looks like an answer. A note such as "There is no page about this for Java yet" is honest. |
 | Analogies are one short line and a list of pairs, not a story | They must be quick to read. The validator limits the text to 25 words. A lesson has no analogy if it adds little or repeats another one. |
+| Search results and the index open the exact place in a lesson and mark the word | Readers who look something up know what they want. The right page alone still left them to open several sections. |
+| The index from A to Z is built from the content, with a short list of additions | A list kept by hand would soon miss terms or point to places that no longer exist. |
+| Marks use the CSS highlight registry, plus a bar beside the paragraph | The text of the page is not changed. Browsers without the registry still show the bar and go to the place. |

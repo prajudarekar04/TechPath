@@ -184,6 +184,12 @@ Flags for a sample: `member` (class member), `file` (whole file), `setup` (hidde
 `content/search.yaml` holds the names of technologies, words with the same meaning, and words to ignore. Titles count most, then `keywords`, `summary` and the text.
 If a search shows the wrong page, first add the missing word to `keywords` of the right page. Then add the search to `tests/search.yaml`, so that it stays correct, and run `npm run test:search`.
 
+A lesson result opens the step, technical detail or section that explains the words. Titles of steps and `code` in them count most, so name the thing there: *Isolation levels*, not *More about this*. Under `place` in `tests/search.yaml` you can fix which part must open.
+
+# Index A–Z
+
+The index is built from the `keywords` of references, code in the first two columns of their tables, version changes and lesson titles. Places in lessons are found automatically. Add other terms under `add` in `content/index.yaml`. Put a keyword that helps only the search under `drop`. The build fails if nothing explains a term in `add`.
+
 # Versions in VB.NET content
 
 `content/versions.yaml` holds every version that the VB.NET lessons and references name. Write `{{dotnet}}`, not `10`:

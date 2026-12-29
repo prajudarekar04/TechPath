@@ -21,7 +21,7 @@ practical knowledge, all in one place.
 | **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
 
-Search (Ctrl K) covers all five areas and also suggests related pages.
+Search (Ctrl K) covers all five areas, opens a lesson at the place that explains your words, and also suggests related pages. *Index A–Z* lists every term with links to the exact places, and each lesson has its own search box.
 
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 
@@ -61,6 +61,7 @@ content/              All content (YAML)
   reference/          One file per Quick Reference category
   evolution/          Versions & Evolution, one file per technology
   search.yaml         Names and synonyms for the search
+  index.yaml          Extra terms for the index from A to Z
   versions.yaml       Versions named in the VB.NET content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,

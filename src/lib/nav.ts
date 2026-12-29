@@ -8,6 +8,7 @@ export const AREAS = [
   ] },
   { id: 'reference', label: 'Quick Reference', to: '/reference', icon: Library, hue: 'databases', text: 'Short answers: syntax, commands, examples and definitions.', links: [
     ['/reference', 'All references', 'Syntax, commands and tables by category.'],
+    ['/index', 'Index A–Z', 'Every term, method and keyword, with a link to the exact place that explains it.'],
     ['/fix', 'VB.NET problem finder', 'Paste an error message or choose what you see: first checks, repair and proof.'],
     ['/revision/cards', 'Concept summaries', 'Every lesson topic in three sentences.'],
   ] },

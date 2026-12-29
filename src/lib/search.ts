@@ -11,10 +11,11 @@ import { AREAS, locate } from './nav'
 import { latest, technologies, versionName, versionsHref } from './evolution'
 import { categories, categoryById, references } from './reference'
 import { split, words } from './text'
+import { PLACE_WEIGHT, placeHref, placeLabel, sectionOf } from './places'
 import lessonWords from 'virtual:lesson-words'
 
-export interface Hit { title: string; kind: string; sub: string; href: string; hue: string; area: string }
-interface Doc extends Hit { fields: [weight: number, words: Set<string>][]; techs: Set<string>; links: string[] }
+export interface Hit { title: string; kind: string; sub: string; href: string; hue: string; area: string; place?: string }
+interface Doc extends Hit { topic?: string; fields: [weight: number, words: Set<string>][]; techs: Set<string>; links: string[] }
 
 interface Tech { names: string[]; categories?: string[]; subject?: string; lessons: string[] }
 const config = searchRaw as { filler: string[]; tech: Record<string, Tech>; join: Record<string, string>; same: string[][] }
@@ -29,10 +30,10 @@ const SAME = new Map<string, string[]>()
 for (const group of config.same) for (const w of group) SAME.set(words(w)[0], [...(SAME.get(words(w)[0]) ?? []), ...group.map((x) => words(x)[0]).filter((x) => x !== words(w)[0])])
 
 const refHref = (id: string) => `/reference/${id}`
-const doc = (kind: string, title: string, sub: string, href: string, hue: string, keys = '', links: string[] = [], body = '', techs: string[] = []): Doc => {
+const doc = (kind: string, title: string, sub: string, href: string, hue: string, keys = '', links: string[] = [], body = '', techs: string[] = [], named = ''): Doc => {
   const [t, k] = [terms(title), terms(keys)]
   return {
-    kind, title, sub, href, hue, area: locate(href.split('?')[0]).area?.id ?? '', links, fields: [[kind === 'Version change' ? 5 : 8, t], [5, k], [2, terms(sub)], [1, terms(body)]],
+    kind, title, sub, href, hue, area: locate(href.split('?')[0]).area?.id ?? '', links, fields: [[kind === 'Version change' ? 5 : 8, t], [5, k], [named ? 3 : 2, terms(`${sub} ${named}`)], [1, terms(body)]],
     techs: new Set([...techs, ...[...t, ...k].flatMap((w) => techOf.get(w) ?? [])]),
   }
 }
@@ -46,7 +47,7 @@ const docs: Doc[] = [
     ...t.pre.map(topicHref), ...topics.filter((x) => x.pre.includes(t.id)).map((x) => topicHref(x.id)),
     ...connections.filter((c) => c.from === t.id || c.to === t.id).map((c) => topicHref(c.from === t.id ? c.to : c.from)),
     ...references.filter((r) => r.lessons.includes(t.id)).map((r) => refHref(r.id)),
-  ], lessonWords[t.id], techsWith((x) => x.lessons.includes(t.id) || x.subject === t.subject))),
+  ], lessonWords[t.id].words.replace(/!?\.[\d.]+/g, ''), techsWith((x) => x.lessons.includes(t.id) || x.subject === t.subject), lessonWords[t.id].words.split(' ').filter((w) => w.includes('!')).map((w) => w.split('!')[0]).join(' '))),
   ...subjects.map((s) => doc('Subject', s.title, s.purpose, `/subjects/${s.id}`, s.id)),
   ...categories.map((c) => doc('Category', `${c.title} reference`, c.text, `/reference?c=${c.id}`, c.subject)),
   ...technologies.map((t) => doc('Versions', `${t.title} versions`, `${versionName(t, t.versions[0])} to ${versionName(t, latest(t))}: what each version supports, what changed and what to check before an upgrade.`, versionsHref(t), categoryById(t.category).subject, `version upgrade migration lts release support compare ${t.versions.map((v) => versionName(t, v)).join(' ')}`, t.lessons.map(topicHref))),
@@ -64,16 +65,37 @@ const docs: Doc[] = [
 const byHref = new Map(docs.map((d) => [d.href, d]))
 
 /** How well a page fits one typed word. Title counts most, then keywords, the summary and the text. */
-function fit(d: Doc, typed: string, stem: string): number {
+function fit(d: Doc, typed: string, stem: string, last = true): number {
   const other = SAME.get(stem) ?? [], start = !techOf.has(typed) && typed.length > 2
   let best = 0
   for (const [weight, set] of d.fields) {
     if (weight <= best) break
     if (set.has(stem)) best = Math.max(best, weight)
     else if (other.some((x) => set.has(x))) best = Math.max(best, weight * 0.6)
-    else if (start) for (const x of set) if (x.startsWith(typed)) { best = Math.max(best, weight * 0.6); break }
+    else if (start && (last || weight > 1)) for (const x of set) if (x.startsWith(typed)) { best = Math.max(best, weight * 0.6); break }
   }
   return best
+}
+
+/** The part of a lesson that explains the typed words best, so that the result can open it directly. */
+function placed(d: Doc, topic: string[]): Hit {
+  if (d.kind !== 'Lesson') return d
+  const id = d.href.slice('/topics/'.length), { places, words: list } = lessonWords[id], found = new Set<string>()
+  const score = places.map(([p, title]) => ({ p, title, n: 0, head: new Set(words(title)) }))
+  for (const w of topic) {
+    const stem = words(w)[0], same = SAME.get(stem) ?? []
+    let best: [rank: number, word: string, at: number[]][] = []
+    for (const entry of list.split(' ')) {
+      const [word, ...at] = entry.replace('!', '').split('.'), s = words(word)[0], rank = s === stem ? 3 : same.includes(s) ? 2 : w.length > 2 && word.startsWith(w) ? 1 : 0
+      if (rank && at.length) best.push([rank, word, at.map(Number)])
+    }
+    const top = Math.max(0, ...best.map((b) => b[0]))
+    best = best.filter((b) => b[0] === top)
+    if (best.length) found.add(top === 1 ? w : best[0][1])
+    for (const [, , at] of best) for (const i of new Set(at)) score[i].n += (score[i].head.has(stem) ? 3 : 1) * PLACE_WEIGHT[sectionOf(score[i].p)]
+  }
+  const best = score.reduce((a, b) => (b.n > a.n ? b : a))
+  return best.n ? { ...d, place: placeLabel(best.p, best.title), href: placeHref(id, best.p, [...found].join(' ')) } : d
 }
 
 export interface Result { hits: Hit[]; related: Hit[]; note: string }
@@ -95,7 +117,7 @@ export function search(query: string, area = ''): Result {
   const finish = (list: { d: Doc; score: number }[], note = ''): Result => {
     const hits = list.filter((x) => x.score >= list[0].score * 0.25).slice(0, 12).map((x) => x.d), shown = new Set(hits.map((h) => h.href)), votes = new Map<string, number>()
     if (!note) hits.slice(0, 5).forEach((h, i) => h.links.forEach((l) => { if (!shown.has(l)) votes.set(l, (votes.get(l) ?? 0) + 5 - i) }))
-    return { hits, note, related: [...votes].sort((a, b) => b[1] - a[1]).map(([href]) => byHref.get(href)!).filter((d) => d && (!area || d.area === area)).slice(0, 6) }
+    return { hits: hits.map((h) => placed(h, topic)), note, related: [...votes].sort((a, b) => b[1] - a[1]).map(([href]) => byHref.get(href)!).filter((d) => d && (!area || d.area === area)).slice(0, 6).map((d) => placed(d, topic)) }
   }
 
   // Only the name of a technology: its own pages, those with the name in the title first.
@@ -105,7 +127,7 @@ export function search(query: string, area = ''): Result {
   }
 
   // A word that fits few pages says more than a word that fits many.
-  const stems = words(topic.join(' ')), found = topic.map((w, i) => docs.map((d) => fit(d, w, stems[i])))
+  const stems = words(topic.join(' ')), found = topic.map((w, i) => docs.map((d) => fit(d, w, stems[i], w === typed.at(-1))))
   const weight = found.map((f) => Math.log(1 + docs.length / (f.filter(Boolean).length || 1))), total = weight.reduce((a, b) => a + b, 0)
   const scored = docs.map((d, i) => {
     const covered = weight.reduce((n, w, k) => n + (found[k][i] ? w : 0), 0) / total, mine = own(d), other = techs.length > 0 && !mine && d.techs.size > 0

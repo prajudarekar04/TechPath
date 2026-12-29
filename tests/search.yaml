@@ -2,6 +2,8 @@
 # Run: npm run test:search. Add a line here when somebody reports a search that shows the wrong pages.
 first:   # the very first result
   thread java: Java threads
+  hashmap: Java HashMap
+  java hashset: Java HashSet
   java multithreading: Java threads
   java 8: Java versions
   java 17: Java versions
@@ -58,9 +60,16 @@ top3:    # among the first three
   git merge conflict: Git branches
   why is my query slow: SQL indexes
   hash map: Hash table
+  aws s3: Object storage
+  java set: Java HashSet
 note:    # no page is about this, so the search says it
   - python decorator
   - python pandas
   - linked list java
-  - aws s3
 nothing: [react hooks, zzzz]
+place:   # the part of the lesson that a result opens, wherever the lesson stands in the list
+  hashmap: { lesson: collections-exceptions, open: how.0 }
+  putifabsent: { lesson: collections-exceptions, open: example }
+  concurrentmodificationexception: { lesson: collections-exceptions, open: deep.1 }
+  isolation level: { lesson: transactions, open: deep.0 }
+  constructor injection: { lesson: dependency-injection, open: deep.0 }

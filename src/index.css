@@ -183,3 +183,11 @@
 .ver-facts dt { font-size: 0.85rem; color: var(--color-muted); }
 .ver-facts dd { font-weight: 600; }
 .ver-row[aria-pressed='true'] .chip:not(.ver-latest) { background: var(--color-surface); }
+
+/* Find in a lesson, and the index from A to Z */
+.find-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.find-bar.is-active { position: sticky; top: 4.5rem; z-index: 10; padding: 0.5rem; border: 1px solid var(--color-edge); border-radius: 14px; background: var(--color-surface); }
+::highlight(find-all) { background-color: var(--color-changed-soft); color: var(--color-changed); text-decoration: underline; }
+[data-found] { position: relative; }
+[data-found]::before { content: ''; position: absolute; inset: 3px auto 3px -10px; width: 4px; border-radius: 2px; background: var(--color-changed); }
+.term-group { content-visibility: auto; contain-intrinsic-size: auto 1500px; }

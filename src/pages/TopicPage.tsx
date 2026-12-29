@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { LEVELS, resultId, subjectById, subjects, topicById, topicHref, unlocks, useLessons, type Lesson, type Level, type Topic } from '../lib/content'
 import { referencesForTopic } from '../lib/reference'
@@ -8,9 +8,11 @@ import { YouAreHere } from '../components/BigPicture'
 import BeforeAfter from '../components/BeforeAfter'
 import Collapse from '../components/Collapse'
 import NotFound from '../components/NotFound'
+import LessonFind from '../components/LessonFind'
 import Quiz, { LevelSwitch } from '../components/Quiz'
 import Figure from '../components/Figure'
 import VersionLinks from '../components/VersionLinks'
+import { placeHref, sectionOf } from '../lib/places'
 import { technologies } from '../lib/evolution'
 import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
@@ -27,11 +29,19 @@ function Topic_({ t }: { t: Topic }) {
   const { data, error } = useLessons([t.subject])
   const lesson = data?.get(t.id)
   const subject = subjectById(t.subject)!
-  // An address such as /topics/redis?open=task opens that section directly.
-  const param = useSearchParams()[0].get('open') ?? '', wanted = SECTIONS.includes(param) ? param : ''
+  // /topics/redis?open=task opens that section, ?open=how.1 one step in it, and &find=cache also marks a word.
+  const [params, setParams] = useSearchParams(), visit = useLocation().key
+  const place = params.get('open') ?? '', find = params.get('find') ?? '', section = sectionOf(place).replace('deep', 'how'), wanted = SECTIONS.includes(section) ? section : ''
   const [open, setOpen] = useState<Set<string>>(new Set(wanted ? [wanted] : ['intro', 'why']))
+  const [deep, setDeep] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   const toggle = (id: string, v: boolean) => setOpen((o) => { const n = new Set(o); if (v) n.add(id); else n.delete(id); return n })
-  useEffect(() => { if (lesson && wanted) document.getElementById(`sec-${wanted}`)?.scrollIntoView() }, [lesson, wanted])
+  useEffect(() => {
+    if (!lesson || !wanted || find) return
+    setOpen((o) => new Set([...o, wanted])); if (place.startsWith('deep')) setDeep(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => (document.querySelector(`[data-place="${CSS.escape(place)}"]`) ?? document.getElementById(`sec-${wanted}`))?.scrollIntoView()))
+  }, [lesson, visit])
+  const search = (q: string) => setParams(q ? { find: q } : {}, { replace: true, preventScrollReset: true })
   const sections = SECTIONS.filter((x) => x !== 'change' || lesson?.change)
   const allOpen = sections.every((x) => open.has(x))
   const prev = subject.topics[t.index - 1], next = subject.topics[t.index + 1]
@@ -48,8 +58,9 @@ function Topic_({ t }: { t: Topic }) {
         <div className="min-w-0">
           {!lesson ? <Loading error={error || !!data} /> : (
             <>
+              <LessonFind root={root} query={find} at={place} onQuery={search} onOpen={(x) => setOpen(new Set(x))} />
               <div className="mb-2 flex justify-end"><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : sections))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></div>
-              <div className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={nextSubjectTopic} /></div>
+              <div ref={root} className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={nextSubjectTopic} deep={deep || !!find} setDeep={setDeep} /></div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                 {prev ? <Link className="btn" to={topicHref(prev.id)}><ArrowLeft size={16} aria-hidden />{prev.title}</Link> : <span />}
                 {nextSubjectTopic && <Link className="btn btn-primary" to={topicHref(nextSubjectTopic.id)}>{nextSubjectTopic.title}<ArrowRight size={16} aria-hidden /></Link>}
@@ -58,6 +69,7 @@ function Topic_({ t }: { t: Topic }) {
           )}
         </div>
         <aside className="space-y-7 lg:sticky lg:top-24 lg:self-start">
+          {lesson && <Contents t={t} l={lesson} />}
           {lesson && <section><h2 className="mb-1 font-bold">Why am I learning this?</h2><p className="text-[0.95rem] text-muted"><Rich>{lesson.card.purpose}</Rich></p></section>}
           {t.pre.length > 0 && <section><h2 className="mb-2 font-bold">Know these first</h2><div className="flex flex-wrap gap-1.5">{t.pre.map((p) => <TopicLink key={p} topic={topicById(p)!} />)}</div></section>}
           {refs.length > 0 && <section><h2 className="mb-1 font-bold">Quick references</h2><ul>{refs.map((r) => <li key={r.id}><Link className="link inline-flex min-h-8 items-center" to={`/reference/${r.id}`}>{r.title}</Link></li>)}</ul></section>}
@@ -68,19 +80,33 @@ function Topic_({ t }: { t: Topic }) {
   )
 }
 
+/** What the lesson explains, with links to each part. */
+function Contents({ t, l }: { t: Topic; l: Lesson }) {
+  const link = (place: string, title: string) => <li key={place}><Link replace className="link inline-block py-1 leading-snug" to={placeHref(t.id, place)}><Rich>{title}</Rich></Link></li>
+  return (
+    <nav aria-label="In this lesson">
+      <h2 className="mb-1 font-bold">In this lesson</h2>
+      <ul className="text-[0.95rem]">
+        {l.how.steps.map((s, i) => link(`how.${i}`, s.title))}{l.how.deeper?.map((s, i) => link(`deep.${i}`, s.title))}{l.change && link('change', `Before and after: ${l.change.title}`)}{link('example', `Example: ${l.example.title}`)}
+      </ul>
+    </nav>
+  )
+}
+
 const DB: [keyof NonNullable<Lesson['database']>, string][] = [['problem', 'What problem does it solve?'], ['data', 'What kind of data does it store?'], ['why', 'Why was it introduced?'], ['vsSql', 'How is it different from SQL databases?'], ['when', 'When should you use it?'], ['unnecessary', 'When is it unnecessary?'], ['aiRole', 'How does it fit into an AI application?']]
 
-function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set<string>; toggle: (id: string, v: boolean) => void; next?: Topic }) {
+/** Defined out here: inside `Sections` it would be a new component on every update, and every paragraph would be built again. */
+const P = ({ children }: { children: string }) => <p className="prose-tp"><Rich>{children}</Rich></p>
+
+function Sections({ t, l, open, toggle, next, deep, setDeep }: { t: Topic; l: Lesson; deep: boolean; setDeep: (v: boolean) => void; open: Set<string>; toggle: (id: string, v: boolean) => void; next?: Topic }) {
   const quiz = useSession().quiz
   const [level, setLevel] = useState<Level>(LEVELS[0])
   const results = LEVELS.flatMap((x) => { const r = quiz[resultId(t.id, x)]; return r ? [`${x.label} ${r.score} of ${r.total}`] : [] }).join(', ')
-  const [deep, setDeep] = useState(false)
   const [hint, setHint] = useState(false)
   // Diagrams and quizzes are created the first time their section opens.
   const [seen, setSeen] = useState(open)
   useEffect(() => setSeen((x) => new Set([...x, ...open])), [open])
   const Sec = (id: string, title: string, teaser: string, body: ReactNode) => <Collapse key={id} id={id} title={title} teaser={teaser} open={open.has(id)} onToggle={(v) => toggle(id, v)}>{body}</Collapse>
-  const P = ({ children }: { children: string }) => <p className="prose-tp"><Rich>{children}</Rich></p>
   const leads = unlocks(t.id)
   return (
     <>
@@ -93,9 +119,9 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
       </>)}
       {Sec('how', 'How it works', `${l.how.steps.length} steps`, <>
         {l.figure && seen.has('how') && <Figure {...l.figure} />}
-        <ol className="space-y-4">{l.how.steps.map((x, i) => <li key={i} className="flex gap-3.5"><span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--strong)]">{i + 1}</span><div><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div></li>)}</ol>
+        <ol className="space-y-4">{l.how.steps.map((x, i) => <li key={i} data-place={`how.${i}`} className="flex scroll-mt-28 gap-3.5"><span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--strong)]">{i + 1}</span><div><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div></li>)}</ol>
         {l.database && <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-line pt-5 md:grid-cols-2">{DB.map(([k, q]) => <div key={k}><dt className="font-bold">{q}</dt><dd className="text-[0.95rem]"><Rich>{l.database![k]}</Rich></dd></div>)}</dl>}
-        {l.how.deeper && <><button type="button" className="btn mt-5" aria-expanded={deep} onClick={() => setDeep(!deep)}>{deep ? 'Hide technical details' : 'Show technical details'}</button>{deep && <div className="mt-4 space-y-4 rounded-2xl bg-code p-5">{l.how.deeper.map((x) => <div key={x.title}><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div>)}</div>}</>}
+        {l.how.deeper && <><button type="button" className="btn mt-5" aria-expanded={deep} onClick={() => setDeep(!deep)}>{deep ? 'Hide technical details' : 'Show technical details'}</button>{deep && <div className="mt-4 space-y-4 rounded-2xl bg-code p-5">{l.how.deeper.map((x, i) => <div key={x.title} data-place={`deep.${i}`} className="scroll-mt-28"><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div>)}</div>}</>}
       </>)}
       {l.change && Sec('change', 'Before and after', l.change.title, <><h3 className="mb-3 font-bold">{l.change.title}</h3><BeforeAfter change={l.change} /></>)}
       {Sec('diagram', 'See it in a system', 'Interactive diagram', <>

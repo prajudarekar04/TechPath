@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Search as SearchIcon, X } from 'lucide-react'
 import { AREAS } from '../lib/nav'
 import { search, type Hit } from '../lib/search'
@@ -17,7 +17,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
   const pick = (h?: Hit) => { if (h) { onClose(); go(h.href) } }
   const Row = (h: Hit, i: number) => (
     <div key={h.kind + h.href + h.title} id={`hit-${i}`} role="option" aria-selected={i === active} onClick={() => pick(h)} onPointerMove={() => setActive(i)} className={`s-${h.hue} flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2 ${i === active ? 'bg-hover' : ''}`}>
-      <span className="min-w-0 flex-1"><span className="block font-semibold">{h.title}</span><span className="line-clamp-1 text-sm text-muted">{h.sub.replace(/[`*]/g, '')}</span></span><span className="chip mt-0.5 shrink-0">{h.kind}</span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{h.title}</span><span className="line-clamp-1 text-sm text-muted">{h.place ?? h.sub.replace(/[`*]/g, '')}</span></span><span className="chip mt-0.5 shrink-0">{h.kind}</span>
     </div>
   )
   return (
@@ -44,7 +44,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
           {related.length > 0 && <div role="group" aria-labelledby="rel"><p id="rel" className="px-3 pb-1 pt-3 text-sm font-bold text-muted">Related</p>{related.map((h, i) => Row(h, hits.length + i))}</div>}
         </div>
         <p role="status" className={q.trim() && !hits.length ? 'px-3 py-4 text-muted' : 'sr-only'}>{q.trim() ? (hits.length ? `${hits.length} results, ${related.length} related` : `Nothing found for “${q}”${area ? ' in this area' : ''}. Try one shorter word, such as “index” or “git”.`) : ''}</p>
-        {!q.trim() && <p className="px-3 py-3 text-sm text-muted">Try “REST API”, “undo commit”, “Big-O” or “embedding”.</p>}
+        {!q.trim() && <p className="px-3 py-3 text-sm text-muted">Try “HashMap”, “undo commit”, “Big-O” or “embedding”. A lesson opens at the place that explains your words. Or browse the <Link className="link" to="/index" onClick={onClose}>index from A to Z</Link>.</p>}
       </div>
     </dialog>
   )

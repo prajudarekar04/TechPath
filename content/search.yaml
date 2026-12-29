@@ -26,12 +26,12 @@ tech:
   linux: { names: [linux, unix, bash, shell], categories: [linux], lessons: [] }
 
 # join : names of several words that are searched as one word.
-join: { "vb.net": vbnet, "vb net": vbnet, "visual basic": vbnet, "sql server": sqlserver, "t-sql": tsql, "pl/sql": plsql, "node.js": nodejs, "spring boot": springboot, ".net": dotnet, "c sharp": csharp, "big-o": bigo, "big o": bigo, "ci/cd": cicd, "ci cd": cicd, "group by": groupby }
+join: { "hash map": hashmap, "hash set": hashset, "vb.net": vbnet, "vb net": vbnet, "visual basic": vbnet, "sql server": sqlserver, "t-sql": tsql, "pl/sql": plsql, "node.js": nodejs, "spring boot": springboot, ".net": dotnet, "c sharp": csharp, "big-o": bigo, "big o": bigo, "ci/cd": cicd, "ci cd": cicd, "group by": groupby }
 
 # same : words that people use for the same thing. A page that contains one of them is also found with the others.
 same:
   - [thread, multithreading, multithreaded, threading, concurrency, concurrent, parallel, synchronized, deadlock]
-  - [dictionary, dict, hashmap, map]
+  - [dictionary, dict, hashmap]
   - [loop, foreach, iteration]
   - [enum, enumeration]
   - [exception, error]

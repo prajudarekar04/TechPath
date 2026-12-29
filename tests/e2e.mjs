@@ -82,7 +82,7 @@ const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
 const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
-  '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
+  '/index', '/index?s=databases', '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
   '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
   '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
 
@@ -175,7 +175,7 @@ const jobs = [
     for (const l of [...lessons, ...refs].filter((x) => x.change)) {
       await p.go(l.quiz ? `/topics/${l.id}?open=change` : `/reference/${l.id}`)
       const views = p.locator('.ba > section'); await views.nth(1).waitFor()
-      const [a, b] = [await views.nth(0).boundingBox(), await views.nth(1).boundingBox()]
+      const [a, b] = await p.locator('.ba').evaluate((e) => [...e.querySelectorAll(':scope > section')].map((s) => s.getBoundingClientRect().toJSON()))
       ok(size === 'phone' ? b.y >= a.y + a.height : Math.abs(a.y - b.y) < 2 && b.x > a.x + a.width, `${l.id}: before and after are placed wrongly on ${size}`)
       ok((await overflow(p)) <= 0, `${l.id}: before and after scrolls sideways on ${size}`)
       ok(await p.locator('.ba').evaluate((e) => [...e.querySelectorAll('svg.ba-svg')].every((s) => { const box = s.viewBox.baseVal; return s.getAttribute('aria-label') && [...s.querySelectorAll('rect,circle,text')].every((x) => { const r = x.getBBox(); return r.x >= 0 && r.y >= 0 && r.x + r.width <= box.width + 1 && r.y + r.height <= box.height + 1 }) })), `${l.id}: a drawing is cut off or has no description`)
@@ -186,6 +186,26 @@ const jobs = [
     await p.go('/topics/branching-merging?open=change'); ok(/commit M after C2 and F1 \(new\)/.test(await p.locator('.ba-svg').nth(1).getAttribute('aria-label')), 'merge commit is not described')
     await p.go('/reference/sql-write'); ok(await p.locator('.ba-row-changed').count() === 2 && await p.locator('.ba-row-new, .ba-row-removed').count() === 0, 'changed row is not recognised')
   }, { viewport: { width, height: 800 } }]),
+  ...[{}, { viewport: { width: 375, height: 740 } }].map((o, k) => [`find a term, ${k ? 'phone' : 'desktop'}`, async (p) => {
+    const visible = (l) => l.evaluate((e) => { const b = e.getBoundingClientRect(); return b.top >= 60 && b.bottom <= innerHeight + 200 && e.checkVisibility({ visibilityProperty: true }) })
+    const here = p.locator('[data-found]'), count = p.getByTestId('find-count'), box = p.getByRole('searchbox', { name: 'Find in this lesson' })
+    await p.go('/'); await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('HashMap'); await p.getByRole('option', { name: /^Collections and exception handling/ }).click()
+    await here.waitFor(); await p.waitForTimeout(300); ok((await here.innerText()).includes('HashMap') && await visible(here), 'search does not open the place of HashMap')
+    ok((await box.inputValue()).toLowerCase() === 'hashmap', 'word not in the box'); ok(/^\d+ of \d+$/.test(await count.innerText()), 'no number of places')
+    ok(await p.evaluate(() => [...(CSS.highlights.get('find-all') ?? [])].length > 0), 'words not marked')
+    const n = +(await count.innerText()).split(' of ')[1]; await p.getByRole('button', { name: 'Next place' }).click(); await p.waitForTimeout(300); ok(n > 1 && !(await count.innerText()).startsWith('0') && await visible(here), 'next place')
+    ok(await p.getByRole('button', { name: 'Knowledge check' }).getAttribute('aria-expanded') === 'false', 'sections without the word must stay closed')
+    await box.fill('putIfAbsent'); await p.waitForTimeout(200); ok((await here.innerText()).includes('putIfAbsent'), 'typing a new word'); ok(p.url().includes('find=putIfAbsent'), 'word not in the address')
+    await box.fill('kubernetes'); await p.getByText('Not in this lesson').waitFor(); await box.press('Escape'); await count.waitFor({ state: 'detached' }); ok(!(await here.count()), 'marks stay after Escape')
+    await p.getByRole('navigation', { name: 'In this lesson' }).getByRole('link', { name: 'Removing while looping' }).click(); await p.waitForTimeout(400); ok(await visible(p.locator('[data-place="deep.1"]')), 'contents link to a technical detail')
+    await p.goto('about:blank'); await p.go('/topics/collections-exceptions?open=how.0&find=hashmap'); await here.waitFor(); ok(/^\d+ of/.test(await count.innerText()), 'a shared link does not find the word'); await p.waitForTimeout(300); ok(await visible(here), 'a shared link does not go to the place')
+    await p.go('/index'); await p.getByLabel('Filter the index').fill('hash map'); const row = p.locator('dl > div').filter({ has: p.locator('dt', { hasText: /^HashMap$/ }) }); await row.waitFor()
+    ok(await row.getByRole('link', { name: 'Java HashMap', exact: true }).isVisible(), 'index: reference missing'); await row.getByRole('link', { name: 'Collections and exception handling' }).click(); await here.waitFor(); await p.waitForTimeout(300); ok(await visible(here), 'index does not open the place')
+    await p.goBack(); ok((await p.getByLabel('Filter the index').inputValue()) === 'hash map', 'filter lost'); await p.getByLabel('Filter the index').fill(''); await p.getByRole('button', { name: 'Go to T', exact: true }).click(); await p.waitForTimeout(300); ok((await p.locator('#letter-T').boundingBox()).y < 200, 'letter link')
+    // Every link of the index that opens a place must name one that exists.
+    if (!k) { const places = new Set(); for (const h of await p.locator('dd a').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) if (h.includes('open=')) places.add(h.slice(2).split('&find')[0]); for (const x of places) { const u = new URL(x, 'http://x/'), l = lessons.find((y) => u.pathname === `/topics/${y.id}`), [s, i] = u.searchParams.get('open').split('.'); ok(l && (s === 'how' ? i === 'db' ? l.database : l.how.steps[i] : s === 'deep' ? l.how.deeper?.[i] : s === 'change' ? l.change : ['intro', 'why', 'example', 'proscons', 'revision', 'diagram'].includes(s)), `index: bad place ${x}`) } }
+    ok((await overflow(p)) <= 0, 'index scrolls sideways')
+  }, o]),
   ['versions', async (p) => {
     const v = parse(fs.readFileSync(VERSIONS_FILE, 'utf8')), vb = subjects.find((s) => s.id === 'vbnet')
     for (const [to, wanted] of [['/subjects/vbnet', `Visual Basic ${v.vb}, .NET ${v.dotnet}`], ['/reference/vb-cli', `.NET ${v.dotnet}`], ['/topics/vbnet-framework', `.NET Framework ${v.framework}`], ...vb.topics.map((t) => [`/topics/${t.id}`, t.versions ?? vb.versions])]) {
@@ -360,8 +380,8 @@ const jobs = [
 await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) }).map(async () => { while (jobs.length) await test(...jobs.shift()) }))
 
 // Every internal link found anywhere must point to a real page.
-const known = new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
-for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?(open=\w+|level=(basics|real))$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+const known = new Set([...routes, ...evolution.flatMap((t) => t.features.map((f) => `/reference?c=${t.category}&view=versions&tech=${t.id}&v=${f.until ?? f.since}&f=${f.id}`)), ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
+for (const h of links) if (h.startsWith('#')) { const r = h.slice(1).replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, ''); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)
