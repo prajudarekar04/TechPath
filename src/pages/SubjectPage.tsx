@@ -26,6 +26,13 @@ export default function SubjectPage() {
         <div><h2 className="font-bold text-[var(--strong)]">Why learn this?</h2><p className="prose-tp mt-1">{x.why}</p></div>
         <div className="flex items-center md:justify-end"><Link to={topicHref(x.topics[0].id)} className="btn btn-primary">Start: {x.topics[0].title}<ArrowRight size={16} aria-hidden className="shrink-0" /></Link></div>
       </div>
+      {x.maintain && (
+        <section aria-labelledby="maintain" className="card mb-8 p-6">
+          <h2 id="maintain" className="text-xl font-bold">{x.maintain.title}</h2>
+          <p className="prose-tp mt-1">{x.maintain.text}</p>
+          <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">{x.maintain.links.map(([to, label, text]) => <li key={to}><Link className="link font-semibold" to={to}>{label}</Link><p className="text-[0.95rem] text-muted">{text}</p></li>)}</ul>
+        </section>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
         <section aria-labelledby="topics" className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

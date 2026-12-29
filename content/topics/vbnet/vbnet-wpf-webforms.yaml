@@ -1,0 +1,198 @@
+id: vbnet-wpf-webforms
+intro: >-
+  Not every older VB.NET program uses Windows Forms. You may also meet **WPF** (desktop windows described in XAML) and **ASP.NET
+  Web Forms** (web pages with `.aspx` files). Both hide a lot of work, and most problems come from this hidden part.
+why: >-
+  If you know Windows Forms, the code looks familiar: buttons, click handlers, controls. But a WPF field can stay empty without an
+  error, and a Web Forms page is created again **for every click**. If you treat both like Windows Forms, you search for hours in
+  code that is correct.
+analogy:
+  title: "Two kinds of shop assistant"
+  text: "One follows a written list silently, also when an item is missing. The other forgets you after every sentence."
+  match:
+    - ["The silent list", "WPF data binding"]
+    - ["Forgetting after every sentence", "a Web Forms page"]
+    - ["The note that you hand over again", "view state"]
+how:
+  steps:
+    - title: Recognize the type
+      text: "`.xaml` files mean WPF. `.aspx`, `.ascx` and `.master` files mean Web Forms."
+    - title: "WPF: read the binding first"
+      text: "`Text=\"{Binding Title}\"` reads the property `Title` of the `DataContext`. Look for the place where `DataContext` is set. That is the object behind the window."
+    - title: "WPF: open the list of failures"
+      text: "While the program runs, choose *Debug > Windows > XAML Binding Failures*. A wrong name appears only there or in the Output window."
+    - title: "Web Forms: remember the order"
+      text: "For every request: `Init`, `Load`, then the click event, then `PreRender`, and then the page is sent and forgotten. `Page_Load` therefore runs **before** the click."
+    - title: "Web Forms: ask where a value is kept"
+      text: "The hidden field *view state* travels with the page. `Session` is in the memory of the server. Everything else is gone after the request."
+  deeper:
+    - title: "WPF: the value appears once but does not change"
+      text: "The class must implement `INotifyPropertyChanged` and raise `PropertyChanged`. For lists, use `ObservableCollection(Of T)`."
+    - title: "WPF: other threads"
+      text: "The rule is the same as in Windows Forms: only the UI thread changes controls. `Await` returns to it, and `Dispatcher.BeginInvoke` is the older way."
+    - title: "Web Forms: slow pages"
+      text: "Look at the page source. A view state of several hundred kilobytes is sent in both directions with each click. Turn it off for grids that are filled on every request anyway."
+    - title: "Web Forms: settings that must stay safe"
+      text: "Do not turn off `ValidateRequest` or `EnableViewStateMac` to get rid of a message. In production, `<compilation debug=\"false\">` and `<customErrors mode=\"RemoteOnly\">` belong into `Web.config`, so that visitors do not see your code."
+    - title: The way forward
+      text: "WPF exists on modern .NET, also for VB.NET. Web Forms does not. New functions of a Web Forms application are best written as a separate service or page, while the rules in VB.NET libraries stay."
+change:
+  title: A page that forgets the selection
+  before:
+    code: |
+      Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
+          OwnerList.DataSource = _owners.All()
+          OwnerList.DataBind()
+      End Sub
+  action: "fill the list only once"
+  after:
+    code: |
+      Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
+          If Not IsPostBack Then
+              OwnerList.DataSource = _owners.All()
+              OwnerList.DataBind()
+          End If
+      End Sub
+  why: "The click event runs after `Page_Load`. Before, the list was already new, and always the first owner was selected."
+diagram:
+  caption: One click in Web Forms. The page is built, answers the click and is thrown away.
+  nodes:
+    - { id: click, label: Click in the browser, note: "The whole form is sent to the server, together with the view state." }
+    - { id: init, label: Init, note: "All controls are created again. Controls made in code must be created here." }
+    - { id: load, label: Page_Load, note: "The old values are back. Filling lists here without IsPostBack overwrites them.", focus: true }
+    - { id: evt, label: Click event, note: "Your handler runs only now.", topic: vbnet-events, focus: true }
+    - { id: pre, label: PreRender, note: "Last chance to change what is shown." }
+    - { id: html, label: HTML is sent, note: "The page object is then forgotten. Only view state and session remain.", topic: http-methods }
+  edges:
+    - [click, init, new request]
+    - [init, load, restore values]
+    - [load, evt]
+    - [evt, pre]
+    - [pre, html]
+    - [html, click, next click]
+example:
+  title: A class that WPF can show and refresh
+  text: >-
+    This class is what a WPF window needs behind it. Here a simple subscriber takes the place of the window, so you can run it without
+    Windows and see which message WPF would get.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.ComponentModel
+      Imports System.Runtime.CompilerServices
+
+      Public Class TicketView
+          Implements INotifyPropertyChanged
+
+          Public Event PropertyChanged As PropertyChangedEventHandler Implements INotifyPropertyChanged.PropertyChanged
+          Private _state As String = "OPEN"
+
+          Public Property State As String
+              Get
+                  Return _state
+              End Get
+              Set(value As String)
+                  If value = _state Then Return
+                  _state = value
+                  Announce()
+                  Announce(NameOf(CanEdit))
+              End Set
+          End Property
+
+          Public ReadOnly Property CanEdit As Boolean
+              Get
+                  Return _state <> "CLOSED"
+              End Get
+          End Property
+
+          Private Sub Announce(<CallerMemberName> Optional name As String = "")
+              RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(name))
+          End Sub
+      End Class
+
+      Module Program
+          Sub Main()
+              Dim view As New TicketView()
+              AddHandler view.PropertyChanged, Sub(s, e) Console.WriteLine($"Refresh {e.PropertyName}")
+              view.State = "OPEN"
+              view.State = "CLOSED"
+              Console.WriteLine($"CanEdit: {view.CanEdit}")
+          End Sub
+      End Module
+    output: |
+      Refresh State
+      Refresh CanEdit
+      CanEdit: False
+  explain:
+    - "`CanEdit` depends on `State`, so it must be announced too. If this line is missing, a button stays active although the ticket is closed."
+    - "`<CallerMemberName>` fills in the name of the property. A spelling mistake is not possible."
+    - "Setting the same value again announces nothing. This avoids endless refreshing."
+related:
+  - { topic: vbnet-windows-forms, why: "The third and most common type of desktop program." }
+  - { topic: vbnet-events, why: "`PropertyChanged` is a normal event." }
+  - { topic: vbnet-modernization, why: "Which of the two can move to modern .NET." }
+  - { topic: http-methods, why: "Requests and answers, the base of every web page." }
+pros:
+  - You look in the right place at once, although there is no error message.
+  - Most repairs are small, such as one `If` or one event.
+cons:
+  - Web Forms has no future on modern .NET.
+  - WPF needs some time to get used to XAML and binding.
+useWhen: "You maintain a WPF or Web Forms application in VB.NET."
+avoidWhen: "You start a new web application. Do not choose Web Forms."
+revision:
+  - "WPF binding errors are silent. Look at the *XAML Binding Failures* window."
+  - "WPF binds to properties, not to fields."
+  - "`Page_Load` runs on every request, before the click event."
+  - "`If Not IsPostBack` protects the values of the user."
+  - "`InProc` sessions disappear when the application restarts."
+basics:
+  - q: "Which file type belongs to ASP.NET Web Forms?"
+    options: ["`.aspx`", "`.xaml`", "`.rpt`", "`.sln`"]
+    answer: 0
+    why: "`.xaml` belongs to WPF."
+  - q: "When does `Page_Load` run in Web Forms?"
+    options: ["Only at the first visit", "Once a day", "For every request of the page", "Only after an error"]
+    answer: 2
+    why: "Also after each click on a button of the page."
+quiz:
+  - q: "A WPF text box stays empty. There is no exception, and the object has a title. What do you check first?"
+    options:
+      - The installed fonts
+      - "The window *XAML Binding Failures* and the `DataContext`"
+      - The connection string
+      - The version of Windows
+    answer: 1
+    why: "A wrong path or a missing `DataContext` is reported only there."
+  - q: "In a Web Forms page, the save button always stores the first entry of a list. What is the likely cause?"
+    options:
+      - The database sorts the list.
+      - The browser is too old.
+      - The button has no text.
+      - "`Page_Load` fills the list again before the click event runs."
+    answer: 3
+    why: "Without `If Not IsPostBack`, the selection of the user is lost before your handler reads it."
+  - q: "Users of a Web Forms application are logged out each time a colleague changes `Web.config`. Why?"
+    options:
+      - Saving the file restarts the application, and `InProc` sessions are lost.
+      - The file contains the names of the users.
+      - The browser deletes all cookies.
+      - The license ends.
+    answer: 0
+    why: "Change the file at quiet times, or store sessions outside the application."
+task:
+  title: Add a second dependent value
+  goal: See why every dependent property must be announced.
+  steps:
+    - "Run the example."
+    - "Add a read-only property `Label` that returns `TCK-101 (OPEN)` with the current state."
+    - "Announce it together with `State`, and check the output."
+    - "Remove the announcement and describe what a WPF user would see."
+  hint: "Use `Announce(NameOf(Label))` in the setter of `State`."
+  done: You see three refresh lines, and you can explain the error when one is missing.
+card:
+  meaning: "The two other old user interfaces: WPF with silent bindings, and Web Forms with a new page for every click."
+  purpose: "You know where to look when there is no error message."
+  example: "`If Not IsPostBack Then OwnerList.DataBind()`"

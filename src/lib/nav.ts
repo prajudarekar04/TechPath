@@ -8,6 +8,7 @@ export const AREAS = [
   ] },
   { id: 'reference', label: 'Quick Reference', to: '/reference', icon: Library, hue: 'databases', text: 'Short answers: syntax, commands, examples and definitions.', links: [
     ['/reference', 'All references', 'Syntax, commands and tables by category.'],
+    ['/fix', 'VB.NET problem finder', 'Paste an error message or choose what you see: first checks, repair and proof.'],
     ['/revision/cards', 'Concept summaries', 'Every lesson topic in three sentences.'],
   ] },
   { id: 'visualize', label: 'Visualize', to: '/visualize', icon: Waypoints, hue: 'llm', text: 'Architecture diagrams, mind maps and step-by-step walkthroughs.', links: [
@@ -28,13 +29,13 @@ export const AREAS = [
   { id: 'projects', label: 'Projects', to: '/projects', icon: Hammer, hue: 'security', text: 'A project in ten versions, small exercises and case studies.', links: [
     ['/project', 'SmartDesk project', 'Build an AI-powered support assistant in ten small versions, from a REST API to a guarded agent. Sample data is included.'],
     ['/labs/tasks', 'Exercises', 'One small implementation task for each lesson.'],
-    ['/case-studies', 'Case studies', 'Design decisions in e-commerce, banking and cloud. Decide first, then read the reasoning.'],
+    ['/case-studies', 'Case studies', 'Situations from e-commerce, banking, cloud and the maintenance of older programs. Decide first, then read the reasoning.'],
   ] },
 ] as const satisfies { id: string; label: string; to: string; icon: unknown; hue: string; text: string; links: readonly (readonly [string, string, string])[] }[]
 export type Area = (typeof AREAS)[number]
 
 /** A page about one single thing, such as one reference or lesson. It has its own link back, so the tabs of the area are hidden. */
-export const isDetail = (path: string) => /^\/(topics|reference|subjects|quizzes|case-studies|mindmaps)\/./.test(path) && path !== '/mindmaps/connect'
+export const isDetail = (path: string) => /^\/(topics|reference|fix|subjects|quizzes|case-studies|mindmaps)\/./.test(path) && path !== '/mindmaps/connect'
 
 /** Finds the area and the entry that a page belongs to. The longest matching address wins. */
 export function locate(path: string) {

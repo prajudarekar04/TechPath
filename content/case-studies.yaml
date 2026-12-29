@@ -51,3 +51,62 @@
   result: "Browsers upload directly to object storage with a short-lived link. Queue length is the number to watch, and it also decides how many workers run."
   topics: [object-storage, caching, metrics, deployment-basics]
   references: [message-queue, scaling, load-balancer, cloud-models]
+- id: inherited-program
+  title: You inherit a program that nobody knows
+  area: Maintenance
+  subject: vbnet
+  situation: >-
+    A trading company plans its deliveries with a VB.NET Windows Forms program: 180,000 lines, .NET Framework 4.6.1, no tests. The
+    only developer left last month. You start on Monday. On the first day, the sales manager asks for a new discount rule within
+    two weeks.
+  decisions:
+    - question: What do you do on the first two days, before you look at the discount?
+      answer: "Prove that you can build it. Copy the repository to a new computer, build, and compare the result with the installed version. If source and installation differ, a change could remove functions that customers use today. Also make sure that the repository and a database backup are safe."
+    - question: How do you find the discount rule in 180,000 lines?
+      answer: "Ask a user to show an order with a discount. Follow this one action from the text on the screen to the handler, the class and the SQL. Then search for the same calculation again: in reports, in triggers and in other forms. In old programs a rule often exists more than once."
+    - question: The rule is in a click handler with 600 lines. Do you clean it up first?
+      answer: "Not all of it. Move only the discount calculation into a function, without any change. Record the results for many old orders, add the new rule, and check that only the orders that should change have changed."
+    - question: .NET Framework 4.6.1 is out of support. Do you update it together with the discount?
+      answer: "No, that would be two changes with one test. Deliver the discount first. Then plan the step to 4.8 as its own release. It is usually small, and security updates are a good reason that the management understands."
+  result: "Day 1 to 2: build, compare, backup. Day 3 to 5: follow the action and list all places with the rule. Week 2: a function with recorded results, the new rule, and a test by two users. Afterwards one page of notes and a separate plan for .NET Framework 4.8."
+  topics: [vbnet-unknown-code, vbnet-safe-change, vbnet-framework, vbnet-dependencies]
+  references: [vb-config, git-daily, vb-control]
+- id: wrong-on-one-computer
+  title: The import is wrong on only one computer
+  area: Debugging
+  subject: vbnet
+  situation: >-
+    A VB.NET program imports a price list every night. Since the new server was installed, some prices are 100 times too high, and
+    others are right. There is no error message. On your computer, the same file gives correct prices. The shop opens in three hours.
+  decisions:
+    - question: The shop opens soon. What comes first, the cause or the prices?
+      answer: "First limit the damage. Stop the new prices from being used, for example by restoring the prices of yesterday. Keep the wrong data and the file as evidence. Then look for the cause without time pressure."
+    - question: The code did not change. Where do you look?
+      answer: "In the differences between the two computers: version, `.config` file, regional settings, rights and bitness. `Some prices are right` is a strong hint. Whole numbers such as 25 are the same everywhere, but 1.50 becomes 150 with German settings, where the point separates thousands."
+    - question: You could change the regional settings of the server. Is that the solution?
+      answer: "It can help for tonight if no other program needs them. It is not the solution, because the next server brings the error back. The file has a fixed format, so the code must say so: `Decimal.Parse(text, CultureInfo.InvariantCulture)`."
+    - question: How do you prove that it is repaired?
+      answer: "Run the import on your computer with `en-US`, `en-GB` and `de-DE` and compare all prices. The old code must fail in this test, and the new code must give three equal results. If the test does not show the old error, it proves nothing."
+  result: "Prices restored in the first hour. The code now reads the file with a fixed format, and all other `CDec` and `CDate` calls in imports were checked. The program writes the culture, version and server name to the log at every start, and it stops if a price changes by more than a set percentage."
+  topics: [vbnet-production-errors, vbnet-dependencies, vbnet-errors, logging]
+  references: [vb-formats, vb-config, vb-types]
+- id: security-report-old-app
+  title: A security report for an old application
+  area: Security and migration
+  subject: vbnet
+  situation: >-
+    An audit of a VB.NET Web Forms application finds three things: 140 places where SQL text is joined with input, the password of
+    `sa` in `Web.config`, and settings that are stored with `BinaryFormatter`. The management asks whether you should rewrite
+    everything in a modern technology.
+  decisions:
+    - question: Does a rewrite solve the security problem?
+      answer: "Not in time. A rewrite takes many months, and during this time the old application stays open to attack. Close the holes in the running application first. Decide about the rewrite separately."
+    - question: In which order do you work on the three findings?
+      answer: "Start with the password. A new account with small rights takes little work and limits what an attacker can do through all 140 places. Then repair the SQL places that receive input from outside, first the pages that work without login. `BinaryFormatter` is urgent if the data can come from a user, for example from a cookie or an upload."
+    - question: How do you change 140 places without breaking the application?
+      answer: "In small groups, for example one page at a time. Replace the joined text by parameters, and compare the results for normal values, for O'Brien and for an empty field. Column names for sorting cannot be parameters. Compare them with a fixed list of allowed names."
+    - question: And afterwards, does Web Forms have a future?
+      answer: "Web Forms runs on .NET Framework 4.8, which is supported as a part of Windows, but it does not exist on modern .NET. So the pages need a new user interface one day. Move the rules into libraries now. This helps the old application and makes the later step smaller."
+  result: "Week 1: new database account, password changed and removed from the file and from old copies. Weeks 2 to 6: parameters page by page, public pages first. Then a safe format for the settings. The plan for a new user interface starts afterwards, page by page, with the same VB.NET libraries."
+  topics: [vbnet-ado-net, input-validation, vbnet-wpf-webforms, vbnet-modernization, sensitive-data]
+  references: [sql-injection, vb-config, vb-migration-changes]

@@ -173,6 +173,15 @@
   purpose: Understand, maintain and modernize VB.NET applications, from the first line to a move to modern .NET.
   why: Many companies depend on VB.NET desktop programs. Somebody has to understand them, change them safely and decide what comes next. General ideas such as object orientation and SQL are explained in the other subjects; here you see how VB.NET does it.
   example: Click Load in a desktop program and follow the data from the button to the database and back.
+  # A second entrance on the subject page, for people who already work on such an application.
+  maintain:
+    title: Do you maintain an existing application?
+    text: "Then you do not have to start with the syntax. Begin with the problem that you have today."
+    links:
+      - ["/fix", "I have an error or a strange behaviour", "Paste the message into the problem finder and see what to check first."]
+      - ["/topics/vbnet-unknown-code", "I do not know this program yet", "Get from a button to the database without reading everything."]
+      - ["/topics/vbnet-safe-change", "I have to change it without breaking it", "Record what the code does today, and compare after each step."]
+      - ["/case-studies/inherited-program", "I want to practise a decision", "You inherit 180,000 lines. What do you do in the first two weeks?"]
   versions: "Visual Basic {{vb}}, .NET {{dotnet}}"   # shown on every page of this subject; a lesson can have its own
   topics:
     - { id: vbnet-today, title: VB.NET and .NET today, tier: essential, layer: backend, pre: [], summary: "What VB.NET is, how it relates to C# and VB 6, and what it is used for now." }
@@ -189,3 +198,10 @@
     - { id: vbnet-debugging, title: Debugging VB.NET in Visual Studio, tier: essential, layer: practice, pre: [vbnet-control-flow], versions: "Visual Basic {{vb}}, .NET {{dotnet}}, Visual Studio {{visual_studio}}", summary: "Breakpoints, stepping, conditions and the call stack." }
     - { id: vbnet-framework, title: .NET Framework and older VB.NET applications, tier: essential, layer: practice, pre: [vbnet-today], versions: ".NET Framework {{framework}} and earlier 4.x versions", summary: "Recognizing which platform an application uses, and maintaining it safely." }
     - { id: vbnet-modernization, title: Moving VB.NET to modern .NET, tier: optional, layer: practice, pre: [vbnet-framework, testing], versions: "from .NET Framework {{framework}} to .NET {{dotnet}}, Visual Studio {{visual_studio}}", summary: "A step-by-step order that keeps the program working all the time." }
+    - { id: vbnet-unknown-code, title: Finding your way in an unknown VB.NET program, tier: essential, layer: practice, pre: [vbnet-events, vbnet-debugging], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "From the text on a button to the line that does the work, without reading everything." }
+    - { id: vbnet-safe-change, title: Changing old VB.NET code safely, tier: essential, layer: practice, pre: [vbnet-unknown-code], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "Recording what the code does today, so that every change can be compared." }
+    - { id: vbnet-production-errors, title: VB.NET errors that happen only at the customer, tier: essential, layer: guard, pre: [vbnet-errors, vbnet-debugging], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "Collecting facts, comparing two computers and writing useful logs." }
+    - { id: vbnet-dependencies, title: "VB.NET configuration, DLL files and deployment", tier: essential, layer: practice, pre: [vbnet-framework], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "What a program needs besides its code: settings, versions, 32 or 64 bit, COM and licences." }
+    - { id: vbnet-performance, title: "Slow, frozen and growing VB.NET programs", tier: essential, layer: practice, pre: [vbnet-async, vbnet-ado-net], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "Too many queries, a blocked window or objects that are never released, and how to tell them apart." }
+    - { id: vbnet-data-safety, title: Keeping data correct in older VB.NET programs, tier: essential, layer: data, pre: [vbnet-ado-net, transactions], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "Lost changes, half-finished saves and hidden errors, and how to prevent them." }
+    - { id: vbnet-wpf-webforms, title: Maintaining WPF and Web Forms in VB.NET, tier: optional, layer: frontend, pre: [vbnet-windows-forms], versions: ".NET Framework 4.x and .NET {{dotnet}}", summary: "Silent binding errors in WPF, and pages that are created again for every click." }

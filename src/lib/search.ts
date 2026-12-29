@@ -1,6 +1,7 @@
 import casesRaw from '../../content/case-studies.yaml'
 import labsRaw from '../../content/labs.yaml'
 import pathsRaw from '../../content/paths.yaml'
+import problemsRaw from '../../content/problems.yaml'
 import projectRaw from '../../content/project.yaml'
 import walksRaw from '../../content/walkthroughs.yaml'
 import { subjectById, subjects, topicHref, topics } from './content'
@@ -29,6 +30,7 @@ const docs: Doc[] = [
   ...maps.map((m) => doc('Mind map', `${m.title} mind map`, m.description, `/mindmaps/${m.id}`, m.subject ?? 'none', 'diagram')),
   ...(walksRaw as { id: string; title: string; question: string; subject: string }[]).map((w) => doc('Walkthrough', w.title, w.question, `/labs/walkthroughs/${w.id}`, w.subject)),
   ...(casesRaw as { id: string; title: string; area: string; situation: string; subject: string; topics: string[]; references: string[] }[]).map((c) => doc('Case study', c.title, c.situation, `/case-studies/${c.id}`, c.subject, c.area, [...c.topics.map(topicHref), ...c.references.map(refHref)])),
+  ...(problemsRaw as { id: string; title: string; words: string; means: string; lessons: string[]; references: string[] }[]).map((x) => doc('Problem', x.title, x.means.replace(/`/g, ''), `/fix/${x.id}`, 'vbnet', `vbnet error fix ${x.words}`, [...x.lessons.map(topicHref), ...x.references.map(refHref)])),
   ...(projectRaw as { versions: { version: number; title: string; goal: string; subject: string; tech: string[]; concepts: string[] }[] }).versions.map((v) => doc('Project step', `SmartDesk ${v.version}: ${v.title}`, v.goal, `/project/${v.version}`, v.subject, v.tech.join(' '), v.concepts.map(topicHref))),
   ...(['match', 'arrange'] as const).flatMap((k) => (labsRaw as Record<string, { id: string; title: string }[]>)[k].map((m) => doc('Exercise', m.title, k === 'match' ? 'Match each term with its purpose' : 'Put the steps into the right order', `/labs/${k}/${m.id}`, 'none', 'practice lab'))),
   ...subjects.map((s) => doc('Quiz', `${s.short} quiz`, 'Basics and real-world questions', `/quizzes/${s.id}`, s.id, 'test practice beginner student level')),

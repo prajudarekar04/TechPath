@@ -15,11 +15,11 @@ practical knowledge, all in one place.
 
 | Area | Content |
 |---|---|
-| **Learn** | 121 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 7 suggested learning paths. Where something changes, a before-and-after view shows it |
-| **Quick Reference** | 126 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons |
+| **Learn** | 128 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 8 suggested learning paths. Where something changes, a before-and-after view shows it |
+| **Quick Reference** | 129 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
 | **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
 | **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
-| **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 3 case studies |
+| **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
 
 Search (Ctrl K) covers all five areas and also suggests related pages.
 
@@ -62,7 +62,7 @@ content/              All content (YAML)
   versions.yaml       Versions named in the VB.NET content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
-  walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
+  problems.yaml, walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
 src/
   pages/              One component per page
   components/         Shared parts: layout, search, diagram, quiz

@@ -1,0 +1,191 @@
+id: vbnet-safe-change
+intro: >-
+  The program is important, there are no tests, and you have to change it. The way out is a **characterization test**: you record
+  what the code does today, right or wrong, and compare after every step.
+why: >-
+  You are told "write tests first", but the rule is in a click handler between message boxes and SQL. A test cannot reach it, and
+  without a test nobody dares to move it. So people add another `If`, and the procedure grows. You need a first small step that is
+  safe without tests.
+analogy:
+  title: "Photos before moving house"
+  text: "You take photos of the cables before you unplug anything. Afterwards you compare."
+  match:
+    - ["The photos", "recorded results of the old code"]
+    - ["Unplugging and rebuilding", "refactoring"]
+    - ["Comparing with the photo", "the characterization test"]
+how:
+  steps:
+    - title: Make a way back
+      text: "Commit the unchanged state and create a branch. Keep the installed version, so that you can compare with it."
+    - title: Cut out the calculation
+      text: "Select only the lines that calculate. Move them into a `Public Function` in a separate class. Everything the lines need becomes a parameter. Do not improve anything yet."
+    - title: Record what it does today
+      text: "Call the old function with many inputs, also strange ones: zero, negative, missing, exactly at the limit. Save the results in a file."
+    - title: Change in small steps
+      text: "Clean up or add the new rule. After each step, run the same inputs and compare."
+    - title: Explain every difference
+      text: "A difference is either your mistake or the change that was wanted. If it was wanted, the user confirms it. Then record the new results."
+  deeper:
+    - title: "If you find an old error"
+      text: "Do not repair it silently. Another program or report may depend on it. Write it down, ask, and repair it in its own commit."
+    - title: "Option Strict in an old project"
+      text: "Turning it on for the whole project can give a thousand errors. Write `Option Strict On` at the top of **one** file that you are changing anyway. New files always start with it."
+    - title: "Date, user and database"
+      text: "Code that calls `Date.Now` or reads the database gives other results every day. Pass the date and the data as parameters. This also makes the rule testable."
+    - title: "How much is enough?"
+      text: "Record what you are going to touch, not the whole program. After a year, the parts that change most often have tests, and these are the parts that matter."
+    - title: "Real test project"
+      text: "Later, copy the comparison into a test project (MSTest, NUnit or xUnit) that runs with `dotnet test` or in Visual Studio. The first version may be a simple console program."
+change:
+  title: Move the rule out of the handler
+  before:
+    code: |
+      Private Sub SaveButton_Click(…) Handles SaveButton.Click
+          Dim fee = CDec(HoursBox.Text) * 80D
+          If fee > 1000D Then fee = fee * 0.95D
+          FeeLabel.Text = fee.ToString("0.00")
+          SaveFee(_number, fee)
+      End Sub
+  action: "one function, same rule"
+  after:
+    code: |
+      Private Sub SaveButton_Click(…) Handles SaveButton.Click
+          Dim fee = FeeRules.Fee(CDec(HoursBox.Text))
+          FeeLabel.Text = fee.ToString("0.00")
+          SaveFee(_number, fee)
+      End Sub
+  why: "The handler still reads, shows and saves. The rule can now be called 10,000 times without a window or a database."
+diagram:
+  caption: The recorded results are the referee between the old and the new code.
+  nodes:
+    - { id: old, label: Old code, note: "Runs in production. Its behaviour is the reference, including its errors." }
+    - { id: inp, label: Many inputs, note: "Real records, limits, zero, negative and missing values." }
+    - { id: rec, label: Recorded results, note: "A text file under version control.", focus: true }
+    - { id: new, label: Changed code, note: "One small step at a time." }
+    - { id: dif, label: Difference, note: "None: continue. Otherwise explain it before you continue.", topic: debugging, focus: true }
+    - { id: usr, label: User decides, note: "Only somebody who knows the business can say whether a new result is right." }
+  edges:
+    - [inp, old]
+    - [old, rec, writes]
+    - [inp, new]
+    - [new, dif, new results]
+    - [rec, dif, old results]
+    - [dif, usr, wanted?]
+example:
+  title: Find the case that nobody thought of
+  text: >-
+    A developer cleaned up `OldFee`. The new function looks better and means the same, or so it seems. The program compares both
+    with 4,001 inputs.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Collections.Generic
+
+      Public Module FeeRules
+          ' Moved out of the form without any change
+          Public Function OldFee(hours As Decimal) As Decimal
+              Dim fee As Decimal = hours * 80D
+              If fee > 1000D Then fee = fee * 0.95D
+              If hours < 0D Then fee = 0D
+              Return Math.Round(fee, 2)
+          End Function
+
+          ' The cleaned-up version
+          Public Function NewFee(hours As Decimal) As Decimal
+              If hours <= 0D Then Return 0D
+              Dim discount = If(hours * 80D >= 1000D, 0.95D, 1D)
+              Return Math.Round(hours * 80D * discount, 2)
+          End Function
+      End Module
+
+      Module Program
+          Sub Main()
+              Dim differences As New List(Of String)
+              Dim cases = 0
+              For i = -1000 To 3000
+                  Dim hours = i / 100D
+                  Dim before = FeeRules.OldFee(hours), after = FeeRules.NewFee(hours)
+                  cases += 1
+                  If before <> after Then differences.Add($"{hours} hours: old {before}, new {after}")
+              Next
+              Console.WriteLine($"{cases} cases, {differences.Count} different")
+              differences.ForEach(Sub(d) Console.WriteLine(d))
+          End Sub
+      End Module
+    output: |
+      4001 cases, 1 different
+      12.5 hours: old 1000.0, new 950.00
+  explain:
+    - "The old code gives a discount **above** 1,000, the new one **from** 1,000. The reader misses `>` and `>=`, the comparison does not."
+    - "Nobody would choose exactly 12.5 hours for a manual test. That is why you run thousands of cheap cases."
+    - "Which one is right? The code cannot tell you. Until the business decides, the old result stays."
+related:
+  - { topic: testing, why: "The general idea of tests, and which kinds exist." }
+  - { topic: vbnet-unknown-code, why: "First find the place that you have to change." }
+  - { topic: vbnet-windows-forms, why: "Why rules should not live in a form." }
+  - { topic: git-github, why: "Small commits are your way back." }
+pros:
+  - It works without understanding every detail of the old code.
+  - Differences are found in seconds, not by customers.
+  - Each task leaves the program a little better.
+cons:
+  - It protects errors as well, until somebody decides about them.
+  - Code with a database or a window inside needs some cutting first.
+useWhen: "You must change a calculation, an import or a report in a program without tests."
+avoidWhen: "You change only a text or a colour. Look at it instead."
+revision:
+  - "Move first, record second, improve third."
+  - "Record what the code does, not what it should do."
+  - "Use many inputs, above all at the limits."
+  - "Every difference needs an explanation."
+  - "Turn on `Option Strict` file by file."
+basics:
+  - q: "What does a characterization test record?"
+    options: ["What the code does today", "What the code should do", "How fast the code is", "Who wrote the code"]
+    answer: 0
+    why: "The current behaviour is the reference, including its errors."
+  - q: "What do you do first when a calculation is in a click handler?"
+    options: ["Delete it", "Move it unchanged into a function", "Translate it to C#", "Add a message box"]
+    answer: 1
+    why: "A function can be called by a test. The rule stays the same."
+quiz:
+  - q: "Your comparison shows that the old code calculates one rare case wrongly. What do you do in this commit?"
+    options:
+      - Repair it at once, because errors are always bad.
+      - Remove this case from the test.
+      - "Keep the old result, write it down and ask. The repair gets its own commit."
+      - Stop the work on the program.
+    answer: 2
+    why: "Somebody may depend on the result. Mixing cleaning up and changing behaviour makes both hard to check."
+  - q: "You want `Option Strict On` in a project with 300 files. Which way is realistic?"
+    options:
+      - Turn it on for all and ship when it compiles.
+      - Never, because old code does not allow it.
+      - Add `CObj` until the errors disappear.
+      - "Turn it on in each file that you change anyway, and in all new files."
+    answer: 3
+    why: "The errors arrive in small portions, in code that you are testing anyway."
+  - q: "A function uses `Date.Now` to calculate a late fee. How do you make it repeatable for a test?"
+    options:
+      - Run the test only at midnight.
+      - Pass the date as a parameter.
+      - Change the clock of the computer.
+      - Ignore the result.
+    answer: 1
+    why: "With the same input, the function then always gives the same result."
+task:
+  title: Clean up with a referee
+  goal: Change a function and prove that its behaviour is the same.
+  steps:
+    - "Run the example and look at the one difference."
+    - "Correct `NewFee` so that no difference is left."
+    - "Now the business wants 10 % discount above 2,000. Change `NewFee` and predict which cases will differ."
+    - "Run it and compare the number of differences with your prediction."
+  hint: "2,000 is reached at 25 hours. The inputs go up to 30 hours in steps of 0.01."
+  done: "First there are 0 differences, and then exactly the 500 cases that you predicted."
+card:
+  meaning: "A characterization test records what old code does today and reports every difference."
+  purpose: "You can change code without tests and still notice mistakes."
+  example: "`4001 cases, 1 different`"

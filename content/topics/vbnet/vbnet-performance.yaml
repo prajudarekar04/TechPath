@@ -1,0 +1,188 @@
+id: vbnet-performance
+intro: >-
+  "The program is slow" can mean three things: it does **too many** small steps, it does work on the **wrong thread**, or it
+  **never lets go** of what it no longer needs. Each one has its own test and its own repair.
+why: >-
+  Programs become slow with the data. What was fine with 200 orders takes minutes with 20,000. Many developers start by making
+  the code shorter or by adding threads. That rarely helps, because the time is usually spent in a place that they did not expect.
+how:
+  steps:
+    - title: Measure one action
+      text: "Write down the time for one click with `Stopwatch`, using as much data as in production. Without this number you cannot prove an improvement."
+    - title: Find out where the time goes
+      text: "Measure the database part separately. In Visual Studio, *Debug > Performance Profiler* shows the CPU time of each method."
+    - title: Count the queries
+      text: "Write a line to the log for every SQL command. A list with 500 rows and 501 lines in the log is the most common case in business programs."
+    - title: Repair the biggest part only
+      text: "Join the queries, add an index, load only the visible columns or rows, or move the work away from the UI thread."
+    - title: Measure again
+      text: "Same data, same click. Keep the change only if the number is clearly better."
+  deeper:
+    - title: Programs that grow all day
+      text: "An object stays in memory as long as something points to it. `AddHandler MainForm.Changed, AddressOf OnChanged` means that the main form points to your closed form. Use `RemoveHandler` when the form closes."
+    - title: Dialogs, fonts and images
+      text: "`ShowDialog` does not dispose the form. Use `Using`. Do the same with `Font`, `Pen` and `Bitmap` objects that you create yourself. Windows allows a process about 10,000 GDI objects by default."
+    - title: Slow grids
+      text: "Set the `DataSource` once, and do not add single rows. Turn off automatic column widths for all cells. For very many rows, use paging or the *VirtualMode* of the `DataGridView`."
+    - title: "`DoEvents` is not a solution"
+      text: "`Application.DoEvents()` lets the window react in the middle of a loop. The user can then start the same action again or close the form while the loop still uses it."
+    - title: Text in loops
+      text: "`text &= line` copies the whole text every time. For thousands of lines, use `StringBuilder`."
+change:
+  title: From many queries to one
+  before:
+    code: |
+      For Each order In LoadOrders()
+          order.Total = LoadTotal(order.Id)
+      Next
+  action: "let the database do it"
+  after:
+    code: |
+      ' SELECT o.id, SUM(l.price)
+      ' FROM orders o JOIN order_line l ON l.order_id = o.id
+      ' GROUP BY o.id
+      Dim orders = LoadOrdersWithTotals()
+  why: "We measured both with 2,000 orders on SQL Server 2022, on the same computer: 2,001 queries needed about 1.9 seconds, one query about 0.01 seconds. A network between them makes the difference larger."
+diagram:
+  caption: Three different problems that users describe with the same word. The test tells you which one you have.
+  nodes:
+    - { id: slow, label: "\"It is slow\"", note: "First ask: which action, how long, since when, and with how much data?" }
+    - { id: test, label: Measure one action, note: "Time, number of queries, CPU and memory.", focus: true }
+    - { id: many, label: Too many queries, note: "The time grows with the number of rows. Join the queries.", topic: vbnet-ado-net }
+    - { id: ui, label: Work on the UI thread, note: "The window is frozen, but the action itself may be fast enough.", topic: vbnet-async }
+    - { id: leak, label: Never released, note: "Fast in the morning, slow in the evening. Restarting helps.", topic: vbnet-events }
+    - { id: again, label: Measure again, note: "Same data and same click." }
+  edges:
+    - [slow, test]
+    - [test, many, grows with rows]
+    - [test, ui, window frozen]
+    - [test, leak, grows with hours]
+    - [many, again]
+    - [ui, again]
+    - [leak, again]
+example:
+  title: Prove that closed forms stay in memory
+  text: >-
+    `Screen` stands for a form that listens to an event of a long-lived object. We open and close 20 of them, once without and once
+    with `RemoveHandler`, and count how many are still alive.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Collections.Generic
+      Imports System.Linq
+
+      Public Class Hub          ' lives as long as the program
+          Public Shared Event Changed As EventHandler
+      End Class
+
+      Public Class Screen
+          Public Sub New()
+              AddHandler Hub.Changed, AddressOf OnChanged
+          End Sub
+          Private Sub OnChanged(sender As Object, e As EventArgs)
+          End Sub
+          Public Sub Close(clean As Boolean)
+              If clean Then RemoveHandler Hub.Changed, AddressOf OnChanged
+          End Sub
+      End Class
+
+      Module Program
+          Function OpenAndClose(clean As Boolean) As List(Of WeakReference)
+              Dim result As New List(Of WeakReference)
+              For i = 1 To 20
+                  Dim s As New Screen()
+                  s.Close(clean)
+                  result.Add(New WeakReference(s))
+              Next
+              Return result
+          End Function
+
+          Function StillAlive(screens As List(Of WeakReference)) As Integer
+              GC.Collect()
+              GC.WaitForPendingFinalizers()
+              GC.Collect()
+              Return screens.Where(Function(w) w.IsAlive).Count()
+          End Function
+
+          Sub Main()
+              Console.WriteLine($"Without RemoveHandler: {StillAlive(OpenAndClose(False))} of 20")
+              Console.WriteLine($"With RemoveHandler:    {StillAlive(OpenAndClose(True))} of 20")
+          End Sub
+      End Module
+    output: |
+      Without RemoveHandler: 20 of 20
+      With RemoveHandler:    0 of 20
+  explain:
+    - "A `WeakReference` looks at an object without keeping it alive. It is a cheap test for a leak."
+    - "Closing changes nothing for the first 20 screens. The event of `Hub` still points to all of them."
+    - "`GC.Collect()` is used here only for the test. In a program it would not repair the leak, as the first line shows."
+related:
+  - { topic: vbnet-async, why: "Keeping the window usable while slow work runs." }
+  - { topic: vbnet-events, why: "Why a handler keeps an object alive." }
+  - { topic: indexing, why: "The usual repair for one single slow query." }
+  - { topic: latency-monitoring, why: "Watching times in production instead of waiting for complaints." }
+pros:
+  - A number replaces opinions.
+  - Often one place is responsible for most of the time.
+  - Leaks can be repeated in a minute.
+cons:
+  - You need realistic data, without real personal data.
+  - Fast on your computer can still be slow over a network.
+useWhen: "Users complain about waiting, or the program must be restarted every day."
+avoidWhen: "Nobody notices the difference. Clear code is then worth more than fast code."
+revision:
+  - "Measure, repair the biggest part, measure again."
+  - "Grows with rows: too many queries. Grows with hours: a leak."
+  - "One `JOIN` instead of a query in a loop."
+  - "`AddHandler` on a long-lived object needs `RemoveHandler`."
+  - "`ShowDialog` belongs into `Using`."
+basics:
+  - q: "What do you do first when a program is slow?"
+    options: ["Add threads", "Buy a new server", "Measure one action", "Rewrite it"]
+    answer: 2
+    why: "Without a number you do not know what to repair, or whether it helped."
+  - q: "Which statement undoes `AddHandler`?"
+    options: ["`RemoveHandler`", "`Dispose`", "`Nothing`", "`End Sub`"]
+    answer: 0
+    why: "It takes the same event and the same procedure."
+quiz:
+  - q: "A list needs 2 seconds for 200 customers and 20 seconds for 2,000. The CPU has little to do. What is most likely?"
+    options:
+      - A leak in the main form
+      - A missing `Option Strict`
+      - A wrong font
+      - One extra query for every customer
+    answer: 3
+    why: "The time grows with the rows, and the program mostly waits. That fits a query inside a loop."
+  - q: "The program is fast after a start and slow in the evening. A restart helps. What do you look for?"
+    options:
+      - Handlers and dialogs that are never released
+      - A missing index
+      - A wrong date format
+      - A slow installation
+    answer: 0
+    why: "The time grows with the hours of use, not with the data."
+  - q: "A colleague adds `Application.DoEvents()` to a long import loop so that the window reacts. What can happen?"
+    options:
+      - The import becomes twice as fast.
+      - "The user clicks Import again, and a second import starts inside the first."
+      - The program no longer compiles.
+      - The database changes its language.
+    answer: 1
+    why: "`DoEvents` handles all waiting clicks, also this one. Use `Await` and turn the button off."
+task:
+  title: Measure, repair, measure
+  goal: Repair one slow action and show the numbers.
+  steps:
+    - "Run the example. Remove one `RemoveHandler` case and predict the number."
+    - "In a program of your own, choose one action and write down the time and number of queries."
+    - "Say which of the three problems it is, and why."
+    - "Repair only this part and measure again with the same data."
+  hint: "Put the log line into the one place where all commands run. If there is no such place, this is a good first improvement."
+  done: You have two numbers for the same action, before and after.
+card:
+  meaning: "Finding out whether a program does too much, blocks its window or never releases objects."
+  purpose: "You repair the part that costs the time."
+  example: "2,001 queries: 1.9 s. One `JOIN`: 0.01 s."

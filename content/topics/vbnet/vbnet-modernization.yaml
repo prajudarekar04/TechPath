@@ -27,6 +27,8 @@ how:
       text: "This lesson uses .NET {{dotnet}}, a long-term support release with updates until {{dotnet_end}}. Every .NET version has an end date, so plan a small update every two or three years. .NET Framework did not need that."
     - title: Stay with VB.NET or change to C#?
       text: "They are two separate decisions. Move the platform first and keep the language. Write new web parts in C#. Convert old code to C# only if the team really wants to work in C#, because a conversion alone gives users nothing."
+    - title: "It compiles, but is it the same?"
+      text: "Some code behaves differently without a compiler error: links that do not open, other text encodings, another default font. The reference *What changes silently on modern .NET* lists these places. Run both versions with the same files and compare the results."
 change:
   title: The project file before and after
   before:

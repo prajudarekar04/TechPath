@@ -1,0 +1,174 @@
+id: vbnet-production-errors
+intro: >-
+  The customer has an error, and on your computer everything works. This lesson shows how to collect facts, compare the two
+  computers and leave the program in a state in which the next error explains itself.
+why: >-
+  You cannot debug on the customer's computer, and "it does not work" is not a fact. Without a plan, people send new versions and
+  hope. Each attempt costs a day and trust. But the code is the same on both sides, so **the cause must be in a difference** that
+  you can list.
+how:
+  steps:
+    - title: Ask for facts
+      text: "Exact time, program version, computer and user, the complete message, the last three clicks. Does it happen to everybody, or to one person?"
+    - title: Read what Windows already knows
+      text: "If the program crashed, open *Event Viewer > Windows Logs > Application*. The source *.NET Runtime* contains the exception with its stack trace."
+    - title: Compare the surroundings
+      text: "Version of the program and .NET, `.config` file, regional settings, rights, 32 or 64 bit, database and the record itself."
+    - title: Make it happen on your side
+      text: "Take over one difference after the other. As soon as the error appears, you know the cause."
+    - title: Improve the next report
+      text: "Write a log with time, version, user, record number and the complete `ex.ToString()`. Ship it together with the repair."
+  deeper:
+    - title: One place for unexpected errors
+      text: "In Windows Forms with the application framework, use `MyApplication_UnhandledException` in `ApplicationEvents.vb`. It does **not** run while the debugger is attached, so test it by starting the program directly."
+    - title: "Log `ex.ToString()`, not `ex.Message`"
+      text: "`ToString` contains the type, the message, the stack trace and the inner exceptions. The message alone is often only *Object reference not set…*."
+    - title: Line numbers
+      text: "Keep the `.pdb` files of every release. If they lie next to the program, the stack trace contains line numbers."
+    - title: If it hangs or crashes without a trace
+      text: "In Task Manager, right-click on the process and choose *Create dump file*. You can open this file in Visual Studio. A dump can contain personal data and passwords, so treat it as confidential."
+    - title: What must not be in a log
+      text: "Passwords, complete connection strings and personal data. Write the server name, not the password."
+change:
+  title: An error report before and after
+  before:
+    code: |
+      Catch ex As Exception
+          MsgBox("Error: " & ex.Message)
+      End Try
+  action: "log everything, show little"
+  after:
+    code: |
+      Catch ex As Exception
+          Log.Write($"v{My.Application.Info.Version} user={Environment.UserName}" &
+                    $" ticket={_number}{vbCrLf}{ex}")
+          MessageBox.Show("The ticket was not saved. Please send the log file to support.")
+      End Try
+  why: "The user reads a clear sentence. You get the version, the record and the complete stack trace without asking again."
+diagram:
+  caption: The same code gives another result, so the cause is one of the differences around it.
+  nodes:
+    - { id: code, label: Same program, note: "First check that it really is the same version." }
+    - { id: cfg, label: Configuration, note: "Another database, an old .config file, a missing value.", topic: vbnet-dependencies, focus: true }
+    - { id: cul, label: Regional settings, note: "Dates, decimal comma, language of messages.", focus: true }
+    - { id: rgt, label: Rights, note: "Program Files, network folders, database permissions." }
+    - { id: dat, label: Data, note: "NULL, an apostrophe, a very long text, an old record." }
+    - { id: ext, label: Installed parts, note: "32 or 64 bit, Office, drivers, COM components.", topic: vbnet-dependencies }
+    - { id: err, label: Error at the customer, note: "Goes away if you remove the right difference." }
+  edges:
+    - [code, cfg, reads]
+    - [code, cul]
+    - [code, rgt, needs]
+    - [code, dat, reads]
+    - [code, ext, loads]
+    - [cul, err]
+    - [cfg, err]
+example:
+  title: One program, three computers
+  text: >-
+    The function reads one line of an import file: due date and price. Here the program itself switches the regional settings, so
+    you can see on your computer what happens at the customer.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Globalization
+
+      Module Program
+          Function ReadLine(line As String) As String
+              Dim parts = line.Split(";"c)
+              Dim due = CDate(parts(0)), price = CDec(parts(1))
+              Return $"{due:yyyy-MM-dd} {price.ToString("0.00", CultureInfo.InvariantCulture)}"
+          End Function
+
+          Function ReadLineSafe(line As String) As String
+              Dim parts = line.Split(";"c)
+              Dim due = Date.ParseExact(parts(0), "dd/MM/yyyy", CultureInfo.InvariantCulture)
+              Dim price = Decimal.Parse(parts(1), CultureInfo.InvariantCulture)
+              Return $"{due:yyyy-MM-dd} {price.ToString("0.00", CultureInfo.InvariantCulture)}"
+          End Function
+
+          Sub Main()
+              For Each name In {"en-GB", "en-US", "de-DE"}
+                  CultureInfo.CurrentCulture = New CultureInfo(name)
+                  Console.WriteLine($"{name}  {ReadLine("03/04/2026;1.50")}   safe: {ReadLineSafe("03/04/2026;1.50")}")
+              Next
+          End Sub
+      End Module
+    output: |
+      en-GB  2026-04-03 1.50   safe: 2026-04-03 1.50
+      en-US  2026-03-04 1.50   safe: 2026-04-03 1.50
+      de-DE  2026-04-03 150.00   safe: 2026-04-03 1.50
+  explain:
+    - "There is no exception. On the American computer the date is wrong, and on the German one the price is 100 times too high."
+    - "`CDate` and `CDec` follow the settings of the computer. `ParseExact` and `InvariantCulture` follow the file."
+    - "Switching `CurrentCulture` in a test brings the customer's computer to your desk."
+related:
+  - { topic: logging, why: "What a useful log entry contains." }
+  - { topic: vbnet-errors, why: "Where to catch an error, and where not." }
+  - { topic: vbnet-dependencies, why: "Configuration, DLL files and bitness in detail." }
+  - { topic: sensitive-data, why: "What must never be in a log or dump." }
+pros:
+  - You look for a difference, and not in the whole program.
+  - The next error brings its own facts.
+  - The customer sees that there is a plan.
+cons:
+  - It needs somebody at the customer who answers questions.
+  - Errors that depend on timing remain difficult.
+useWhen: "An error happens only for some users, on some computers or on some days."
+avoidWhen: "You can repeat the error on your computer. Then use the debugger at once."
+revision:
+  - "Same code, another result: list the differences."
+  - "*Event Viewer* keeps the stack trace of a crash."
+  - "Log `ex.ToString()`, the version and the record number."
+  - "Regional settings can change values without any error."
+  - "The handler for unhandled errors does not run under the debugger."
+basics:
+  - q: "Which Windows tool shows the crash of a .NET program afterwards?"
+    options: ["Paint", "Event Viewer", "Device Manager", "Disk Cleanup"]
+    answer: 1
+    why: "The Application log contains entries from the source .NET Runtime."
+  - q: "What do you write to the log for an exception?"
+    options: ["Only `ex.Message`", "The password of the user", "`ex.ToString()`", "Nothing"]
+    answer: 2
+    why: "It contains the type, message, stack trace and inner exceptions."
+quiz:
+  - q: "Imported prices are 100 times too high, but only in the German office. What do you check first?"
+    options:
+      - The speed of the network
+      - The size of the database
+      - The version of Visual Studio
+      - "Code that uses `CDec` or `CDbl` for text from the file"
+    answer: 3
+    why: "With German settings the point is a separator for thousands, so 1.50 becomes 150."
+  - q: "You start the program with `F5`, but your code in `MyApplication_UnhandledException` never runs. Why?"
+    options:
+      - The debugger handles the exception. Start the program without it.
+      - The event exists only in C#.
+      - The event needs administrator rights.
+      - It runs only on Sundays.
+    answer: 0
+    why: "The event is not raised while a debugger is attached."
+  - q: "A program saves its log next to the `.exe` in `Program Files`. For normal users there is no log. What is the best solution?"
+    options:
+      - Make all users administrators.
+      - "Write to a folder below `LocalApplicationData`."
+      - Turn off the log.
+      - Copy the program to the desktop.
+    answer: 1
+    why: "Normal users may write there, and no extra rights are necessary."
+task:
+  title: Bring the customer's computer to your desk
+  goal: Repeat an error that depends on regional settings, and repair it.
+  steps:
+    - "Run the example and explain each wrong value."
+    - "Change the input to `25/12/2026;1.50` and look at the exception for `en-US`."
+    - "Print the complete `ex.ToString()` and find the first line with your own function."
+    - "Print a start line with the version of .NET, the culture and the 64-bit setting."
+  hint: "`Environment.Version`, `CultureInfo.CurrentCulture.Name` and `Environment.Is64BitProcess`."
+  done: "Your start line would have answered three questions to the customer."
+card:
+  meaning: Finding an error that happens only at the customer by comparing the two surroundings.
+  purpose: "You replace guessing by a list of differences."
+  example: "`CultureInfo.CurrentCulture = New CultureInfo(\"de-DE\")`"

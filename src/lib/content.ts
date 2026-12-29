@@ -5,7 +5,7 @@ export type Tier = 'essential' | 'optional' | 'advanced'
 export type Layer = 'practice' | 'frontend' | 'backend' | 'ai' | 'knowledge' | 'tools' | 'data' | 'guard'
 
 export interface Topic { id: string; title: string; tier: Tier; layer: Layer; pre: string[]; summary: string; versions?: string; subject: string; index: number }
-export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; versions?: string; topics: Topic[] }
+export interface Subject { id: string; number: number; title: string; short: string; purpose: string; why: string; example: string; versions?: string; topics: Topic[]; maintain?: { title: string; text: string; links: [to: string, label: string, text: string][] } }
 export interface TitledText { title: string; text: string }
 export interface DiagramNode { id: string; label: string; note: string; topic?: string; focus?: boolean }
 export interface Diagram { caption: string; nodes: DiagramNode[]; edges: [string, string, string?][] }

@@ -8,4 +8,6 @@
 | Search does not correct typing mistakes | It compares the beginnings of words | Type a shorter part of the word |
 | Search is in English only | All content is English | None |
 | Some facts depend on version | Tools change | Lessons say so; check the official documentation |
+| The health check script counts places that are harmless, or misses some | It searches text and does not understand the code | Open the places before you judge them |
+| The health check script was not run on Windows PowerShell 5.1 | No Windows computer in the build environment | Tested with PowerShell 7. Please report errors |
 | Links to `/TechPath/` no longer work | The project was renamed, and the repository name is part of the site address | Use https://prajudarekar04.github.io/TechUnfold/ |

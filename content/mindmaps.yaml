@@ -235,15 +235,24 @@
     - label: Data
       children:
         - { label: ADO.NET, topic: vbnet-ado-net, key: true }
+        - { label: Correct data, topic: vbnet-data-safety }
         - { label: SQL, topic: sql-revision }
     - label: Finding errors
       children:
         - { label: Try and Using, topic: vbnet-errors }
         - { label: Visual Studio debugger, topic: vbnet-debugging }
+        - { label: Only at the customer, topic: vbnet-production-errors }
+        - { label: Slow programs, topic: vbnet-performance }
     - label: Older applications
       children:
         - { label: .NET Framework, topic: vbnet-framework }
+        - { label: WPF and Web Forms, topic: vbnet-wpf-webforms }
         - { label: Moving to modern .NET, topic: vbnet-modernization, key: true }
+    - label: Daily maintenance
+      children:
+        - { label: Unknown code, topic: vbnet-unknown-code, key: true }
+        - { label: Safe changes, topic: vbnet-safe-change, key: true }
+        - { label: Settings and DLL files, topic: vbnet-dependencies }
 - id: ai-application
   title: Complete AI-powered application
   center: SmartDesk

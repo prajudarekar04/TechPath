@@ -388,3 +388,95 @@
   tip: "VB.NET ignores upper and lower case in names. C# and Java do not."
   related: [vb-types, vb-classes, java-types]
   lessons: [vbnet-today, vbnet-syntax]
+- id: vb-formats
+  title: VB.NET dates and numbers on every computer
+  summary: "The same text can mean different dates and numbers. Use a fixed format for files and databases, and the local format only for people."
+  keywords: [culture, cultureinfo, invariantculture, regional settings, parseexact, cdate, tostring, date format, decimal comma, round]
+  table:
+    head: [Situation, Use, Avoid]
+    rows:
+      - ["Date into a file", "`d.ToString(\"yyyy-MM-dd\", CultureInfo.InvariantCulture)`", "`CStr(d)`"]
+      - ["Date from a file", "`Date.ParseExact(s, \"yyyy-MM-dd\", CultureInfo.InvariantCulture)`", "`CDate(s)`"]
+      - ["Number into a file", "`x.ToString(CultureInfo.InvariantCulture)`", "`x.ToString()`"]
+      - ["Number from a file", "`Decimal.Parse(s, CultureInfo.InvariantCulture)`", "`CDec(s)`"]
+      - ["Input from a person", "`Decimal.TryParse(box.Text, x)`", "`CDec(box.Text)`"]
+      - ["Date to the database", "a parameter with `SqlDbType.Date`", "a date inside the SQL text"]
+      - ["Rounding money", "`Math.Round(x, 2, MidpointRounding.AwayFromZero)`", "`Math.Round(x, 2)` without knowing the rule"]
+  example:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Globalization
+
+      Module Program
+          Sub Main()
+              For Each name In {"en-US", "en-GB", "de-DE"}
+                  CultureInfo.CurrentCulture = New CultureInfo(name)
+                  Console.WriteLine($"{name}: {CDate("03/04/2026"):yyyy-MM-dd}, {CDec("1.5")}")
+              Next
+              Console.WriteLine($"{Math.Round(0.125D, 2)} {Math.Round(0.125D, 2, MidpointRounding.AwayFromZero)}")
+          End Sub
+      End Module
+    output: |
+      en-US: 2026-03-04, 1.5
+      en-GB: 2026-04-03, 1.5
+      de-DE: 2026-04-03, 15
+      0,12 0,13
+  uses: [Imports and exports, "Errors that happen only on some computers", Preparing a program for another country]
+  tip: "The last line shows commas, because the loop left the program with German settings. Set the culture back after a test."
+  related: [vb-types, vb-strings, vb-config]
+  lessons: [vbnet-production-errors, vbnet-data-safety]
+- id: vb-config
+  title: VB.NET configuration files and connection strings
+  summary: "Where an older VB.NET program keeps its settings, and which file really counts on the user's computer."
+  keywords: [app.config, web.config, exe.config, user.config, my.settings, connection string, binding redirect, connectionstrings, password, x86]
+  table:
+    head: [File, Belongs to, Good to know]
+    rows:
+      - ["`app.config`", "the project", "Copied to `YourApp.exe.config` when you build. Users have only the copy."]
+      - ["`YourApp.exe.config`", "the installed program", "This file counts. A `.config` file next to a DLL is normally ignored."]
+      - ["`user.config`", "one user, under `%LocalAppData%`", "Settings with the scope *User* in `My.Settings`. The path contains the program version."]
+      - ["`Web.config`", "an ASP.NET application", "Saving it restarts the application and deletes `InProc` sessions."]
+      - ["`machine.config`", "the whole computer", "Rarely changed. Look here if a value comes from nowhere."]
+      - ["`appsettings.json`", "modern .NET applications", "Read by the configuration library, not by `ConfigurationManager`."]
+  syntax:
+    lang: xml
+    source: |
+      <connectionStrings>
+        <!-- Windows authentication: there is no password in the file -->
+        <add name="Tickets"
+             connectionString="Server=db1;Database=Tickets;Integrated Security=true"
+             providerName="System.Data.SqlClient" />
+      </connectionStrings>
+  uses: [Finding out which database is used, Moving a program to another computer, Removing passwords from files]
+  tip: "Never commit a password. If one was committed, change it. Deleting it from the newest version is not enough, because Git keeps the history."
+  related: [vb-cli, vb-migration-changes, vb-formats]
+  lessons: [vbnet-dependencies, vbnet-production-errors]
+- id: vb-migration-changes
+  title: "VB.NET: what changes silently on modern .NET"
+  summary: "Code that compiles on both platforms but behaves differently after the move from .NET Framework. Check these places by running them."
+  keywords: [migration, upgrade, net framework, breaking change, encoding 1252, useshellexecute, binaryformatter, encrypt, port, compatibility]
+  table:
+    head: [Code, .NET Framework, Modern .NET, What to do]
+    rows:
+      - ["`Process.Start(\"https://…\")`", "Opens the browser", "Exception", "Set `UseShellExecute = True`"]
+      - ["`Encoding.Default`", "Windows code page, such as 1252", "UTF-8", "Name the encoding of the file"]
+      - ["`Encoding.GetEncoding(1252)`", "Works", "Exception until registered", "`Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)`"]
+      - ["`BinaryFormatter`", "Works, but unsafe", "Removed in .NET 9", "Convert old files while the old program still runs, for example to JSON"]
+      - ["`handler.BeginInvoke(…)` on a delegate", "Works", "`PlatformNotSupportedException`", "Use `Task.Run`. `Control.BeginInvoke` still works."]
+      - ["Default font of a form", "Microsoft Sans Serif, 8.25", "Segoe UI, 9", "Check the layout, or set the old font for the first release"]
+      - ["`x.ToString()` for a `Double`", "Up to 15 digits", "Shortest exact text, up to 17 digits", "State the format in files and tests"]
+      - ["`Microsoft.Data.SqlClient` 4.0 or later", "`System.Data.SqlClient`: encryption off by default", "Encryption on by default", "Install a trusted certificate"]
+  syntax:
+    lang: vb
+    source: |
+      ' Once, at the start of the program
+      Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
+
+      ' Open a web page or a document
+      Process.Start(New ProcessStartInfo(address) With {.UseShellExecute = True})
+  uses: [Test list for a migration, Explaining different output files, Estimating the work]
+  tip: "Search the old code for these words **before** you plan the move. The number of places is a good part of the estimate."
+  related: [vb-config, vb-cli, vb-compare]
+  lessons: [vbnet-modernization, vbnet-framework]

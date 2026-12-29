@@ -1,0 +1,146 @@
+id: vbnet-unknown-code
+intro: >-
+  You got a VB.NET solution with many thousands of lines, hardly any documentation, and nobody to ask. You do not have to read
+  all of it. You need a method to get from **what the user sees** to the line that does the work.
+why: >-
+  Reading from the first file to the last does not work, because old programs grow around forms and not around ideas. Many
+  developers therefore change the first place that looks right, and break another one. One traced action teaches you more than a
+  day of reading.
+analogy:
+  title: "Learning a new city"
+  text: "You do not study the whole map. You walk one route to work, and then the next."
+  match:
+    - ["The city", "the solution"]
+    - ["One route", "one user action, from button to database"]
+    - ["Streets you know now", "your notes about forms, classes and tables"]
+how:
+  steps:
+    - title: Build and start it first
+      text: "Copy the repository into a new folder and build. Each missing DLL, licence or database is a fact for your notes. Do not change any code before the build works."
+    - title: Measure the size and the risks
+      text: "Run the [health check script](samples/vb-health-check.ps1). It lists the largest files, the platform, `Option Strict`, hidden errors, SQL text and COM. It only reads."
+    - title: Take one real action
+      text: "Ask a user what they do most often, for example *close a ticket*. This is your first route."
+    - title: Follow it from the text to the table
+      text: "Search the text on the button in the `.Designer.vb` files to get the control name. Then find `Handles` or `AddHandler` for this name, follow the calls with `F12`, and stop at the SQL statement."
+    - title: Check it by running
+      text: "Set a breakpoint in the handler and one at the SQL command. The *Call Stack* confirms the route or shows a step that you missed."
+    - title: Write one line for each step
+      text: "Button, handler, class, table. After five actions you know the main parts of the program."
+  deeper:
+    - title: Why the button text is not found
+      text: "Texts contain an `&` for the access key: *Close ticket* can be `&Close ticket` or `Cl&ose ticket`. Search for a single word. In programs with several languages the text is in a `.resx` file."
+    - title: Where the program starts
+      text: "Look at *Project properties > Application*. The startup object is a form or `Sub Main`. `ApplicationEvents.vb` can contain code that runs before the first form, and a handler for all errors."
+    - title: Connections that a search does not show
+      text: "*Find All References* misses names inside text: `CallByName`, `CreateObject`, data binding such as `DataPropertyName = \"Owner\"`, reports and late binding with `Option Strict Off`. Search the name as plain text before you delete or rename something."
+    - title: Logic outside the code
+      text: "Triggers, stored procedures and scheduled jobs may change the same data. If a value changes and no VB.NET code does it, look in the database."
+    - title: Ask the history
+      text: "In Git, *Blame* shows when a strange line was added and with which message. A strange line is often the repair of an old error, so find the reason before you clean it up."
+diagram:
+  caption: Follow one action from the screen to the table. Search for the marked words at each step.
+  nodes:
+    - { id: text, label: Text on the button, note: "What the user tells you: Close ticket. Search for one word of it." }
+    - { id: des, label: Designer file, note: "TicketForm.Designer.vb connects the text with the name of the control: CloseButton." }
+    - { id: han, label: Event handler, note: "Search for Handles CloseButton.Click, or for AddHandler with this name.", topic: vbnet-events, focus: true }
+    - { id: cls, label: Class or module, note: "The rule may be here, or in the handler itself." }
+    - { id: sql, label: SQL statement, note: "UPDATE ticket …, or the name of a stored procedure.", topic: vbnet-ado-net }
+    - { id: db, label: Table and triggers, note: "The end of the route. Look for triggers and jobs, too.", topic: sql-revision }
+  edges:
+    - [text, des, control name]
+    - [des, han, "Handles"]
+    - [han, cls, calls]
+    - [cls, sql, sends]
+    - [sql, db, changes]
+example:
+  title: The notes for one action
+  text: >-
+    A user reports: "When I close a ticket, the hours are sometimes wrong." These are the searches in the order in which they were
+    done, and what each of them found. The program is invented.
+  code:
+    lang: text
+    source: |
+      Search               Found in                      What it tells you
+      -------------------  ----------------------------  ------------------------------
+      ose ticket           TicketForm.Designer.vb:88     CloseButton.Text = "Cl&ose ticket"
+      CloseButton          TicketForm.vb:412             Handles CloseButton.Click
+      F12 on CloseTicket   TicketService.vb:75           sums the hours, no rounding
+      UPDATE ticket        TicketData.vb:203             writes state and hours
+      hours (database)     trigger trg_ticket_hours      writes hours again!
+
+      Route: CloseButton -> TicketService.CloseTicket -> TicketData.Update -> ticket
+      Open question: why do the class and the trigger both calculate the hours?
+  explain:
+    - "Five searches were enough. Nobody had to read the 1,900 lines of the form."
+    - "The search for `Close ticket` finds nothing, because the access key splits the word: `Cl&ose`."
+    - "The last line is the important result: two places calculate the same value. A change in only one of them would not help."
+related:
+  - { topic: vbnet-debugging, why: "Breakpoints and the call stack confirm the route that you found by searching." }
+  - { topic: vbnet-safe-change, why: "The next step: change the place that you found without breaking another one." }
+  - { topic: vbnet-events, why: "Handlers are the doors into old programs." }
+  - { topic: git-github, why: "The history explains why a strange line exists." }
+pros:
+  - You can work on a real task after a few days.
+  - The notes grow with every task and help the next person.
+  - You find duplicated rules early.
+cons:
+  - Rare functions stay unknown until somebody needs them.
+  - Text searches also find old code that nobody uses any more.
+useWhen: "You take over an application, or have to change a part that you have never seen."
+avoidWhen: "The program will be switched off soon. Then learn only the parts that still need care."
+revision:
+  - "Build first, then measure, then trace one action."
+  - "Go from the button text to the control, handler, class and SQL."
+  - "`&` in button texts hides them from your search."
+  - "Names inside text are not found by *Find All References*."
+  - "Triggers and jobs can change data without any VB.NET code."
+basics:
+  - q: "Where is the text of a Windows Forms button usually stored?"
+    options: ["In the database", "In `packages.config`", "In the `.Designer.vb` file of the form", "In the `.sln` file"]
+    answer: 2
+    why: "The designer writes the properties of all controls into this file."
+  - q: "What should work before you change any code?"
+    options: ["The build of the unchanged program", "A new user interface", "The conversion to C#", "A complete documentation"]
+    answer: 0
+    why: "Otherwise you cannot know whether an error comes from your change."
+quiz:
+  - q: "You search the solution for the button text `Print label` and find nothing. What do you try next?"
+    options:
+      - Reinstall Visual Studio.
+      - "Search only for `label`, and look into the `.resx` files."
+      - Read all forms from top to bottom.
+      - Assume that the button has no code.
+    answer: 1
+    why: "An `&` can split the text, and translated programs keep their texts in resource files."
+  - q: "`Find All References` shows no use of the property `OwnerName`. May you delete it?"
+    options:
+      - Yes, the compiler knows every use.
+      - Yes, if the project still compiles.
+      - Only if it is `Public`.
+      - Not yet. Search for the name as text, because grids and reports can use it.
+    answer: 3
+    why: "Data binding and reports use names in text. The compiler does not check them."
+  - q: "A column changes, but no VB.NET code writes to it. Where do you look?"
+    options:
+      - Triggers, stored procedures and scheduled jobs in the database
+      - The regional settings of Windows
+      - The `.sln` file
+      - The Release configuration
+    answer: 0
+    why: "Databases can contain logic of their own. Other programs may also use the same tables."
+task:
+  title: Trace one action
+  goal: Describe the complete route of one user action in five lines.
+  steps:
+    - "Choose a VB.NET solution that you may look at. The open-source search on GitHub with `language:\"Visual Basic .NET\"` is a good source."
+    - "Read the health check script, run it, and note the three largest files."
+    - "Choose a button, and find its control, its handler and the class it calls."
+    - "Set a breakpoint in the handler and compare the call stack with your notes."
+    - "Write down the route and one open question."
+  hint: "If the handler is not found with `Handles`, search for `AddHandler` and the name of the control."
+  done: Another person can follow your five lines and reaches the same place.
+card:
+  meaning: A method to understand a large, unknown program by following one user action.
+  purpose: "You find the right place to change without reading everything."
+  example: "`CloseButton → TicketService.CloseTicket → UPDATE ticket`"

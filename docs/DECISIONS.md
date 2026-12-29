@@ -23,6 +23,10 @@
 | VB.NET versions are in one file, `content/versions.yaml` | A later change of the version is one edit, and the examples are tested against it. |
 | The VB.NET lessons use .NET 10 and not .NET 11 | .NET 10 is the long-term support release. Both end on 14 November 2028. |
 | Quizzes have two levels, *Basics* and *Real-world* | The first questions were too hard for students. They stay as *Real-world*; *Basics* is new and comes first. |
+| The VB.NET part has a second entrance for maintainers | They start from a problem, not from a concept. See `docs/VBNET-GAP-ANALYSIS.md`. |
+| The problem finder compares text in the browser with patterns, without a model or server | Error messages can contain names of servers and people, so they must not leave the computer. Results are also always the same. |
+| Each problem page says whether we caused the problem in a test | Readers can judge how far to trust it. |
+| The health check is a readable PowerShell script | Windows has PowerShell, nothing must be installed, and the reader can check that it only reads. |
 | No area tabs on pages about one single thing | "All references" looked active on a page that shows one reference. The link above the title already leads back. |
 | The project was renamed from TechPath to TechUnfold | Lessons unfold section by section, and several training companies already use the name TechPath. The storage keys keep the prefix `techpath:`, so that visitors keep their chosen theme. |
 | Analogies are one short line and a list of pairs, not a story | They must be quick to read. The validator limits the text to 25 words. A lesson has no analogy if it adds little or repeats another one. |

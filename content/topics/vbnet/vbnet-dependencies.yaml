@@ -1,0 +1,183 @@
+id: vbnet-dependencies
+intro: >-
+  A VB.NET program is more than its `.exe`. It needs settings, DLL files, sometimes COM components, drivers and licences. Many
+  errors after an installation come from these parts and not from the code.
+why: >-
+  On your computer, Visual Studio, Office and many tools have installed everything over the years. The customer's computer has
+  only what you deliver. A message such as *Could not load file or assembly* or *Class not registered* means: **something that you
+  have is missing there**, or exists in another version.
+analogy:
+  title: "A recipe in another kitchen"
+  text: "The recipe is right, but the other kitchen has no mixer, and its oven has a different plug."
+  match:
+    - ["The recipe", "your code"]
+    - ["The missing mixer", "a DLL, driver or COM component"]
+    - ["The different plug", "32 bit and 64 bit"]
+how:
+  steps:
+    - title: Find the settings that count
+      text: "`app.config` in the project becomes `YourApp.exe.config` next to the program. Users have only this copy. Personal settings from `My.Settings` are in a `user.config` below `%LocalAppData%`."
+    - title: List the DLL files
+      text: "Look at *References* and `packages.config` or `PackageReference`. Write down each DLL that does not come from a package, and where it comes from."
+    - title: Check the versions
+      text: "If two libraries want different versions of a third one, .NET Framework needs a `bindingRedirect` in the `.config` file. Visual Studio usually creates it. It must be delivered."
+    - title: Decide on 32 or 64 bit
+      text: "One process loads only one kind. A single 32-bit component means that the whole program must be `x86`."
+    - title: Test on an empty computer
+      text: "Use a virtual machine without Visual Studio and without Office. What you must install there by hand belongs in the installation list."
+  deeper:
+    - title: COM components
+      text: "`CreateObject(\"Excel.Application\")` needs an installed Excel. COM components are registered in Windows, separately for 32 and 64 bit. `regasm` and `regsvr32` do this, and an installer should run them, not a person."
+    - title: Control libraries and licences
+      text: "Bought controls may need a licence on the developer's computer and an entry in `licenses.licx`. Note the producer, version and account. Without them, nobody can build the program after the colleague has left."
+    - title: Ways to install
+      text: "Copying a folder is enough for simple programs. An MSI installer can also register components. ClickOnce installs for one user and updates itself, but cannot register COM components for the whole computer. First find out which way your program uses today."
+    - title: Passwords in the configuration
+      text: "Everybody who can start the program can read its `.config` file. Prefer Windows authentication. For ASP.NET, `aspnet_regiis -pef connectionStrings` encrypts the section on the server."
+    - title: The global assembly cache
+      text: "On .NET Framework, a DLL with a strong name can be installed for the whole computer (GAC). It is used **before** the file in your folder. An old version there explains why your new DLL seems to have no effect."
+change:
+  title: A connection string without a password
+  before:
+    code: |
+      <add name="Tickets"
+           connectionString="Server=db1;Database=Tickets;
+                             User Id=sa;Password=…" />
+  action: "use the Windows account"
+  after:
+    code: |
+      <add name="Tickets"
+           connectionString="Server=db1;Database=Tickets;
+                             Integrated Security=true" />
+  why: "There is nothing left to steal in the file, and the database can give each account only the rights that it needs."
+diagram:
+  caption: What a program needs on the customer's computer. Each box can be the missing one.
+  nodes:
+    - { id: exe, label: YourApp.exe, note: "Runs as 32 or 64 bit. This decides which other parts fit.", focus: true }
+    - { id: cfg, label: YourApp.exe.config, note: "Connection strings, settings and binding redirects. Often forgotten when files are copied.", focus: true }
+    - { id: dll, label: DLL files, note: "Your libraries and packages, in the right version." }
+    - { id: net, label: .NET, note: ".NET Framework is part of Windows. Modern .NET must be installed or delivered with the program.", topic: vbnet-framework }
+    - { id: com, label: COM and drivers, note: "Office, printers, scanners, database drivers. Must have the same bitness." }
+    - { id: db, label: Database, note: "Server name, account and rights.", topic: vbnet-ado-net }
+    - { id: usr, label: user.config, note: "Settings of one user. A damaged file affects only this person." }
+  edges:
+    - [exe, cfg, reads]
+    - [exe, dll, loads]
+    - [exe, net, runs on]
+    - [exe, com, same bitness]
+    - [exe, usr, reads]
+    - [cfg, db, points to]
+example:
+  title: Let the program describe itself
+  text: >-
+    Support asks the same questions every time. This function writes the answers. Call it at the start and put the text into the
+    log. The connection string is shown without the password.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System
+      Imports System.Collections.Generic
+      Imports System.Data.Common
+
+      Public Module StartInfo
+          Public Function SafeConnection(connectionString As String) As String
+              Dim b As New DbConnectionStringBuilder() With {.ConnectionString = connectionString}
+              For Each key In {"password", "pwd"}
+                  If b.ContainsKey(key) Then b(key) = "***"
+              Next
+              Return b.ConnectionString
+          End Function
+
+          Public Function Describe(connectionString As String) As List(Of String)
+              Return New List(Of String) From {
+                  $"64-bit process: {Environment.Is64BitProcess}",
+                  $".NET {Environment.Version.Major}",
+                  SafeConnection(connectionString)}
+          End Function
+      End Module
+
+      Module Program
+          Sub Main()
+              Dim cs = "Server=db1;Database=Tickets;User Id=app;Password=example"
+              For Each line In StartInfo.Describe(cs)
+                  Console.WriteLine(line)
+              Next
+          End Sub
+      End Module
+    output: |
+      64-bit process: True
+      .NET 10
+      server=db1;database=Tickets;user id=app;password=***
+  explain:
+    - "The three lines answer: which bitness, which platform and which database."
+    - "`DbConnectionStringBuilder` reads the parts correctly, so no text search for the password is needed."
+    - "Also add the program version and `CultureInfo.CurrentCulture.Name` in your program."
+related:
+  - { topic: vbnet-production-errors, why: "How to compare your computer with the customer's." }
+  - { topic: vbnet-framework, why: "Which platform the program needs." }
+  - { topic: deployment-basics, why: "Installing the same tested version repeatably." }
+  - { topic: sensitive-data, why: "Handling passwords and other secrets." }
+pros:
+  - New computers can be installed from a list, not from memory.
+  - Messages about DLL files lose their mystery.
+  - The list is also the first half of a migration plan.
+cons:
+  - Old COM components may no longer have an installer.
+  - It needs a clean computer for testing.
+useWhen: "You install, move or upgrade a program, or a colleague cannot build it."
+avoidWhen: "The error also happens on your own computer. Then it is probably in the code."
+revision:
+  - "`app.config` becomes `YourApp.exe.config`, and this copy counts."
+  - "One process is 32 bit **or** 64 bit, with all its parts."
+  - "Deliver the whole output folder, with the `.config` file."
+  - "COM components and drivers need their own installer."
+  - "Test on a computer without Visual Studio."
+basics:
+  - q: "What is the name of `app.config` after the build of `Tickets.exe`?"
+    options: ["`Tickets.exe.config`", "`app.exe`", "`user.config`", "`packages.config`"]
+    answer: 0
+    why: "It is copied next to the program and gets its name."
+  - q: "Can a 64-bit process load a 32-bit DLL?"
+    options: ["Yes, always", "Only on Windows 11", "No", "Only in debug mode"]
+    answer: 2
+    why: "All parts inside one process must have the same bitness."
+quiz:
+  - q: "You change the database server in `app.config` in the repository, but the installed program still uses the old one. Why?"
+    options:
+      - The database caches the name.
+      - "The program reads `YourApp.exe.config` in its own folder, which you did not change."
+      - "`app.config` is only a comment."
+      - Windows must be restarted.
+    answer: 1
+    why: "The file in the project only has an effect after a build and an installation."
+  - q: "The program needs an old scanner DLL that exists only in 32 bits. It runs on some computers and fails with *incorrect format* on others. What is the clean solution?"
+    options:
+      - Rename the DLL.
+      - Copy the DLL to System32.
+      - Install more memory.
+      - "Build the program as `x86`."
+    answer: 3
+    why: "Then it always runs as a 32-bit process, on every computer."
+  - q: "You put a new version of a shared DLL into the program folder, but the old behaviour stays. The DLL has a strong name. Where do you look?"
+    options:
+      - In the global assembly cache of this computer
+      - In the recycle bin
+      - In the `.sln` file
+      - In the regional settings
+    answer: 0
+    why: "On .NET Framework, a matching version in the GAC is used before the file in the folder."
+task:
+  title: Write the installation list
+  goal: Describe everything that a program needs on an empty computer.
+  steps:
+    - "Choose a program that you maintain, or the project file in the lesson about .NET Framework."
+    - "List platform, bitness, `.config` values, DLL files, COM components, drivers and rights."
+    - "Mark each entry as *delivered*, *part of Windows* or *must be installed*."
+    - "Install it on a clean virtual machine using only your list, and add what was missing."
+  hint: "Search for `CreateObject`, `DllImport`, `<COMReference` and `<HintPath>`."
+  done: Somebody else can install the program without asking you.
+card:
+  meaning: Everything outside the code that a program needs to start and run.
+  purpose: "You find missing DLL files, wrong settings and wrong bitness quickly."
+  example: "`<PlatformTarget>x86</PlatformTarget>`"

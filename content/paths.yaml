@@ -36,8 +36,14 @@
   subject: security
   topics: [authentication, authorisation, api-security, input-validation, sensitive-data, prompt-injection, logging, observability, metrics, deployment-basics]
 - id: vbnet
-  title: Maintain and modernize VB.NET
-  for: You work with an existing VB.NET application, or will soon.
+  title: Learn VB.NET from the beginning
+  for: You are new to VB.NET and will work with a VB.NET application soon.
   outcome: You can read and safely change a VB.NET desktop program, and plan its move to modern .NET.
   subject: vbnet
   topics: [vbnet-today, vbnet-syntax, vbnet-control-flow, vbnet-classes, vbnet-events, vbnet-errors, vbnet-windows-forms, vbnet-ado-net, vbnet-debugging, vbnet-framework, vbnet-modernization]
+- id: vbnet-takeover
+  title: Take over an existing VB.NET application
+  for: You already program, and now you are responsible for a VB.NET application that you did not write.
+  outcome: You can find the right line, change it safely, explain errors at the customer and decide what to modernize.
+  subject: vbnet
+  topics: [vbnet-unknown-code, vbnet-framework, vbnet-dependencies, vbnet-debugging, vbnet-production-errors, vbnet-safe-change, vbnet-data-safety, vbnet-performance, vbnet-modernization]

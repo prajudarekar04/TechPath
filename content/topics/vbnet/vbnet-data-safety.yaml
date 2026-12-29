@@ -1,0 +1,183 @@
+id: vbnet-data-safety
+intro: >-
+  A crash is annoying, but everybody sees it. Wrong data is worse, because nobody sees it. This lesson covers the four usual ways
+  in which older business programs damage data without a message.
+why: >-
+  Many VB.NET programs were written for one user and one computer. Today 40 people use them at the same time. The code still reads
+  a record, waits for the user and writes everything back. It works in each test, because **a test has only one user**.
+how:
+  steps:
+    - title: Look for lost changes
+      text: "Open the same record in two windows, change different fields and save both. If the first change is gone, the program overwrites silently."
+    - title: Compare the version when you save
+      text: "Add a `rowversion` column. SQL Server changes it with every update. Read it with the record and add `AND version = @version` to the `UPDATE`."
+    - title: Keep together what belongs together
+      text: "Two commands that make sense only together, such as *close ticket* and *write history*, go into one transaction."
+    - title: Make hidden errors visible
+      text: "Remove `On Error Resume Next` and empty `Catch` blocks from everything that saves. A failed save must reach the user."
+    - title: Check the stored data
+      text: "Write a few read-only queries for things that must never happen, such as closed tickets without a history. Run them every week."
+  deeper:
+    - title: One connection for everybody
+      text: "A `Public Con As SqlConnection` in a module is shared by all forms. A transaction in one form then blocks or contains the commands of another one. Open a new connection for each operation. The pool keeps this fast."
+    - title: A transaction must not wait for a person
+      text: "Never show a message box between `BeginTransaction` and `Commit`. The rows stay locked while the user is at lunch."
+    - title: DataSet programs
+      text: "Commands created by the designer or by `SqlCommandBuilder` compare the old values and throw a `DBConcurrencyException`. If you find `ContinueUpdateOnError = True` or an empty `Catch` near `Update`, changes are probably lost there."
+    - title: Money
+      text: "Use `Decimal` in the code and `decimal` in the database, round in one place, and write the rule down. `Math.Round(0.125D, 2)` gives 0.12, because .NET rounds a half to the even digit."
+    - title: Repairing damaged data
+      text: "First fix the cause. Then find the affected records with a `SELECT`, let the business check the list, make a backup, and correct them in one transaction."
+change:
+  title: Two people save the same ticket
+  before:
+    tables:
+      - name: "Two people, one ticket"
+        head: [Time, Asha, Ravi, Stored note]
+        rows:
+          - ["10:00", "opens", "opens", "new"]
+          - ["10:05", "", "saves *called back*", "called back"]
+          - ["10:07", "saves *sent offer*", "", "sent offer"]
+  action: "compare the version"
+  after:
+    tables:
+      - name: "Two people, one ticket"
+        head: [Time, Asha, Ravi, Stored note]
+        rows:
+          - ["10:00", "opens version 1", "opens version 1", "new"]
+          - ["10:05", "", "saves, now version 2", "called back"]
+          - ["10:07", "is told: 0 rows changed", "", "called back"]
+  why: "Before, the note of Ravi disappeared without a message. Now the program notices that version 1 no longer exists, and Asha can decide."
+diagram:
+  caption: Save safely. The number of changed rows tells you whether somebody was faster.
+  nodes:
+    - { id: read, label: Read with version, note: "Remember the rowversion together with the record." }
+    - { id: edit, label: User edits, note: "May take minutes. No lock and no open transaction." }
+    - { id: tx, label: Begin transaction, note: "Only now, and only for milliseconds.", topic: transactions }
+    - { id: upd, label: UPDATE with version, note: "WHERE number = @number AND version = @version", focus: true }
+    - { id: ok, label: "1 row: write history, commit", note: "Both changes are stored together." }
+    - { id: no, label: "0 rows: roll back and tell", note: "Load the record again and show both versions.", focus: true }
+  edges:
+    - [read, edit]
+    - [edit, tx, click on Save]
+    - [tx, upd]
+    - [upd, ok, nobody was faster]
+    - [upd, no, somebody was faster]
+example:
+  title: Save a ticket together with its history
+  text: >-
+    This class needs a SQL Server with the tables `ticket` (with a `rowversion` column named `version`) and `ticket_history`. We ran it against
+    SQL Server 2022: the first call returns `True`, a second call with the same old version returns `False` and changes nothing.
+  code:
+    lang: vb
+    source: |
+      Option Strict On
+      Imports System.Data
+      Imports Microsoft.Data.SqlClient
+
+      Public Class TicketStore
+          Private ReadOnly _connectionString As String
+
+          Public Sub New(connectionString As String)
+              _connectionString = connectionString
+          End Sub
+
+          ''' <summary>Returns False if somebody else saved the ticket in the meantime.</summary>
+          Public Function SaveNote(number As String, note As String, version As Byte(), user As String) As Boolean
+              Using connection As New SqlConnection(_connectionString)
+                  connection.Open()
+                  Using transaction = connection.BeginTransaction()
+                      Using update As New SqlCommand(
+                          "UPDATE ticket SET note = @note WHERE number = @number AND version = @version",
+                          connection, transaction)
+                          update.Parameters.Add("@note", SqlDbType.NVarChar, 200).Value = note
+                          update.Parameters.Add("@number", SqlDbType.VarChar, 10).Value = number
+                          update.Parameters.Add("@version", SqlDbType.Timestamp).Value = version
+                          If update.ExecuteNonQuery() = 0 Then Return False
+                      End Using
+                      Using history As New SqlCommand(
+                          "INSERT INTO ticket_history (number, changed_by) VALUES (@number, @user)",
+                          connection, transaction)
+                          history.Parameters.Add("@number", SqlDbType.VarChar, 10).Value = number
+                          history.Parameters.Add("@user", SqlDbType.NVarChar, 50).Value = user
+                          history.ExecuteNonQuery()
+                      End Using
+                      transaction.Commit()
+                      Return True
+                  End Using
+              End Using
+          End Function
+      End Class
+  explain:
+    - "`Return False` leaves the `Using` block of the transaction without `Commit`, so everything is rolled back."
+    - "If the history cannot be written, the exception also rolls back the note. There is never one without the other."
+    - "In SQL Server, `rowversion` is sent with the older name `SqlDbType.Timestamp`. It has nothing to do with a time."
+related:
+  - { topic: transactions, why: "What a database guarantees for commands that belong together." }
+  - { topic: vbnet-ado-net, why: "Connections, commands and parameters step by step." }
+  - { topic: vbnet-errors, why: "Replacing `On Error Resume Next`." }
+  - { topic: vbnet-safe-change, why: "Changing the calculation of money with a comparison." }
+pros:
+  - Conflicts are reported instead of hidden.
+  - Related changes are stored together or not at all.
+  - It works without locking records for minutes.
+cons:
+  - The table needs an extra column.
+  - Users must learn what to do with a conflict.
+useWhen: "Several people or programs change the same records."
+avoidWhen: "Records are only added and never changed, such as log entries."
+revision:
+  - "Test each edit form with two windows."
+  - "`AND version = @version`, and then check the number of rows."
+  - "What belongs together goes into one transaction."
+  - "Never wait for a user inside a transaction."
+  - "Fix the cause before you repair the data."
+basics:
+  - q: "What happens when two people save the same record and nothing is checked?"
+    options: ["Both changes are joined", "The database stops", "The record is copied", "The last one overwrites the first"]
+    answer: 3
+    why: "The program writes back what it read before, including the old values."
+  - q: "What does a transaction guarantee for two commands?"
+    options: ["They run faster", "Both are stored, or none of them", "They are encrypted", "They run at night"]
+    answer: 1
+    why: "If one fails, the other is taken back."
+quiz:
+  - q: "`ExecuteNonQuery` returns 0 for an `UPDATE` with a version check. What do you tell the user?"
+    options:
+      - The database is broken.
+      - Nothing, because there was no exception.
+      - "Somebody else changed the record. Show the new values and let the user decide."
+      - The user has no rights.
+    answer: 2
+    why: "Zero rows means that the record with this version no longer exists."
+  - q: "A form starts a transaction, asks `Really save?` in a message box, and then commits. What is the problem?"
+    options:
+      - Message boxes are not allowed in VB.NET.
+      - The rows stay locked while the user thinks, and others must wait.
+      - The transaction becomes faster than the user.
+      - The text is not translated.
+    answer: 1
+    why: "Ask first and start the transaction afterwards."
+  - q: "Some invoices were saved with a wrong total for a month. What do you do first?"
+    options:
+      - Find and fix the cause, so that no new wrong invoices appear.
+      - "Run an `UPDATE` on all invoices."
+      - Delete the invoices.
+      - Restart the server.
+    answer: 0
+    why: "Otherwise you correct old records while new wrong ones are created."
+task:
+  title: Find a lost change
+  goal: Test an edit form with two users and plan the repair.
+  steps:
+    - "Open the same record in two windows of a program that you may test with. Use a test database."
+    - "Change a different field in each window and save both."
+    - "Look into the table. Which change is stored?"
+    - "Find the `UPDATE` in the code and write down how you would add the version check."
+    - "Write the message that the second user should see."
+  hint: "If the form saves all fields, also the unchanged ones, the first change is lost."
+  done: You can show the lost change to a colleague and explain the repair in three sentences.
+card:
+  meaning: "Protecting stored data against lost changes, half-finished saves and hidden errors."
+  purpose: "Wrong data is prevented or reported, and not discovered months later."
+  example: "`WHERE number = @number AND version = @version`"

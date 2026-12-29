@@ -1,0 +1,697 @@
+# The VB.NET problem finder (page /fix): what a developer sees in an existing program, and how to get from there to a proven fix.
+# match: small-letter regular expressions for the error text. words: how people describe it in their own words. reproduced: the message was produced by a test program for this page.
+- id: null-reference
+  group: errors
+  title: Object reference not set to an instance of an object
+  match: ["object reference not set", "nullreferenceexception"]
+  words: "nothing null crash missing value empty object"
+  reproduced: true
+  means: "The code used a variable that contains `Nothing`. The message does not say which one, and that is the real problem."
+  check:
+    - "Open the stack trace and find the first line with your own class name."
+    - "Count the dots in that line. `order.Customer.City.Trim()` has three places that can be `Nothing`."
+    - "Ask why the value is missing: a query without a result, an empty column, a form that was not loaded yet, or a session that has ended."
+  fix: "Decide what a missing value means. If it is allowed, handle it with `?.` and `If`. If it is not allowed, stop early with a message that names the record."
+  change:
+    before: { code: "Label1.Text = order.Customer.City.Trim()" }
+    action: "say what is missing"
+    after: { code: "If order.Customer Is Nothing Then\n    Throw New InvalidOperationException($\"Order {order.Id} has no customer.\")\nEnd If\nLabel1.Text = If(order.Customer.City?.Trim(), \"\")" }
+    why: "The next error report contains the order number, so nobody has to guess."
+  trap: "Putting `Try … Catch` with an empty `Catch` around the line. The program continues with an empty label, and somebody later saves it."
+  prove: "Run it with exactly the record that failed, and with one that has no customer."
+  lessons: [vbnet-errors, vbnet-debugging]
+  references: [vb-errors, vb-operators]
+- id: conversion-failed
+  group: errors
+  title: "Conversion from string to type 'Date' (or 'Double', 'Integer') is not valid"
+  match: ["conversion from string .* (to type|is not valid)", "input string was not in a correct format", "string was not recognized as a valid datetime"]
+  words: "date number format cast convert parse decimal text import"
+  reproduced: true
+  means: "A text could not be read as a date or number. Very often the text is fine, but the computer uses another date or number format than yours."
+  check:
+    - "Write down the exact text. The message contains it in quotation marks."
+    - "Compare the regional settings of both computers. `25/12/2026` is a date in the United Kingdom and an error in the United States."
+    - "Look for `Option Strict Off` in the project. Then the conversion may be hidden in a normal assignment."
+  fix: "For text from files and other systems, state the format. For text typed by a person, use `TryParse` and tell the person what is wrong."
+  change:
+    before: { code: "Dim due = CDate(fields(3))" }
+    action: "state the format"
+    after: { code: "Dim due = Date.ParseExact(fields(3), \"dd/MM/yyyy\",\n                          CultureInfo.InvariantCulture)" }
+    why: "The file has one format, so the result must not depend on the computer that reads it."
+  trap: "Changing the regional settings of the customer's computer. It breaks again on the next one."
+  prove: "Run the same input with `en-US`, `en-GB` and `de-DE`. The result must be equal."
+  lessons: [vbnet-production-errors, vbnet-syntax]
+  references: [vb-formats, vb-types]
+- id: dbnull
+  group: data
+  title: "Conversion from type 'DBNull' to type 'String' is not valid"
+  match: ["dbnull", "data is null\\. this method", "sqlnullvalueexception"]
+  words: "null empty column blank field database value"
+  reproduced: true
+  means: "A database column contains NULL. ADO.NET delivers it as `DBNull.Value`, which is not the same as `Nothing`."
+  check:
+    - "Find the column. The first record without a value causes the error, so it can appear after years without a problem."
+    - "Ask whether the column may be empty. If not, the bad row is the real error."
+    - "Look for the same column in other queries and reports."
+  fix: "Check with `IsDBNull` or use `row.Field(Of String)(\"note\")`, which returns `Nothing`. Use `Integer?` for numbers that may be missing."
+  change:
+    before: { code: "Dim note As String = reader(\"note\")" }
+    action: "handle NULL"
+    after: { code: "Dim column = reader.GetOrdinal(\"note\")\nDim note = If(reader.IsDBNull(column), \"\", reader.GetString(column))" }
+    why: "The empty value is now a normal case with a clear result."
+  trap: "Adding `& \"\"` to every value. It hides the message, but a missing number becomes an empty text and fails later."
+  prove: "Set the column to NULL in one test record and open it."
+  lessons: [vbnet-ado-net, vbnet-data-safety]
+  references: [vb-types, vb-errors]
+- id: collection-modified
+  group: errors
+  title: Collection was modified; enumeration operation may not execute
+  match: ["collection was modified"]
+  words: "list loop for each remove delete item"
+  reproduced: true
+  means: "A `For Each` loop goes through a list while something adds or removes items."
+  check:
+    - "Look for `Remove` or `Add` inside the loop."
+    - "If there is none, look at what the loop calls. An event handler or a refresh may change the list."
+    - "If it happens only sometimes, another thread or timer may use the same list."
+  fix: "Use `RemoveAll` for a condition, or loop over a copy. If another thread is involved, protect the list or give each thread its own."
+  change:
+    before: { code: "For Each t In tickets\n    If t.Closed Then tickets.Remove(t)\nNext" }
+    action: "`RemoveAll`"
+    after: { code: "tickets.RemoveAll(Function(t) t.Closed)" }
+    why: "The list removes the items itself, so no loop is disturbed."
+  trap: "Catching the exception. The loop has then stopped in the middle, and some items were never checked."
+  prove: "Test a list in which two neighbouring items must be removed."
+  lessons: [vbnet-collections-linq, vbnet-events]
+  references: [vb-linq, vb-control]
+- id: index-out-of-range
+  group: errors
+  title: Index was out of range, or outside the bounds of the array
+  match: ["index was outside the bounds", "index was out of range", "indexoutofrange"]
+  words: "array index grid row selected split csv fields"
+  reproduced: true
+  means: "The code asks for a position that does not exist. In VB.NET, `Dim a(2)` creates **three** elements, 0 to 2, and this surprises people who come from other languages."
+  check:
+    - "Look at the last value of the loop. It must be `Count - 1` or `Length - 1`."
+    - "For a line from a file, count the fields. A shorter line or a comma inside a name changes the number."
+    - "For a grid, check the row number. A click on the header gives `-1`, and `SelectedRows(0)` fails if nothing is selected."
+  fix: "Use `For Each` where you do not need the position. Check the number of fields before you read them, and report the line number of a bad line."
+  change:
+    before: { code: "Dim parts = line.Split(\",\"c)\nImport(parts(0), parts(4))" }
+    action: "check first"
+    after: { code: "Dim parts = line.Split(\",\"c)\nIf parts.Length < 5 Then\n    errors.Add($\"Line {number}: 5 fields expected, {parts.Length} found\")\n    Continue For\nEnd If\nImport(parts(0), parts(4))" }
+    why: "The person who sent the file learns which line to repair."
+  trap: "Making the array bigger until the message disappears. The extra elements are empty and are then imported."
+  prove: "Test an empty file, a line that is too short and the last line."
+  lessons: [vbnet-control-flow, vbnet-collections-linq]
+  references: [vb-control, vb-strings]
+- id: on-error-hides
+  group: results
+  title: No message, but data is missing or old values appear
+  match: ["on error resume next"]
+  words: "silent no message missing records skipped ignored disappears incomplete import"
+  reproduced: true
+  means: "The program probably hides an error. `On Error Resume Next` and an empty `Catch` continue with the old value, as if nothing had happened."
+  check:
+    - "Search for `On Error Resume Next` and for `Catch` blocks without code. The health check script counts both."
+    - "In Visual Studio, open *Exception Settings* and stop at all *Common Language Runtime Exceptions*. Repeat the action."
+    - "Compare the number of records at the start and at the end of the process."
+  fix: "Take the error handling of **one** procedure. First write the error to the log without changing anything else. After some days you know which errors really happen, and you can handle each of them."
+  change:
+    before: { code: "On Error Resume Next\nFor Each line In File.ReadAllLines(path)\n    total += CDec(line)\nNext" }
+    action: "make errors visible"
+    after: { code: "For Each line In File.ReadAllLines(path)\n    Dim amount As Decimal\n    If Not Decimal.TryParse(line, NumberStyles.Number,\n                            CultureInfo.InvariantCulture, amount) Then\n        Throw New FormatException($\"Not a number: '{line}'\")\n    End If\n    total += amount\nNext" }
+    why: "With the lines 10, abc and 5, the old code returns 15. For a file that does not exist it returns 0. Both look like correct results."
+  trap: "Deleting every `On Error Resume Next` in one day. Errors that were hidden for years then stop the program everywhere at once."
+  prove: "Run it with one wrong line and with a missing file. Both must be reported."
+  lessons: [vbnet-errors, vbnet-safe-change]
+  references: [vb-errors, vb-formats]
+- id: swapped-dates
+  group: results
+  title: Day and month are swapped, or 1.5 becomes 15
+  match: ["out-of-range (datetime )?value", "conversion of a varchar data type to a datetime"]
+  words: "date wrong month day decimal comma price culture regional format server"
+  reproduced: true
+  means: "There is no error, only a wrong value. The same text was read with another regional setting. `03/04/2026` is 4 March in the United States and 3 April in the United Kingdom."
+  check:
+    - "Look at dates after the 12th. If they are right or fail, and earlier ones are swapped, you have found the cause."
+    - "Search for `CDate`, `CDec`, `CDbl` and `.Parse` without a culture."
+    - "Search for SQL text that contains a date in quotation marks."
+  fix: "Send dates to the database as parameters of the type `Date`. Write files with `yyyy-MM-dd` and `CultureInfo.InvariantCulture`. Use the local format only on the screen."
+  change:
+    before: { code: "sql = \"… WHERE due < '\" & DueBox.Value & \"'\"" }
+    action: "send a real date"
+    after: { code: "command.Parameters.Add(\"@due\", SqlDbType.Date).Value = DueBox.Value" }
+    why: "A parameter is a date and not a text, so nobody can read it wrongly."
+  trap: "Correcting the records by hand before the cause is fixed. The next import makes new wrong ones, and you can no longer separate them."
+  prove: "Test 3 April and 25 December on `en-US` and `en-GB`. Then check the stored values in the database."
+  lessons: [vbnet-production-errors, vbnet-ado-net]
+  references: [vb-formats, vb-types]
+- id: cent-difference
+  group: results
+  title: The total differs by a cent
+  match: ["\\bround", "off by (a|one) cent"]
+  words: "rounding cent total wrong sum money invoice vat calculation"
+  reproduced: true
+  means: "Two places round differently, at different moments, or use `Double` for money. `Math.Round(0.125D, 2)` gives 0.12, but `Format(0.125D, \"0.00\")` shows 0.13."
+  check:
+    - "Find out which of the two numbers the business accepts. Ask accounting, not the code."
+    - "Look for `Double` or `Single` in the calculation. Ten times 0.1 as `Double` is not exactly 1."
+    - "Check whether each line is rounded, or only the sum."
+  fix: "Use `Decimal` for money. Round in one place, with the rule written down: `Math.Round(x, 2, MidpointRounding.AwayFromZero)`."
+  change:
+    before: { code: "Dim vat = Math.Round(net * rate, 2)" }
+    action: "name the rule"
+    after: { code: "Dim vat = Math.Round(net * rate, 2, MidpointRounding.AwayFromZero)" }
+    why: "Without the third argument, .NET rounds a half to the nearest even digit. `CInt` does the same: `CInt(2.5)` is 2."
+  trap: "Adding 0.001 or a correction line. It moves the difference to other invoices."
+  prove: "Calculate last month's invoices with the old and the new rule, and list every difference."
+  lessons: [vbnet-safe-change, vbnet-data-safety]
+  references: [vb-types, vb-formats]
+- id: assembly-mismatch
+  group: start
+  title: "Could not load file or assembly … or one of its dependencies"
+  match: ["could not load file or assembly", "80131040", "manifest definition does not match"]
+  words: "dll missing version package newtonsoft reference install"
+  reproduced: true
+  means: "A DLL is missing, has another version than expected, or needs another DLL that is missing. The name in the message is not always the guilty one."
+  check:
+    - "Read the end of the message. *Cannot find the file* means missing. *Manifest definition does not match* means another version."
+    - "Compare the program folder with the output folder of a fresh build."
+    - "For .NET Framework, look into `YourApp.exe.config` for `bindingRedirect`. Was this file delivered too?"
+    - "If it is still unclear, the tool Fuslogvw from the Windows SDK shows where .NET Framework searched."
+  fix: "Deliver the whole output folder, including the `.config` file. For different versions, update all projects to the same package version and let Visual Studio create the redirects."
+  change:
+    before: { code: "<dependentAssembly>\n  <assemblyIdentity name=\"Newtonsoft.Json\" … />\n</dependentAssembly>" }
+    action: "send all requests to the installed version"
+    after: { code: "<dependentAssembly>\n  <assemblyIdentity name=\"Newtonsoft.Json\" … />\n  <bindingRedirect oldVersion=\"0.0.0.0-13.0.0.0\" newVersion=\"13.0.0.0\" />\n</dependentAssembly>" }
+    why: "One library was built against an older version. The redirect says that the delivered version may be used instead."
+  trap: "Copying a DLL with the same name from the internet or another program. It may have another version, or be harmful."
+  prove: "Install on a clean computer or virtual machine that never had Visual Studio."
+  lessons: [vbnet-dependencies, vbnet-framework]
+  references: [vb-config, vb-cli]
+- id: wrong-bitness
+  group: start
+  title: An attempt was made to load a program with an incorrect format
+  match: ["incorrect format", "8007000b", "badimageformat"]
+  words: "32-bit 64-bit x86 x64 anycpu dll"
+  reproduced: false
+  means: "A 64-bit process tries to load a 32-bit DLL, or the other way round. One process can contain only one kind."
+  check:
+    - "Open Task Manager, *Details*, and add the column *Platform* to see how the program runs."
+    - "In the project, look at *Build*: `AnyCPU`, `x86` or `x64`, and *Prefer 32-bit*."
+    - "List the parts that are not written in .NET: printer or scanner DLLs, COM components, database drivers."
+  fix: "If one part exists only in 32 bits, build the program as `x86`. If you need 64 bits, ask the producer for a 64-bit version of that part."
+  change:
+    before: { code: "<PlatformTarget>AnyCPU</PlatformTarget>" }
+    action: "say what you need"
+    after: { code: "<PlatformTarget>x86</PlatformTarget>" }
+    why: "With `AnyCPU`, the computer decides. That is why it can work on one and fail on another."
+  trap: "Setting single projects to `x86` until it starts. Decide for the program, and use the same decision in all projects that load the DLL."
+  prove: "Test the Release build, not only the start from Visual Studio, because the settings of both can differ."
+  lessons: [vbnet-dependencies]
+  references: [vb-config, vb-cli]
+- id: com-not-registered
+  group: start
+  title: "Class not registered, or ActiveX component can't create object"
+  match: ["80040154", "class not registered", "activex component can.?t create object", "retrieving the com class factory"]
+  words: "excel word office com activex ocx not installed createobject"
+  reproduced: false
+  means: "The program uses a COM component, for example Excel or an old control, and Windows does not know it **for this bitness**."
+  check:
+    - "Search the code for `CreateObject`, `GetObject` and `<COMReference` to find the component."
+    - "Is it installed on this computer? Office, for example, must be installed for `Excel.Application`."
+    - "Do program and component have the same bitness? A 32-bit component is not visible to a 64-bit program."
+  fix: "Install the component with its own installer and match the bitness. For creating files, a library that writes `.xlsx` without Excel removes the dependency."
+  trap: "Running `regsvr32` on a copied DLL as a permanent solution. The next update or computer has the same problem, and nobody remembers the step."
+  prove: "Write the component into the installation list and test on a computer where it was never installed."
+  lessons: [vbnet-dependencies, vbnet-modernization]
+  references: [vb-config, vb-migration-changes]
+- id: ace-provider
+  group: start
+  title: "The 'Microsoft.ACE.OLEDB' provider is not registered on the local machine"
+  match: ["ace\\.oledb", "jet\\.oledb", "provider is not registered"]
+  words: "excel access import xlsx mdb accdb driver office not installed"
+  reproduced: false
+  means: "The program reads Excel or Access files through a driver that is missing, or that exists only for the other bitness."
+  check:
+    - "Find the provider name in the connection string. `Jet` exists only for 32-bit programs."
+    - "Check the bitness of the program and of the installed Office or driver package."
+    - "Ask what is really needed. Often it is only one sheet that is read once a day."
+  fix: "Install the driver with the same bitness as the program. In the long run, ask for a CSV file or use a library that reads the file directly."
+  trap: "Installing the second bitness next to an existing Office with force. It can damage the Office installation."
+  prove: "Read the same file on a computer without your development tools."
+  lessons: [vbnet-dependencies, vbnet-ado-net]
+  references: [vb-config]
+- id: config-failed
+  group: start
+  title: Configuration system failed to initialize
+  match: ["configuration system failed", "configurationerrors", "unrecognized configuration section"]
+  words: "config settings app.config xml damaged start"
+  reproduced: false
+  means: "A `.config` file is not valid XML or has a wrong order. Also a damaged `user.config` in the profile of one user can cause it."
+  check:
+    - "Read the inner exception. It names the file and the line."
+    - "If only one user has the problem, look for `user.config` under `%LocalAppData%`."
+    - "In `app.config`, `<configSections>` must be the first element."
+  fix: "Repair the line. For a damaged `user.config`, make a copy and rename the file. The program then creates a new one with the default values."
+  trap: "Reinstalling the program. The file in the user's profile stays, and so does the error."
+  prove: "Start the program as this user and as a second one."
+  lessons: [vbnet-dependencies]
+  references: [vb-config]
+- id: only-at-customer
+  group: start
+  title: It works on my machine, but not at the customer
+  match: ["works on my machine"]
+  words: "customer production other computer install deployment server only one user rights"
+  reproduced: false
+  means: "The code is the same, so something around it is different: version, configuration, regional settings, rights, bitness or data."
+  check:
+    - "Ask for the exact time, the full message and the program version. Then open *Event Viewer > Windows Logs > Application* for that time."
+    - "Compare the installed `.config` file with yours."
+    - "Check whether the program writes into its own folder. Normal users may not write to *Program Files*."
+    - "Test with a normal user account, not as administrator."
+  fix: "Change one difference at a time on your computer until the error appears there too. Then you have found the cause, and not only a possibility."
+  change:
+    before: { code: "File.AppendAllText(\"log.txt\", message)" }
+    action: "write where users may write"
+    after: { code: "Dim folder = Path.Combine(Environment.GetFolderPath(\n    Environment.SpecialFolder.LocalApplicationData), \"TicketDesk\")\nDirectory.CreateDirectory(folder)\nFile.AppendAllText(Path.Combine(folder, \"log.txt\"), message)" }
+    why: "A file name without a folder depends on where the program was started from."
+  trap: "Giving all users administrator rights. The error disappears, and a security problem begins."
+  prove: "Make the error appear and disappear by changing only this one thing."
+  lessons: [vbnet-production-errors, vbnet-dependencies]
+  references: [vb-config, vb-formats]
+- id: cross-thread
+  group: window
+  title: "Cross-thread operation not valid: Control accessed from a thread other than the thread it was created on"
+  match: ["cross-thread", "different thread owns it", "other than the thread it was created on"]
+  words: "background thread timer control update"
+  reproduced: false
+  means: "A background thread or timer changes a control. Only the UI thread may do that."
+  check:
+    - "Look at the call stack. Which `Thread`, `Task.Run`, `System.Timers.Timer` or `BackgroundWorker` started this code?"
+    - "Find out what the background work returns. The control should receive only this result."
+  fix: "Let the background work return data, and use `Await`. The lines after `Await` run on the UI thread again. In older code, `Me.BeginInvoke` or the event `RunWorkerCompleted` does the same job."
+  change:
+    before: { code: "Task.Run(Sub() Grid.DataSource = LoadTickets())" }
+    action: "return data, then show it"
+    after: { code: "Dim tickets = Await Task.Run(Function() LoadTickets())\nGrid.DataSource = tickets" }
+    why: "The slow part runs in the background, and the control is changed on its own thread."
+  trap: "Setting `CheckForIllegalCrossThreadCalls = False`. It switches off the warning, and the window then fails at random."
+  prove: "Repeat the action 20 times in a row and close the window while it is running."
+  lessons: [vbnet-async, vbnet-windows-forms]
+  references: [vb-async]
+- id: frozen-window
+  group: window
+  title: The window freezes or shows (Not Responding)
+  match: ["not responding", "contextswitchdeadlock"]
+  words: "freeze frozen hang hangs hung stuck screen blocked unresponsive loading waiting"
+  reproduced: false
+  means: "The UI thread is busy or waits. If it recovers, something is slow. If it never recovers, two parts probably wait for each other."
+  check:
+    - "Reproduce it in Visual Studio, choose *Debug > Break All* and look at the main thread in the *Call Stack*. The line on top is the place."
+    - "If it is `.Result`, `.Wait()` or `GetAwaiter().GetResult()`, it is probably a deadlock."
+    - "If it is a database call, measure the query first."
+  fix: "Make the call asynchronous from the handler down to the database, and turn the button off while it runs. Also make a slow query faster, because `Await` only hides the waiting time."
+  change:
+    before: { code: "Dim items = _repository.LoadAsync().Result" }
+    action: "`Await` all the way"
+    after: { code: "Dim items = Await _repository.LoadAsync()" }
+    why: "`.Result` blocks the thread that the loading needs to finish."
+  trap: "Adding `Application.DoEvents()`. The user can then click again, and the same handler runs twice inside itself."
+  prove: "Move the window while the data loads, and measure the time before and after."
+  lessons: [vbnet-async, vbnet-performance]
+  references: [vb-async]
+- id: runs-twice
+  group: window
+  title: A record is saved twice, or a handler runs more and more often
+  match: ["saved twice", "fires twice", "runs twice"]
+  words: "double duplicate twice click event handler"
+  reproduced: false
+  means: "Either the user clicked twice, or the handler was connected more than once."
+  check:
+    - "Set a breakpoint in the handler. Do you see one click with two calls, or two clicks?"
+    - "Search for `AddHandler` with this event. Is it in a method that runs again, such as a refresh?"
+    - "Check for `Handles Save.Click` **and** `AddHandler Save.Click` for the same procedure."
+  fix: "Connect a handler once, or remove it before you add it again. For double clicks, turn the button off during the work and protect the table with a unique key."
+  change:
+    before: { code: "Private Sub RefreshView()\n    AddHandler _timer.Tick, AddressOf OnTick\nEnd Sub" }
+    action: "connect once"
+    after: { code: "Public Sub New()\n    InitializeComponent()\n    AddHandler _timer.Tick, AddressOf OnTick\nEnd Sub" }
+    why: "Every call of `RefreshView` added one more handler."
+  trap: "Ignoring a second call within one second. On a slow day, the second call comes later."
+  prove: "Refresh ten times and count the calls. Then double-click quickly and count the records."
+  lessons: [vbnet-events, vbnet-windows-forms]
+  references: [vb-classes]
+- id: memory-grows
+  group: window
+  title: "Memory grows all day, or: Error creating window handle"
+  match: ["error creating window handle", "outofmemory", "generic error occurred in gdi", "parameter is not valid"]
+  words: "memory leak ram slow evening restart grows gdi handle"
+  reproduced: false
+  means: "Objects are never released. Closed forms are still connected to a long-lived object, or fonts, images and dialogs are not disposed."
+  check:
+    - "In Task Manager, *Details*, add the columns *GDI objects* and *USER objects*. Open and close one form 20 times. Do the numbers return?"
+    - "Count `AddHandler` and `RemoveHandler`. Look first at handlers on `Shared` events and on the main form."
+    - "Look for `ShowDialog` without `Using`, and for `New Font`, `New Bitmap` or `New Pen` in `Paint` handlers."
+  fix: "Remove the handler when the form closes, and put disposable objects into `Using`."
+  change:
+    before: { code: "Dim dialog As New TicketDialog()\ndialog.ShowDialog()" }
+    action: "`Using`"
+    after: { code: "Using dialog As New TicketDialog()\n    dialog.ShowDialog()\nEnd Using" }
+    why: "A form that was opened with `ShowDialog` is only hidden when the user closes it. It is not disposed automatically."
+  trap: "Calling `GC.Collect()` in a timer. It cannot release objects that are still connected."
+  prove: "Open and close the form 20 times. The two numbers must be nearly the same as before."
+  lessons: [vbnet-performance, vbnet-events]
+  references: [vb-errors]
+- id: sql-not-reachable
+  group: data
+  title: A network-related or instance-specific error occurred while establishing a connection to SQL Server
+  match: ["network-related or instance-specific", "server was not found or was not accessible"]
+  words: "connection connect server network offline vpn firewall"
+  reproduced: true
+  means: "The program did not reach a SQL Server at all. User name, password and SQL text do not matter yet."
+  check:
+    - "Read the connection string that is really used on this computer, not the one in the source code."
+    - "Test the network: `Test-NetConnection dbserver -Port 1433` in PowerShell."
+    - "For a name such as `SERVER\\SQLEXPRESS`, the service *SQL Server Browser* must run, or you need the port."
+    - "Has something changed: server name, firewall, VPN?"
+  fix: "Correct the server name, the port or the firewall. Show the server name in the log when the program starts, but never the password."
+  trap: "Increasing the timeout. The user then only waits longer for the same message."
+  prove: "Connect from the user's computer with the user's account."
+  lessons: [vbnet-ado-net, vbnet-production-errors]
+  references: [ports, vb-config]
+- id: login-failed
+  group: data
+  title: "Login failed for user"
+  match: ["login failed for user", "cannot open database .* requested by the login"]
+  words: "login password permission access denied user account"
+  reproduced: true
+  means: "The server was reached, but it does not accept this account, or the account may not use this database."
+  check:
+    - "Which name is in the message? With Windows authentication, a service or website uses its own account, not yours."
+    - "The error log of SQL Server contains the exact reason. The client gets only the short message."
+    - "Did the password expire, or was the database restored on another server?"
+  fix: "Give the right account the smallest rights that it needs. Prefer Windows authentication, because no password is then stored in a file."
+  change:
+    before: { code: "Server=db1;Database=Tickets;User Id=sa;Password=…" }
+    action: "Windows authentication"
+    after: { code: "Server=db1;Database=Tickets;Integrated Security=true" }
+    why: "`sa` may do everything on the server. An application needs only its own tables."
+  trap: "Using `sa` for the program because it works at once."
+  prove: "Test with the account that is used in production, and check that it cannot delete tables."
+  lessons: [vbnet-ado-net, vbnet-dependencies]
+  references: [vb-config]
+- id: certificate
+  group: data
+  title: The certificate chain was issued by an authority that is not trusted
+  match: ["certificate chain", "pre-login handshake", "ssl provider"]
+  words: "ssl tls encrypt encryption certificate trusted"
+  reproduced: false
+  means: "The connection is encrypted, and the program does not trust the certificate of the server. It often appears after a change from `System.Data.SqlClient` to `Microsoft.Data.SqlClient`, because version 4.0 turned encryption on by default."
+  check:
+    - "Which client library and version does the program use, and since when?"
+    - "Does the server have a certificate from an authority that your computers trust? The name must match, too."
+  fix: "Install a trusted certificate on the server. `TrustServerCertificate=true` is acceptable for a local test database."
+  trap: "Writing `Encrypt=false` or `TrustServerCertificate=true` into the production settings and forgetting it. Somebody in the network could then read or change the data."
+  prove: "Connect with encryption on, and without `TrustServerCertificate`."
+  lessons: [vbnet-ado-net, vbnet-modernization]
+  references: [vb-config, vb-migration-changes]
+- id: pool-timeout
+  group: data
+  title: Timeout expired … prior to obtaining a connection from the pool
+  match: ["obtaining a connection from the pool", "max pool size"]
+  words: "connection pool timeout open connections leak"
+  reproduced: true
+  means: "All connections are in use. Usually some code opens connections and does not close them, often after an error or an early `Return`."
+  check:
+    - "Search for `.Open()` and look for `Using` around it. Every place without `Using` is a suspect."
+    - "Look for functions that return an open `SqlDataReader`."
+    - "Does the problem disappear after a restart and return after some hours? That fits a leak."
+  fix: "Put connection, command and reader into `Using`. Open late and close early."
+  change:
+    before: { code: "connection.Open()\nDim name = CStr(command.ExecuteScalar())\nconnection.Close()" }
+    action: "`Using`"
+    after: { code: "Using connection As New SqlConnection(_connectionString)\n    connection.Open()\n    …\nEnd Using" }
+    why: "If `ExecuteScalar` fails, the line with `Close` is never reached. `Using` closes in every case."
+  trap: "Increasing `Max Pool Size`. The error only comes later, and the database has more work."
+  prove: "Set `Max Pool Size=5` on your computer and repeat the action 20 times. A leak then fails at once."
+  lessons: [vbnet-ado-net, vbnet-performance]
+  references: [vb-errors, vb-config]
+- id: slow-query
+  group: data
+  title: Execution Timeout Expired, or a list needs many seconds
+  match: ["execution timeout expired", "timeout period elapsed prior to completion"]
+  words: "slow report list loading takes long seconds performance query timeout"
+  reproduced: true
+  means: "The database did not finish within the limit, which is 30 seconds by default. The query is slow, another transaction blocks it, or the program sends far too many queries."
+  check:
+    - "Count the queries for one click. More than ten for one list is suspicious."
+    - "Run the same query with the same values in a database tool. Slow there as well: look at the execution plan. Fast there: look for blocking."
+    - "Is a transaction open while a message box waits for the user?"
+  fix: "Replace a query inside a loop by one query with `JOIN`. Add an index for the columns in `WHERE`. Keep transactions short."
+  change:
+    before: { code: "For Each order In orders\n    order.Total = LoadTotal(order.Id)\nNext" }
+    action: "one query for all"
+    after: { code: "SELECT o.id, SUM(l.price)\nFROM orders o JOIN order_line l ON l.order_id = o.id\nGROUP BY o.id" }
+    why: "In our test with 2,000 orders, 2,001 queries needed about 1.9 seconds and one query about 0.01 seconds, even without a network in between."
+  trap: "Setting `CommandTimeout = 0`. The program then waits for ever."
+  prove: "Write down the time and the number of queries before and after, with as much data as in production."
+  lessons: [vbnet-performance, indexing]
+  references: [sql-index, sql-joins]
+- id: open-datareader
+  group: data
+  title: There is already an open DataReader associated with this Connection
+  match: ["already an open datareader"]
+  words: "reader connection open shared global"
+  reproduced: true
+  means: "The code sends a second command on a connection whose reader is still open. Old programs often share one global connection, so the second command may be in a completely different form."
+  check:
+    - "Search for a `Public` or `Shared` connection in a module."
+    - "Does a loop over a reader call another query?"
+    - "Does a timer use the same connection?"
+  fix: "Read all rows into a list, close the reader, and then continue. Give every operation its own connection. The pool makes this fast."
+  change:
+    before: { code: "Module Db\n    Public Con As New SqlConnection(…)\nEnd Module" }
+    action: "a new connection for every operation"
+    after: { code: "Using connection As New SqlConnection(_connectionString)\n    connection.Open()\n    …\nEnd Using" }
+    why: "Forms and timers no longer disturb each other, and one broken connection does not stop the whole program."
+  trap: "Adding `MultipleActiveResultSets=true` as the only change. The message disappears, but one shared connection is still used by everything."
+  prove: "Open two forms at the same time while the timer runs."
+  lessons: [vbnet-ado-net, vbnet-data-safety]
+  references: [vb-config, sql-joins]
+- id: quote-breaks-sql
+  group: data
+  title: "Incorrect syntax near … when a name contains an apostrophe"
+  match: ["incorrect syntax near", "unclosed quotation mark"]
+  words: "apostrophe quote sql injection search name o'brien"
+  reproduced: true
+  means: "The SQL text is joined with user input. The name O'Brien ends the text too early. This is also a serious security hole, because somebody can type SQL into the field."
+  check:
+    - "Search for `\"SELECT`, `\"UPDATE`, `\"INSERT` and `\"DELETE` followed by `&`. The health check script counts these places."
+    - "Start with the places that receive text from outside: search fields, imports, login."
+  fix: "Use parameters. It is the same amount of work as doubling apostrophes, and it is safe."
+  change:
+    before: { code: "command.CommandText =\n    \"SELECT id FROM customer WHERE name = '\" & NameBox.Text & \"'\"" }
+    action: "use a parameter"
+    after: { code: "command.CommandText = \"SELECT id FROM customer WHERE name = @name\"\ncommand.Parameters.Add(\"@name\", SqlDbType.NVarChar, 50).Value = NameBox.Text" }
+    why: "The name is sent as data and can never become part of the command."
+  trap: "Replacing `'` by `''` in this one place. The next developer forgets it, and numbers without quotation marks stay open to attack."
+  prove: "Search for `O'Brien` and for `' OR '1'='1`. The second must find nothing."
+  lessons: [vbnet-ado-net, input-validation]
+  references: [sql-injection, vb-strings]
+- id: truncated
+  group: data
+  title: String or binary data would be truncated
+  match: ["would be truncated"]
+  words: "too long text length column save"
+  reproduced: true
+  means: "A text is longer than its column. Newer versions of SQL Server name the column and the value, older ones do not."
+  check:
+    - "Compare the maximum length of the text box with the column."
+    - "Look at imports and at generated text, such as an error message that is saved."
+  fix: "Decide with the users whether the column must be longer. Limit the input with `MaxLength`, so that the user sees it while typing."
+  change:
+    before: { code: "cmd.Parameters.AddWithValue(\"@title\", TitleBox.Text)" }
+    action: "check the length first"
+    after: { code: "If TitleBox.TextLength > 100 Then\n    Errors.SetError(TitleBox, \"100 characters at most\")\n    Return\nEnd If" }
+    why: "The user can correct the text, instead of losing it with an error message."
+  trap: "Cutting the text silently with `Left(…)`. An address or part number is then wrong, and nobody knows."
+  prove: "Save a text with exactly the maximum length, and one with a character more."
+  lessons: [vbnet-data-safety, vbnet-windows-forms]
+  references: [vb-strings]
+- id: concurrency
+  group: data
+  title: "Concurrency violation, or: my change has disappeared"
+  match: ["concurrency violation", "affected 0 of the expected 1"]
+  words: "overwritten overwrite lost change changes edit same record two users disappeared"
+  reproduced: true
+  means: "Two people edited the same record. With the message, the program noticed it. Without a message, the last one to save silently overwrote the other."
+  check:
+    - "Open the same record on two computers, change different fields and save both. What is stored?"
+    - "Look at the `WHERE` part of the `UPDATE`. Does it contain only the key, or also a version?"
+  fix: "Add a `rowversion` column, read it together with the record, and compare it when you save. If no row was changed, load the record again and show the user both versions."
+  change:
+    before: { code: "UPDATE ticket SET note = @note\nWHERE number = @number" }
+    action: "compare the version"
+    after: { code: "UPDATE ticket SET note = @note\nWHERE number = @number AND version = @version" }
+    why: "If somebody saved in the meantime, the version is different and no row is changed. The program can see that."
+  trap: "Catching the error and saving again without the check. This is exactly the silent overwrite."
+  prove: "Repeat the test with two computers. The second user must be told."
+  lessons: [vbnet-data-safety, transactions]
+  references: [sql-transactions-ref]
+- id: deadlock
+  group: data
+  title: Transaction was deadlocked … and has been chosen as the deadlock victim
+  match: ["deadlock victim", "was deadlocked"]
+  words: "deadlock lock blocked nightly job"
+  reproduced: true
+  means: "Two transactions each hold something that the other one needs. The database stops one of them. Nothing of this transaction is saved."
+  check:
+    - "Which two actions run at the same time? Often it is a nightly job and a user."
+    - "Do both change the same tables in a different order?"
+    - "Is a transaction long, or does it wait for a user or a web service?"
+  fix: "Change tables in the same order everywhere, and keep transactions short. Repeat the **whole** transaction two or three times after error number 1205."
+  trap: "Repeating only the last command. The earlier commands of the transaction were taken back."
+  prove: "Run both actions in a loop at the same time for some minutes."
+  lessons: [vbnet-data-safety, transactions]
+  references: [sql-transactions-ref]
+- id: designer-fails
+  group: tools
+  title: The Windows Forms designer does not open a form
+  match: ["designer (could not|cannot|can't) be (shown|loaded)", "designer loader", "none of the classes within it can be designed"]
+  words: "designer design form open visual studio white screen of death"
+  reproduced: false
+  means: "Visual Studio runs parts of your form at design time. A missing control, code in a constructor or a 32-bit component stops it. Visual Studio has been a 64-bit program since version 2022."
+  check:
+    - "Build the solution first. The designer needs the compiled controls."
+    - "Read the call stack in the designer message. It names the control."
+    - "Did it start after a Visual Studio update? Then look for 32-bit components, such as ActiveX controls."
+    - "Look for database access in the constructor or in `Load` of a control."
+  fix: "Repair the reference or protect code that must not run at design time. For .NET Framework projects with 32-bit components, Visual Studio 17.9 or later offers the *out-of-process designer*."
+  change:
+    before: { code: "Public Sub New()\n    InitializeComponent()\n    LoadCustomers()\nEnd Sub" }
+    action: "load later"
+    after: { code: "Protected Overrides Sub OnLoad(e As EventArgs)\n    MyBase.OnLoad(e)\n    If Not DesignMode Then LoadCustomers()\nEnd Sub" }
+    why: "The designer creates the control as well. It must not need a database for that."
+  trap: "Editing `.Designer.vb` by hand to remove the control. The next time the designer saves, code can be lost. Commit to Git before you touch this file."
+  prove: "Close Visual Studio, build again and open the form."
+  lessons: [vbnet-windows-forms, vbnet-dependencies]
+  references: [vb-config]
+- id: build-after-clone
+  group: tools
+  title: "A fresh copy does not build: type is not defined, or reference could not be resolved"
+  match: ["type .* is not defined", "bc30002", "could not resolve this reference", "namespace or type specified in the imports"]
+  words: "build compile errors clone missing reference new computer"
+  reproduced: false
+  means: "The source is not complete. Something exists only on the computer of a former colleague: a DLL, a package source, an SDK or a licence."
+  check:
+    - "Look at the **first** error, not at all 300. The others often follow from it."
+    - "Run *Restore NuGet Packages*. Is a private package source missing?"
+    - "Search the project files for `<HintPath>` that points outside the repository, such as `C:\\Tools`."
+    - "Does the project need a control library with a licence, or an older *targeting pack* for .NET Framework?"
+  fix: "Put free DLLs into a folder of the repository or, better, use packages. Write down everything that must be installed. The build must work on a second computer."
+  change:
+    before: { code: "<HintPath>C:\\Users\\old.colleague\\libs\\Scanner.dll</HintPath>" }
+    action: "keep it with the source"
+    after: { code: "<HintPath>..\\lib\\Scanner.dll</HintPath>" }
+    why: "The path now works for everybody who copies the repository."
+  trap: "Removing the reference and the code that needs it, so that it compiles. You may remove a feature that is used once a year."
+  prove: "Clone into a new folder, or on another computer, and build without any manual step."
+  lessons: [vbnet-unknown-code, vbnet-dependencies]
+  references: [vb-cli, git-daily]
+- id: webforms-reset
+  group: web
+  title: Web Forms page forgets what the user typed or selected
+  match: ["ispostback"]
+  words: "dropdown selection reset postback page forgets aspx asp.net"
+  reproduced: false
+  means: "`Page_Load` runs for **every** request, also when a button is clicked. It fills the list again before the click event runs, so the selection is lost."
+  check:
+    - "Look into `Page_Load` for `DataBind` without `If Not IsPostBack`."
+    - "Are controls created in code? They must be created again on every request, before their values are read."
+  fix: "Fill controls only on the first request."
+  change:
+    before: { code: "Protected Sub Page_Load(…) Handles Me.Load\n    OwnerList.DataSource = LoadOwners()\n    OwnerList.DataBind()\nEnd Sub" }
+    action: "only on the first request"
+    after: { code: "Protected Sub Page_Load(…) Handles Me.Load\n    If Not IsPostBack Then\n        OwnerList.DataSource = LoadOwners()\n        OwnerList.DataBind()\n    End If\nEnd Sub" }
+    why: "On a click, ASP.NET restores the values by itself. The code must not overwrite them."
+  trap: "Saving every value in `Session` to repair it. Two open tabs of the same user then overwrite each other."
+  prove: "Select a value, click a button that does something else, and check the selection."
+  lessons: [vbnet-wpf-webforms]
+  references: [vb-control]
+- id: viewstate-mac
+  group: web
+  title: Validation of viewstate MAC failed
+  match: ["viewstate mac", "viewstate is invalid"]
+  words: "viewstate machinekey web farm"
+  reproduced: false
+  means: "The page was created with one key and sent back to a server that uses another one. It happens with several servers, or after a restart if keys are created automatically."
+  check:
+    - "Are there several web servers? Do all of them have the same `<machineKey>`?"
+    - "Did the application restart between showing the page and the click?"
+  fix: "Use the same fixed `<machineKey>` on all servers, and treat it like a password: not in the repository, and encrypted in the configuration."
+  trap: "Setting `EnableViewStateMac=\"false\"`. The check protects against changed data and attacks."
+  prove: "Open the page, restart the application, and then click the button."
+  lessons: [vbnet-wpf-webforms, sensitive-data]
+  references: [vb-config]
+- id: session-lost
+  group: web
+  title: Users are logged out or lose their data without a reason
+  match: ["session (state )?(has )?(expired|lost|timed out)"]
+  words: "session logged out login again web asp.net"
+  reproduced: false
+  means: "Session data is stored in the memory of the web application by default (`InProc`). Every restart of the application deletes it."
+  check:
+    - "Look for restarts in the event log at the same time. A saved `Web.config` or a change in `bin` also restarts the application."
+    - "Did somebody deploy during working hours? Does a virus scanner touch the files?"
+    - "Are there several servers without a shared session store?"
+  fix: "Store the session in SQL Server or the State Server, and keep only small, serializable values in it. Deploy at quiet times."
+  trap: "Increasing the session timeout. A restart does not care about it."
+  prove: "Log in, save `Web.config` on the test server, and continue working."
+  lessons: [vbnet-wpf-webforms, logging]
+  references: [vb-config]
+- id: wpf-empty
+  group: window
+  title: A WPF window shows empty fields and no error
+  match: ["bindingexpression path error", "cannot find source for binding", "system\\.windows\\.data error"]
+  words: "wpf xaml binding empty blank field not updating"
+  reproduced: false
+  means: "A binding has failed. WPF does not throw an exception. It writes a line to the output and leaves the field empty."
+  check:
+    - "Open *Debug > Windows > XAML Binding Failures*, or search the Output window for `BindingExpression path error`."
+    - "Compare the spelling of the path with the property. It must be a `Public Property`, not a field."
+    - "Is `DataContext` set, and to the object you expect?"
+    - "If the first value appears but changes do not, `INotifyPropertyChanged` is missing."
+  fix: "Correct the path or the `DataContext`, and announce changes with `PropertyChanged`."
+  change:
+    before: { code: "Public Title As String" }
+    action: "make it a property"
+    after: { code: "Public Property Title As String" }
+    why: "WPF binds only to properties. A field with the right name is not found."
+  trap: "Setting the text from code-behind for this one field. Now two places decide what the field shows."
+  prove: "Change the value while the window is open. The list of binding failures must stay empty."
+  lessons: [vbnet-wpf-webforms]
+  references: [vb-classes]
+- id: after-migration
+  group: tools
+  title: After the move to modern .NET, it compiles but behaves differently
+  match: ["no data is available for encoding", "binaryformatter", "platformnotsupported", "error occurred trying to start process"]
+  words: "migration upgrade modern .net 10 different behaviour after moving"
+  reproduced: true
+  means: "Some parts exist on both platforms with the same name but other defaults. The compiler cannot see this."
+  check:
+    - "Links do not open: `Process.Start` with an address needs `UseShellExecute = True` now."
+    - "*No data is available for encoding 1252*: old Windows text encodings must be registered."
+    - "Special characters in files look wrong: `Encoding.Default` is now UTF-8."
+    - "*BinaryFormatter serialization and deserialization have been removed*: files or settings use an old format."
+  fix: "Repair each place and compare the results of both versions with real files. The reference *What changes silently* lists the most common ones."
+  change:
+    before: { code: "Process.Start(\"https://example.com\")" }
+    action: "open it with the browser"
+    after: { code: "Process.Start(New ProcessStartInfo(\"https://example.com\") With {\n    .UseShellExecute = True})" }
+    why: "On .NET Framework, `UseShellExecute` was `True` by default. On modern .NET it is `False`."
+  trap: "Trusting a green build. These errors appear only when somebody uses the function."
+  prove: "Run the old and the new version with the same input files and compare the output files."
+  lessons: [vbnet-modernization, vbnet-safe-change]
+  references: [vb-migration-changes]

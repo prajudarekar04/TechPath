@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { TIER, subjectById, topicHref, type Topic } from '../lib/content'
 
-/** Renders `code` and **bold** inside content strings. Everything else is plain text. */
+/** Renders `code`, **bold**, *names of menus* and links to sample files, such as [text](samples/file.ps1), inside content strings. Everything else is plain text. */
 export function Rich({ children }: { children: string }) {
-  return <>{children.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((p, i) =>
+  return <>{children.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^\s*](?:[^*`]*[^\s*`])?\*|\[[^\]]+\]\(samples\/[\w.-]+\))/g).map((p, i) =>
     p.length > 2 && p.startsWith('`') && p.endsWith('`') ? <code key={i} className="code-inline">{p.slice(1, -1)}</code>
       : p.length > 4 && p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong>
-        : <Fragment key={i}>{p}</Fragment>)}</>
+        : p.length > 2 && p.startsWith('*') && p.endsWith('*') ? <em key={i}>{p.slice(1, -1)}</em>
+          : p.startsWith('[') && p.endsWith(')') && p.includes('](samples/') ? <a key={i} className="link" href={p.slice(p.indexOf('](') + 2, -1)} download>{p.slice(1, p.indexOf(']('))}</a>
+            : <Fragment key={i}>{p}</Fragment>)}</>
 }
 
 export function PageHeader({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {

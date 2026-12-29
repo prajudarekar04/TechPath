@@ -19,5 +19,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 12. Every lesson has two question lists: `basics` and `quiz` (shown as *Real-world*). `LEVELS` in `src/lib/content.ts` names them. The level of a subject quiz is in the address: `/quizzes/rag?level=real`.
 13. The tabs below the header are shown on overview pages only. `isDetail` in `src/lib/nav.ts` lists the pages about one single thing.
 14. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
+15. `src/lib/problems.ts` finds entries of `content/problems.yaml` for a pasted error message: first by the patterns in `match`, then by words. `src/pages/ProblemFinder.tsx` shows the list and one problem (`/fix/<id>`).
+16. `maintain` of a subject in `content/subjects.yaml` adds the box with a second entrance to its page.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

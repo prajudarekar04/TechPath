@@ -192,6 +192,7 @@ Do not use the names for facts of the past, such as "Versions 4.5.2, 4.6 and 4.6
 | `architecture.yaml` | Boxes and connections of the Architecture Explorer |
 | `mindmaps.yaml`, `connections.yaml` | Mind maps, and the links in How concepts connect |
 | `walkthroughs.yaml` | Step-by-step walkthroughs |
+| `problems.yaml` | VB.NET problem finder: `match` (patterns for the error text, small letters), `words` (how people describe it), `means`, `check`, `fix`, `change` (optional), `trap` (the repair that makes it worse), `prove`, and `reproduced`: `true` only if you caused the problem in a test |
 | `labs.yaml` | Match, arrange and scenario exercises |
 | `databases-compare.yaml` | The database comparison |
 | `project.yaml` | The ten versions of SmartDesk |

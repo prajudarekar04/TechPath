@@ -29,6 +29,7 @@ const labs = parse(fs.readFileSync(path.join(root, 'content/labs.yaml'), 'utf8')
 const refFiles = fs.readdirSync(path.join(root, 'content/reference')).filter((f) => !f.startsWith('_'))
 const categories = parse(fs.readFileSync(path.join(root, 'content/reference/_categories.yaml'), 'utf8'))
 const refs = refFiles.flatMap((f) => parse(fs.readFileSync(path.join(root, 'content/reference', f), 'utf8')))
+const finder = parse(fs.readFileSync(path.join(root, 'content/problems.yaml'), 'utf8'))
 const cases = parse(fs.readFileSync(path.join(root, 'content/case-studies.yaml'), 'utf8'))
 const lessonOf = (t) => parse(fs.readFileSync(path.join(root, `content/topics/${t.subject}/${t.id}.yaml`), 'utf8'))
 const lessons = subjects.flatMap((s) => s.topics.map((t) => lessonOf({ ...t, subject: s.id })))
@@ -81,7 +82,7 @@ const collect = async (p) => { for (const h of await p.locator('a[href]').evalua
 
 const routes = ['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
   '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
-  '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes']
+  '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes']
 
 const jobs = [
   ...[0, 1, 2].flatMap((k) => [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }]].map(([size, opts]) => [`pages on ${size}, part ${k + 1}`, async (p) => {
@@ -301,7 +302,26 @@ const jobs = [
     await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
     ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
     const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
-    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="#/"]').first().isVisible(), `${to} has no way back`) }
+    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 1], ['/reference', 1], ['/reference?c=vbnet', 1], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs) ok(await p.locator('main a[href^="#/"]').first().isVisible(), `${to} has no way back`) }
+  }],
+  ['problem finder', async (p) => {
+    await p.go('/subjects/vbnet'); await p.getByRole('link', { name: 'I have an error or a strange behaviour' }).click(); await p.getByRole('heading', { level: 1, name: 'VB.NET problem finder' }).waitFor()
+    const box = p.getByLabel('Paste an error message'), found = p.getByTestId('found').locator('a'), status = p.getByRole('status').filter({ hasText: /./ })
+    const samples = [
+      ['System.NullReferenceException: Object reference not set to an instance of an object.\n   at Orders.MainForm.Save_Click(Object sender, EventArgs e) in C:\\src\\MainForm.vb:line 88', 'null-reference'],
+      ["Could not load file or assembly 'Newtonsoft.Json, Version=6.0.0.0' or one of its dependencies. (Exception from HRESULT: 0x80131040)", 'assembly-mismatch'],
+      ['An attempt was made to load a program with an incorrect format. (Exception from HRESULT: 0x8007000B)', 'wrong-bitness'], ['Execution Timeout Expired.  The timeout period elapsed prior to completion of the operation', 'slow-query'],
+      ['Timeout expired.  The timeout period elapsed prior to obtaining a connection from the pool.', 'pool-timeout'], ["Conversion from type 'DBNull' to type 'String' is not valid.", 'dbnull'], ['Conversion from string "25/12/2026" to type \'Date\' is not valid.', 'conversion-failed'],
+      ["Cross-thread operation not valid: Control 'Grid' accessed from a thread other than the thread it was created on.", 'cross-thread'], ['Transaction (Process ID 71) was deadlocked on lock resources with another process', 'deadlock'],
+      ['screen hangs when loading data', 'frozen-window'], ['user changes get overwritten', 'concurrency'], ['excel not installed', 'com-not-registered'],
+    ]
+    for (const [text, id] of samples) { await box.fill(text); ok(await found.first().waitFor().then(() => p.waitForFunction((i) => document.querySelector('[data-testid=found] a')?.getAttribute('href') === `#/fix/${i}`, id, { timeout: 3000 })).then(() => true, () => false), `problem finder: "${text.slice(0, 40)}" does not lead to ${id}`) }
+    await box.fill('xyzzy'); await p.getByText('No match.').waitFor(); ok(await found.count() === 0, 'problem finder shows something for nonsense'); ok(await status.count() === 1, 'no status text')
+    await box.fill('was deadlocked'); await found.first().click(); await p.getByRole('heading', { name: 'The repair that makes it worse' }).waitFor(); ok(!p.url().includes('was'), 'pasted text is in the address')
+    await p.getByRole('link', { name: 'VB.NET problem finder' }).first().click(); ok(await box.inputValue() === 'was deadlocked', 'text is lost on the way back'); ok(await p.evaluate(() => !JSON.stringify({ ...localStorage, ...sessionStorage }).includes('deadlocked')), 'pasted text is stored')
+    const file = await p.getByRole('link', { name: 'Download the health check' }).evaluate((a) => a.href); ok(await p.evaluate(async (u) => (await (await fetch(u)).text()).includes('VB.NET HEALTH CHECK'), file), 'health check is missing')
+    await p.go('/topics/vbnet-unknown-code?open=how'); ok(await p.getByRole('link', { name: 'health check script' }).evaluate((a) => a.href) === file, 'wrong script link in the lesson')
+    await p.go('/fix/unknown'); ok(await p.getByText('This page does not exist').isVisible(), 'unknown problem')
   }],
   ['phone menu', async (p) => {
     await p.go('/'); await p.getByRole('button', { name: 'Open menu' }).click()

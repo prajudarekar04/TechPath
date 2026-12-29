@@ -161,6 +161,7 @@ function checkReferences() {
   return all
 }
 
+const GROUPS = ['errors', 'data', 'results', 'start', 'window', 'web', 'tools']
 const figures = new Set()
 let changes = 0, count = 0, refCount = 0
 for (const [id, t] of topics) {
@@ -192,6 +193,18 @@ if (!only) {
   const unique = (name, list) => { const ids = list.map((x) => x.id); ids.forEach((id, i) => { if (ids.indexOf(id) !== i) errors.push(`${name}: ${id} is used twice`) }) }
   const paths = read('paths.yaml') ?? []; unique('paths', paths)
   paths.forEach((p) => { p.topics.forEach((t) => ref(`path ${p.id}`, t)); for (const k of ['title', 'for', 'outcome']) if (!isStr(p[k])) errors.push(`path ${p.id}: ${k} must be text`) })
+  const problems = read('problems.yaml') ?? []; unique('problems', problems)
+  for (const x of problems) {
+    const E = (m) => errors.push(`problem ${x.id}: ${m}`)
+    for (const k of ['title', 'words', 'means', 'fix', 'trap', 'prove']) if (!isStr(x[k])) E(`${k} must be text`)
+    if (!GROUPS.includes(x.group)) E(`unknown group ${x.group}`)
+    if (typeof x.reproduced !== 'boolean') E('reproduced must be true or false')
+    if (!(x.check?.length >= 2 && x.check.length <= 5) || !x.check.every(isStr)) E('check needs 2-5 texts')
+    if (!x.match?.length) E('match needs at least one pattern')
+    x.match?.forEach((m) => { try { new RegExp(m); if (m !== m.toLowerCase()) E(`write ${m} in small letters`) } catch { E(`bad pattern ${m}`) } })
+    if (x.change) checkChange({ title: x.title, ...x.change }, E)
+    x.lessons.forEach((t) => ref(`problem ${x.id}`, t)); x.references.forEach((r) => { if (!refs.has(r)) E(`unknown reference ${r}`) })
+  }
   const cases = read('case-studies.yaml') ?? []; unique('case studies', cases)
   cases.forEach((c) => {
     c.topics.forEach((t) => ref(`case study ${c.id}`, t))

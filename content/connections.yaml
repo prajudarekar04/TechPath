@@ -28,4 +28,7 @@
 - { from: vbnet-windows-forms, verb: reacts to, to: vbnet-events, why: "Every click arrives as an event, and a handler answers it." }
 - { from: vbnet-async, verb: keeps usable, to: vbnet-windows-forms, why: "While a handler awaits, the window can still draw and react." }
 - { from: vbnet-ado-net, verb: sends, to: sql-revision, why: "A command carries SQL text and parameters to the database." }
+- { from: vbnet-safe-change, verb: needs a place from, to: vbnet-unknown-code, why: "First you find the line that does the work, and then you change it safely." }
+- { from: vbnet-production-errors, verb: often ends at, to: vbnet-dependencies, why: "Many errors at the customer come from settings, DLL files or bitness." }
+- { from: vbnet-data-safety, verb: relies on, to: transactions, why: "Changes that belong together are stored together or not at all." }
 - { from: vbnet-modernization, verb: moves forward from, to: vbnet-framework, why: "First find out what the old platform is used for, then move library by library." }

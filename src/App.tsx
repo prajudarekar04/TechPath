@@ -9,6 +9,7 @@ const AreaPage = lazy(() => import('./pages/AreaPage'))
 const Paths = lazy(() => import('./pages/Paths'))
 const ReferenceList = lazy(() => import('./pages/ReferenceList'))
 const ReferencePage = lazy(() => import('./pages/ReferencePage'))
+const ProblemFinder = lazy(() => import('./pages/ProblemFinder'))
 const CaseStudies = lazy(() => import('./pages/CaseStudies'))
 const Subjects = lazy(() => import('./pages/Subjects'))
 const SubjectPage = lazy(() => import('./pages/SubjectPage'))
@@ -44,6 +45,8 @@ export default function App() {
           <Route path="reference" element={page(<ReferenceList />)} />
           <Route path="reference/:id" element={page(<ReferencePage />)} />
           {['visualize', 'practice', 'projects'].map((id) => <Route key={id} path={id} element={page(<AreaPage key={id} id={id} />)} />)}
+          <Route path="fix" element={page(<ProblemFinder />)} />
+          <Route path="fix/:id" element={page(<ProblemFinder />)} />
           <Route path="case-studies" element={page(<CaseStudies />)} />
           <Route path="case-studies/:id" element={page(<CaseStudies />)} />
           <Route path="subjects" element={page(<Subjects />)} />

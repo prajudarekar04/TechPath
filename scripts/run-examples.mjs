@@ -39,7 +39,7 @@ const run = {
 const dotnet = parse('v: "{{dotnet}}"').v
 const hasDotnet = spawnSync('dotnet', ['--list-sdks'], { encoding: 'utf8' }).stdout?.split('\n').some((l) => l.startsWith(`${dotnet}.`))
 const vbproj = `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net${dotnet}.0</TargetFramework>
-<OptionStrict>On</OptionStrict><InvariantGlobalization>true</InvariantGlobalization><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>`
+<OptionStrict>On</OptionStrict><InvariantGlobalization>false</InvariantGlobalization><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>`
 const tidy = (s) => s.split('\n').map((l) => l.trimEnd()).join('\n').trim()
 let ok = 0, skipped = 0
 const bad = [], vb = []
