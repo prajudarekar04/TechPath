@@ -8,11 +8,13 @@ why: >-
   each other's work, and going back to last week means searching for a backup. Git makes each state recoverable and gives each
   change an author, a date and a reason.
 analogy:
-  title: A lab notebook with photographs
-  text: >-
-    You arrange things on the table, choose what belongs in the picture, take the photo and write a caption. The photo stays in your notebook,
-    and later you send copies to the shared archive. The table is the **working tree**, choosing is **staging**, the photo with its caption
-    is the **commit**, and sending copies to the archive is the **push** to GitHub.
+  title: "A notebook with photos"
+  text: "You arrange things, choose what goes into the picture, and take the photo."
+  match:
+    - ["The table", "the working tree"]
+    - ["Choosing", "staging"]
+    - ["Photo with caption", "a commit"]
+    - ["Sending copies to an archive", "a push"]
 how:
   steps:
     - title: Edit files in the working tree

@@ -8,11 +8,13 @@ why: >-
   document section. Calculating them for every request wastes time and money. A cache pays the cost once and shares the
   result with many readers.
 analogy:
-  title: Milk in the fridge
-  text: >-
-    You do not drive to the shop for every cup of tea. You keep milk at home and look at its date. The shop is the database,
-    the fridge is the cache, and the date is the TTL (Time To Live). If the milk is bad you throw it away, which is
-    invalidation. A full fridge forces you to remove something, which is eviction.
+  title: "Milk in the fridge"
+  text: "You keep some at home and do not drive to the shop for every cup of tea."
+  match:
+    - ["The shop", "the database"]
+    - ["The fridge", "the cache"]
+    - ["The date on the milk", "the expiry time (TTL)"]
+    - ["Throwing old milk away", "invalidation"]
 how:
   steps:
     - title: Choose what to cache

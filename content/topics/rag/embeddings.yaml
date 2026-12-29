@@ -8,11 +8,13 @@ why: >-
   to an inactive account". The two share almost no important words, so a plain keyword search can miss the match.
   Embeddings were developed so that software can compare meaning instead of spelling.
 analogy:
-  title: Places on a map
-  text: >-
-    On a map, every town has coordinates. Towns in the same region have similar coordinates, although their names look
-    nothing alike. An embedding gives each text a position on a map of meaning. The town is the text, the coordinates are
-    the vector, and the mapmaker is the embedding model. Real embeddings use hundreds or thousands of coordinates, not two.
+  title: "Places on a map"
+  text: "Towns in the same region have similar coordinates, even if their names look different."
+  match:
+    - ["A town", "a text"]
+    - ["Its coordinates", "the vector"]
+    - ["The mapmaker", "the embedding model"]
+  note: "A real embedding has hundreds or thousands of coordinates, not two."
 figure:
   file: embedding-map
   caption: "A simplified map of meaning. The question lands near texts about login, although it shares no words with them."

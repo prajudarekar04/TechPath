@@ -8,11 +8,14 @@ why: >-
   change a number, repeat a call ten thousand times or send a 50 MB text. In AI applications the damage can also be a bill: each call
   to a chat endpoint may cost money at the model provider.
 analogy:
-  title: An airport
-  text: >-
-    Your passport is checked, then your boarding pass, then your bag. There is a limit on what you may carry, and cameras record the
-    halls. If one check misses something, another may catch it. The passport check is authentication, the boarding pass is authorisation,
-    the bag scan is input validation, the baggage limit is rate and size limiting, and the cameras are your logs.
+  title: "An airport"
+  text: "Several checks follow each other. If one misses something, another may catch it."
+  match:
+    - ["The passport check", "authentication"]
+    - ["The boarding pass", "authorisation"]
+    - ["The bag scan", "input validation"]
+    - ["The baggage limit", "rate and size limits"]
+    - ["The cameras", "logs"]
 how:
   steps:
     - title: Encrypt the connection

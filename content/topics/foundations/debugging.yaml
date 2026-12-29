@@ -8,11 +8,13 @@ why: >-
   later. In a system with a browser, a backend, a database and an AI service, there are too many places for guessing. A
   method turns "it does not work" into a small number of checks.
 analogy:
-  title: A lamp that stays dark
-  text: >-
-    You do not rewire the house. You try the bulb in another lamp. If it lights up there, the bulb is fine and the fault is in the lamp or the
-    socket. Each test removes half of the possible causes. The dark lamp is the symptom, swapping the bulb is an
-    experiment, and the defective part is the **root cause**. Buying a new lamp only hides a broken socket.
+  title: "A lamp that stays dark"
+  text: "Try the bulb in another lamp. If it works there, the bulb is not the problem."
+  match:
+    - ["The dark lamp", "the symptom"]
+    - ["Swapping the bulb", "an experiment"]
+    - ["The broken socket", "the root cause"]
+  note: "Each good test rules out about half of the causes."
 how:
   steps:
     - title: Write down expected and actual

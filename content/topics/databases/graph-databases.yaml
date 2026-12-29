@@ -8,11 +8,13 @@ why: >-
   you need recursive queries, and adding several relationship types makes them hard to read. Graph databases store the
   connections directly, so walking from one item to the next is the basic operation.
 analogy:
-  title: A metro map
-  text: >-
-    On a metro map you find a route by following lines from station to station. You do not search a list of all station pairs
-    at each step. Stations are nodes, lines are relationships, travel times are properties, and planning a route is a graph
-    traversal. An alphabetical station list, like a table, is better for other questions.
+  title: "A metro map"
+  text: "You find a route by following lines from station to station."
+  match:
+    - ["Stations", "nodes"]
+    - ["Lines", "relationships"]
+    - ["Travel times", "properties"]
+    - ["Planning a route", "a traversal"]
 figure:
   file: graph-vs-table
   caption: "The same four relationships as rows and as a graph."

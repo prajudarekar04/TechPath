@@ -9,12 +9,13 @@ why: >-
   JSON only" and still received friendly sentences around the JSON. Schema features were added to APIs so that
   the shape is controlled during generation and not only requested politely.
 analogy:
-  title: A form instead of a letter
-  text: >-
-    A customer letter can describe a defect in any order and may forget the serial number. A form has labelled
-    boxes, and "severity" offers only three tick boxes. The form is the schema, each box is a field, the tick
-    boxes are an enum, and the person filling it in is the model. The form makes sure that a serial number box
-    is filled. It cannot make sure that the number is the right one.
+  title: "A form instead of a letter"
+  text: "A letter may forget the serial number. A form has a box for it."
+  match:
+    - ["The form", "the schema"]
+    - ["A box", "a field"]
+    - ["Three tick boxes", "an enum"]
+  note: "The form ensures that the box is filled, not that the number is right."
 how:
   steps:
     - title: Start from what the code needs

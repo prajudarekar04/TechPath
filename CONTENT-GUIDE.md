@@ -63,7 +63,7 @@ See `content/topics/databases/indexing.yaml` for a complete example.
 | `id` | – | same as file name |
 | `intro` | A Simple introduction | 3–5 simple sentences |
 | `why` | B Why does it exist? | the problem before this existed, 2–5 sentences |
-| `analogy` | C Analogy | `title`, `text`; ends by mapping the analogy back to the real parts |
+| `analogy` | C Analogy | Optional. `title`, `text` (one or two short sentences, at most 25 words), `match` (2–5 pairs: `[everyday thing, technical thing]`), optional `note` (one warning or limit). No story. Leave it out if the topic is clear without it or another lesson already uses the same picture |
 | `how` | D Technical explanation | `steps` (3–7 of `title`,`text`) and optional `deeper` (list of `title`,`text`) for advanced detail |
 | `figure` | Drawing in “How it works” (optional) | see [Figures](#figures) |
 | `change` | Before and after (optional) | see [Before-and-after views](#before-and-after-views) |

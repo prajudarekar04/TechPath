@@ -8,12 +8,6 @@ why: >-
   and headers repeated on every page. If you load all of this into a search system, the assistant will quote drafts and
   withdrawn procedures with full confidence. Processing exists so that only the right content enters, and so that every
   passage can be traced back to its file.
-analogy:
-  title: Goods inward at a factory
-  text: >-
-    Parts do not go straight from the truck to the assembly line. They are checked against the order, inspected, labelled
-    with a batch number and stored. Bad parts are rejected at the gate. The truck is your folder of files, the inspection
-    is the approval and quality check, and the batch label is the metadata that lets you trace a passage later.
 how:
   steps:
     - title: "Select"

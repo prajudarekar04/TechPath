@@ -9,12 +9,14 @@ why: >-
   then the model cannot easily tell which part comes from the developer. A separate system role gives your
   application one stable place for its rules.
 analogy:
-  title: The briefing for a support agent
-  text: >-
-    Before the first call, a new support agent gets a briefing: whom you help, what you may promise, when to
-    hand over. The caller never sees it but notices its effect. The briefing is the system prompt, the caller's
-    words are the user prompt, and the agent is the model. A clever caller may still talk the agent out of a
-    rule. That is why the safe is locked and not only mentioned in the briefing. The lock is your backend code.
+  title: "The briefing of a support agent"
+  text: "Before the first call, the agent learns whom to help and what not to promise."
+  match:
+    - ["The briefing", "the system prompt"]
+    - ["The caller's words", "the user prompt"]
+    - ["The agent", "the model"]
+    - ["The lock on the safe", "your backend code"]
+  note: "A clever caller may talk the agent out of a rule, but not the lock."
 how:
   steps:
     - title: Describe the role and the reader

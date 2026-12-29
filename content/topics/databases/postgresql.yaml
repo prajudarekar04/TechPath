@@ -7,12 +7,6 @@ why: >-
   Classic relational databases handled numbers, dates and short text well, but little else. PostgreSQL grew out of a
   university project that wanted a database you could **extend** with new data types and index methods. That design decision
   now pays off: when JSON and later vectors became important, they could be added without starting a new database.
-analogy:
-  title: A workshop with standard tool mounts
-  text: >-
-    One workshop has fixed machines. Another has a strong bench with standard mounts, so you can fit a drill, a saw or a
-    tool invented next year. PostgreSQL is the bench, tables and SQL are the solid base, and extensions such as pgvector
-    are the tools you mount only when needed.
 how:
   steps:
     - title: It works as a normal relational database

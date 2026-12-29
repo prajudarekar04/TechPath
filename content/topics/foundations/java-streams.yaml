@@ -8,11 +8,12 @@ why: >-
   class. The intention was buried in mechanics. Simple data classes needed about 50 lines of constructor, getters, `equals` and
   `hashCode`. The newer features remove this ceremony, so a reader sees the rule and not the machinery.
 analogy:
-  title: An assembly line that starts on demand
-  text: >-
-    Parts move along a belt. One station rejects bad parts, the next paints, and the last packs a box. Nothing moves until the
-    packing station asks for a part. The belt is the stream, the stations are **intermediate operations** such as `filter` and
-    `map`, and the packer is the **terminal operation** such as `toList`. After the box is packed, that run is over.
+  title: "An assembly line"
+  text: "Parts move from station to station. Nothing moves until the last station asks for a part."
+  match:
+    - ["The belt", "the stream"]
+    - ["Checking and painting", "`filter` and `map`"]
+    - ["The packing station", "a terminal operation such as `toList`"]
 how:
   steps:
     - title: Open a stream on a source

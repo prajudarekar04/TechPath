@@ -8,11 +8,13 @@ why: >-
   right passage was never found, neither change helps. Separating the two jobs gives you a clear first question for every
   bad answer: did the model receive the right text?
 analogy:
-  title: A librarian and a writer
-  text: >-
-    A librarian finds the right pages but does not write your report. A writer turns those pages into a clear report but
-    does not check the shelves for missing books. If the report is wrong, you ask who made the mistake. The librarian is
-    the retriever, the writer is the Large Language Model (LLM), and the pages passed between them are the chunks.
+  title: "A librarian and a writer"
+  text: "One finds the pages. The other turns them into a report."
+  match:
+    - ["The librarian", "the retriever"]
+    - ["The writer", "the LLM"]
+    - ["The pages handed over", "the chunks"]
+  note: "If the report is wrong, first ask which of the two made the mistake."
 how:
   steps:
     - title: "Retrieval selects"

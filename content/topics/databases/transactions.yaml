@@ -8,11 +8,12 @@ why: >-
   after the first step, the request says APPROVED while the task is still open, and nobody knows who approved it. Without
   transactions, every program would need its own repair code for every possible half-finished state.
 analogy:
-  title: Signing for a house
-  text: >-
-    At a notary, the buyer pays, the seller hands over the keys and the register is updated. If one step fails, nobody
-    leaves with half a deal. The notary is the transaction manager, the three steps are your SQL statements, the final
-    stamp is the commit, and tearing up the papers is the rollback.
+  title: "Signing for a house"
+  text: "Money, keys and register entry change together, or nothing changes."
+  match:
+    - ["The three steps", "your SQL statements"]
+    - ["The final stamp", "`COMMIT`"]
+    - ["Tearing up the papers", "`ROLLBACK`"]
 how:
   steps:
     - title: Begin

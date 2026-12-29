@@ -83,7 +83,11 @@ function Sections({ t, l, open, toggle, next }: { t: Topic; l: Lesson; open: Set
     <>
       {Sec('intro', 'Simple introduction', '', <P>{l.intro}</P>)}
       {Sec('why', 'Why does it exist?', 'The problem behind it', <P>{l.why}</P>)}
-      {Sec('analogy', 'Real-world analogy', l.analogy.title, <><h3 className="mb-1 font-bold">{l.analogy.title}</h3><P>{l.analogy.text}</P></>)}
+      {l.analogy && Sec('analogy', 'Real-world analogy', l.analogy.title, <>
+        <h3 className="mb-1 font-bold">{l.analogy.title}</h3><P>{l.analogy.text}</P>
+        <dl data-testid="match" className="mt-4 max-w-2xl divide-y divide-line border-y border-line">{l.analogy.match.map(([real, tech]) => <div key={real} className="grid grid-cols-2 gap-4 py-2"><dt className="text-muted"><Rich>{real}</Rich></dt><dd className="font-semibold"><Rich>{tech}</Rich></dd></div>)}</dl>
+        {l.analogy.note && <p className="prose-tp mt-4"><strong>Remember: </strong><Rich>{l.analogy.note}</Rich></p>}
+      </>)}
       {Sec('how', 'How it works', `${l.how.steps.length} steps`, <>
         {l.figure && seen.has('how') && <Figure {...l.figure} />}
         <ol className="space-y-4">{l.how.steps.map((x, i) => <li key={i} className="flex gap-3.5"><span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--strong)]">{i + 1}</span><div><h3 className="font-bold"><Rich>{x.title}</Rich></h3><P>{x.text}</P></div></li>)}</ol>

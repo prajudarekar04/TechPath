@@ -8,11 +8,12 @@ why: >-
   share none, although they describe the same problem. The opposite also happens: "bank account" and "river bank" share a
   word but not a meaning. A meaning-based score lets the application rank passages by how well they fit the question.
 analogy:
-  title: Two compass needles
-  text: >-
-    Imagine an arrow for each text. If two arrows point in almost the same direction, the texts are about the same thing.
-    If they are at right angles, they have little in common. The arrow is the embedding, the direction is the meaning, and
-    cosine similarity is a number that describes the angle between two arrows. The length of the arrows does not matter.
+  title: "Two compass needles"
+  text: "If two needles point almost the same way, the texts are about the same thing."
+  match:
+    - ["A needle", "an embedding"]
+    - ["Its direction", "the meaning"]
+    - ["The angle between two needles", "what cosine similarity measures"]
 figure:
   file: similarity-angle
   caption: "Cosine similarity compares the direction of two vectors."

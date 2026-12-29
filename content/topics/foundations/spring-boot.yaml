@@ -8,11 +8,12 @@ why: >-
   installing a separate application server. Teams lost days before the first page worked, and each project did it
   differently. Spring Boot replaced this with sensible defaults, tested version sets and a single runnable JAR.
 analogy:
-  title: A furnished flat
-  text: >-
-    You can rent an empty flat and buy each lamp and chair yourself, or move into a furnished one and only replace the chair you dislike.
-    The furniture packages are Spring Boot **starters**, the arrangement that is ready when you arrive is **auto-configuration**, and
-    your own chair is a bean or property you define. When you bring your own, the default steps aside.
+  title: "A furnished flat"
+  text: "You move in at once and replace only the chair you do not like."
+  match:
+    - ["Furniture packages", "starters"]
+    - ["Furniture that is already in place", "auto-configuration"]
+    - ["Your own chair", "your bean or property"]
 how:
   steps:
     - title: Starters bring matching libraries

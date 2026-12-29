@@ -8,11 +8,12 @@ why: >-
   text with no time, no level and no source, and you cannot switch it off for one class. Logging frameworks add these, so you
   can keep useful detail and control how much is written.
 analogy:
-  title: A ship's logbook
-  text: >-
-    The officer on duty writes the time, position and events. "Engine 2 stopped at 02:14, oil pressure low" is useful. "Problem!" is
-    not, and nobody could read a book in which every wave is noted. The entries are your log statements, a red mark in the margin is the
-    **level**, and the voyage number on each page is the **correlation id** that ties the entries together.
+  title: "A ship's logbook"
+  text: "\"02:14, engine 2 stopped, oil pressure low\" is useful. \"Problem!\" is not."
+  match:
+    - ["Each entry", "a log statement"]
+    - ["A red mark", "the log level"]
+    - ["The voyage number", "the correlation id"]
 how:
   steps:
     - title: Code writes to an interface

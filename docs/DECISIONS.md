@@ -25,3 +25,4 @@
 | Quizzes have two levels, *Basics* and *Real-world* | The first questions were too hard for students. They stay as *Real-world*; *Basics* is new and comes first. |
 | No area tabs on pages about one single thing | "All references" looked active on a page that shows one reference. The link above the title already leads back. |
 | The project was renamed from TechPath to TechUnfold | Lessons unfold section by section, and several training companies already use the name TechPath. The storage keys keep the prefix `techpath:`, so that visitors keep their chosen theme. |
+| Analogies are one short line and a list of pairs, not a story | They must be quick to read. The validator limits the text to 25 words. A lesson has no analogy if it adds little or repeats another one. |

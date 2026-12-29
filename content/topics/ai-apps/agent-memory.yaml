@@ -8,11 +8,13 @@ why: >-
   the prompt becomes long, slow and full of old facts. Memory design answers three questions: what is worth keeping, for how
   long, and who may see it?
 analogy:
-  title: A desk and a filing cabinet
-  text: >-
-    While you work on a problem, your notes lie on the desk. The desk is small, so you clear it when the job is finished. A
-    few important notes go into a labelled cabinet, and next time you fetch only the folder you need. The desk is the context
-    window, the cabinet is your database, filing is the write step, and fetching the folder is retrieval.
+  title: "A desk and a filing cabinet"
+  text: "You clear the desk after each job and file only the important notes."
+  match:
+    - ["The desk", "the context window"]
+    - ["The cabinet", "your database"]
+    - ["Filing a note", "writing memory"]
+    - ["Fetching a folder", "retrieval"]
 how:
   steps:
     - title: Keep working notes for the task

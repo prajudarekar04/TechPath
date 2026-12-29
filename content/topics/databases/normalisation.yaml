@@ -8,11 +8,12 @@ why: >-
   one line says "R. Kumar" and another "Ravi Kumar", and nobody knows which is right. Normalisation was introduced to
   prevent these **update, insert and delete anomalies** by design, not by careful typing.
 analogy:
-  title: One contacts app for the whole phone
-  text: >-
-    You save a friend's number once in Contacts. Messages, calls and calendar all point to that contact. When the number
-    changes, one edit is enough. The contact is a row in its own table, the apps are other tables, and the pointer is a
-    foreign key. Writing the number into every message would be the unnormalised version.
+  title: "One contact in your phone"
+  text: "You change a friend's number once. Calls and messages all use the new one."
+  match:
+    - ["The contact", "one row in its own table"]
+    - ["Calls and messages", "other tables"]
+    - ["Their link to the contact", "a foreign key"]
 how:
   steps:
     - title: Find the facts and what they describe

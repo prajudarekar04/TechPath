@@ -8,12 +8,14 @@ why: >-
   to send with every question. Retraining a model whenever TG-07 changes would be slow and costly. RAG solves this by
   keeping knowledge in a searchable library and sending only the few passages that matter for this question.
 analogy:
-  title: An open-book exam
-  text: >-
-    In a closed-book exam you answer from memory and may remember wrongly. In an open-book exam you look up the right
-    page first and then write the answer in your own words. The student is the LLM, the book is your document
-    collection, looking up the page is retrieval, and writing the answer is generation. Open the wrong page, and
-    even a good student writes a wrong answer.
+  title: "An open-book exam"
+  text: "You look up the right page first, then answer in your own words."
+  match:
+    - ["The student", "the LLM"]
+    - ["The book", "your documents"]
+    - ["Looking up the page", "retrieval"]
+    - ["Writing the answer", "generation"]
+  note: "With the wrong page, even a good student answers wrongly."
 how:
   steps:
     - title: "Prepare the library (offline)"

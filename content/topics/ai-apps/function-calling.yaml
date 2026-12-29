@@ -10,12 +10,13 @@ why: >-
   makes the request a separate, machine-readable part of the response. Your code no longer has to guess whether the model
   is talking to the user or asking for data.
 analogy:
-  title: Filling in a requisition form
-  text: >-
-    An engineer who needs a part does not walk into the store. They fill in a form with a part number and a quantity, in
-    the boxes printed on it. The store keeper reads it and may refuse. The engineer is the model, the printed boxes are the
-    parameter schema, the completed form is the function call, and the store keeper is your backend. A well-filled form is
-    still only a request.
+  title: "A form for a spare part"
+  text: "You fill in part number and quantity. The storekeeper reads the form and may refuse."
+  match:
+    - ["The engineer", "the model"]
+    - ["The printed boxes", "the parameter schema"]
+    - ["The completed form", "the function call"]
+    - ["The storekeeper", "your backend"]
 how:
   steps:
     - title: You send function definitions

@@ -8,11 +8,12 @@ why: >-
   A user says "it was slow and strange yesterday". Without prepared data, all you can do is guess. Classic monitoring tells you that
   a known problem has appeared. Observability also lets you ask new questions about problems you did not expect.
 analogy:
-  title: Instruments, black box and flight path
-  text: >-
-    A pilot watches a few dials: speed, height, fuel. After an incident, experts read the recorded events, and the radar shows the path of one single flight. The dials are
-    metrics, the recorded events are logs, and the radar path of one flight is a trace. No one of them is enough alone. The dial shows that something is wrong,
-    the path shows where, and the recorder shows why.
+  title: "A pilot's instruments"
+  text: "One dial shows that something is wrong. Other records show where and why."
+  match:
+    - ["The dials", "metrics"]
+    - ["The event recorder", "logs"]
+    - ["The path of one flight on the radar", "a trace"]
 how:
   steps:
     - title: The application emits signals

@@ -8,11 +8,13 @@ why: >-
   question with every stored vector works for a few thousand rows, but with millions of vectors of a thousand numbers each
   it becomes slow. Vector databases add indexes that find very near neighbours without checking them all.
 analogy:
-  title: A city where similar shops share a street
-  text: >-
-    Imagine a city where shops are placed by what they sell. You want something like a bakery, so you go to that street and
-    look at the nearest doors. You never visit the whole city. A shop is a stored item, its address is the vector, distance
-    is difference in meaning, and the street map is the vector index.
+  title: "A city where similar shops are neighbours"
+  text: "You want something like a bakery, so you go to that street and look at the nearest doors."
+  match:
+    - ["A shop", "a stored item"]
+    - ["Its address", "the vector"]
+    - ["Distance", "difference in meaning"]
+    - ["The street map", "the vector index"]
 how:
   steps:
     - title: An embedding model creates the vector

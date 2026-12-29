@@ -6,10 +6,12 @@ why: >-
   With a normal server, cost depends on the machine. With a model API, cost depends on each question. A longer chat history, a new prompt or an agent in a loop can multiply it without any
   error message. The provider's invoice often shows only one total. It does not tell you that one feature causes 80%.
 analogy:
-  title: Electricity meters in an office building
-  text: >-
-    One meter for the whole building tells you that the bill has doubled. A meter on each floor shows that the heater on the third floor runs all night. The building is your
-    application, the electricity is tokens, the floors are features or teams, and the fuse that cuts the power is the hard limit. The meter alone does not save anything. It shows where saving makes sense.
+  title: "Electricity meters in an office"
+  text: "One meter shows that the bill doubled. A meter on each floor shows where."
+  match:
+    - ["The electricity", "tokens"]
+    - ["The floors", "features or teams"]
+    - ["The fuse", "the hard limit"]
 how:
   steps:
     - title: Read the usage from the response

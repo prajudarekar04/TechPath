@@ -7,11 +7,13 @@ why: >-
   repeated in long blocks of `If`, nobody dares to change it. Small functions with a **clear name and one result** keep the
   rules readable and testable.
 analogy:
-  title: A reception desk
-  text: >-
-    The receptionist looks at each visitor and decides where to send them: that is `Select Case`. They repeat it until the
-    queue is empty: a loop. For a badge they call a colleague who returns one: a `Function`. For cleaning they call someone
-    who returns nothing: a `Sub`.
+  title: "A reception desk"
+  text: "The receptionist sends each visitor to the right place until the queue is empty."
+  match:
+    - ["Deciding where to send someone", "`Select Case`"]
+    - ["Until the queue is empty", "a loop"]
+    - ["Asking for a badge", "a `Function` that returns something"]
+    - ["Ordering the cleaning", "a `Sub` that returns nothing"]
 how:
   steps:
     - title: Decide with `If` and `Select Case`

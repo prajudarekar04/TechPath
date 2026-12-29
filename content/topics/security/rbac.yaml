@@ -8,12 +8,13 @@ why: >-
   a ticket, or why. People keep old rights after changing teams. Roles make the rules small
   enough to read, review and correct.
 analogy:
-  title: Uniforms in a hospital
-  text: >-
-    A nurse may enter the ward and a pharmacist may open the medicine store. The hospital does not write a separate rule
-    for each employee. It writes rules for the job, and gives each person a job. The job is the role, opening
-    the medicine store is the permission, and assigning the job is giving a role to a user. But being a nurse does not
-    allow you to read the file of any patient you like. That needs a second rule about the patient.
+  title: "Jobs in a hospital"
+  text: "The rules are written for the job, not for each employee."
+  match:
+    - ["The job", "the role"]
+    - ["Opening the medicine store", "a permission"]
+    - ["Hiring someone as a nurse", "giving a user a role"]
+  note: "A nurse still may not read every patient's file. That needs a second rule."
 how:
   steps:
     - title: List the actions

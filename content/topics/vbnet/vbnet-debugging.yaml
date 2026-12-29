@@ -6,10 +6,12 @@ why: >-
   Many people search for errors with `MsgBox` or `Console.WriteLine`. Every new question needs another line and another start, and
   forgotten boxes reach the customer. With a **breakpoint**, you can ask as many questions as you like without changing the code.
 analogy:
-  title: Pausing a sports video
-  text: >-
-    At full speed you only see that the goal was scored. The referee pauses the video, moves one picture at a time and changes the
-    camera. A breakpoint is the pause button, stepping is the next picture, and the Call Stack shows how the ball got there.
+  title: "Pausing a sports video"
+  text: "At full speed you see only the goal. Picture by picture you see how it happened."
+  match:
+    - ["The pause button", "a breakpoint"]
+    - ["The next picture", "a step"]
+    - ["How the ball got there", "the Call Stack"]
 how:
   steps:
     - title: Set a breakpoint

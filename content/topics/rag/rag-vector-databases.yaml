@@ -10,11 +10,13 @@ why: >-
   while people are asking questions. That is the gap a vector database, or a vector extension for a normal database, fills
   in RAG.
 analogy:
-  title: The parts warehouse between suppliers and the line
-  text: >-
-    Suppliers fill the shelves during the night. During the day, workers pick the parts they need. The two groups never
-    meet; the warehouse connects them. Every box has a label. The night delivery is the indexing job, the daytime picking
-    is retrieval, a box is a chunk, and the label is its metadata.
+  title: "A warehouse between night and day"
+  text: "Suppliers fill the shelves at night. Workers take what they need during the day."
+  match:
+    - ["The night delivery", "the indexing job"]
+    - ["The daytime picking", "retrieval"]
+    - ["A box", "a chunk"]
+    - ["Its label", "the metadata"]
 how:
   steps:
     - title: "Design the record"
@@ -75,10 +77,10 @@ example:
 
       -- Online: five closest chunks this user may read
       SELECT id, section, page, content,
-             1 - (embedding <=> :question_vector) AS similarity
+             1 - (embedding <=> CAST(:question_vector AS vector)) AS similarity
       FROM doc_chunk
       WHERE access_group = ANY(:user_groups)
-      ORDER BY embedding <=> :question_vector
+      ORDER BY embedding <=> CAST(:question_vector AS vector)
       LIMIT 5;
   explain:
     - "`<=>` is the cosine distance operator of `pgvector`. A smaller value means a closer meaning."

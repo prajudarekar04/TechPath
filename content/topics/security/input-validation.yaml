@@ -8,11 +8,13 @@ why: >-
   later and in a different place. Attackers search for exactly these gaps. Models create them by accident: they may
   send `CR102`, invent a state called `STUCK`, or ask for 10,000 rows.
 analogy:
-  title: Goods inspection at a factory
-  text: >-
-    Parts are checked at the gate: right part number, right amount, no damage. A wrong delivery goes back immediately. Nobody waits until the machine
-    stops. The gate is your controller or tool entry, the checklist is the set of validation rules, and sending the delivery back is the `400 Bad Request`.
-    A well-known supplier, like an AI model you chose yourself, still passes through the gate.
+  title: "Goods inspection at the gate"
+  text: "A wrong delivery goes back before it reaches the machines."
+  match:
+    - ["The gate", "your controller or tool entry"]
+    - ["The checklist", "the validation rules"]
+    - ["Sending it back", "`400 Bad Request`"]
+  note: "Deliveries from an AI model go through the same gate."
 how:
   steps:
     - title: Parse into a typed object

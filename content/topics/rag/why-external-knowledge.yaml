@@ -10,12 +10,12 @@ why: >-
   general workflow advice or guess what WF-2041 means. Before retrieval techniques became common, teams either
   accepted this or tried to train knowledge into a model, which is slow and hard to keep current.
 analogy:
-  title: A skilled consultant on the first day
-  text: >-
-    You hire an experienced consultant. She writes well and understands software, but on day one she knows nothing
-    about your company's procedures. You do not send her back to university. You hand her the right manual page
-    along with the question. The consultant is the LLM, her education is the training data, and the manual page is
-    the external knowledge you place in the prompt.
+  title: "A consultant on the first day"
+  text: "They are skilled but do not know your company's rules. So you hand them the right page."
+  match:
+    - ["The consultant", "the LLM"]
+    - ["Their education", "the training data"]
+    - ["The page", "the knowledge you add to the prompt"]
 how:
   steps:
     - title: "Training stops at a cutoff date"

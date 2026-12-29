@@ -8,11 +8,13 @@ why: >-
   answers and handles errors. This part can be tested exactly. Without tests, the next change removes the protection of TCK-104 and nobody
   notices, because the answers still sound good.
 analogy:
-  title: Testing a coffee machine
-  text: >-
-    You do not test if two cups are identical. You test that the cup is full, the temperature is in the right range and that nothing flows when the cup is missing. The electronics
-    are tested on the bench with simulated sensors, without coffee. The simulated sensors are the fake model, the ranges are the properties of an answer,
-    and the missing cup is the error case. How good the coffee tastes is a different question. That is evaluation.
+  title: "Testing a coffee machine"
+  text: "No two cups are identical. You check that the cup is full and hot."
+  match:
+    - ["Full and hot", "properties of a good answer"]
+    - ["Simulated sensors", "the fake model"]
+    - ["No cup under the machine", "the error case"]
+  note: "How good the coffee tastes is a different question: evaluation."
 how:
   steps:
     - title: Put the model behind an interface

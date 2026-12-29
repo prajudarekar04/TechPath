@@ -7,10 +7,12 @@ why: >-
   In many older VB.NET programs, forms contain all the code and pass loose values around. The same check then exists in five
   button handlers. A class puts data and **its rules** in one place, and every form uses that place.
 analogy:
-  title: A form with a clerk
-  text: >-
-    A public field is a paper form on an open desk: anyone can write anything on it. A property is a form behind a counter.
-    You ask the clerk to change a value, and the clerk checks it first.
+  title: "A form behind a counter"
+  text: "You ask the clerk to change a value, and the clerk checks it first."
+  match:
+    - ["A form on an open desk", "a public field"]
+    - ["A form behind the counter", "a property"]
+    - ["The clerk's check", "code in `Set`"]
 how:
   steps:
     - title: Define the class

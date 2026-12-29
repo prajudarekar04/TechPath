@@ -8,12 +8,14 @@ why: >-
   memory, and a wrong pointer could crash the whole server. Java moved both jobs into the JVM. That removes many crashes,
   but it hides what happens with objects in memory, and that hidden part is where experienced developers still slip.
 analogy:
-  title: House addresses on slips of paper
-  text: >-
-    You give a painter a slip with your house address. He goes there and paints the wall blue, and you see a blue wall.
-    If he crosses out the address on his slip and writes another one, your slip does not change. The house is the object, the slip
-    is the reference, and a method call copies the slip. Comparing two slips asks "is it the same house?" (`==`).
-    Comparing what is inside asks "are the houses alike?" (`equals`).
+  title: "House address on a slip of paper"
+  text: "You give a painter a slip with your address. The house gets painted, and you see the new colour too."
+  match:
+    - ["The house", "the object"]
+    - ["The slip", "the reference"]
+    - ["Copying the slip", "passing it to a method"]
+    - ["Same house?", "`==`"]
+    - ["Houses that look alike?", "`equals`"]
 figure:
   file: stack-heap
   caption: "What a variable really holds."

@@ -10,13 +10,13 @@ why: >-
   choose the useful signals, called **features**. That fails for an image or a sentence, because nobody can
   list the features. Deep learning was adopted because it learns the features by itself.
 analogy:
-  title: Two ways to train an inspector
-  text: >-
-    You give the first inspector a checklist: measure the diameter, the weight and the surface roughness, then
-    learn from past parts which values mean "reject". The second inspector gets no checklist, only thousands of
-    photos of good and bad parts, and works out what to look at. The first is classic machine learning, and the
-    checklist is the features. The second is deep learning. It needs many more photos, and it is harder to ask
-    why a part was rejected.
+  title: "Two ways to train an inspector"
+  text: "One learns with a checklist. The other sees thousands of photos and finds the signs alone."
+  match:
+    - ["The inspector with a checklist", "classic machine learning"]
+    - ["The checklist", "features"]
+    - ["The inspector with photos", "deep learning"]
+  note: "The second needs more data and is harder to question."
 how:
   steps:
     - title: Collect examples

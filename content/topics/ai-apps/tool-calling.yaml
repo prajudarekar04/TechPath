@@ -8,12 +8,14 @@ why: >-
   object. So the result has to return to the model, which can then explain it or notice that it needs something else.
   Tool calling defines this conversation, including the difficult parts: several calls at once, slow systems and errors.
 analogy:
-  title: A doctor ordering a lab test
-  text: >-
-    A doctor writes a test order but does not run the lab. The lab checks the order, runs the test and sends back a report.
-    The doctor reads the report and explains it to you, or orders another test. The doctor is the model, the order is the
-    tool request, the lab is your backend, and the report is the tool result. If the lab machine is broken, the report must
-    say so. Otherwise the doctor might guess.
+  title: "A doctor orders a lab test"
+  text: "The doctor writes the order, the lab runs the test, and the doctor explains the report."
+  match:
+    - ["The doctor", "the model"]
+    - ["The order", "the tool request"]
+    - ["The lab", "your backend"]
+    - ["The report", "the tool result"]
+  note: "If the lab machine is broken, the report must say so."
 how:
   steps:
     - title: Send the question and the tool definitions

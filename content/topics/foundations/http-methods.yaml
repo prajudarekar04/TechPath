@@ -8,11 +8,12 @@ why: >-
   error. It would have to read a message text in each API's own format. Shared methods and codes let browsers, proxies,
   monitoring tools and client libraries react correctly **without knowing your application**.
 analogy:
-  title: Buttons in a lift
-  text: >-
-    Press the button for floor 5 once or ten times: you still arrive at floor 5. Put a coin into a ticket machine ten
-    times and you pay for ten tickets. The lift button is an **idempotent** method such as PUT or DELETE; the coin is POST. The
-    display that shows the floor or "out of order" is the status code.
+  title: "A lift button and a coin"
+  text: "Press \"floor 5\" ten times and you still arrive once. Insert ten coins and you pay ten times."
+  match:
+    - ["The lift button", "PUT or DELETE (idempotent)"]
+    - ["The coin", "POST"]
+    - ["The display", "the status code"]
 how:
   steps:
     - title: GET reads and changes nothing

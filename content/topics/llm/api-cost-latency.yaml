@@ -9,12 +9,13 @@ why: >-
   own calculation step. So this is not a detail for later. It influences which text you send, which model you
   use, and whether you call a model at all.
 analogy:
-  title: A taxi with a meter
-  text: >-
-    A taxi charges by distance, and the ride takes time. You save by choosing a direct route, sharing a ride,
-    taking the bus for simple trips, or not travelling. Distance is the token count, the type of taxi is the
-    model, a shared ride is a cached answer, the bus is a smaller model, and staying at home is a lookup in
-    normal code. Looking at the meter during the ride is monitoring.
+  title: "A taxi with a meter"
+  text: "You pay for the distance, and the ride takes time."
+  match:
+    - ["Distance", "the number of tokens"]
+    - ["The type of taxi", "the model"]
+    - ["The bus", "a smaller model"]
+    - ["Staying at home", "plain code without a model"]
 how:
   steps:
     - title: Count what you send and receive

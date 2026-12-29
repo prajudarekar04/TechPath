@@ -8,12 +8,13 @@ why: >-
   any record. This mistake is one of the most common in web APIs. An AI assistant makes it easier to hit, because
   users can now ask for anything in plain words.
 analogy:
-  title: A hotel key card
-  text: >-
-    Reception knows who you are and gives you a key card. The card opens your room and the gym, but not room 412. The lock on
-    each door decides, not the lift operator who took you to the floor. You are the user, the card is your verified identity,
-    each door lock is a backend permission check, and the lift operator is the AI model: it can take you to a door
-    but it cannot open it.
+  title: "The locks in a hotel"
+  text: "Your key opens your own room and the gym, but not room 412."
+  match:
+    - ["The guest", "the user"]
+    - ["The lock on each door", "a permission check in the backend"]
+    - ["The lift that takes you to any floor", "the AI model"]
+  note: "The lift can bring you to a door. Only the lock decides."
 how:
   steps:
     - title: Take the verified user

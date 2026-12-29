@@ -7,12 +7,6 @@ why: >-
   Without measurement, teams change chunk sizes and models by feeling. One question gets better, three others get worse, and
   nobody notices. Plain vector search also has known weak points, such as exact codes like `WF-2041`. A clear method shows
   which problem you have and whether a change really solved it.
-analogy:
-  title: Improving a machine on a production line
-  text: >-
-    You do not replace random parts. You measure the reject rate, sort the rejects by cause, fix the biggest cause and
-    measure again. The reject rate is the share of questions where the right passage was missing, the causes are failure
-    types such as "exact code not found", and each fix is one change to chunking, search or ranking.
 how:
   steps:
     - title: "Build a test set"

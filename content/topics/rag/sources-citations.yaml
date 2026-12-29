@@ -8,11 +8,13 @@ why: >-
   engineer must either trust the answer blindly or search for the document again. In an engineering environment, nobody should
   reassign a workflow task because "the AI said so". A visible source turns the answer into something that can be verified.
 analogy:
-  title: Footnotes in a report
-  text: >-
-    A good report has a footnote after each important claim. The reader can open the document and check it. But a footnote
-    can point to the wrong page, or to a page that says something else. The claim is a sentence in the answer, the
-    footnote is the citation, and opening the page is the check that you still have to make possible.
+  title: "Footnotes in a report"
+  text: "The reader can open the source and check the claim."
+  match:
+    - ["A claim", "a sentence in the answer"]
+    - ["The footnote", "the citation"]
+    - ["Opening the page", "the check you make possible"]
+  note: "A footnote can also point to the wrong page."
 how:
   steps:
     - title: "Keep the origin from the beginning"

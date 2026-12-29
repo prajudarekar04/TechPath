@@ -9,14 +9,6 @@ why: >-
   generated text. It can be cut off, wrapped in a sentence, miss a field or contain an impossible value. One
   unhandled `NullPointerException` then breaks the page, or worse, a wrong value reaches the database. A
   clear receiving step turns all these cases into one controlled result.
-analogy:
-  title: Goods inspection at the warehouse
-  text: >-
-    A supplier agreed to a packing format, but the warehouse still inspects. Can the box be opened? Are all
-    items there? Are the measurements possible? Bad boxes go to a separate shelf, not to production. Opening
-    the box is parsing, counting items is checking required fields, measuring is checking business rules, and
-    the separate shelf is your fallback. The agreed format is the schema. It makes inspection easier but does
-    not replace it.
 how:
   steps:
     - title: Check that the answer is complete

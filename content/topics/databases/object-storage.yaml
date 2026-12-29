@@ -8,11 +8,13 @@ why: >-
   on the disk of one application server fails when a second server is added. Object storage gives all servers one durable
   and almost unlimited place for files, at a low price per gigabyte.
 analogy:
-  title: A cloakroom with tickets
-  text: >-
-    You hand over your coat and get a ticket. You do not know which hook it hangs on, and you do not care. With the ticket
-    you get the whole coat back. The coat is the file, the ticket is the object key, and the cloakroom is the bucket. The
-    list saying whose ticket is whose stays with you: that is your database.
+  title: "A cloakroom"
+  text: "You hand over your coat and get a ticket. You do not need to know the hook."
+  match:
+    - ["The coat", "the file"]
+    - ["The ticket", "the object key"]
+    - ["The cloakroom", "the bucket"]
+    - ["Your note of whose ticket it is", "your database"]
 how:
   steps:
     - title: Objects live in buckets

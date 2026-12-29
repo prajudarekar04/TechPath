@@ -6,10 +6,14 @@ why: >-
   A VB.NET program needs data from SQL Server, and other databases have similar libraries. ADO.NET gives all of them the **same
   pattern**: connection, command, reader. If you know it, you can read the data code of almost every older VB.NET application.
 analogy:
-  title: A phone call to a warehouse
-  text: >-
-    You dial (open the connection), ask for something in a fixed form (command with parameters), write down the answer line by
-    line (reader) and hang up (close). If you forget to hang up, the line stays busy, and at some point nobody can call any more.
+  title: "A phone call to a warehouse"
+  text: "You dial, ask, write down the answer and hang up."
+  match:
+    - ["Dialling", "opening the connection"]
+    - ["Your question", "the command with parameters"]
+    - ["Writing line by line", "the reader"]
+    - ["Hanging up", "closing the connection"]
+  note: "If nobody hangs up, all lines are busy at some point."
 how:
   steps:
     - title: Add the provider

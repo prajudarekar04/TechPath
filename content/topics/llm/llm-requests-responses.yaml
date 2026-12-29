@@ -9,12 +9,13 @@ why: >-
   The answer can be cut off, refused or empty and still arrive with 200. The extra fields exist so that your
   code can notice this. They also tell you what the call cost, which you cannot see from the text.
 analogy:
-  title: A delivery with a delivery note
-  text: >-
-    A parcel arrives, so the transport worked. Before you use the contents, you read the note: 12 of 20 parts
-    delivered, rest missing, 8 kg charged. The truck arriving is the HTTP status, the goods are the generated
-    text, "rest missing" is the finish reason, and the charged weight is the token usage. Only checking that
-    the truck came is not goods inspection.
+  title: "A parcel with a delivery note"
+  text: "The truck arrived, but the note says \"12 of 20 parts\"."
+  match:
+    - ["The truck arrived", "HTTP status 200"]
+    - ["The goods", "the generated text"]
+    - ["\"Rest missing\"", "the finish reason"]
+    - ["The weight charged", "the token usage"]
 how:
   steps:
     - title: Choose the model

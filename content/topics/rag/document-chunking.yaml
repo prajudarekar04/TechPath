@@ -8,11 +8,13 @@ why: >-
   single search item, its embedding is a blur of every topic, and the full guide must go into the prompt. Embedding
   models also have a maximum input length. Smaller passages make search more precise and prompts shorter.
 analogy:
-  title: Recipe cards instead of a cookbook
-  text: >-
-    When someone asks how to make tomato soup, you hand over one recipe card, not the whole cookbook. The card must
-    be complete. If the oven temperature is on another card, it is useless. The cookbook is the document, each card
-    is a chunk, and the dish name at the top of the card is the heading you keep with the text.
+  title: "Recipe cards"
+  text: "Someone wants tomato soup. You hand over one card, not the whole cookbook."
+  match:
+    - ["The cookbook", "the document"]
+    - ["One card", "a chunk"]
+    - ["The dish name on top", "the heading you keep"]
+  note: "A card without the oven temperature is useless."
 how:
   steps:
     - title: "Follow the document's structure"

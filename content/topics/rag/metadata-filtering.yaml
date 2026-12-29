@@ -8,11 +8,12 @@ why: >-
   cannot tell which one is valid. It also has no idea that the notes of TCK-104 are confidential. These are exact facts, and
   exact facts need exact conditions, like a `WHERE` clause in SQL.
 analogy:
-  title: Filters in an online shop
-  text: >-
-    You search for "comfortable running shoes" and tick size 42 and "in stock". The words find shoes that fit your wish.
-    The ticks remove everything you cannot buy. The search words are the similarity search and the ticks are the metadata
-    filter. One difference matters: in RAG, the access filter is set by the server, and users cannot untick it.
+  title: "Filters in an online shop"
+  text: "You search for \"comfortable running shoes\" and tick size 42 and \"in stock\"."
+  match:
+    - ["The search words", "similarity search"]
+    - ["The ticks", "the metadata filter"]
+  note: "One difference: the access filter is set by the server, and users cannot untick it."
 how:
   steps:
     - title: "Store the fields while indexing"

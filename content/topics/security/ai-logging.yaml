@@ -8,11 +8,13 @@ why: >-
   give another answer today. To explain yesterday's answer you must know what the model received. But if you simply log each prompt, your log becomes a
   second, badly protected copy of confidential data.
 analogy:
-  title: The visitor book of an archive
-  text: >-
-    An archive writes down who came, when, which file was requested, and whether it was handed out. It does not copy the content of the file into the visitor book. With the
-    book you can later follow every step. The visitor is the user, the file number is the document or ticket id, and the refused request is a denied tool call. The rule is the same:
-    record references and decisions, not the secret itself.
+  title: "The visitor book of an archive"
+  text: "It says who asked for which file and when. It does not copy the file."
+  match:
+    - ["The visitor", "the user"]
+    - ["The file number", "the document or ticket id"]
+    - ["A refused request", "a denied tool call"]
+  note: "Log the reference and the decision, not the secret."
 how:
   steps:
     - title: Give each request one id

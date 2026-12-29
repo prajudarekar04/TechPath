@@ -8,14 +8,6 @@ why: >-
   A good demo makes it tempting to give the model everything, including permission checks and totals. That works
   in ten tries and fails in the eleventh, usually without an error message. Teams that know the limits design a
   small, safe role for the model. Teams that do not know them find the limits through their users.
-analogy:
-  title: A brilliant writer in the accounts department
-  text: >-
-    You hire a writer who can explain any contract beautifully. Then you also ask them to do the payroll in
-    their head, remember last week's meeting they did not attend, and decide who gets a key to the safe. The
-    writer is the model. Payroll is calculation, the missed meeting is private or recent knowledge, and the key
-    is access control. The solution is not a better writer but a calculator, meeting notes and a security guard:
-    your code, your data and your permission checks.
 how:
   steps:
     - title: Break the feature into small jobs

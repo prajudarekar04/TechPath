@@ -9,11 +9,13 @@ why: >-
   tickets, every mistake has a consequence. Starting with lookups lets you learn how well the model chooses tools
   while the worst case stays small. In many support tasks, collecting the facts is most of the work anyway.
 analogy:
-  title: The reading room of an archive
-  text: >-
-    In an archive reading room you may ask for files and read them, but you may not write in them or take them home. Staff
-    still check your card, because some files are restricted. The visitor is the model acting for a user, the files are your
-    data, and the staff are your backend. "Read only" protects the files from change. The card check protects secrets.
+  title: "The reading room of an archive"
+  text: "You may read files, but not change them or take them home."
+  match:
+    - ["The visitor", "the model"]
+    - ["The files", "your data"]
+    - ["The staff who check your card", "your backend"]
+  note: "Read-only protects against changes. Only the card check protects secrets."
 how:
   steps:
     - title: Define what the tool may read

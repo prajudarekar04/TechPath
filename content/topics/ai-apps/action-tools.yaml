@@ -7,12 +7,6 @@ why: >-
   Finding out that TCK-102 waits for a disabled user is useful. Fixing it saves another ten minutes. But a wrong action is
   far worse than a wrong sentence. The model may misread a number or follow hostile text in a document. Action tools
   therefore need a design in which a model mistake becomes a rejected proposal instead of a changed record.
-analogy:
-  title: Two signatures on a payment
-  text: >-
-    A junior accountant may prepare a payment but cannot release it. The system checks the budget, a manager sees the
-    amount and the receiver, and signs. The accountant is the model, the prepared payment is the proposed action, the budget
-    check is backend validation, and the signature is human approval. The bank statement is the audit trail.
 how:
   steps:
     - title: The model proposes

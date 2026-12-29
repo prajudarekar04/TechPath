@@ -8,11 +8,12 @@ why: >-
   assistant miscounts tickets or quotes an old procedure. These are not small bugs. They follow from how RAG works:
   it selects a few similar passages and lets a model write from them. Once you know that, you can predict most failures.
 analogy:
-  title: A reader with five pages on the desk
-  text: >-
-    Someone may read only five pages from a large archive and must then answer your question. Asked "What does section 4.2
-    say?", they do well. Asked "How many reports mention pumps?", they can only count the five in front of them. The archive
-    is your library, the five pages are the retrieved chunks, and the reader is the Large Language Model (LLM).
+  title: "Five pages from a large archive"
+  text: "\"What does section 4.2 say?\" works. \"How many reports mention pumps?\" does not."
+  match:
+    - ["The archive", "your documents"]
+    - ["The five pages", "the retrieved chunks"]
+    - ["The reader", "the LLM"]
 how:
   steps:
     - title: "The right passage may not be found"

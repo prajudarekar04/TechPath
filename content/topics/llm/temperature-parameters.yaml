@@ -9,12 +9,13 @@ why: >-
   These settings let one model serve both. The length limit has a very practical reason as well: without a
   limit, one answer can become long, slow and expensive.
 analogy:
-  title: Choosing lunch from a menu
-  text: >-
-    With a strict habit, you always order your favourite dish. In a relaxed mood you pick something else from
-    your top five. In a wild mood you try anything. The menu with your preferences is the list of likely next
-    tokens, your mood is the temperature, and "only from the top five" is a sampling limit such as top-k. The
-    mood does not improve the kitchen: if the restaurant cooks badly, no temperature setting will help.
+  title: "Choosing lunch from a menu"
+  text: "On some days you take your favourite. On others you try something new."
+  match:
+    - ["The dishes you like", "likely next tokens"]
+    - ["Your mood", "the temperature"]
+    - ["\"Only from my top five\"", "top-k"]
+  note: "A different mood does not make the kitchen better."
 figure:
   file: temperature
   caption: "The same example scores for the next word, turned into chances with two temperatures."

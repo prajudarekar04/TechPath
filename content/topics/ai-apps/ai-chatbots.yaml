@@ -10,12 +10,13 @@ why: >-
   case. A single model call is not a chat, though. Someone has to keep the history, add the instructions, limit the
   size and check the user's rights. That is the job of the chatbot application.
 analogy:
-  title: A consultant with no memory
-  text: >-
-    Imagine an expert who forgets everything the moment you leave the room. Each time you return, your assistant hands
-    over a folder with the full conversation so far, plus a page of house rules. The expert reads it all, answers, and
-    forgets again. The expert is the LLM, the assistant is your backend, the folder is the message history, and the
-    page of house rules is the system prompt.
+  title: "A consultant with no memory"
+  text: "They forget everything between two visits, so you bring the full notes each time."
+  match:
+    - ["The consultant", "the LLM"]
+    - ["The folder with notes", "the message history"]
+    - ["The page of house rules", "the system prompt"]
+    - ["The assistant who brings it", "your backend"]
 how:
   steps:
     - title: The user sends a message

@@ -7,13 +7,6 @@ why: >-
   One agent can reach a limit. It may have forty tools and choose badly, or collect so much text that important facts get
   lost. Separate agents keep each context small and can work on independent parts at the same time. The price is
   coordination: more model calls, more waiting and new misunderstandings between agents.
-analogy:
-  title: One good engineer or a committee
-  text: >-
-    One engineer can investigate a stuck ticket alone. For a failed product launch, a lead may ask specialists for
-    network, database and security reports. The lead must brief them well and combine contradicting reports. The lead is
-    the coordinating agent, the specialists are the sub-agents, the briefing is their prompt, and the meetings are the extra
-    cost. A committee for a one-hour job makes it slower.
 how:
   steps:
     - title: A coordinator divides the work

@@ -8,11 +8,13 @@ why: >-
   and mapping objects to rows slowed them down. MongoDB offered storage that accepts those objects directly and can spread a
   collection over several servers when one is no longer enough.
 analogy:
-  title: Labelled boxes in a warehouse
-  text: >-
-    Each box holds one complete order and has a label. Boxes can contain different things. Workers find a box quickly if its
-    label detail is on the warehouse list. The box is a document, the warehouse is a collection, and the list is an index.
-    If a detail is not on the list, someone must open every box.
+  title: "Labelled boxes in a warehouse"
+  text: "Each box holds one complete order. Two boxes can contain different things."
+  match:
+    - ["A box", "a document"]
+    - ["The warehouse", "a collection"]
+    - ["The warehouse list", "an index"]
+  note: "If a detail is not on the list, someone must open every box."
 how:
   steps:
     - title: The driver sends a document

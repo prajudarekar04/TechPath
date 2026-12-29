@@ -6,11 +6,13 @@ why: >-
   Suppose a program sends messages by email and by chat. Without a common contract, every place needs an `If` to find out which
   one is used. A third way means changing all those places. With an interface, new ways can be added **without touching the callers**.
 analogy:
-  title: A power socket
-  text: >-
-    A lamp and a radio are different devices, but both have the same plug. The socket is the interface: it does not care what is
-    connected. Inheritance is different. It is like building a new radio from the plans of an old one: you get every part,
-    including the ones that you did not want.
+  title: "A power socket"
+  text: "A lamp and a radio are different devices, but both fit the socket."
+  match:
+    - ["The socket", "an interface"]
+    - ["The devices", "classes that implement it"]
+    - ["A radio built from an old radio's plans", "inheritance"]
+  note: "With inheritance you get every part, also the ones you did not want."
 how:
   steps:
     - title: Define a contract

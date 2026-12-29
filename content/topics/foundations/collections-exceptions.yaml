@@ -8,11 +8,14 @@ why: >-
   were often returned as codes like `-1`, which callers forgot to check. The Java Collections Framework gave everyone tested containers,
   and exceptions made a failure impossible to miss unless you deliberately hide it.
 analogy:
-  title: A workshop with the right storage and a fault light
-  text: >-
-    A rack keeps parts in order, a labelled drawer cabinet finds a part by its number at once, and a checklist holds each name only once.
-    When a machine fails, a red light says which machine and why. The rack is a `List`, the drawers are a `Map`, the
-    checklist is a `Set`, and the red light is the exception. An empty `catch` block is tape over the light.
+  title: "A workshop with the right storage"
+  text: "Each kind of storage has its use, and a red light shows when a machine fails."
+  match:
+    - ["A rack that keeps the order", "`List`"]
+    - ["Labelled drawers", "`Map`"]
+    - ["A checklist without repeats", "`Set`"]
+    - ["The red light", "an exception"]
+  note: "An empty `catch` block is tape over the light."
 how:
   steps:
     - title: Start from the question you ask the data

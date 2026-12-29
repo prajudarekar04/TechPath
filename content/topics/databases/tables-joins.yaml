@@ -8,11 +8,13 @@ why: >-
   spelling correction would need hundreds of updates. Separate tables store each fact once. Joins exist so that this tidy
   storage can still be shown as one complete picture on the screen.
 analogy:
-  title: Matching badges with a visitor list
-  text: >-
-    The reception list shows badge numbers and visit times. A second list shows badge numbers and names. To see who
-    visited when, you match the two lists by badge number. The lists are tables, the badge number is the key, and the
-    matching is the join. A visitor with an unregistered badge appears only if you decide to keep unmatched lines.
+  title: "Matching badges with a visitor list"
+  text: "One list has badge numbers and times. The other has badge numbers and names."
+  match:
+    - ["The lists", "tables"]
+    - ["The badge number", "the key"]
+    - ["Matching them", "the join"]
+    - ["Keeping a badge without a name", "`LEFT JOIN`"]
 how:
   steps:
     - title: One-to-many is the most common relationship

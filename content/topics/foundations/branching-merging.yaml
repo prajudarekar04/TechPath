@@ -8,12 +8,14 @@ why: >-
   unfinished code. Older tools made branches slow and merging painful, so teams avoided them. In Git a branch costs almost
   nothing, so each small task can have one.
 analogy:
-  title: Marking up a copy of a document
-  text: >-
-    You take a copy of a published document and mark your change. Meanwhile, someone else publishes another change to the original. To **merge**, you lay
-    both sheets together and publish a combined version, keeping both sheets on file. To **rebase**, you take a fresh copy of the
-    newest version and make your changes again on it. The document is `main`, your marked copy is the branch. If you both changed the same sentence,
-    someone must decide, and that is a **conflict**.
+  title: "Two edited copies of one document"
+  text: "You and a colleague each change your own copy. Later the copies become one again."
+  match:
+    - ["The published document", "`main`"]
+    - ["Your copy", "the branch"]
+    - ["Combining both copies", "a merge"]
+    - ["Repeating your edits on the newest version", "a rebase"]
+    - ["Both changed the same sentence", "a conflict"]
 how:
   steps:
     - title: Branch from an up-to-date main

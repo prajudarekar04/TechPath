@@ -10,11 +10,13 @@ why: >-
   tools rebuild a sensible reading order. Without a check, you may index mixed-up sentences and never know why answers
   are poor.
 analogy:
-  title: Typing up a printed page for a colleague
-  text: >-
-    You must type a two-column page into an email. If you read straight across both columns, every line is nonsense. If
-    the page is a photo, you must recognise each letter first. The page is the PDF, your typing is the extraction, reading
-    in column order is layout handling, and recognising letters in the photo is optical character recognition.
+  title: "Typing up a two-column page"
+  text: "Read straight across both columns, and every line is nonsense."
+  match:
+    - ["The page", "the PDF"]
+    - ["Typing it", "the extraction"]
+    - ["Following each column", "layout handling"]
+    - ["Reading letters from a photo", "OCR"]
 how:
   steps:
     - title: "Detect the real file type"

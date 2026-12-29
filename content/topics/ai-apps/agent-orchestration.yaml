@@ -9,12 +9,14 @@ why: >-
   at once, a step waits a day for approval, or the provider answers "too many requests"? If this logic is spread over prompts
   and controllers, nobody can say why a run stopped. An orchestrator puts it in one place.
 analogy:
-  title: Air traffic control
-  text: >-
-    A pilot asks to land. The tower knows all aircraft, gives clearance or tells the pilot to wait, and records every
-    message. The pilot is the model, the request to land is a tool request, the tower is the orchestrator, the runway rules
-    are your limits and permissions, and the tape is the trace. The tower does not fly the aircraft, and the pilot does not
-    give clearance.
+  title: "Air traffic control"
+  text: "Pilots ask, the tower decides, and everything is recorded."
+  match:
+    - ["The pilot", "the model"]
+    - ["A request to land", "a tool request"]
+    - ["The tower", "the orchestrator"]
+    - ["The runway rules", "limits and permissions"]
+    - ["The recording", "the trace"]
 how:
   steps:
     - title: Accept and route the task

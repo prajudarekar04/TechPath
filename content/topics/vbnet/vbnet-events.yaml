@@ -6,10 +6,12 @@ why: >-
   An import class should not know the window that shows its progress. Otherwise you cannot use it in a console program or a test.
   With an event, the class only **announces** its progress. Who listens, and how many, is not its business.
 analogy:
-  title: A doorbell
-  text: >-
-    The visitor presses the bell and does not know who will open. One person, five or nobody may be listening. The bell is the
-    event, pressing it is `RaiseEvent`, and the people who react are the handlers.
+  title: "A doorbell"
+  text: "The visitor presses it and does not know who will open."
+  match:
+    - ["The bell", "the event"]
+    - ["Pressing it", "`RaiseEvent`"]
+    - ["The people who react", "the handlers"]
 how:
   steps:
     - title: Declare the event

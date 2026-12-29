@@ -8,12 +8,13 @@ why: >-
   `"user": "neha"` in a request body. Without authentication the backend would have to believe that text. Every later
   safeguard, such as access rules, audit logs or approvals, depends on knowing who is really there.
 analogy:
-  title: The reception desk of an office
-  text: >-
-    You show your identity card at reception once. The receptionist checks it and gives you a visitor badge that expires
-    in the evening. Inside, people look at the badge, not at your identity card again. The card check is the login,
-    the badge is the session or token, and the expiry time is the token lifetime. The badge says who you are; it does not
-    open every room.
+  title: "The reception desk of an office"
+  text: "You show your identity card once and get a badge that expires in the evening."
+  match:
+    - ["Checking the card", "the login"]
+    - ["The badge", "the session or token"]
+    - ["The evening", "the token lifetime"]
+  note: "The badge says who you are. It does not open every room."
 how:
   steps:
     - title: The user proves an identity

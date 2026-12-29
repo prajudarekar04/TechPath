@@ -10,12 +10,13 @@ why: >-
   methods exist for tasks where the input is messy and nobody can write down all the rules. For everything
   else, ordinary code is still cheaper, faster and easier to test.
 analogy:
-  title: The word "vehicle"
-  text: >-
-    "Vehicle" covers a bicycle, a truck and a crane. Nobody asks for "a vehicle"; you first say what must be
-    moved. In the same way, AI is the category, machine learning is one family inside it, and an LLM is one
-    specific machine. The load you must move is your task, and it decides which vehicle makes sense, or
-    whether walking (plain code) is enough.
+  title: "The word \"vehicle\""
+  text: "It covers a bicycle, a truck and a crane. First you say what must be moved."
+  match:
+    - ["Vehicle", "AI"]
+    - ["One family, such as trucks", "machine learning"]
+    - ["One specific truck", "an LLM"]
+    - ["Walking", "plain code, often enough"]
 figure:
   file: ai-nested
   caption: "The words are often mixed up, but each one is a part of the one before."

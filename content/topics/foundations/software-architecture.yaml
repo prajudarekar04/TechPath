@@ -8,11 +8,13 @@ why: >-
   approvals. Nobody dares to touch it. Architecture sets **boundaries**, so that most changes stay inside one part. It also makes you
   choose on purpose between goals that conflict, such as speed of development and independent scaling.
 analogy:
-  title: Planning a factory building
-  text: >-
-    You decide early where the walls, power lines and loading docks go, because moving them later is costly. Machines inside a hall can be moved
-    any weekend. Halls are modules or services, the conveyor between them is the API or message queue, and the machines are your classes. A
-    good plan has few conveyors, and a small workshop does not need five halls.
+  title: "Planning a factory"
+  text: "Walls are costly to move later. Machines are not."
+  match:
+    - ["Halls", "modules or services"]
+    - ["The conveyor between them", "an API or a message queue"]
+    - ["Machines", "classes"]
+  note: "A small workshop does not need five halls."
 how:
   steps:
     - title: Start with the qualities you need

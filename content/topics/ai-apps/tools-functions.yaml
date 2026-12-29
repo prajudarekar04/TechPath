@@ -8,11 +8,13 @@ why: >-
   Copying all data into the prompt is not possible, and the data changes every minute. Tools solve this by giving the
   model a short menu of things it may ask for. The live data stays in your systems and is fetched only when needed.
 analogy:
-  title: The service counter with a printed menu
-  text: >-
-    A customer at a counter cannot enter the storeroom. They read a menu, fill in a request slip, and a clerk fetches the
-    item if the customer is allowed to have it. The customer is the model, the menu is the list of tool definitions, the
-    slip is a tool request, the clerk is your backend, and the storeroom is your data. A clear menu leads to correct slips.
+  title: "A counter with a printed menu"
+  text: "Customers choose from the menu. Only the clerk enters the storeroom."
+  match:
+    - ["The customer", "the model"]
+    - ["The menu", "the tool definitions"]
+    - ["The order slip", "a tool request"]
+    - ["The clerk", "your backend"]
 how:
   steps:
     - title: Choose a method worth offering

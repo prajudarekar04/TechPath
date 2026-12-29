@@ -10,13 +10,12 @@ why: >-
   predict text, could do many of these tasks when simply asked in words. For a developer, this means you can
   often start with an instruction instead of a training project.
 analogy:
-  title: A very well-read new colleague
-  text: >-
-    Imagine a colleague who has read an enormous library but is not allowed to open a book now. They answer
-    from what they absorbed. General topics go well. Your company's rules, last week's news and exact page
-    numbers do not. The library is the training data, what they absorbed is the model's weights, and the note
-    you hand them with the question is the prompt. If the note contains the right page, the answer gets much
-    better.
+  title: "A well-read colleague without books"
+  text: "They have read a huge library but may not open a book now. They answer from what stayed."
+  match:
+    - ["The library", "the training data"]
+    - ["What stayed", "the model's weights"]
+    - ["The note you hand over", "the prompt"]
 how:
   steps:
     - title: Pre-training on text

@@ -8,10 +8,12 @@ why: >-
   The danger is success: the small tool grows, and all rules end up in `Button1_Click`. This lesson shows how to keep the
   **window thin** from the beginning.
 analogy:
-  title: A waiter and a kitchen
-  text: >-
-    The waiter takes the order and brings the plate, but does not cook. The form is the waiter: it reads the input and shows the
-    result. The kitchen is a separate class with the business rules. If the restaurant gets a new dining room, the kitchen stays.
+  title: "A waiter and a kitchen"
+  text: "The waiter takes the order and brings the plate, but does not cook."
+  match:
+    - ["The waiter", "the form"]
+    - ["The kitchen", "a class with the business rules"]
+  note: "A new dining room does not change the kitchen."
 how:
   steps:
     - title: Design the window

@@ -8,11 +8,14 @@ why: >-
   showed. A disabled assignee leads to one document, a failed job to another. Writing an `if` for every combination quickly
   becomes hard to maintain. An agent handles this variety, at the price of more cost, more time and less predictability.
 analogy:
-  title: A detective with a police station behind them
-  text: >-
-    A detective has a case and no fixed list of steps. One clue decides the next question. The detective cannot open bank
-    records alone; the station checks the authority and delivers them. The detective is the model, the case is the goal, each
-    clue is a tool result, and the station is your backend. The chief who says "report by Friday" is the step and time limit.
+  title: "A detective on a case"
+  text: "No fixed list of steps: each clue decides the next question."
+  match:
+    - ["The detective", "the model"]
+    - ["The case", "the goal"]
+    - ["A clue", "a tool result"]
+    - ["The station that delivers records", "your backend"]
+    - ["\"Report by Friday\"", "the step and time limit"]
 how:
   steps:
     - title: Start with a goal and limits

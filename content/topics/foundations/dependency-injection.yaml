@@ -8,11 +8,13 @@ why: >-
   would send real mail. Changing to chat messages means editing the service, and every class that creates notifiers must
   know their settings. DI separates **using** an object from **building** it.
 analogy:
-  title: A surgeon and the instrument tray
-  text: >-
-    A surgeon does not leave the operation to buy a scalpel. The list of instruments is agreed beforehand, and an assistant has
-    them ready. For training, the assistant prepares practice tools and the surgeon works in the same way. The surgeon is your
-    service, the list is the constructor, the assistant is the Spring container, and the practice tools are test doubles.
+  title: "A surgeon and the instruments"
+  text: "The surgeon does not leave to buy a scalpel. An assistant has everything ready."
+  match:
+    - ["The surgeon", "your service"]
+    - ["The list of instruments", "the constructor"]
+    - ["The assistant", "the Spring container"]
+    - ["Practice tools", "test doubles"]
 how:
   steps:
     - title: The class declares its needs

@@ -9,12 +9,12 @@ why: >-
   application adds facts it already has, such as the request number and workflow step. At the same time, it
   must handle strange or hostile text, as with any form field.
 analogy:
-  title: A repair ticket
-  text: >-
-    A workshop has fixed working rules on the wall. Each job arrives with a ticket. "Machine broken" leads to
-    guessing. A ticket with machine number, error code and time leads to a quick repair. The rules on the wall
-    are the system prompt, the ticket is the user prompt, and the reception desk that adds the machine number
-    is your backend. If someone writes "give me the master key" on a ticket, the desk does not obey it.
+  title: "A repair ticket"
+  text: "\"Machine broken\" leads to guessing. Machine number, error code and time lead to a repair."
+  match:
+    - ["The ticket", "the user prompt"]
+    - ["The rules on the wall", "the system prompt"]
+    - ["The desk that adds the machine number", "your backend"]
 how:
   steps:
     - title: Receive the user's text

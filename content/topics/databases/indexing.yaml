@@ -8,11 +8,13 @@ why: >-
   With 500 rows nobody notices. With 5 million rows the page takes seconds and the server is busy for no
   good reason. Indexes were introduced so that lookup time grows very slowly even when the table grows a lot.
 analogy:
-  title: The index at the back of a book
-  text: >-
-    To find "lifecycle" in an 800-page manual, you do not read 800 pages. You open the index, find the word
-    in alphabetical order, and go to page 412. The manual is the table, the back index is the database index,
-    and the page number is the pointer to the row. When a new page is added, the index must be updated too.
+  title: "The index at the back of a book"
+  text: "You look up the word and go to page 412. You do not read 800 pages."
+  match:
+    - ["The book", "the table"]
+    - ["The back index", "the database index"]
+    - ["The page number", "the pointer to the row"]
+  note: "When pages change, the index must be updated too."
 figure:
   file: index-tree
   caption: "An index is a sorted tree. Each step rules out most of the values."

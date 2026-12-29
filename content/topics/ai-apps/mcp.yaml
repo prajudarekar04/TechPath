@@ -10,11 +10,13 @@ why: >-
   implementation: three plus three. The more applications and systems you have, the more this helps. With one application, the
   benefit is small.
 analogy:
-  title: A standard plug
-  text: >-
-    A USB port lets you connect a keyboard, a camera or a disk without a special cable for each computer. The computer is the
-    AI application, each device is an MCP server, and the USB specification is the protocol. The plug only guarantees that
-    they can talk. Whether you **should** trust an unknown device is a separate question.
+  title: "A USB port"
+  text: "Keyboard, camera and disk all fit the same port."
+  match:
+    - ["The computer", "the AI application"]
+    - ["Each device", "an MCP server"]
+    - ["The USB standard", "the protocol"]
+  note: "Fitting the port does not mean that you should trust the device."
 how:
   steps:
     - title: The host starts

@@ -7,12 +7,6 @@ why: >-
   Before SQL, finding data meant writing a program that walked through records one by one. Every new question needed new
   code. SQL lets you write the question in a few lines and leaves the search method to the database. That is why it is
   still used after about fifty years.
-analogy:
-  title: Ordering in a restaurant
-  text: >-
-    You say "vegetable soup, no onions, two bowls". You do not enter the kitchen or tell the cook which pan to use.
-    Your order is the query, the conditions are the `WHERE` clause, the cook is the query optimizer, and the served
-    bowls are the result set.
 how:
   steps:
     - title: "FROM and JOIN choose the source rows"

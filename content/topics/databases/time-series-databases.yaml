@@ -8,11 +8,13 @@ why: >-
   data and its indexes grow without end, and deleting old rows is slow. Since this data is written in time order, rarely
   changed, and less valuable with age, a specialised design can store it in far less space.
 analogy:
-  title: A hospital temperature chart
-  text: >-
-    A nurse adds one reading every hour and never edits old ones. The doctor looks at the curve of the last two days, not at
-    one number. Last year's chart is reduced to a short summary. The readings are data points, the patient's name is a label,
-    the curve is a range query, and the summary is downsampling.
+  title: "A hospital temperature chart"
+  text: "A nurse adds a value every hour and never changes old ones."
+  match:
+    - ["One value", "a data point"]
+    - ["The patient's name", "a label"]
+    - ["The last two days", "a range query"]
+    - ["Last year's summary", "downsampling"]
 how:
   steps:
     - title: A measurement has four parts

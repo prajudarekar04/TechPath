@@ -10,12 +10,12 @@ why: >-
   more, takes longer and can hide the one important line. So the skill is not filling the window but choosing
   what goes into it.
 analogy:
-  title: A desk of limited size
-  text: >-
-    You solve a problem using only the papers on your desk. A bigger desk holds more, but a desk covered with
-    old printouts makes the right page harder to find. When it is full, something must be removed. The desk is
-    the context window, the papers are your prompt and history, and the empty corner you need for writing is
-    the space for the answer. The archive next door is your database: nothing from it helps until you fetch it.
+  title: "A desk of limited size"
+  text: "You can only use the papers on your desk. When it is full, something must go."
+  match:
+    - ["The desk", "the context window"]
+    - ["The papers", "prompt, history and documents"]
+    - ["The free corner for writing", "space for the answer"]
 figure:
   file: context-window
   caption: "Everything shares one limited space, including the answer."

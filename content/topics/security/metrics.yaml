@@ -6,10 +6,13 @@ why: >-
   Suppose you want to know if the assistant is slower than last week. Counting this from millions of log lines is slow and expensive. A metric adds the numbers up while the
   application runs. This makes dashboards fast and allows alerts, so that you notice a problem before the first phone call.
 analogy:
-  title: The dashboard of a car
-  text: >-
-    The speedometer, fuel gauge and mileage counter show a few numbers all the time. You see at a glance if something is unusual. For the exact fault you go to the workshop and read
-    the details. The mileage counter is a counter, the fuel gauge is a gauge, the warning lamp is an alert, and the workshop report is the log or trace.
+  title: "The dashboard of a car"
+  text: "A few numbers show at a glance whether something is unusual."
+  match:
+    - ["The mileage", "a counter"]
+    - ["The fuel level", "a gauge"]
+    - ["The warning lamp", "an alert"]
+    - ["The workshop report", "logs and traces"]
 how:
   steps:
     - title: Choose a type

@@ -8,11 +8,13 @@ why: >-
   "assignees disabled" when you type "disabled assignee", and it cannot say which of 400 matches is best. Users expect a
   search box that is fast, forgiving and sorted by relevance.
 analogy:
-  title: The keyword index of a whole library
-  text: >-
-    Imagine one long card file for a library: under each word you find all books and pages that contain it. To search two
-    words you take two cards and compare the lists. The card file is the **inverted index**, the cards are terms, the lists
-    are postings, and the librarian who puts the best match on top is the ranking function.
+  title: "A card file for a library"
+  text: "Each word has a card that lists the books and pages where it appears."
+  match:
+    - ["A card", "a term"]
+    - ["The card file", "the inverted index"]
+    - ["Comparing two cards", "a search for two words"]
+    - ["Best match on top", "ranking"]
 how:
   steps:
     - title: Text is split into tokens

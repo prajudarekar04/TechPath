@@ -8,11 +8,13 @@ why: >-
   cannot predict every input. But you can control everything on both sides of the model call. Without this layer, one
   strange answer goes directly to the user or into your database.
 analogy:
-  title: Barriers on a mountain road
-  text: >-
-    A barrier does not drive the car and does not make the driver better. It makes sure that a mistake does not end at the bottom of the valley. The
-    driver is the model, the road signs are the system prompt, and the barriers are the guardrails. Signs ask for good
-    behaviour. Barriers work even when nobody reads the signs. And you place the strongest barriers where the drop is deepest.
+  title: "Barriers on a mountain road"
+  text: "They do not make the driver better. They keep a mistake from ending in the valley."
+  match:
+    - ["The driver", "the model"]
+    - ["The road signs", "the system prompt"]
+    - ["The barriers", "guardrails"]
+  note: "Barriers work even when nobody reads the signs."
 how:
   steps:
     - title: Before the call

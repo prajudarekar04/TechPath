@@ -85,7 +85,12 @@ function checkLesson(file, id, t) {
   const strs = (v, min, max, name) => list(v, min, max, name).forEach((x, i) => isStr(x) || E(`${name}[${i}] must be text (quote it?)`))
   if (l.id !== id) E('id does not match file name')
   str(l, ['intro', 'why', 'useWhen', 'avoidWhen'], '')
-  str(l.analogy, ['title', 'text'], 'analogy.')
+  if (l.analogy) {
+    str(l.analogy, ['title', 'text'], 'analogy.')
+    if ((l.analogy.text ?? '').split(/\s+/).length > 25) E('analogy.text must be quick to read: at most 25 words')
+    list(l.analogy.match, 2, 5, 'analogy.match').forEach((m) => (Array.isArray(m) && m.length === 2 && m.every(isStr)) || E('analogy.match needs pairs: [everyday thing, technical thing]'))
+    if (l.analogy.note && (!isStr(l.analogy.note) || l.analogy.note.split(/\s+/).length > 25)) E('analogy.note must be text with at most 25 words')
+  }
   list(l.how?.steps, 3, 7, 'how.steps').forEach((s) => str(s, ['title', 'text'], 'how.steps.'))
   if (l.how?.deeper) list(l.how.deeper, 1, 5, 'how.deeper').forEach((s) => str(s, ['title', 'text'], 'how.deeper.'))
   if (!isStr(l.diagram?.caption)) E('diagram.caption missing')

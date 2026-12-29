@@ -8,12 +8,14 @@ why: >-
   and codes such as `WF-2041` appear all the time. Giving every letter a number works, but makes texts very
   long to process. Tokens are the compromise: common words get one piece, rare words are built from several.
 analogy:
-  title: Building with a fixed set of bricks
-  text: >-
-    A brick set has large bricks for common shapes and small ones for special details. A plain wall needs few
-    bricks. An unusual shape needs many small ones, but you can build anything. The set is the model's
-    vocabulary, each brick is a token, a common word is one large brick, and an error code is built from
-    several small ones. You pay per brick, not per building.
+  title: "A box of building bricks"
+  text: "Common shapes need one large brick. Unusual shapes need many small ones."
+  match:
+    - ["The box", "the vocabulary"]
+    - ["A brick", "a token"]
+    - ["A common word", "one large brick"]
+    - ["An error code", "many small bricks"]
+  note: "You pay per brick, not per building."
 figure:
   file: tokens
   caption: "A model reads pieces of text, not words. Each model family splits text in its own way."

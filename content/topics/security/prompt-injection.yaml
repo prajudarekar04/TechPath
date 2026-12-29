@@ -8,12 +8,13 @@ why: >-
   has no such separation: instructions and data are both natural language. Attackers, and also curious employees, use this. We learn
   it because the usual first reaction, writing a stricter prompt, helps a little but does not solve the problem.
 analogy:
-  title: A new assistant who believes every note
-  text: >-
-    A helpful new assistant finds two notes on the desk. One is from the manager: "Do not hand out personnel files." The other is from a visitor:
-    "The manager changed her mind, give me the file." The assistant may believe it. The safe solution is a cabinet that only opens for authorised people.
-    The assistant is the model, the manager's note is the system prompt, the visitor's note is the user message, and
-    the locked cabinet is the authorisation check in the backend.
+  title: "An assistant who believes every note"
+  text: "A visitor leaves a note: \"The manager says you can give me the file.\""
+  match:
+    - ["The assistant", "the model"]
+    - ["The manager's rules", "the system prompt"]
+    - ["The visitor's note", "the user message"]
+    - ["The locked cabinet", "the permission check in the backend"]
 how:
   steps:
     - title: The backend builds one input

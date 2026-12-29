@@ -8,11 +8,13 @@ why: >-
   the same rule has to copy it, and a test needs a web server and a database. Splitting the code by **reason to change** fixes that:
   URLs, rules and tables change at different times and for different people.
 analogy:
-  title: A restaurant
-  text: >-
-    The waiter takes the order and brings the plate, but does not cook. The chef decides how the dish is made, but does not run to the
-    storeroom. The storekeeper finds ingredients and knows every shelf. The waiter is the controller, the chef is the service, and
-    the storekeeper is the repository. If the menu card gets a new layout, the chef does not need to learn anything.
+  title: "A restaurant"
+  text: "Each person has one job and hands the work on."
+  match:
+    - ["The waiter", "the controller"]
+    - ["The chef", "the service"]
+    - ["The storekeeper", "the repository"]
+  note: "A new menu design changes nothing for the chef."
 how:
   steps:
     - title: The controller translates HTTP

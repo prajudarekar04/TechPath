@@ -7,12 +7,6 @@ why: >-
   Large commercial databases were powerful but expensive and heavy for a normal web application. MySQL offered a simple,
   fast and open-source alternative in the 1990s and became a standard part of the web. It still fits the most common
   need: many users doing short reads and small updates on structured records.
-analogy:
-  title: A dependable delivery van
-  text: >-
-    A van is not the most advanced vehicle, but every garage can repair it, every driver can use it, and it handles most
-    daily deliveries. MySQL is the van, the garages are the hosting providers and tools, and the deliveries are the short
-    queries and updates of a business application.
 how:
   steps:
     - title: The application opens a connection pool

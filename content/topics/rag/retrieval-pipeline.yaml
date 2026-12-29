@@ -8,12 +8,14 @@ why: >-
   three copies of one paragraph, or passages that are close but not useful. Each step in the pipeline fixes one such
   problem, so the model receives a short, clean and permitted set of passages.
 analogy:
-  title: Hiring for one position
-  text: >-
-    You clarify what the job needs, collect many applications quickly, remove those who do not meet the legal
-    requirements, study a shortlist carefully, and invite only a few. Clarifying is query preparation, the applications are
-    the first search, the legal check is the access filter, the careful study is re-ranking, and the invited few are the
-    passages in the prompt.
+  title: "Hiring for one position"
+  text: "Many applications come in, and only a few people are invited."
+  match:
+    - ["Clarifying the job", "query preparation"]
+    - ["Collecting applications", "the first search"]
+    - ["Checking legal requirements", "the access filter"]
+    - ["Reading the shortlist", "re-ranking"]
+    - ["The invited few", "the passages in the prompt"]
 how:
   steps:
     - title: "Prepare the question"

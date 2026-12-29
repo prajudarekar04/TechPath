@@ -8,11 +8,13 @@ why: >-
   Which model made it? May this user read it? Without the answers, old guides appear in results, confidential text leaks,
   and the only repair is to embed everything again.
 analogy:
-  title: Labels on frozen food
-  text: >-
-    A frozen box without a label is a problem: what is it, when was it made, who can eat it? A good label has the name, date
-    and allergens. The box is the vector, and the label is the metadata. The date is the document version, and the allergens
-    are the access rules. Food you cannot identify has to be thrown away.
+  title: "Labels on frozen food"
+  text: "A box without a label is useless later: what is it, how old is it, who may eat it?"
+  match:
+    - ["The box", "the vector"]
+    - ["The label", "the metadata"]
+    - ["The date", "the document version"]
+    - ["The allergens", "the access rules"]
 how:
   steps:
     - title: Split and identify
@@ -79,7 +81,7 @@ example:
       FROM doc_chunk
       WHERE embedding_model = 'embed-model-v1'
         AND access_group = ANY (:groups_of_user)
-      ORDER BY embedding <=> :question_vector
+      ORDER BY embedding <=> CAST(:question_vector AS vector)
       LIMIT 5;
   explain:
     - "`section` and `doc_version` let the answer say 'TG-07 version C, section 4.2', so a user can check it."

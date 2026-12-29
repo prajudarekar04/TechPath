@@ -10,12 +10,13 @@ why: >-
   The word gives teams a name for this failure, so they can design for it instead of hoping that the next model
   will solve it completely.
 analogy:
-  title: The helpful stranger who does not know the way
-  text: >-
-    You ask for directions. Some people prefer a confident guess to "I do not know". They describe a left turn
-    and a red building, and it all sounds real. The stranger is the model, the red building is the invented
-    detail, and their confident voice is the fluent style. Giving them a map helps: that is context from a
-    trusted source. Checking the street sign yourself is validation.
+  title: "A stranger who gives wrong directions"
+  text: "They do not know the way, but they answer politely and with confidence."
+  match:
+    - ["The stranger", "the model"]
+    - ["The red building that does not exist", "the invented detail"]
+    - ["Giving them a map", "context from a trusted source"]
+    - ["Checking the street sign", "validation"]
 how:
   steps:
     - title: A question arrives

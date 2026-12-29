@@ -7,10 +7,12 @@ why: >-
   and users click again or end the program. Earlier solutions with threads or `BackgroundWorker` split one task into several
   procedures. `Await` keeps it **in one place**.
 analogy:
-  title: Ordering at a café
-  text: >-
-    Blocking means that you stand at the counter until the coffee is ready, and nobody behind you can order. `Await` is a
-    pager: you sit down, the counter serves others, and you continue when it beeps.
+  title: "A pager in a café"
+  text: "You order, sit down, and the pager beeps when the coffee is ready."
+  match:
+    - ["Standing at the counter", "blocking"]
+    - ["The pager", "`Await`"]
+    - ["Other guests who can order", "the rest of the program"]
 figure:
   file: ui-thread
   caption: The same load operation. Only with `Await` is the UI thread free while it waits.

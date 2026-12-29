@@ -8,11 +8,13 @@ why: >-
   neutral text form. XML did this job before and still does in many enterprise systems, but it is longer and
   does not map directly to objects and lists. JSON does, and people can read it too.
 analogy:
-  title: A customs form
-  text: >-
-    Goods from one country are listed on a standard form: name, quantity, value. The receiving country reads the form and
-    stores the goods in its own way. Neither side visits the other's warehouse. The form is the JSON text, filling it in is
-    **serialisation**, reading it is **deserialisation**, and the customs check is your input validation.
+  title: "A customs form"
+  text: "Two countries exchange goods with one standard form. Each stores them in its own way."
+  match:
+    - ["The form", "JSON"]
+    - ["Filling it in", "serialisation"]
+    - ["Reading it", "deserialisation"]
+    - ["The customs check", "input validation"]
 how:
   steps:
     - title: Only a few types exist

@@ -8,11 +8,13 @@ why: >-
   questions does not show this. People also judge a confident answer kindly. Teams that measure can improve step by step.
   Teams that do not measure go round in circles.
 analogy:
-  title: A school exam instead of a chat
-  text: >-
-    A teacher can have a nice talk with a student and get a good impression. An exam with the same questions for everyone says more. It has an answer sheet, points and a
-    pass mark. The fixed questions are your evaluation set, the answer sheet is the expected result, the marking is the scoring method, and the student is
-    your whole system: prompt, search and model together. If the student has seen the exam before, the mark means little.
+  title: "An exam instead of a chat"
+  text: "A nice talk gives an impression. The same questions for everyone give a result."
+  match:
+    - ["The questions", "the evaluation set"]
+    - ["The answer sheet", "the expected results"]
+    - ["The marking", "the scoring method"]
+    - ["The student", "your whole system"]
 how:
   steps:
     - title: Decide what good means

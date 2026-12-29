@@ -9,12 +9,13 @@ why: >-
   training a model. But without test cases, each fix for one answer can quietly damage another. The
   "engineering" part is what prevents this.
 analogy:
-  title: A work instruction for the shop floor
-  text: >-
-    "Assemble the pump" works only for someone who already knows how. A good work instruction names the parts,
-    the order and the torque, shows a photo of a finished pump and says what to do if a part is missing. The
-    instruction is the prompt, the parts list is the context, the photo is an example, and the trial build with
-    a new worker is your test. You then fix the unclear step, not the whole document.
+  title: "A work instruction"
+  text: "\"Assemble the pump\" helps only someone who already knows how."
+  match:
+    - ["The instruction", "the prompt"]
+    - ["The parts list", "the context"]
+    - ["A photo of the finished pump", "an example"]
+    - ["A trial with a new worker", "your test"]
 how:
   steps:
     - title: Define good output first

@@ -8,12 +8,13 @@ why: >-
   work sat in one flow, every question would be slow and every document update would disturb users. Splitting them lets each
   side run, scale and fail on its own.
 analogy:
-  title: A restaurant kitchen
-  text: >-
-    In the morning, the kitchen buys, washes, cuts and labels ingredients. In the evening, a cook takes prepared ingredients
-    and serves a dish in minutes. Morning preparation is offline indexing, evening service is the online side, the labelled
-    fridge is the vector database, and the cook is the Large Language Model (LLM). No evening skill can replace an
-    ingredient that was not prepared.
+  title: "A restaurant kitchen"
+  text: "In the morning everything is washed, cut and labelled. In the evening a dish takes minutes."
+  match:
+    - ["The morning work", "offline indexing"]
+    - ["The labelled fridge", "the vector database"]
+    - ["The evening service", "the online side"]
+    - ["The cook", "the LLM"]
 how:
   steps:
     - title: "Offline: prepare the text"

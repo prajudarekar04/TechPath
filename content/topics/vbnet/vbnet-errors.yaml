@@ -6,10 +6,12 @@ why: >-
   In VB 6, an error jumped to a label, or `On Error Resume Next` simply ignored it. The program went on with **wrong data and no
   message**. Structured error handling shows which lines may fail, which error is expected and what is always cleaned up.
 analogy:
-  title: Borrowing a meeting room
-  text: >-
-    You take the key, hold your meeting and give the key back. If the fire alarm rings, you still give it back on the way out.
-    `Using` is this rule: whatever happens inside, the resource is returned at the end.
+  title: "Borrowing a meeting room"
+  text: "You give the key back when you leave, even if the fire alarm rings."
+  match:
+    - ["The key", "a file or connection"]
+    - ["The fire alarm", "an exception"]
+    - ["Always giving the key back", "`Using`"]
 how:
   steps:
     - title: Try only what can fail

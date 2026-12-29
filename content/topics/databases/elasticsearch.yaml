@@ -8,11 +8,13 @@ why: >-
   yesterday afternoon", this takes hours. Relational databases can store log lines, but free-text search, time filters and
   counting across hundreds of millions of lines is not what they do best.
 analogy:
-  title: A newspaper archive with a team of indexers
-  text: >-
-    Every day new papers arrive. Several indexers each handle one part and note every word with its page. Ask a question,
-    and all of them check their part at once and combine the results. The papers are documents, each indexer's part is a
-    **shard**, the notes are the inverted index, and the archive as a whole is the cluster.
+  title: "A newspaper archive with many helpers"
+  text: "Each helper searches one part at the same time, and the results are combined."
+  match:
+    - ["The papers", "documents"]
+    - ["One helper's part", "a shard"]
+    - ["The notes on every word", "the inverted index"]
+    - ["The whole archive", "the cluster"]
 how:
   steps:
     - title: A collector reads the logs

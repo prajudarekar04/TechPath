@@ -8,11 +8,12 @@ why: >-
   old code. Automated tests turn that hour into a command. Their greatest value comes later: they tell you today that you broke
   something you wrote last year.
 analogy:
-  title: Checking a pump before delivery
-  text: >-
-    Each seal and bearing is checked alone on a small bench. That is fast and shows exactly which part is bad. Then the assembled pump runs with
-    real water, because perfect parts can still be assembled badly. The bench check is the unit test, the run with
-    water is the integration test, and the bench motor that replaces the real one is a **mock**.
+  title: "Checking a pump before delivery"
+  text: "Test each part alone, then run the complete pump with water."
+  match:
+    - ["One part on the bench", "a unit test"]
+    - ["The run with water", "an integration test"]
+    - ["A practice motor", "a mock"]
 figure:
   file: test-pyramid
   caption: "The test pyramid: how many tests of each kind are usual."

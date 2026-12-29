@@ -9,11 +9,14 @@ why: >-
   normal database index does not help, because it sorts exact values and there is no simple sort order for
   "closest in 1,000 dimensions". Special search methods were created to find near neighbours without checking everything.
 analogy:
-  title: Finding the nearest petrol station
-  text: >-
-    You do not measure the distance to every station in the country. You go to your region on the map, look at the nearby
-    ones and pick the closest three. Now and then you miss one just behind the region's border. Your position is the
-    question vector, stations are chunks, regions are the index, and "closest three" is top-k with k equal to 3.
+  title: "The nearest petrol station"
+  text: "You look at the stations in your area, not at every station in the country."
+  match:
+    - ["Your position", "the question vector"]
+    - ["The stations", "chunks"]
+    - ["The areas", "the index"]
+    - ["\"The closest three\"", "top-k with k = 3"]
+  note: "You may miss one just behind the border of your area."
 how:
   steps:
     - title: "Embed the question"

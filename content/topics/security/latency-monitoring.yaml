@@ -6,10 +6,13 @@ why: >-
   A normal REST call takes milliseconds. An answer from a model takes seconds, and the time varies a lot with answer length, provider load and number of tool calls. An average hides this. If one answer in twenty takes 40 seconds, users
   remember that one, and they stop trusting the tool.
 analogy:
-  title: Waiting in a restaurant
-  text: >-
-    Guests judge two waiting times: when the first drink arrives, and when the meal is complete. An owner who only knows the average "25 minutes" does not see the table that waited 70. The first drink is the time to first token,
-    the complete meal is the total duration, and the table with 70 minutes is the tail that percentiles show. A quick first drink makes a long wait easier, but it does not cook the meal faster.
+  title: "Waiting in a restaurant"
+  text: "Guests notice when the first drink comes and when the meal is complete."
+  match:
+    - ["The first drink", "time to first token"]
+    - ["The complete meal", "the total time"]
+    - ["The one table that waited 70 minutes", "the slow requests that percentiles show"]
+  note: "An average of 25 minutes hides that table."
 figure:
   file: latency
   caption: "Example data: 100 requests by response time."

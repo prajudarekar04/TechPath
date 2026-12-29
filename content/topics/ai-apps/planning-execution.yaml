@@ -8,11 +8,14 @@ why: >-
   tasks. A written plan gives the model something to follow. It also gives you something to inspect: a person or a rule can
   see what the agent intends to do **before** it does it.
 analogy:
-  title: A road trip with a map and roadworks
-  text: >-
-    Before driving you choose the route. On the way a road is closed, so you choose a new route from where you are, not from
-    your front door. The route is the plan, driving is execution, the closed road is an unexpected tool result, and choosing
-    the new route is re-planning. The fuel gauge is your step or cost limit.
+  title: "A road trip with a closed road"
+  text: "You plan a route. When a road is closed, you plan again from where you are."
+  match:
+    - ["The route", "the plan"]
+    - ["Driving", "execution"]
+    - ["The closed road", "an unexpected tool result"]
+    - ["The new route", "re-planning"]
+    - ["The fuel gauge", "the step or cost limit"]
 how:
   steps:
     - title: State the goal and the finish line

@@ -10,12 +10,13 @@ why: >-
   magical. Once you know the loop, you can explain why it sounds sure when it is wrong, why long answers take
   longer, and why a reply can stop in the middle of a sentence.
 analogy:
-  title: Phone keyboard suggestions, made very powerful
-  text: >-
-    Your phone suggests three likely next words. Tap one, and it suggests again based on the new text. An LLM
-    does the same with far more text and far better predictions. The words so far are the context, the
-    suggestion list is the probability list, and your tap is the sampling step. Neither the phone nor the model
-    checks whether the finished sentence is true.
+  title: "Word suggestions on your phone"
+  text: "Your phone suggests the next word. You tap one, and it suggests again."
+  match:
+    - ["The words so far", "the context"]
+    - ["The suggestions", "probabilities"]
+    - ["Your tap", "sampling"]
+  note: "Neither the phone nor the model checks whether the sentence is true."
 how:
   steps:
     - title: Split the prompt into tokens

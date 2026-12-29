@@ -8,11 +8,13 @@ why: >-
   cannot be approved" is needed, every function has to remember it. In a large system one of them forgets. OOP lets the
   object guard its own rules, so there is **one place** to write them and one place to fix them.
 analogy:
-  title: A vending machine
-  text: >-
-    You press a button and pay. You cannot reach inside and take a can, and the machine will not release one before payment.
-    The buttons are the public methods, the locked case is encapsulation, and the payment check is the business rule. A class
-    with a public setter for everything is a vending machine with its door open: the rule exists, but nobody has to follow it.
+  title: "A vending machine"
+  text: "You press a button and pay. You cannot reach inside and take a can."
+  match:
+    - ["The buttons", "public methods"]
+    - ["The locked case", "encapsulation"]
+    - ["Payment before the can", "a business rule"]
+  note: "A public setter for every field is a machine with its door open."
 figure:
   file: class-objects
   caption: "One class, many objects."

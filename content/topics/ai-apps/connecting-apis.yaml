@@ -8,11 +8,13 @@ why: >-
   answer and expect a token in the header. Giving all that to a model wastes input tokens and causes wrong calls. A
   wrapper keeps the existing API unchanged and gives the model something small and clear.
 analogy:
-  title: The travel desk
-  text: >-
-    You tell the company travel desk "Pune to Berlin, Monday". The desk knows the airline systems, has the logins and
-    returns two sensible options, not the raw booking screen. You are the model, the travel desk is the wrapper, the airline
-    systems are the REST APIs, and the logins are the credentials that stay behind the desk.
+  title: "A travel desk"
+  text: "You say \"Pune to Berlin, Monday\" and get two sensible options, not the booking screen."
+  match:
+    - ["You", "the model"]
+    - ["The travel desk", "the wrapper"]
+    - ["The airline systems", "REST APIs"]
+    - ["The logins behind the desk", "the credentials"]
 how:
   steps:
     - title: Pick the user's question, not the endpoint

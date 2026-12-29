@@ -7,10 +7,12 @@ why: >-
   and the program fails later at the customer. **`Option Strict On`** makes the compiler refuse such code. You find the
   mistake while typing, not in production.
 analogy:
-  title: Labelled boxes with a strict packer
-  text: >-
-    A variable is a box with a label that says what may go in. `Option Strict On` is a packer who reads the label and
-    refuses the wrong item. With `Option Strict Off`, the packer pushes everything in and hopes that it fits.
+  title: "A strict packer"
+  text: "The packer reads the label on each box and refuses the wrong item."
+  match:
+    - ["The box", "a variable"]
+    - ["The label", "its type"]
+    - ["The strict packer", "`Option Strict On`"]
 how:
   steps:
     - title: Declare variables with `Dim`

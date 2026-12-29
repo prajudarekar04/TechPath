@@ -8,11 +8,13 @@ why: >-
   step is a database update or a decision. Without checks, a wrong value moves quietly into your system, and people trust it because
   it is written so well.
 analogy:
-  title: The second signature on a drawing
-  text: >-
-    A designer finishes a drawing, but production does not start. A checker compares dimensions, material and the parts list with the requirements. Small errors go back with a
-    comment. The designer is the model, the drawing is its answer, the checker is your validation code, and production is showing, saving
-    or acting. The checker does not redraw everything. He checks what would be expensive if wrong.
+  title: "A second person checks the drawing"
+  text: "Production does not start until dimensions and parts list are checked."
+  match:
+    - ["The designer", "the model"]
+    - ["The drawing", "its answer"]
+    - ["The checker", "your validation code"]
+    - ["Production", "showing, saving or acting"]
 how:
   steps:
     - title: Check the structure

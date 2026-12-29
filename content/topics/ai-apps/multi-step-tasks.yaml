@@ -9,11 +9,13 @@ why: >-
   agent may stop too early and sound confident. These are ordinary engineering problems, and Java developers already know
   how to solve most of them.
 analogy:
-  title: A maintenance job card
-  text: >-
-    A technician works through a job card. Each completed step is signed, so the next shift can continue. Parts can be
-    ordered twice at most before the supervisor is called. The job is closed only when every box is ticked. The card is the
-    saved state, the reorder rule is the retry limit, the supervisor is the human fallback, and the boxes are the finish criteria.
+  title: "A maintenance job card"
+  text: "Each finished step is signed, so the next shift can continue."
+  match:
+    - ["The card", "the saved state"]
+    - ["The signed steps", "progress"]
+    - ["\"Call the supervisor after two tries\"", "the retry limit"]
+    - ["All boxes ticked", "the finish criteria"]
 how:
   steps:
     - title: Create a task record

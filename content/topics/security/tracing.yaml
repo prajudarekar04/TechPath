@@ -6,10 +6,13 @@ why: >-
   An answer took 14 seconds. The log contains lines from fifty users at the same time, spread over three services. Finding the lines of this one question
   and calculating the times by hand is tiring and easy to get wrong. Tracing gives the request an id, passes it along, and builds the picture automatically.
 analogy:
-  title: Tracking a parcel
-  text: >-
-    A parcel gets a tracking number. It is scanned at each station: received, sorted, loaded, delivered. Later you see the whole way and where it lay for two days. The parcel is the request, the tracking
-    number is the trace id, each stop at a station is a span, and the two days in the depot are the slow step you were looking for.
+  title: "Tracking a parcel"
+  text: "You see every station and where the parcel lay for two days."
+  match:
+    - ["The parcel", "the request"]
+    - ["The tracking number", "the trace id"]
+    - ["Time at one station", "a span"]
+    - ["Two days in the depot", "the slow step"]
 figure:
   file: trace-timeline
   caption: "A trace shows every step of one request on the same time line."

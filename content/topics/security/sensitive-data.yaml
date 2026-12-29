@@ -8,11 +8,13 @@ why: >-
   may also be in a prompt, a provider's system, a chat history, a trace and an embedding index. Each copy needs protection
   and must be deleted one day. It is easy to protect the database well and forget the copy in the log.
 analogy:
-  title: Photocopies of a confidential file
-  text: >-
-    The original is in a locked cabinet. Then someone makes copies for a meeting, leaves one at the printer and posts one to an external translator. The lock is still
-    perfect, but it no longer helps. The original is your database record, the copies are prompts, logs, caches and embeddings, and the translator
-    is the model provider. The best protection is to make fewer copies and to black out what the reader does not need.
+  title: "Copies of a confidential file"
+  text: "The original is locked away, but one copy lies at the printer and one went to a translator."
+  match:
+    - ["The original", "your database record"]
+    - ["The copies", "prompts, logs and caches"]
+    - ["The translator", "the model provider"]
+  note: "The best protection is to make fewer copies."
 how:
   steps:
     - title: Classify the data

@@ -105,7 +105,9 @@ const jobs = [
       ok((await overflow(p)) <= 0, `${t.id}: page scrolls sideways`)
       const cut = await p.locator('.node').evaluateAll((a) => a.filter((x) => x.scrollHeight > x.clientHeight + 2 || x.scrollWidth > x.clientWidth + 2).map((x) => x.innerText))
       ok(!cut.length, `${t.id}: diagram text cut: ${cut}`)
-      ok((await p.locator('article section h2').count()) >= 12, `${t.id}: sections missing`)
+      const l = lessons.find((x) => x.id === t.id)
+      ok((await p.locator('article section h2 button[aria-expanded]').count()) === 11 + !!l.analogy + !!l.change, `${t.id}: sections missing`)
+      ok((await p.getByTestId('match').locator('dt').count()) === (l.analogy?.match.length ?? 0), `${t.id}: analogy pairs missing`)
       await collect(p)
     }
   }, k === 2 ? { viewport: { width: 375, height: 740 } } : {}]),

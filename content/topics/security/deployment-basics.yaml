@@ -7,10 +7,13 @@ why: >-
   at night, nobody knows exactly what is running afterwards. You may know this from manual server updates, where one missed step costs hours. A fixed process
   removes this kind of error.
 analogy:
-  title: A play on tour
-  text: >-
-    A theatre company packs the same stage set in the same boxes for each city. Only the local details differ: address, power supply, start time. Before the audience enters, somebody
-    checks light and sound. The boxes are the build package, the local details are the configuration, the check is the health check, and last night's set in the truck is your way back. Nobody builds a new set in each city.
+  title: "A play on tour"
+  text: "The same stage set travels to every city. Only the local details change."
+  match:
+    - ["The boxes", "the build package"]
+    - ["Address and power supply", "the configuration"]
+    - ["The light and sound check", "the health check"]
+    - ["The old set in the truck", "the rollback"]
 how:
   steps:
     - title: Build once
@@ -71,7 +74,8 @@ example:
       FROM eclipse-temurin:21-jdk AS build
       WORKDIR /src
       COPY . .
-      RUN ./mvnw -q package
+      # The tests need a database, so the pipeline runs them before this build
+      RUN ./mvnw -q package -DskipTests
 
       # Step 2: only the runtime and the finished jar
       FROM eclipse-temurin:21-jre

@@ -8,11 +8,13 @@ why: >-
   the result in its own memory, but then the servers disagree, and a restart loses everything. Redis gives all servers one
   shared, very fast memory with automatic expiry.
 analogy:
-  title: The whiteboard next to the archive
-  text: >-
-    The archive holds every record, but walking there takes time. So the team writes today's most requested numbers on a
-    whiteboard, with a note such as "valid until 10:00". The archive is MySQL, the whiteboard is Redis, and the note is the
-    expiry time. If someone wipes the board, nothing is lost. You just walk to the archive again.
+  title: "A whiteboard next to the archive"
+  text: "Today's most requested numbers are on the board, so nobody walks to the archive."
+  match:
+    - ["The archive", "your main database"]
+    - ["The whiteboard", "Redis"]
+    - ["\"Valid until 10:00\"", "the expiry time"]
+  note: "If the board is wiped, you walk to the archive again."
 how:
   steps:
     - title: Everything has a key

@@ -10,12 +10,13 @@ why: >-
   language feature without training or hosting anything. The price is dependency: your data leaves your
   system, and the provider controls availability and limits.
 analogy:
-  title: An external translation office
-  text: >-
-    You send a document with instructions, wait, and get text back. The office does not remember you, so every
-    order must contain everything it needs. You pay by length. Your own staff checks the result before it goes
-    to a customer. The office is the model provider, your order form is the HTTP request, the customer number on
-    the form is the API key, and your staff is the backend.
+  title: "A translation office"
+  text: "You send a text with instructions and get a text back. The office does not remember you."
+  match:
+    - ["The office", "the model provider"]
+    - ["The order form", "the HTTP request"]
+    - ["Your customer number", "the API key"]
+    - ["Paying by length", "paying per token"]
 how:
   steps:
     - title: The browser calls your backend

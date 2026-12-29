@@ -8,11 +8,12 @@ why: >-
   apart, and two users saving together could corrupt data. The relational model separated **what** you want from **how**
   it is stored, and moved the correctness rules into one shared place that every program must obey.
 analogy:
-  title: A well-run records office
-  text: >-
-    Imagine an office with one cabinet for employees and one for change forms. A change form does not repeat the owner's
-    phone number; it only writes the employee ID. The clerk rejects a form with an unknown ID. The cabinets are tables,
-    the employee ID is a foreign key, and the strict clerk is the database checking constraints.
+  title: "A strict records office"
+  text: "A form carries only the employee number, not the phone number. The clerk rejects unknown numbers."
+  match:
+    - ["The cabinets", "tables"]
+    - ["The employee number", "a foreign key"]
+    - ["The clerk", "constraints"]
 figure:
   file: table-anatomy
   caption: "How two tables are connected."

@@ -6,10 +6,12 @@ why: >-
   Filtering, sorting and grouping with loops needs temporary lists, counters and many lines. The reader has to run the loop in
   their head to understand it. LINQ says **what you want**, not how to collect it, so the purpose is visible at first sight.
 analogy:
-  title: Asking a librarian
-  text: >-
-    You can walk along every shelf and take notes yourself. Or you tell the librarian: "books about Java, newest first, only
-    the titles". LINQ is that sentence. One detail matters: the librarian starts walking only when you ask for the first book.
+  title: "Asking a librarian"
+  text: "You say \"books about Java, newest first, only the titles\" and do not search the shelves yourself."
+  match:
+    - ["Your sentence", "the LINQ query"]
+    - ["The shelves", "the collection"]
+    - ["Asking for the first book", "the moment when the query runs"]
 how:
   steps:
     - title: Choose the collection

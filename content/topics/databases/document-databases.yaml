@@ -8,11 +8,13 @@ why: >-
   certificates. In tables this leads to dozens of empty columns or to generic name-value rows that are painful to query.
   Document databases remove the mismatch between nested objects in your code and flat rows in storage.
 analogy:
-  title: A project folder on your desk
-  text: >-
-    Everything about one project sits in one folder: the task list, notes and approvals. You take the folder and have it
-    all. A folder is a document, the cabinet drawer is a collection, and the papers are nested fields. The catch: when a
-    supplier moves, you must correct the address in every folder that mentions it.
+  title: "A project folder"
+  text: "Tasks, notes and approvals of one project are in one folder. You take it and have everything."
+  match:
+    - ["A folder", "a document"]
+    - ["The drawer", "a collection"]
+    - ["The papers inside", "nested fields"]
+  note: "An address copied into many folders must be corrected in each one."
 how:
   steps:
     - title: You store a complete object

@@ -7,11 +7,13 @@ why: >-
   sends text from a ticket to such a service, data leaves the house. This decision affects security, cost, speed and daily work, so
   it should be made on purpose and not by the first API key that somebody orders.
 analogy:
-  title: Renting a car or owning one
-  text: >-
-    With a rental car you pay per use, and others do the repairs. You can take a van today and a small car tomorrow. If you drive every day, your own car may be cheaper, but you
-    need a garage, a workshop and time. The rental company is the cloud provider, your own car is on-premise, and the workshop is your operations team. Some people own a small car and rent a van twice a year. That is
-    the hybrid way.
+  title: "Renting a car or owning one"
+  text: "Renting is flexible, and others do the repairs. Owning can be cheaper if you drive every day."
+  match:
+    - ["The rental company", "the cloud provider"]
+    - ["Your own car", "on-premise"]
+    - ["Your workshop", "the operations team"]
+    - ["A small car plus a van twice a year", "hybrid"]
 how:
   steps:
     - title: Separate the two decisions

@@ -8,11 +8,13 @@ why: >-
   In 2002 Microsoft released Visual Basic .NET: a **new language with familiar words** on the .NET platform. VB 6 code does
   not simply compile as VB.NET. When people say "Visual Basic", first find out which of the two they mean.
 analogy:
-  title: Two languages, one factory
-  text: >-
-    Two engineers write instructions, one in English and one in French. A translator turns both into the same drawing, and the
-    factory only reads the drawing. VB.NET and C# are the two languages, the compiler is the translator, and the .NET runtime
-    is the factory. It does not know which language you used.
+  title: "Two languages, one factory"
+  text: "Instructions in English and French become the same drawing. The factory reads only the drawing."
+  match:
+    - ["The two languages", "VB.NET and C#"]
+    - ["The translator", "the compiler"]
+    - ["The drawing", "the compiled code (IL)"]
+    - ["The factory", "the .NET runtime"]
 figure:
   file: vbnet-compile
   caption: "VB.NET and C# meet in the middle: both become the same intermediate language."

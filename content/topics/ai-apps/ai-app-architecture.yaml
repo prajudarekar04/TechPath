@@ -7,13 +7,6 @@ why: >-
   Many first versions put everything into one method: the prompt text, the HTTP call to the provider, the SQL and the parsing.
   It works in a demo. Then the provider changes, a prompt needs a test, or the assistant shows data to the wrong person.
   Clear layers let you replace the model, test without it and keep access rules in one place.
-analogy:
-  title: A company hires an outside adviser
-  text: >-
-    The adviser is clever, but works outside the company. A front desk receives visitors, departments do the work, and the
-    archive holds the files. A coordinator prepares each briefing and checks each recommendation. The adviser is the Large
-    Language Model (LLM), the front desk is the controller, the departments are the services, the archive is the database,
-    and the coordinator is the AI layer. Nobody gives the adviser the master key.
 how:
   steps:
     - title: "Web layer: authentication and input"

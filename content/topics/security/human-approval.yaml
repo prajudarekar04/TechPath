@@ -8,11 +8,14 @@ why: >-
   ticket. Some actions cannot be undone, and a computer cannot carry responsibility for them. A short pause turns
   a possible accident into a proposal that somebody declined.
 analogy:
-  title: A payment that needs a second signature
-  text: >-
-    An office assistant prepares a bank transfer: receiver, amount, reason. The manager reads the form and signs. The bank pays only with the signature, and only the amount
-    on the signed form. The assistant is the model, the form is the stored pending action, the manager is the approver, and the bank is your backend. If someone changes the amount
-    after the signature, the signature no longer counts.
+  title: "A bank transfer with two signatures"
+  text: "One person prepares it. The bank pays only after the manager signs."
+  match:
+    - ["The person who prepares it", "the model"]
+    - ["The form", "the stored proposal"]
+    - ["The signature", "the approval"]
+    - ["The bank", "your backend"]
+  note: "If the amount changes after the signature, the signature no longer counts."
 how:
   steps:
     - title: Classify the actions

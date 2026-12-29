@@ -7,11 +7,6 @@ why: >-
   "It is a .NET program" is not enough information. A library for modern .NET cannot be used in a .NET Framework program, some
   tutorials do not apply, and the project files look different. If you know **which platform you have**, you avoid hours of
   searching in the wrong place.
-analogy:
-  title: An old house
-  text: >-
-    The house is solid and people live in it. But the sockets have an older standard, and new devices do not fit everywhere. You
-    can live there for a long time if you do repairs carefully. Before you rebuild, you make a list of what depends on what.
 how:
   steps:
     - title: Look into the project file

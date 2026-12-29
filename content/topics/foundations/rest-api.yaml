@@ -8,11 +8,12 @@ why: >-
   learn everything again. REST reuses what the web already has: addresses, methods, status codes, caching. A developer who knows
   one good REST API can guess most of the next one, and almost every language can call it.
 analogy:
-  title: A library counter
-  text: >-
-    Each book has a shelf mark. You ask to see it, add a new one, or replace a page, and you always fill in the same few forms. The librarian does
-    not remember your last visit, so you show your card each time. The shelf mark is the URL, the forms are the HTTP
-    methods, and showing the card each time is **statelessness**.
+  title: "A library counter"
+  text: "Every book has a number, and you use the same few forms for all of them."
+  match:
+    - ["The number on the book", "the URL"]
+    - ["The forms", "HTTP methods"]
+    - ["Showing your card each time", "statelessness"]
 figure:
   file: request-anatomy
   caption: "What each part of a REST request says."

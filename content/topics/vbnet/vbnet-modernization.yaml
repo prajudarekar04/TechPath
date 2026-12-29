@@ -6,11 +6,6 @@ why: >-
   Modern .NET is faster, gets new features and new packages, and does not have to be installed as a part of Windows. But a move
   has a price and a risk. "Everything new at once" often fails, because for a year there is **no working version**. Small steps
   keep the program usable all the time.
-analogy:
-  title: Renovating while you live there
-  text: >-
-    You do not tear down the house. You make a plan, start with the cellar that carries everything, and move from room to room.
-    After each room the water still runs. If a wall is worse than expected, you stop there and not in the middle of everything.
 how:
   steps:
     - title: Decide whether it is worth it

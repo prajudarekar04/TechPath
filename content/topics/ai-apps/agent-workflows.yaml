@@ -9,11 +9,13 @@ why: >-
   time, one huge prompt that classifies, searches, analyses and writes tends to do each part poorly. Splitting the work
   into fixed steps gives each model call one clear job, and lets normal code check the result before the next step starts.
 analogy:
-  title: An assembly line with one skilled worker
-  text: >-
-    On an assembly line the order of stations never changes. Most stations are machines. At one station a skilled worker
-    judges the surface finish. You would not ask that worker to decide the order of the line. The line is your workflow code,
-    the machines are ordinary methods, the skilled worker is the LLM step, and the inspection after each station is validation.
+  title: "An assembly line with one expert"
+  text: "The order of the stations is fixed. Only one station needs human judgement."
+  match:
+    - ["The line", "your workflow code"]
+    - ["The machines", "ordinary methods"]
+    - ["The expert", "the LLM step"]
+    - ["The check after each station", "validation"]
 how:
   steps:
     - title: Draw the steps

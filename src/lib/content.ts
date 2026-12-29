@@ -19,7 +19,7 @@ export interface ChangeState {
 }
 export interface Change { title: string; before: ChangeState; action: string; after: ChangeState; why: string }
 export interface Lesson {
-  id: string; intro: string; why: string; analogy: TitledText
+  id: string; intro: string; why: string; analogy?: TitledText & { match: [string, string][]; note?: string }
   how: { steps: TitledText[]; deeper?: TitledText[] }
   figure?: { file: string; caption: string; alt: string }; change?: Change
   diagram: Diagram

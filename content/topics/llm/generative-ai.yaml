@@ -10,12 +10,13 @@ why: >-
   break as soon as the situation is slightly different. Generative AI exists to produce flexible content from
   a plain-language request.
 analogy:
-  title: A sorter and a drafter
-  text: >-
-    In a design office, one person sorts incoming drawings into trays: approved, rework, reject. Another
-    person draws a new part from your description. The sorter chooses from fixed trays, the drafter fills an
-    empty sheet. The sorter is a classification model, the drafter is a generative model, and your description
-    is the prompt. A tidy drawing can still have a wrong dimension, so someone must check it.
+  title: "A sorter and a drafter"
+  text: "One person puts drawings into fixed trays. Another draws something new from your words."
+  match:
+    - ["The sorter", "a classification model"]
+    - ["The drafter", "a generative model"]
+    - ["Your words", "the prompt"]
+  note: "A tidy drawing can still have a wrong dimension."
 how:
   steps:
     - title: Learn patterns from many examples
