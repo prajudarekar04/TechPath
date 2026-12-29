@@ -1,7 +1,9 @@
 import { ArrowDownAZ, BookOpen, Database, FileText, Hammer, History, Library, ListChecks, Share2, Waypoints, Wrench } from 'lucide-react'
 
-/** The five areas of the site. The header, the area pages, the homepage and search all use this list. */
-export const AREAS = [
+/** The Projects area is not finished. With false, it is missing in the menus and in search, but its pages can still be opened. */
+export const SHOW_PROJECTS: boolean = false
+
+const ALL = [
   { id: 'learn', label: 'Learn', to: '/subjects', icon: BookOpen, hue: 'foundations', text: 'Structured lessons by subject, with suggested learning paths.', links: [
     ['/subjects', 'Subjects', 'All lessons by subject, with filters.'],
     ['/paths', 'Learning paths', 'A suggested order of lessons for a goal.'],
@@ -18,8 +20,11 @@ export const AREAS = [
     ['/mindmaps/connect', 'How concepts connect', 'Pick a concept and see what it uses, supports or protects.'],
     ['/labs/walkthroughs', 'Walkthroughs', 'Follow one request step by step and look at the data at each stop.'],
   ] },
-  { id: 'practice', label: 'Practice', to: '/practice', icon: ListChecks, hue: 'rag', text: 'Quizzes, exercises, scenarios and flip cards.', links: [
+  { id: 'practice', label: 'Practice', to: '/practice', icon: ListChecks, hue: 'rag', text: 'Quizzes, exercises, real situations and a program with a mistake to find.', links: [
     ['/quizzes', 'Quizzes', 'Basics or real-world questions from a subject, with an explanation after each answer.'],
+    ['/debug/ticket-hours', 'Find the mistake', 'Search a small VB.NET program for the cause of a real problem, with hints and a solution in steps.'],
+    ['/labs/tasks', 'Exercises', 'One small implementation task for each lesson.'],
+    ['/case-studies', 'Case studies', 'Situations from e-commerce, banking, cloud and the maintenance of older programs. Decide first, then read the reasoning.'],
     ['/labs/match', 'Match', 'Connect each term with its purpose.'],
     ['/labs/arrange', 'Arrange', 'Put the steps of a workflow into the right order.'],
     ['/labs/scenarios', 'Scenarios', 'Read a situation and decide what you would do.'],
@@ -27,13 +32,13 @@ export const AREAS = [
     ['/revision/flip', 'Flip cards', 'Explain a term in your own words, then turn the card.'],
     ['/revision/mistakes', 'Mistakes', 'Repeat the questions you got wrong in this session.'],
   ] },
-  { id: 'projects', label: 'Projects', to: '/projects', icon: Hammer, hue: 'security', text: 'A project in ten versions, small exercises and case studies.', links: [
+  { id: 'projects', label: 'Projects', to: '/projects', icon: Hammer, hue: 'security', text: 'A project in ten versions.', links: [
     ['/project', 'SmartDesk project', 'Build an AI-powered support assistant in ten small versions, from a REST API to a guarded agent. Sample data is included.'],
-    ['/labs/tasks', 'Exercises', 'One small implementation task for each lesson.'],
-    ['/case-studies', 'Case studies', 'Situations from e-commerce, banking, cloud and the maintenance of older programs. Decide first, then read the reasoning.'],
   ] },
 ] as const satisfies { id: string; label: string; to: string; icon: unknown; hue: string; text: string; links: readonly (readonly [string, string, string])[] }[]
-export type Area = (typeof AREAS)[number]
+export type Area = (typeof ALL)[number]
+/** The areas of the site. The header, the area pages and search all use this list. */
+export const AREAS: readonly Area[] = ALL.filter((a) => SHOW_PROJECTS || a.id !== 'projects')
 
 /** Small tools that help to find something. They stand in one menu next to search instead of in tabs of their own. */
 export const WAYS = [

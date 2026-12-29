@@ -73,7 +73,7 @@ example:
       Submitting a request must update the request and its review task together.
 
       ## Decision
-      One Spring Boot application with the modules `changerequest`, `workflow`, `assistant`.
+      One Spring Boot application with the modules `ticket`, `workflow`, `assistant`.
       Modules call each other only through public interfaces.
       No module reads another module's tables.
 

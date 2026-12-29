@@ -1,0 +1,1 @@
+public void check() { var calls = new int[1]; var s = new ErrorHelpService((a, b) -> "ai" + ++calls[0]); yes(s.help("WF-2041", "x").contains("TG-07"), "table"); same(0, calls[0]); same("ai1", s.help("XX", "x")); }

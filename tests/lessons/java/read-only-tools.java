@@ -1,0 +1,2 @@
+record LogLine(Instant at, String level, String message) {} interface Tk { Ticket findVisible(String n, CurrentUser u); } static Tk tickets = (n, u) -> ticket(n, "ravi"); static JdbcTemplate jdbc;
+public void check() { var seen = new ArrayList<Object>(); jdbc = new JdbcTemplate() { public <T> List<T> query(String s, RowMapper<T> m, Object... a) { seen.addAll(Arrays.asList(a)); return List.of(); } }; searchLogs("TCK-102", 9999, null); near(30, Duration.between(((Timestamp) seen.get(1)).toInstant(), Instant.now()).toDays(), 0.1); }

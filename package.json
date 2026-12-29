@@ -13,6 +13,8 @@
     "test:search": "node tests/search.mjs",
     "test:versions": "node scripts/check-versions.mjs",
     "test:examples": "node scripts/run-examples.mjs",
+    "test:lessons": "node scripts/check-lessons.mjs",
+    "test:debug": "node scripts/check-debug.mjs",
     "test:e2e": "node tests/e2e.mjs"
   },
   "dependencies": {

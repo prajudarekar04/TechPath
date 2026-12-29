@@ -14,6 +14,8 @@ import Figure from '../components/Figure'
 import VersionLinks from '../components/VersionLinks'
 import { remember } from '../lib/recent'
 import { placeHref, sectionOf } from '../lib/places'
+import checked from '../../content/_checked.json'
+import exercisesRaw from '../../content/debug.yaml'
 import { technologies } from '../lib/evolution'
 import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
@@ -97,6 +99,14 @@ function Contents({ t, l }: { t: Topic; l: Lesson }) {
 const DB: [keyof NonNullable<Lesson['database']>, string][] = [['problem', 'What problem does it solve?'], ['data', 'What kind of data does it store?'], ['why', 'Why was it introduced?'], ['vsSql', 'How is it different from SQL databases?'], ['when', 'When should you use it?'], ['unnecessary', 'When is it unnecessary?'], ['aiRole', 'How does it fit into an AI application?']]
 
 /** Defined out here: inside `Sections` it would be a new component on every update, and every paragraph would be built again. */
+const exercises = exercisesRaw as { id: string; title: string; topics: string[] }[]
+/** Says how the code of an example was checked. The results come from npm run test:lessons. */
+function Tested({ id }: { id: string }) {
+  const r = (checked as Record<string, { how: string; on: string }>)[id]
+  if (!r) return null
+  const java = r.on.startsWith('Java')
+  return <p className="tested mb-3 text-[0.95rem] text-muted"><strong>{r.how === 'run' ? 'Tested with' : 'Compiled with'} {r.on}{r.how === 'run' ? '.' : ', not run.'}</strong>{java && ' Parts of the application that are not shown here were replaced by small stand-ins.'}</p>
+}
 const P = ({ children }: { children: string }) => <p className="prose-tp"><Rich>{children}</Rich></p>
 
 function Sections({ t, l, open, toggle, next, deep, setDeep }: { t: Topic; l: Lesson; deep: boolean; setDeep: (v: boolean) => void; open: Set<string>; toggle: (id: string, v: boolean) => void; next?: Topic }) {
@@ -128,7 +138,7 @@ function Sections({ t, l, open, toggle, next, deep, setDeep }: { t: Topic; l: Le
       {Sec('diagram', 'See it in a system', 'Interactive diagram', <>
         {seen.has('diagram') && <Suspense fallback={<Loading />}><FlowDiagram diagram={l.diagram} self={t.id} /></Suspense>}
       </>)}
-      {Sec('example', 'Practical example', l.example.title, <><h3 className="mb-1 font-bold">{l.example.title}</h3><P>{l.example.text}</P>{l.example.code && <><Code lang={l.example.code.lang} source={l.example.code.source} /><Output text={l.example.code.output} /></>}<h4 className="mb-1 mt-4 font-semibold">What to notice</h4><ul className="prose-tp list-disc space-y-1 pl-5">{l.example.explain.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ul></>)}
+      {Sec('example', 'Practical example', l.example.title, <><h3 className="mb-1 font-bold">{l.example.title}</h3><P>{l.example.text}</P>{l.example.code && <><Code lang={l.example.code.lang} source={l.example.code.source} /><Output text={l.example.code.output} /><Tested id={t.id} /></>}<h4 className="mb-1 mt-4 font-semibold">What to notice</h4><ul className="prose-tp list-disc space-y-1 pl-5">{l.example.explain.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ul></>)}
       {Sec('related', 'Related technologies', '', <ul className="space-y-3">{l.related.map((r) => { const x = topicById(r.topic)!; return <li key={r.topic}><Link className="link" to={topicHref(x.id)}>{x.title}</Link><p className="prose-tp"><Rich>{r.why}</Rich></p></li> })}</ul>)}
       {Sec('proscons', 'Advantages and limitations', 'When to use it, and when not', <>
         <div className="grid gap-6 md:grid-cols-2">
@@ -138,7 +148,7 @@ function Sections({ t, l, open, toggle, next, deep, setDeep }: { t: Topic; l: Le
       {Sec('revision', 'Quick revision', '5 points', <ol className="prose-tp list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[var(--strong)]">{l.revision.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ol>)}
       {Sec('quiz', 'Knowledge check', results ? `This session: ${results}` : 'Basics and real-world', seen.has('quiz') && <><LevelSwitch level={level} onChange={setLevel} /><Quiz key={level.id} id={resultId(t.id, level)} items={level.of(l).map((question) => ({ topic: t.id, question }))} /></>)}
       {Sec('task', 'Practical task', l.task.title, <>
-        <h3 className="mb-1 font-bold">{l.task.title}</h3><P>{l.task.goal}</P>
+        {exercises.filter((x) => x.topics[0] === t.id).map((x) => <p key={x.id} className="mb-5"><strong>Practise it here: </strong><Link className="link" to={`/debug/${x.id}`}>{x.title}</Link>, a small program with a mistake to find.</p>)}<h3 className="mb-1 font-bold">{l.task.title}</h3><P>{l.task.goal}</P>
         <ol className="prose-tp mt-3 list-decimal space-y-1.5 pl-5">{l.task.steps.map((x) => <li key={x}><Rich>{x}</Rich></li>)}</ol>
         <p className="prose-tp mt-4"><strong>You are done when: </strong><Rich>{l.task.done}</Rich></p>
         <div className="mt-4 flex flex-wrap items-center gap-2">

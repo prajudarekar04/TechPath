@@ -6,7 +6,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 ```
 
 1. `src/main.tsx` starts `src/App.tsx`, which maps addresses to pages. Pages load on demand. `MOVED` in the same file redirects old addresses.
-2. `src/lib/nav.ts` lists the five areas and their pages. The header, area pages, homepage and search all read this list.
+2. `src/lib/nav.ts` lists the areas and their pages. The header, area pages and search read this list. `SHOW_PROJECTS` hides the Projects area; its pages stay reachable by address, but not in the sitemap. The three choices of the homepage are in `src/pages/Home.tsx`.
 3. `src/lib/content.ts` holds the lesson types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
 4. `src/lib/reference.ts` holds the Quick Reference entries and categories.
 5. `src/lib/search.ts` builds the search index in the browser when search is first opened. Hits contain the typed words. "Related" results come from the links between references, lessons, case studies and project steps.
@@ -29,3 +29,11 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 22. A new subject needs: an entry in `content/subjects.yaml`, `src/bundles/<id>.ts` and a line in `loaders` (`src/lib/content.ts`), a colour `.s-<id>` in `src/index.css`, an icon in `src/lib/subject-icons.ts`, and a mind map named in `src/pages/SubjectPage.tsx`.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.
+
+## Checked examples
+
+`scripts/check-lessons.mjs` takes the code from the lessons, so the tested code is the shown code. `scripts/java-parts.mjs` puts fragments into a class, `tests/lessons/java/` holds the missing parts and the checks, and `tests/lessons/others.mjs` runs SQL and other databases in Docker. The result and a hash of the code go to `content/_checked.json`. The lesson page shows it, and the validator stops the build if the code has changed since.
+
+## Debugging exercise
+
+`content/debug.yaml` holds the steps and `samples/<folder>/` the program. `src/pages/Debug.tsx` shows the files, and `scripts/pages.mjs` packs them into a ZIP file during the build.

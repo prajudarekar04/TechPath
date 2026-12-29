@@ -63,6 +63,8 @@ example:
   code:
     lang: sql
     source: |
+      CREATE EXTENSION IF NOT EXISTS vector;
+
       CREATE TABLE doc_chunk (
         chunk_id        TEXT PRIMARY KEY,        -- 'TG-07/4.2/1'
         doc_number      TEXT NOT NULL,           -- 'TG-07'

@@ -54,7 +54,7 @@ example:
   title: Parse, validate, fall back
   text: >-
     The method receives the text of a complete answer and the error code that the user asked about. It returns an
-    `Optional`, so the caller has to handle the failure case. The code uses Jackson 2 names.
+    `Optional`, so the caller has to handle the failure case. The code uses Jackson 3, the default since Spring Boot 4. In Jackson 2 the exception is called `JsonProcessingException`.
   code:
     lang: java
     source: |
@@ -77,7 +77,7 @@ example:
 
               if (consistent) return Optional.of(e);
               log.warn("LLM answer failed validation, code={}", expectedCode);
-          } catch (JsonProcessingException ex) {
+          } catch (JacksonException ex) {
               log.warn("LLM answer is not valid JSON, code={}", expectedCode);
           }
           return Optional.empty();       // caller shows the fallback

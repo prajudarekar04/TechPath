@@ -1,0 +1,2 @@
+static ObjectMapper objectMapper = new ObjectMapper();
+public void check() { var s = Set.of("TG-07"); var ok = "{\"cause\":\"Disabled\",\"sources\":[\"TG-07\"],\"next\":\"REASSIGN_TASK\"}"; yes(check(ok, s).isPresent(), "good"); for (var x : List.of("{", "null", "{}", ok.replace("TG-07", "TG-99"), ok.replace("REASSIGN_TASK", "DELETE_ALL"), ok.replace("Disabled", " "), ok.replace("[\"TG-07\"]", "[]"))) yes(check(x, s).isEmpty(), x); }

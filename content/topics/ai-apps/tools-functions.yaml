@@ -128,7 +128,7 @@ quiz:
       - "`searchLogs(ticketNumber, fromDate)`"
       - "`runSql(query)` with a warning in the prompt"
       - "`callUrl(url, method, body)`"
-      - "`getCr(number, userId)` filled in by the model"
+      - "`getTicket(number, userId)` filled in by the model"
     answer: 0
     why: "It has a narrow purpose and typed inputs. Free SQL or URLs are nearly unlimited, and a model-supplied `userId` lets a manipulated model act as somebody else."
   - q: Where does the Java code of a tool run?

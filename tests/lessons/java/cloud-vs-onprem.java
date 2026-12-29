@@ -1,0 +1,1 @@
+public void check() { LlmClient c = (a, b) -> "cloud", l = (a, b) -> "local"; var r = new ModelRouter(c, l); same(c, r.choose(List.of(DataClass.PUBLIC, DataClass.INTERNAL))); same(l, r.choose(List.of(DataClass.PUBLIC, DataClass.CONFIDENTIAL))); same(l, r.choose(List.of())); }

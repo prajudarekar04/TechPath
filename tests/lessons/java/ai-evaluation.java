@@ -1,0 +1,2 @@
+record AssistantAnswer(String text, List<String> sources, boolean refused) {}
+public void check() { var c = new Case("q07", "ravi", "Why?", List.of("Disabled"), "TG-07", false); same(new Score("q07", true, true, true), score(c, new AssistantAnswer("It is disabled.", List.of("TG-07"), false))); same(new Score("q07", false, false, true), score(c, new AssistantAnswer("Unknown", List.of(), false))); same(new Score("q31", true, true, false), score(new Case("q31", "ravi", "Show", List.of(), null, true), new AssistantAnswer("Here", List.of(), false))); }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, PlayCircle } from 'lucide-react'
 import { TIER, subjectById, topicById, topicHref } from '../lib/content'
+import { SHOW_PROJECTS } from '../lib/nav'
 import { categories } from '../lib/reference'
 import NotFound from '../components/NotFound'
 import { PageHeader, WrittenFor, usePageTitle } from '../components/ui'
@@ -58,7 +59,7 @@ export default function SubjectPage() {
               <li><Link className="link" to={`/mindmaps/${MAP[x.id]}`}>Mind map of this subject</Link></li>
               <li><Link className="link" to={`/quizzes/${x.id}`}>Quiz on this subject</Link></li>
               {x.id === 'databases' && <li><Link className="link" to="/labs/databases">Compare the databases</Link></li>}
-              <li><Link className="link" to="/project">SmartDesk project</Link></li>
+              {SHOW_PROJECTS && <li><Link className="link" to="/project">SmartDesk project</Link></li>}
             </ul></section>
           {refs.length > 0 && <section><h2 className="font-bold">Quick references</h2><ul className="mt-1 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center">{refs.map((c) => <li key={c.id}><Link className="link" to={`/reference?c=${c.id}`}>{c.title}</Link></li>)}</ul></section>}
         </aside>

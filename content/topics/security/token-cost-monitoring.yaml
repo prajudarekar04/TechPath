@@ -61,8 +61,8 @@ example:
              COUNT(*)                         AS calls,
              ROUND(AVG(u.input_tokens))       AS avg_in,
              ROUND(AVG(u.output_tokens))      AS avg_out,
-             ROUND(SUM(u.input_tokens  / 1000000 * p.input_price
-                     + u.output_tokens / 1000000 * p.output_price), 2) AS cost
+             ROUND(SUM(u.input_tokens  * p.input_price
+                     + u.output_tokens * p.output_price) / 1000000, 2) AS cost
       FROM llm_usage u
       JOIN model_price p ON p.model = u.model
       WHERE u.created_at >= CURRENT_DATE

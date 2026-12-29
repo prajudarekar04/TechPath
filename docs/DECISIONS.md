@@ -41,3 +41,8 @@
 | The Quick Reference opens with categories, not with all entries | The full list was about 12,000 pixels long. The filter still searches all entries. |
 | A lesson starts with its text | The position in a system and the prerequisites moved to the side, because readers had to pass them before the first sentence. |
 | Search tools share one menu next to search | The index from A to Z was hidden in a tab of the Quick Reference, where few readers would look for it. One small button on the homepage and in the header now holds all of these tools, and the tabs of the Quick Reference are gone. |
+| The Projects area is hidden for now | The other aims come first. The pages are not deleted, and one value in `src/lib/nav.ts` shows them again. Exercises and case studies moved to Practice. |
+| The homepage starts with three choices | Readers know what they want to do, not what our areas are called. The areas are still in the header. |
+| Lessons say how their code was checked | *Tested*, *Compiled, not run* and no note are different facts. A hash makes an old result visible. |
+| The debugging exercise has two mistakes, and one hides the other | This happens in real old programs. A single planted error would teach only searching, not checking after each change. |
+| The program of the exercise uses SQLite | It has triggers and needs no server, so it can run on every computer and in our tests. |

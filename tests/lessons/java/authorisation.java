@@ -1,0 +1,2 @@
+interface TicketRepository { Optional<Ticket> findByNumber(String n); }
+public void check() { var t = ticket("TCK-104", "neha"); t.confidential = true; var s = new TicketService(n -> n.equals("TCK-104") ? Optional.of(t) : Optional.empty()); same(t, as("neha", "ENGINEER", () -> s.getVisible("TCK-104"))); same(t, as("root", "ADMIN", () -> s.getVisible("TCK-104"))); fails(NotFoundException.class, () -> as("ravi", "ENGINEER", () -> s.getVisible("TCK-104"))); t.confidential = false; same(t, as("ravi", "ENGINEER", () -> s.getVisible("TCK-104"))); }

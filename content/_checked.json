@@ -1,0 +1,548 @@
+{
+ "action-tools": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "52c5d37b10bc",
+  "date": "2026-12-29"
+ },
+ "agent-orchestration": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "788f1d7fb287",
+  "date": "2026-12-29"
+ },
+ "agent-workflows": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "9332c27cffde",
+  "date": "2026-12-29"
+ },
+ "ai-app-architecture": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "6ce9c3ceb9fa",
+  "date": "2026-12-29"
+ },
+ "ai-chatbots": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "b707edc93dda",
+  "date": "2026-12-29"
+ },
+ "ai-evaluation": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "66a50fead9e4",
+  "date": "2026-12-29"
+ },
+ "ai-logging": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "e391dd02e57c",
+  "date": "2026-12-29"
+ },
+ "ai-overview": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "6a80175c5395",
+  "date": "2026-12-29"
+ },
+ "api-cost-latency": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "a63764d24055",
+  "date": "2026-12-29"
+ },
+ "api-security": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "8e52c23d3bdb",
+  "date": "2026-12-29"
+ },
+ "authentication": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "946aab9e4093",
+  "date": "2026-12-29"
+ },
+ "authorisation": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "bfa0e8b175ba",
+  "date": "2026-12-29"
+ },
+ "branching-merging": {
+  "how": "run",
+  "on": "Git",
+  "hash": "a235457aae49",
+  "date": "2026-12-29"
+ },
+ "caching": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "4ccb8c9797ad",
+  "date": "2026-12-29"
+ },
+ "chunk-size-overlap": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "43760d00777a",
+  "date": "2026-12-29"
+ },
+ "cloud-vs-onprem": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "3e2453149519",
+  "date": "2026-12-29"
+ },
+ "collections-exceptions": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "33d528acb47b",
+  "date": "2026-12-29"
+ },
+ "connecting-apis": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "f78c32dd9532",
+  "date": "2026-12-29"
+ },
+ "context-windows": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "035204d80bc8",
+  "date": "2026-12-29"
+ },
+ "core-java": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "e89f1a2688e3",
+  "date": "2026-12-29"
+ },
+ "debugging": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "cf9f5a52a033",
+  "date": "2026-12-29"
+ },
+ "dependency-injection": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "d1b0b1d612f8",
+  "date": "2026-12-29"
+ },
+ "document-chunking": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "c77c6eab5674",
+  "date": "2026-12-29"
+ },
+ "document-databases": {
+  "how": "run",
+  "on": "MongoDB 8",
+  "hash": "e03ebf6c5563",
+  "date": "2026-12-29"
+ },
+ "document-processing": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "7fd0403bd651",
+  "date": "2026-12-29"
+ },
+ "elasticsearch": {
+  "how": "run",
+  "on": "Elasticsearch 9",
+  "hash": "80e0c06fecf5",
+  "date": "2026-12-29"
+ },
+ "embeddings": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "02198a812804",
+  "date": "2026-12-29"
+ },
+ "embeddings-storage": {
+  "how": "run",
+  "on": "PostgreSQL 17 with pgvector",
+  "hash": "b98a48450a20",
+  "date": "2026-12-29"
+ },
+ "full-text-search": {
+  "how": "run",
+  "on": "MySQL 8.4 and PostgreSQL 17",
+  "hash": "61c32d28c4ee",
+  "date": "2026-12-29"
+ },
+ "generative-ai": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "5f9b4046ef3c",
+  "date": "2026-12-29"
+ },
+ "git-github": {
+  "how": "run",
+  "on": "Git",
+  "hash": "1200f0704ea4",
+  "date": "2026-12-29"
+ },
+ "graph-databases": {
+  "how": "run",
+  "on": "Neo4j 5, MySQL 8.4 and PostgreSQL 17",
+  "hash": "fa8c8785bfa5",
+  "date": "2026-12-29"
+ },
+ "guardrails": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "15afcffc7ad5",
+  "date": "2026-12-29"
+ },
+ "hallucinations": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "283833e15a14",
+  "date": "2026-12-29"
+ },
+ "how-llms-respond": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "9274e1923561",
+  "date": "2026-12-29"
+ },
+ "http-methods": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "af318c2e4585",
+  "date": "2026-12-29"
+ },
+ "human-approval": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "44fd0e7a821c",
+  "date": "2026-12-29"
+ },
+ "improving-retrieval": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "fced11080b45",
+  "date": "2026-12-29"
+ },
+ "indexing": {
+  "how": "run",
+  "on": "MySQL 8.4",
+  "hash": "c7ac679626ae",
+  "date": "2026-12-29"
+ },
+ "indirect-prompt-injection": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "6254ea84eec5",
+  "date": "2026-12-29"
+ },
+ "input-validation": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "acbbdffbe1c1",
+  "date": "2026-12-29"
+ },
+ "java-streams": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "7b5eea0dad1b",
+  "date": "2026-12-29"
+ },
+ "json-api": {
+  "how": "run",
+  "on": "Node.js 22",
+  "hash": "2e3ffa6592a8",
+  "date": "2026-12-29"
+ },
+ "json-responses": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "3b4474e481e7",
+  "date": "2026-12-29"
+ },
+ "latency-monitoring": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "8ea5b98a3c07",
+  "date": "2026-12-29"
+ },
+ "layered-architecture": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "87d82ee03c3c",
+  "date": "2026-12-29"
+ },
+ "llm-apis": {
+  "how": "compiled",
+  "on": "Java 21",
+  "hash": "b14ab7bb58b5",
+  "date": "2026-12-29"
+ },
+ "llm-requests-responses": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "dd06a32a87e2",
+  "date": "2026-12-29"
+ },
+ "logging": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "99cd4dfbd45a",
+  "date": "2026-12-29"
+ },
+ "metadata-filtering": {
+  "how": "compiled",
+  "on": "Java 21",
+  "hash": "518ccdffd6bb",
+  "date": "2026-12-29"
+ },
+ "metrics": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "dd23c7b181c0",
+  "date": "2026-12-29"
+ },
+ "ml-vs-dl": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "aeebc82be2f6",
+  "date": "2026-12-29"
+ },
+ "model-limitations": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "42101bea3fdf",
+  "date": "2026-12-29"
+ },
+ "mongodb": {
+  "how": "run",
+  "on": "MongoDB 8",
+  "hash": "a14518b6219c",
+  "date": "2026-12-29"
+ },
+ "multi-step-tasks": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "9e379c52643e",
+  "date": "2026-12-29"
+ },
+ "normalisation": {
+  "how": "run",
+  "on": "MySQL 8.4 and PostgreSQL 17",
+  "hash": "8f71adadf314",
+  "date": "2026-12-29"
+ },
+ "object-storage": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "700698f97540",
+  "date": "2026-12-29"
+ },
+ "oop": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "3f63dd0d1d69",
+  "date": "2026-12-29"
+ },
+ "output-validation": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "b04e096d90d7",
+  "date": "2026-12-29"
+ },
+ "postgresql": {
+  "how": "run",
+  "on": "PostgreSQL 17 with pgvector",
+  "hash": "a8dbe5c43e89",
+  "date": "2026-12-29"
+ },
+ "prompt-injection": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "fe7d3cbcb281",
+  "date": "2026-12-29"
+ },
+ "rag-architecture": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "de0d69fceba8",
+  "date": "2026-12-29"
+ },
+ "rag-vector-databases": {
+  "how": "run",
+  "on": "PostgreSQL 17 with pgvector",
+  "hash": "1e1743c74203",
+  "date": "2026-12-29"
+ },
+ "rbac": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "ecac7baceedc",
+  "date": "2026-12-29"
+ },
+ "read-only-tools": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "bb5e16e91985",
+  "date": "2026-12-29"
+ },
+ "redis": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "f18cd5cd0846",
+  "date": "2026-12-29"
+ },
+ "relational-databases": {
+  "how": "run",
+  "on": "MySQL 8.4",
+  "hash": "5673cfedb226",
+  "date": "2026-12-29"
+ },
+ "rest-api": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "24cb42e61e90",
+  "date": "2026-12-29"
+ },
+ "retrieval-pipeline": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "71dfdc8e9a59",
+  "date": "2026-12-29"
+ },
+ "retrieval-vs-generation": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "beabf15bcd04",
+  "date": "2026-12-29"
+ },
+ "semantic-similarity": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "29afcad23284",
+  "date": "2026-12-29"
+ },
+ "sensitive-data": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "48ccf65de221",
+  "date": "2026-12-29"
+ },
+ "similarity-search": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "366ecf320c08",
+  "date": "2026-12-29"
+ },
+ "sources-citations": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "fe00c495adba",
+  "date": "2026-12-29"
+ },
+ "spring-boot": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "186861e3db27",
+  "date": "2026-12-29"
+ },
+ "sql-revision": {
+  "how": "run",
+  "on": "MySQL 8.4 and PostgreSQL 17",
+  "hash": "c98f7768f1dd",
+  "date": "2026-12-29"
+ },
+ "tables-joins": {
+  "how": "run",
+  "on": "MySQL 8.4 and PostgreSQL 17",
+  "hash": "cf863be16d29",
+  "date": "2026-12-29"
+ },
+ "testing": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "0c620e90d47a",
+  "date": "2026-12-29"
+ },
+ "testing-ai-responses": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "8b2e87f6a517",
+  "date": "2026-12-29"
+ },
+ "text-extraction": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "53e7d8ab223b",
+  "date": "2026-12-29"
+ },
+ "time-series-databases": {
+  "how": "run",
+  "on": "TimescaleDB on PostgreSQL 17",
+  "hash": "de82bda48cbf",
+  "date": "2026-12-29"
+ },
+ "token-cost-monitoring": {
+  "how": "run",
+  "on": "MySQL 8.4 and PostgreSQL 17",
+  "hash": "6522a9acbc0c",
+  "date": "2026-12-29"
+ },
+ "tokens": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "6c8259fa00d5",
+  "date": "2026-12-29"
+ },
+ "tool-calling": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "6e86af931a17",
+  "date": "2026-12-29"
+ },
+ "tools-functions": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "8851e4d6d8af",
+  "date": "2026-12-29"
+ },
+ "tracing": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "b3ab3717a9b7",
+  "date": "2026-12-29"
+ },
+ "transactions": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "4a94cb4a7b79",
+  "date": "2026-12-29"
+ },
+ "user-prompts": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "89a3a81325ff",
+  "date": "2026-12-29"
+ },
+ "vector-databases": {
+  "how": "run",
+  "on": "PostgreSQL 17 with pgvector",
+  "hash": "c31276767341",
+  "date": "2026-12-29"
+ },
+ "what-is-rag": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "d863870ce9c4",
+  "date": "2026-12-29"
+ },
+ "why-external-knowledge": {
+  "how": "run",
+  "on": "Java 21",
+  "hash": "797c51bce261",
+  "date": "2026-12-29"
+ }
+}

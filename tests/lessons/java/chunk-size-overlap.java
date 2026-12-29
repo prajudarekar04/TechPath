@@ -1,0 +1,1 @@
+public void check() { var t = IntStream.range(0, 1200).mapToObj(String::valueOf).toList(); same("[0-400, 340-740, 680-1080, 1020-1200]", window(t, 400, 60).stream().map(w -> w.getFirst() + "-" + (Integer.parseInt(w.getLast()) + 1)).toList().toString()); fails(IllegalArgumentException.class, () -> window(t, 5, 5)); }

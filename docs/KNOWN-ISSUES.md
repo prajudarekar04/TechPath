@@ -15,3 +15,5 @@
 | The health check script counts places that are harmless, or misses some | It searches text and does not understand the code | Open the places before you judge them |
 | The health check script was not run on Windows PowerShell 5.1 | No Windows computer in the build environment | Tested with PowerShell 7. Please report errors |
 | Links to `/TechPath/` no longer work | The project was renamed, and the repository name is part of the site address | Use https://prajudarekar04.github.io/TechUnfold/ |
+| The window of the debugging exercise was compiled, but not opened | No Windows computer in the build environment | The check program was run. Please report errors of the window |
+| Tested Java examples use stand-ins for the rest of the application | The lessons show only a part of a program | The lesson says so. The stand-ins are in `tests/lessons/java/` |

@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import { Loading } from './components/ui'
 import NotFound from './components/NotFound'
 import Home from './pages/Home'
+import { AREAS, SHOW_PROJECTS } from './lib/nav'
 
 const AreaPage = lazy(() => import('./pages/AreaPage'))
 const Paths = lazy(() => import('./pages/Paths'))
@@ -19,6 +20,7 @@ const Architecture = lazy(() => import('./pages/Architecture'))
 const MindMaps = lazy(() => import('./pages/MindMaps'))
 const MindMapPage = lazy(() => import('./pages/MindMapPage'))
 const Labs = lazy(() => import('./pages/Labs'))
+const Debug = lazy(() => import('./pages/Debug'))
 const Project = lazy(() => import('./pages/Project'))
 const Quizzes = lazy(() => import('./pages/Quizzes'))
 const Revision = lazy(() => import('./pages/Revision'))
@@ -32,6 +34,7 @@ const page = (el: ReactNode) => <Boundary><Suspense fallback={<Loading />}>{el}<
 
 /** Addresses of earlier versions still lead to a useful page. */
 const MOVED: Record<string, string> = {
+  ...(SHOW_PROJECTS ? {} : { projects: '/practice' }), debug: '/debug/ticket-hours',
   roadmap: '/paths', index: '/terms', progress: '/subjects', revision: '/revision/flip', 'revision/due': '/revision/flip', 'revision/notes': '/revision/cards', 'revision/bookmarks': '/revision/cards', 'mindmaps/ai-plm': '/mindmaps/ai-application', 'topics/function-calling': '/topics/tool-calling',
 }
 
@@ -45,10 +48,11 @@ export default function App() {
           <Route path="paths" element={page(<Paths />)} />
           <Route path="reference" element={page(<ReferenceList />)} />
           <Route path="reference/:id" element={page(<ReferencePage />)} />
-          {['visualize', 'practice', 'projects'].map((id) => <Route key={id} path={id} element={page(<AreaPage key={id} id={id} />)} />)}
+          {AREAS.filter((a) => !['learn', 'reference'].includes(a.id)).map(({ id }) => <Route key={id} path={id} element={page(<AreaPage key={id} id={id} />)} />)}
           <Route path="terms" element={page(<TermIndex />)} />
           <Route path="fix" element={page(<ProblemFinder />)} />
           <Route path="fix/:id" element={page(<ProblemFinder />)} />
+          <Route path="debug/:id" element={page(<Debug />)} />
           <Route path="case-studies" element={page(<CaseStudies />)} />
           <Route path="case-studies/:id" element={page(<CaseStudies />)} />
           <Route path="subjects" element={page(<Subjects />)} />

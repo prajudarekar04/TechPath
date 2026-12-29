@@ -90,7 +90,7 @@ example:
               }
               current.append(paragraph).append("\n\n");
           }
-          if (!current.isEmpty()) {
+          if (!current.toString().isBlank()) {
               chunks.add(headingPath + "\n" + current.toString().strip());
           }
           return chunks;

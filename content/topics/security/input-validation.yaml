@@ -92,7 +92,7 @@ example:
       }
 
       // AI tool: the arguments are JSON text written by the model
-      String searchTool(String argsJson) throws JsonProcessingException {
+      String searchTool(String argsJson) throws JacksonException {
         TicketSearch s = objectMapper.readValue(argsJson, TicketSearch.class);
         Set<ConstraintViolation<TicketSearch>> errors = validator.validate(s);
         if (!errors.isEmpty()) {

@@ -26,7 +26,7 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
       <div className="p-3">
         <div className="flex items-center gap-2 px-2">
           <SearchIcon size={18} aria-hidden className="shrink-0 text-muted" />
-          <input type="search" autoFocus value={q} placeholder="Search lessons, references, diagrams and projects" aria-label="Search TechUnfold" role="combobox" aria-expanded={all.length > 0} aria-controls="search-hits" aria-activedescendant={all[active] ? `hit-${active}` : undefined}
+          <input type="search" autoFocus value={q} placeholder="Search lessons, references, diagrams and exercises" aria-label="Search TechUnfold" role="combobox" aria-expanded={all.length > 0} aria-controls="search-hits" aria-activedescendant={all[active] ? `hit-${active}` : undefined}
             className="min-h-11 min-w-0 flex-1 bg-transparent outline-none" onChange={(e) => { setQ(e.target.value); setActive(0) }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.max(0, Math.min(active + 1, all.length - 1))) }

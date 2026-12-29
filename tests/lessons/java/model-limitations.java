@@ -1,0 +1,3 @@
+static class Ticket { String n; LocalDateTime at; Ticket(String n, int days) { this.n = n; at = LocalDateTime.now(clock).minusDays(days); } String getNumber() { return n; } LocalDateTime getUpdatedAt() { return at; } }
+record User(String name) {} interface Svc { List<Ticket> findVisibleTo(User u, State s); } static Svc service; static LlmClient llm = (s, u) -> u;
+public void check() { service = (u, s) -> List.of(new Ticket("TCK-101", 2), new Ticket("TCK-102", 9)); same("ReviewStats[waiting=2, oldestDays=9, oldestNumber=TCK-102]", weeklyText(new User("asha"))); service = (u, s) -> List.of(); same("No ticket is waiting for review.", weeklyText(null)); }

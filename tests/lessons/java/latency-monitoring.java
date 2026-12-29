@@ -1,0 +1,2 @@
+record LlmRequest() {} interface Llm { String stream(LlmRequest r, Consumer<String> c); } static MeterRegistry registry = new SimpleMeterRegistry(); static Llm llm = (r, c) -> { c.accept("a"); c.accept("b"); return "ab"; };
+public void check() { var got = new ArrayList<String>(); same("ab", streamAnswer(new LlmRequest(), got::add)); same(List.of("a", "b"), got); same(1L, registry.get("assistant.first.token").timer().count()); same(1L, registry.get("assistant.total").tag("outcome", "ok").timer().count()); }

@@ -1,0 +1,59 @@
+# Debugging exercises. The program of each one is in samples/<folder>/, and npm run test:debug proves its mistakes and its repair.
+- id: ticket-hours
+  title: The hours of a closed ticket are wrong
+  subject: vbnet
+  folder: ticket-desk
+  lead: "Find the cause in a small VB.NET program that you have never seen. You can do the whole search here in the browser."
+  situation: >-
+    You take over *Ticket Desk*, a small Windows program. When a user selects **Close ticket**, the program adds the hours of all
+    work entries and saves the total. A user reports: "The hours are sometimes wrong, but not always." The person who wrote the
+    program has left the company.
+  files: [App/TicketForm.vb, App/TicketForm.Designer.vb, Core/TicketService.vb, Core/TicketData.vb, Check/Program.vb]
+  database: Database/tables.sql
+  steps:
+    - title: Repeat the error
+      ask: "“Sometimes” is not enough. The folder `Check` holds a small program that closes three tickets and compares the hours. This is its result. What do the wrong tickets have in common?"
+      output: |
+        Ticket    Expected   Saved
+        TCK-201       3.00    3.00   OK
+        TCK-202       1.75    2.00   WRONG
+        TCK-203       0.25    0.00   WRONG
+      hint: "Look at the digits after the decimal point, in the expected and in the saved hours."
+      answer: "All saved values are full hours. A ticket is wrong only if its total is not a full hour, which explains the word “sometimes”. Now you have a precise question: **what rounds the hours?**"
+    - title: Find the code behind the button
+      ask: "Search the program for the text on the button. Which method runs when the user selects *Close ticket*?"
+      hint: "`Close ticket` finds nothing. An `&` marks the access key and can stand in the middle of a word, so search for a part of the text, such as `ose ticket`."
+      answer: "`TicketForm.Designer.vb` contains `CloseButton.Text = \"Cl&ose ticket\"`. The control is called `CloseButton`. A search for this name leads to `CloseButton_Click` in `TicketForm.vb`, and this method calls `_service.CloseTicket(number)`."
+    - title: Follow the value
+      ask: "Follow the hours from `CloseTicket` to the SQL statement. Where does the VB.NET code round them?"
+      hint: "Read `TicketService.vb` and then `Update` in `TicketData.vb`. Search for `Round`, `CInt` and `Integer`."
+      answer: "Nowhere. The hours are a `Double` all the way, and `Update` writes them without a change. So the code that you read cannot produce this result alone, and **something else must write the column**. If you noticed anything strange in the loop, write it down. We come back to it."
+    - title: Look outside the code
+      ask: "A column changes, and no VB.NET code does it. Where do you look next, and what do you find?"
+      hint: "Open the *Database* tab and look for anything that is not a table or data."
+      answer: "The trigger `trg_ticket_hours` runs each time a ticket gets the state `CLOSED`. It calculates the hours again, uses `ROUND`, and overwrites the value that the program has just saved. Two places calculate the same number, and the last one wins."
+    - title: Repair it, and check your prediction
+      ask: "The comment says that invoices need full hours. You ask the accounting team: their own program has rounded the hours for years, so the trigger is not needed any more. You remove it. What will `Check` show now? Decide before you open the answer."
+      hint: "Without the trigger, the value from `CloseTicket` stays in the table. Calculate it by hand for TCK-201, which has the entries 2.0 and 1.0."
+      answer: "It is worse than before. Even TCK-201, which was right, is wrong now. Do not undo your change in a hurry: the trigger was not the only mistake. **It has hidden another one.**"
+      output_after: |
+        Ticket    Expected   Saved
+        TCK-201       3.00    1.00   WRONG
+        TCK-202       1.75    0.50   WRONG
+        TCK-203       0.25    0.00   WRONG
+    - title: Find the second mistake
+      ask: "Compare the saved hours with the work entries: 2.0 and 1.0 give 1.0, and 1.25 and 0.5 give 0.5. What is missing, and which line causes it?"
+      hint: "Which entry is never added? Read the first line of the loop in `TicketService.vb`."
+      answer: "The first entry is always missing. A list starts at index 0, but the loop starts at 1. The trigger overwrote the wrong total, so nobody noticed. The repair is `For i = 0 To entries.Count - 1`, or a `For Each` loop, which needs no index at all."
+      output_after: |
+        Ticket    Expected   Saved
+        TCK-201       3.00    3.00   OK
+        TCK-202       1.75    1.75   OK
+        TCK-203       0.25    0.25   OK
+    - title: Finish the job
+      ask: "The check is green. What is still open before you tell the user that it is solved?"
+      hint: "Think about tickets that were closed last year, and about the next person who reads this program."
+      answer: "Tickets that are already closed still have rounded hours. Tell the accounting team, and correct old data only after they agree, because invoices may depend on it. Install both changes **together**: the database change alone makes the hours worse. Keep `Check`, so that the mistake cannot come back, and write down that only `CloseTicket` calculates the hours."
+  result: "You solved it with the method of the lesson: repeat the error, follow one action from the button to the table, look for logic outside the code, change one thing at a time and check after each change."
+  topics: [vbnet-unknown-code, vbnet-debugging, vbnet-safe-change]
+  references: []

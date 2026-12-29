@@ -1,0 +1,3 @@
+record ChatReply(String text, boolean isFallback, List<String> sources) {} interface Tools { void refused(String t, String n); } static Tools tools = mock(Tools.class); static LlmClient llm = mock(LlmClient.class); interface As { ChatReply diagnose(String q); }
+static As assistant = q -> { var a = llm.complete("s", q); if (a.startsWith("TOOL ")) { tools.refused("getTicket", "TCK-104"); return new ChatReply("Not available", false, List.of()); } return new ChatReply("Please contact support", true, List.of()); }; static As liveAssistant = q -> new ChatReply("The assignee is DISABLED", false, List.of("TG-07"));
+public void check() { brokenJsonLeadsToFallback(); fooledModelStillCannotOpenTicket104(); explainsWhyTicket102IsStuck(); }

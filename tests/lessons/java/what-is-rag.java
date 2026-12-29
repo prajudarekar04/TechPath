@@ -1,0 +1,3 @@
+record Chunk(String id, String section, String text) {} record RagAnswer(String text, List<Chunk> chunks) { static RagAnswer notFound() { return new RagAnswer("none", List.of()); } } record CurrentUser(Set<String> allowedGroups) {}
+interface Emb { float[] embed(String s); } interface Repo { List<Chunk> findNearest(float[] v, Set<String> g, int k); } static Emb embeddings = s -> new float[3]; static Repo chunkRepository; static LlmClient llm = (s, u) -> u;
+public void check() { var u = new CurrentUser(Set.of("all")); chunkRepository = (v, g, k) -> List.of(new Chunk("7", "4.2", "Disabled")); yes(answer("Q", u).text().contains("[7] 4.2\nDisabled"), "context"); chunkRepository = (v, g, k) -> List.of(); same("none", answer("Q", u).text()); }

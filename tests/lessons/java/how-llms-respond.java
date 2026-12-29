@@ -1,0 +1,2 @@
+interface Model { Map<String, Double> predict(List<String> t); } interface Sampler { String pick(Map<String, Double> m); } static Model model; static Sampler sampler = m -> m.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey();
+public void check() { model = t -> t.size() < 4 ? Map.of(" disabled", .82, " inactive", .09) : Map.of("<end>", .9, " x", .1); same(" disabled disabled", generate(new ArrayList<>(List.of("WF-2041", "is")), 10)); same(" disabled", generate(new ArrayList<>(List.of("WF-2041", "is")), 1)); }

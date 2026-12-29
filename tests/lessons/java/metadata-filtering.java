@@ -1,0 +1,1 @@
+record Chunk(String id) {} static NamedParameterJdbcTemplate jdbc; static RowMapper<Chunk> chunkRowMapper = (r, i) -> new Chunk(r.getString("id")); static String toVectorText(float[] v) { return Arrays.toString(v); }

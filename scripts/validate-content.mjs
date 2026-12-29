@@ -2,7 +2,7 @@
 // With a subject id it checks only that subject's lessons (handy while writing).
 import fs from 'node:fs'
 import path from 'node:path'
-import { parseContent as parse } from './yaml.mjs'
+import { codeHash, parseContent as parse } from './yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '../content')
 const only = process.argv[2]
@@ -264,6 +264,19 @@ if (!only) {
     x.match?.forEach((m) => { try { new RegExp(m); if (m !== m.toLowerCase()) E(`write ${m} in small letters`) } catch { E(`bad pattern ${m}`) } })
     if (x.change) checkChange({ title: x.title, ...x.change }, E)
     x.lessons.forEach((t) => ref(`problem ${x.id}`, t)); x.references.forEach((r) => { if (!refs.has(r)) E(`unknown reference ${r}`) })
+  }
+  const debug = read('debug.yaml') ?? []; unique('debugging exercises', debug)
+  for (const d of debug) {
+    const E = (m) => errors.push(`debugging exercise ${d.id}: ${m}`)
+    for (const k of ['title', 'lead', 'situation', 'result']) if (!isStr(d[k])) E(`${k} must be text`)
+    for (const f of [...d.files, d.database]) if (!fs.existsSync(path.join(root, '../samples', d.folder, f))) E(`samples/${d.folder}/${f} does not exist`)
+    if (!(d.steps?.length > 2) || !d.steps.every((s) => ['title', 'ask', 'hint', 'answer'].every((k) => isStr(s[k])))) E('every step needs title, ask, hint and answer')
+    d.topics.forEach((t) => ref(`debugging exercise ${d.id}`, t))
+  }
+  // A test result belongs to one exact version of the code.
+  for (const [id, r] of Object.entries(JSON.parse(fs.readFileSync(path.join(root, '_checked.json'), 'utf8')))) {
+    const s = subjects.find((x) => x.topics.some((t) => t.id === id)), l = s && read(`topics/${s.id}/${id}.yaml`)
+    if (!l?.example.code || codeHash(l.example.code.source) !== r.hash) errors.push(`${id}: the example has changed since its last test. Run npm run test:lessons ${id}, or delete its entry in content/_checked.json`)
   }
   const cases = read('case-studies.yaml') ?? []; unique('case studies', cases)
   cases.forEach((c) => {

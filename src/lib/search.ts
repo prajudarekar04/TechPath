@@ -7,7 +7,8 @@ import projectRaw from '../../content/project.yaml'
 import walksRaw from '../../content/walkthroughs.yaml'
 import { subjectById, subjects, topicHref, topics } from './content'
 import { connections, maps } from './maps'
-import { AREAS, locate } from './nav'
+import debugRaw from '../../content/debug.yaml'
+import { AREAS, SHOW_PROJECTS, locate } from './nav'
 import { latest, technologies, versionName, versionsHref } from './evolution'
 import { categories, categoryById, references } from './reference'
 import { split, words } from './text'
@@ -57,7 +58,8 @@ const docs: Doc[] = [
   ...(walksRaw as { id: string; title: string; question: string; subject: string }[]).map((w) => doc('Walkthrough', w.title, w.question, `/labs/walkthroughs/${w.id}`, w.subject)),
   ...(casesRaw as { id: string; title: string; area: string; situation: string; subject: string; topics: string[]; references: string[] }[]).map((c) => doc('Case study', c.title, c.situation, `/case-studies/${c.id}`, c.subject, c.area, [...c.topics.map(topicHref), ...c.references.map(refHref)])),
   ...(problemsRaw as { id: string; title: string; words: string; means: string; lessons: string[]; references: string[] }[]).map((x) => doc('Problem', x.title, x.means.replace(/`/g, ''), `/fix/${x.id}`, 'vbnet', `vbnet error fix ${x.words}`, [...x.lessons.map(topicHref), ...x.references.map(refHref)])),
-  ...(projectRaw as { versions: { version: number; title: string; goal: string; subject: string; tech: string[]; concepts: string[] }[] }).versions.map((v) => doc('Project step', `SmartDesk ${v.version}: ${v.title}`, v.goal, `/project/${v.version}`, v.subject, v.tech.join(' '), v.concepts.map(topicHref))),
+  ...(debugRaw as { id: string; title: string; situation: string; subject: string; topics: string[] }[]).map((d) => doc('Exercise', d.title, d.situation.replace(/\*/g, ''), `/debug/${d.id}`, d.subject, 'debugging practice find bug mistake unknown program', d.topics.map(topicHref))),
+  ...(!SHOW_PROJECTS ? [] : (projectRaw as { versions: { version: number; title: string; goal: string; subject: string; tech: string[]; concepts: string[] }[] }).versions.map((v) => doc('Project step', `SmartDesk ${v.version}: ${v.title}`, v.goal, `/project/${v.version}`, v.subject, v.tech.join(' '), v.concepts.map(topicHref)))),
   ...(['match', 'arrange'] as const).flatMap((k) => (labsRaw as Record<string, { id: string; title: string }[]>)[k].map((m) => doc('Exercise', m.title, k === 'match' ? 'Match each term with its purpose' : 'Put the steps into the right order', `/labs/${k}/${m.id}`, 'none', 'practice lab'))),
   ...subjects.map((s) => doc('Quiz', `${s.short} quiz`, 'Basics and real-world questions', `/quizzes/${s.id}`, s.id, 'test practice beginner student level')),
   ...AREAS.flatMap((a) => a.links.map(([to, label, text]) => doc('Page', label, text, to, 'none', a.label))),

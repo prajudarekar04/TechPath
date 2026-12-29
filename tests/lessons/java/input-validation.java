@@ -1,0 +1,3 @@
+import jakarta.validation.constraints.Pattern;
+record TicketView(String n) {} interface Svc { List<TicketView> search(TicketSearch s); } static Svc service = s -> List.of(new TicketView("TCK-102")); static ObjectMapper objectMapper = new ObjectMapper(); static Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+public void check() throws Exception { same("[{\"n\":\"TCK-102\"}]", searchTool("{\"number\":\"TCK-102\",\"limit\":5}")); yes(searchTool("{\"number\":\"x' OR 1=1\",\"limit\":999}").matches("Invalid arguments: .*(number|limit) must .*; (number|limit) must .*"), searchTool("{\"number\":\"x' OR 1=1\",\"limit\":999}")); fails(JacksonException.class, () -> searchTool("{\"state\":\"PIZZA\",\"limit\":5}")); }

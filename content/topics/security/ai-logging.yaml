@@ -29,7 +29,7 @@ how:
       text: "Default: do not store the prompt and answer text. If you need them to find errors, keep them in a protected store with masking, few readers and a short lifetime."
   deeper:
     - title: Structured logs
-      text: "Write fields such as `tool=getCr outcome=denied`, or JSON, instead of long sentences. Then you can ask: 'All refused calls this week, by user'. Since Spring Boot 3.4, JSON logs can be switched on by a property. Earlier versions need an encoder library."
+      text: "Write fields such as `tool=getTicket outcome=denied`, or JSON, instead of long sentences. Then you can ask: 'All refused calls this week, by user'. Since Spring Boot 3.4, JSON logs can be switched on by a property. Earlier versions need an encoder library."
     - title: Log lines can be attacked too
       text: "A user text with line breaks can create a false log line (**log injection**). JSON encoding or removing line breaks prevents this. And if an AI assistant later reads the logs, text in them is an untrusted source as well."
     - title: Log or audit record?
@@ -81,7 +81,7 @@ example:
       // Resulting lines (shortened, the trace id is added by tracing):
       // trace=7f3a event=retrieval  chunks=[TG-07#4.2, TG-03#1.1]
       // trace=7f3a event=llm_call   feature=chat promptVersion=v4 ms=2140
-      // trace=7f3a event=tool_call  tool=getCr ticket=TCK-104 user=ravi
+      // trace=7f3a event=tool_call  tool=getTicket ticket=TCK-104 user=ravi
       //            outcome=denied
   explain:
     - "The key-value style is the fluent API of SLF4J 2, which Spring Boot 3 uses. The fields appear only if your log format prints them."
@@ -139,7 +139,7 @@ quiz:
       - "`The user asked something and it did not work`"
       - "`event=llm_call prompt=<full text of TCK-104 and comments>`"
       - "`apiKey=${LLM_API_KEY} status=ok`"
-      - "`event=tool_call tool=getCr outcome=denied ms=12`"
+      - "`event=tool_call tool=getTicket outcome=denied ms=12`"
     answer: 3
     why: "It is short, searchable and contains no secret. The others are vague or store data that does not belong in a log."
   - q: "neha approves the cancellation of TCK-103. Where should this fact be stored?"
@@ -164,4 +164,4 @@ task:
 card:
   meaning: Structured recording of model calls, sources and tool decisions without confidential contents.
   purpose: Lets you explain later why the assistant answered as it did.
-  example: "`event=tool_call tool=getCr ticket=TCK-104 user=ravi outcome=denied`"
+  example: "`event=tool_call tool=getTicket ticket=TCK-104 user=ravi outcome=denied`"

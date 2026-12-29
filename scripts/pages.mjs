@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { base, origin } from './site.mjs'
 import { parseContent } from './yaml.mjs'
+import { zipFolder } from './zip.mjs'
 
 const root = path.resolve(import.meta.dirname, '..'), dist = path.join(root, 'dist')
 const read = (f) => parseContent(fs.readFileSync(path.join(root, 'content', f), 'utf8'))
@@ -20,7 +21,7 @@ const refLink = (id) => link(`/reference/${id}`, refs.find((r) => r.id === id).t
 
 const pages = []
 const add = (to, title, text, body = '') => pages.push({ to, title, text: plain(text), body })
-add('/', '', 'A free, open-source place to learn technology: lessons, quick references, diagrams, practice and projects for students and developers.', h('Subjects') + ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))) + ul([link('/reference', 'Quick Reference'), link('/terms', 'Index A–Z'), link('/paths', 'Learning paths'), link('/project', 'SmartDesk project')]))
+add('/', '', 'A free, open-source place to learn technology: lessons, quick references, diagrams, practice and debugging exercises for students and developers.', h('Subjects') + ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))) + ul([link('/reference', 'Quick Reference'), link('/terms', 'Index A–Z'), link('/paths', 'Learning paths'), link('/practice', 'Practice')]))
 add('/subjects', 'Subjects', `${topics.length} lessons in ${subjects.length} subjects: ${subjects.map((s) => s.title).join(', ')}.`, ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))))
 for (const s of subjects) {
   add(`/subjects/${s.id}`, s.title, s.purpose, p(s.why) + ul(s.topics.map((t) => `${topicLink(t.id)}: ${rich(t.summary)}`)))
@@ -33,8 +34,11 @@ for (const s of subjects) {
 }
 add('/reference', 'Quick Reference', 'Short explanations, syntax, commands and examples for programming, databases, networks and AI.', categories.map((c) => h(c.title) + ul(read(`reference/${c.id}.yaml`).map((r) => refLink(r.id)))).join(''))
 for (const r of refs) add(`/reference/${r.id}`, `${r.title} (quick reference)`, r.summary, code(r.syntax) + (r.table ? `<table>${[r.table.head, ...r.table.rows].map((x) => `<tr>${x.map((c) => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</table>` : '') + code(r.example) + (r.tip ? p(r.tip) : '') + ul([...r.lessons.map(topicLink), ...r.related.map(refLink)]))
+for (const d of read('debug.yaml')) add(`/debug/${d.id}`, d.title, d.situation, ul(d.steps.map((s) => rich(s.title))))
 // The other pages take their title and text from the list of areas, or from their own content.
 const nav = fs.readFileSync(path.join(root, 'src/lib/nav.ts'), 'utf8')
+// The Projects area can be switched off in nav.ts. Then its pages exist, but nothing leads to them.
+const projects = !nav.includes('SHOW_PROJECTS: boolean = false')
 for (const [, label, to, text] of nav.matchAll(/label: '([^']+)', to: '([^']+)',.*? text: '([^']+)'/g)) if (!pages.some((x) => x.to === to)) add(to, label, text)
 for (const [, to, label, text] of nav.matchAll(/^\s+\['(\/[^']*)', '([^']+)', '([^']+)'\]/gm)) if (!pages.some((x) => x.to === to)) add(to, label, text)
 add('/quizzes/mixed', 'Mixed quiz', 'Questions from all subjects.')
@@ -44,6 +48,8 @@ for (const w of read('walkthroughs.yaml')) add(`/labs/walkthroughs/${w.id}`, w.t
 for (const k of ['match', 'arrange']) for (const m of labs[k]) add(`/labs/${k}/${m.id}`, m.title, k === 'match' ? 'Match each term with its purpose.' : 'Put the steps into the right order.')
 for (const x of read('problems.yaml')) add(`/fix/${x.id}`, x.title, x.means)
 for (const v of read('project.yaml').versions) add(`/project/${v.version}`, `SmartDesk ${v.version}: ${v.title}`, v.goal)
+
+for (const d of read('debug.yaml')) { fs.mkdirSync(path.join(dist, 'samples'), { recursive: true }); fs.writeFileSync(path.join(dist, `samples/${d.folder}.zip`), zipFolder(path.join(root, 'samples', d.folder))) }
 
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
 const cut = (s) => (s.length <= 200 ? s : `${s.slice(0, 197).replace(/\s+\S*$/, '')}…`)
@@ -63,5 +69,5 @@ for (const x of pages) {
   if (pages.some((y) => y.to.startsWith(`${x.to}/`))) write(`${x.to.slice(1)}/index.html`, x)
 }
 write('404.html', { to: '/', title: 'Page not found', text: 'This page does not exist.', body: '' }, '<meta name="robots" content="noindex" />')
-fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((x) => `<url><loc>${origin}${base}${x.to.slice(1)}</loc></url>`).join('\n')}\n</urlset>\n`)
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.filter((x) => projects || !x.to.startsWith('/project')).map((x) => `<url><loc>${origin}${base}${x.to.slice(1)}</loc></url>`).join('\n')}\n</urlset>\n`)
 console.log(`✓ ${pages.length} pages with their own address, and sitemap.xml`)

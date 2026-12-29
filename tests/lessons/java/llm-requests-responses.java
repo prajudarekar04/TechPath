@@ -1,0 +1,1 @@
+public void check() { same("ok", requireComplete(new LlmResponse("r", "ok", "STOP", new Usage(46, 58)))); fails(LlmException.class, () -> requireComplete(new LlmResponse("r", "half", "LENGTH", new Usage(1, 1)))); }

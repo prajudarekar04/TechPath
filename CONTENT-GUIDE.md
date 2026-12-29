@@ -111,6 +111,8 @@ Categories are in `content/reference/_categories.yaml`; the entries are in one f
 - `table` (`head`, `rows`) can be used with or instead of `syntax` when a list of commands or values is clearer.
 - Keep it short. The summary answers the question; the linked lesson explains it. Do not copy lesson text.
 - Give an `output` wherever the example can run by itself. `npm run test:examples` runs it and compares the result. VB.NET lessons can also have an `output` in `example.code`.
+- An example that cannot run alone is checked with `npm run test:lessons <lesson-id>`. Put the missing parts and a check of the claims into `tests/lessons/java/<lesson-id>.java`, or add the lesson to `tests/lessons/others.mjs`. The lesson then shows *Tested with …*, or *Compiled with …* if there is no check. Never write into `content/_checked.json` by hand.
+- After you change such an example, run its check again. `npm run validate` reports an old result. If you cannot run it, delete the entry of the lesson.
 - To add a category, add it to `_categories.yaml` and create the file with the same name.
 
 # Before-and-after views
@@ -224,6 +226,7 @@ Do not use the names for facts of the past, such as "Versions 4.5.2, 4.6 and 4.6
 | `problems.yaml` | VB.NET problem finder: `match` (patterns for the error text, small letters), `words` (how people describe it), `means`, `check`, `fix`, `change` (optional), `trap` (the repair that makes it worse), `prove`, and `reproduced`: `true` only if you caused the problem in a test |
 | `labs.yaml` | Match, arrange and scenario exercises |
 | `databases-compare.yaml` | The database comparison |
-| `project.yaml` | The ten versions of SmartDesk |
+| `project.yaml` | The ten versions of SmartDesk. Hidden in the menus and in search until `SHOW_PROJECTS` in `src/lib/nav.ts` is `true` |
+| `debug.yaml` | Debugging exercises. The program is in `samples/`, and `npm run test:debug` must prove every result that the page shows |
 
 Copy an existing entry and change it. `npm run validate` reports missing fields and broken links.

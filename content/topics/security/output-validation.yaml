@@ -69,7 +69,7 @@ example:
         Diagnosis d;
         try {
           d = objectMapper.readValue(json, Diagnosis.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
           log.warn("diagnosis_rejected reason=parse");
           return Optional.empty();
         }

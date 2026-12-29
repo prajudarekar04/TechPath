@@ -9,7 +9,7 @@ practical knowledge, all in one place.
 
 **[Open TechUnfold](https://prajudarekar04.github.io/TechUnfold/)**. It is free: no login, no tracking and no API key.
 
-[![TechUnfold homepage with search, five areas and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechUnfold/)
+[![TechUnfold homepage with search, three ways to start and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechUnfold/)
 
 ## What is inside
 
@@ -18,10 +18,9 @@ practical knowledge, all in one place.
 | **Learn** | 171 lessons in 11 subjects (software engineering, web development, Python, data structures and algorithms, databases, DevOps and cloud, AI and LLMs, RAG, AI applications, security, VB.NET) and 12 suggested learning paths. Where something changes, a before-and-after view shows it |
 | **Quick Reference** | 139 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
 | **Visualize** | Architecture Explorer, 12 mind maps, concept connections and step-by-step walkthroughs |
-| **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
-| **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
+| **Practice** | A VB.NET program with a mistake to find, quizzes in two levels (basics and real-world), one exercise per lesson, 6 case studies, matching, ordering, scenarios, a database comparison and flip cards |
 
-Search (Ctrl K) covers all five areas, opens a lesson at the place that explains your words, and also suggests related pages. The small button next to search opens more ways to find something: the *Index A–Z* of all terms, concept summaries, a comparison of versions, a VB.NET error finder, a database chooser and connections between concepts. Each lesson also has its own search box.
+Search (Ctrl K) covers all areas, opens a lesson at the place that explains your words, and also suggests related pages. The small button next to search opens more ways to find something: the *Index A–Z* of all terms, concept summaries, a comparison of versions, a VB.NET error finder, a database chooser and connections between concepts. Each lesson also has its own search box.
 
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 
@@ -65,11 +64,13 @@ content/              All content (YAML)
   versions.yaml       Versions named in the VB.NET and Python content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
-  problems.yaml, walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml
+  problems.yaml, walkthroughs.yaml, labs.yaml, project.yaml, databases-compare.yaml,
+  debug.yaml (debugging exercises), _checked.json (results of test:lessons)
 src/
   pages/              One component per page
   components/         Shared parts: layout, search, diagram, quiz
   lib/                Navigation, content loading, search and session results
+samples/              Programs of the debugging exercises, offered as a ZIP file
 public/samples/       Fictional SmartDesk data and documents
 scripts/, tests/      Content validator, example runner, end-to-end test
 docs/                 Architecture, decisions, known issues, status and a plan for tests with readers
@@ -89,6 +90,8 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 | `npm run test:search` | Types the searches of `tests/search.yaml` and checks the results. Also part of the build |
 | `npm run test:versions java` | Runs the version samples of a technology in the real versions. Needs Docker, and for some technologies the .NET SDK, Maven or npm |
 | `npm run test:examples` | Runs every lesson and reference example that has an `output` and compares the result. Needs the languages installed: Java, Python, Node.js and, for VB.NET, the .NET SDK. What is missing is skipped. SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
+| `npm run test:lessons` | Checks the lesson examples that are only a part of an application: Java with small stand-ins, SQL and other databases in Docker, Git. Writes `content/_checked.json`, which the lessons show. Needs Java 21, Maven, Git and Docker. |
+| `npm run test:debug` | Proves the mistakes and repairs of the debugging exercise. Needs the .NET SDK. |
 
 ## Deploy
 

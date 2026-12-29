@@ -68,7 +68,7 @@ example:
       Known:   Period 1 to 30 June. Ticket list attached.
       Tools:   searchLogs (read-only)
       Limits:  10 steps. Do not guess causes that are not in the logs.
-      Return:  JSON list of { errorCode, count, exampleCr, exampleTime }
+      Return:  JSON list of { errorCode, count, exampleTicket, exampleTime }
   explain:
     - "Even the large request has a simpler option: SQL counts the errors per code, and one model call explains the table."
     - "The parts of the large request are independent, so parallel agents could at least save time."

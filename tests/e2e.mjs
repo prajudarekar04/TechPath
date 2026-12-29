@@ -86,7 +86,7 @@ const collect = async (p) => { for (const h of await p.locator('a[href]').evalua
 
 const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
   '/terms', '/terms?s=databases', '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
-  '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
+  '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/debug/ticket-hours', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
   '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
 
 const jobs = [
@@ -278,7 +278,7 @@ const jobs = [
   }, { viewport }]),
   ['own address for every page', async () => {
     const titles = new Map(), all = (await (await fetch(`${base}sitemap.xml`)).text()).match(/<loc>[^<]+/g).map((x) => x.split('/TechUnfold')[1])
-    for (const x of new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), ...refs.map((x) => `/reference/${x.id}`)].map((x) => x.split('?')[0]))) ok(all.includes(x), `${x} is not in the sitemap`)
+    for (const x of new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), ...refs.map((x) => `/reference/${x.id}`)].map((x) => x.split('?')[0]))) ok(all.includes(x) !== x.startsWith('/project'), `${x} is missing in the sitemap, or should not be there`)
     await Promise.all(Array.from({ length: 8 }, async () => { for (let to; (to = all.pop());) {
       const res = await fetch(base + to.slice(1)), html = await res.text(), title = html.match(/<title>(.*?)<\/title>/)?.[1], meta = (n) => html.match(new RegExp(`(?:name|property|rel)="${n}" (?:content|href)="([^"]+)"`))?.[1]
       ok(res.status === 200, `${to}: HTTP ${res.status}`); ok(!titles.has(title), `${to} and ${titles.get(title)} have the same title`); titles.set(title, to)
@@ -401,7 +401,25 @@ const jobs = [
     await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
     ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
     const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
-    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 0], ['/reference', 0], ['/reference?c=vbnet', 0], ['/terms', 0], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs && to.split('/').length > 2) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
+    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 0], ['/reference', 0], ['/reference?c=vbnet', 0], ['/terms', 0], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/debug/ticket-hours', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs && to.split('/').length > 2) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
+  }],
+  ['homepage choices, hidden projects, tested examples', async (p) => {
+    await p.go('/'); const starts = p.getByRole('list', { name: 'What do you want to do?' })
+    for (const [n, to] of [['Learn something', '/subjects'], ['Learning paths', '/paths'], ['Get a quick answer', '/reference'], ['Find a VB.NET error', '/fix'], ['Practise or solve a problem', '/practice'], ['Find the mistake', '/debug/ticket-hours']]) { await starts.getByRole('link', { name: n, exact: true }).click(); await p.waitForURL(`**/TechUnfold${to}`); await p.getByRole('heading', { level: 1, name: 'Understand technology' }).waitFor({ state: 'detached' }); ok(await p.locator('main h1').waitFor().then(() => true, () => false), `homepage: ${n}`); await p.go('/') }
+    await starts.locator('article').first().click({ position: { x: 200, y: 70 } }); await p.waitForURL('**/subjects'); ok(true, 'the whole card is a link')
+    ok(await p.getByRole('navigation').getByRole('link', { name: 'Projects' }).count() === 0, 'Projects is in the menu'); await p.go('/projects'); await p.waitForURL('**/practice'); ok(true, '/projects leads to Practice')
+    const map = await p.evaluate(async () => (await fetch('/TechUnfold/sitemap.xml')).text()); ok(!map.includes('/project') && map.includes('/debug/ticket-hours'), 'sitemap')
+    await p.go('/topics/token-cost-monitoring?open=example'); ok(await p.getByText('Tested with MySQL 8.4 and PostgreSQL 17.').isVisible(), 'no test note'); await p.go('/topics/llm-apis?open=example'); ok(await p.getByText('Compiled with Java 21, not run.').isVisible(), 'compiled note'); await p.go('/topics/prompt-engineering?open=example'); ok(await p.locator('.tested').count() === 0, 'test note without a test')
+  }],
+  ['debugging exercise', async (p) => {
+    await p.go('/topics/vbnet-unknown-code?open=task'); await p.getByRole('link', { name: 'The hours of a closed ticket are wrong' }).click(); const box = p.getByLabel('Search in all code files'), code = p.locator('#program-code')
+    for (const [q, n] of [['close ticket', 0], ['ose ticket', 1], ['round', 0], ['trg_ticket_hours', 0]]) { await box.fill(q); ok(await p.getByRole('list', { name: 'Lines found' }).locator('li').count() === n, `search in the program: ${q}`) }
+    await box.fill('For i ='); await p.getByRole('button', { name: /TicketService.vb, line/ }).click(); ok(await code.locator('.font-semibold').innerText().then((t) => t.includes('For i = 1 To')), 'the line is not marked')
+    await p.getByRole('group', { name: 'Files' }).getByRole('button', { name: 'Database' }).click(); ok((await code.innerText()).includes('CREATE TRIGGER trg_ticket_hours'), 'database tab')
+    ok(await p.getByRole('heading', { level: 3 }).count() === 1 && await p.getByText('trg_ticket_hours` runs').count() === 0, 'the solution is visible at the start')
+    for (let i = 0; i < 7; i++) { await p.getByRole('button', { name: 'Show a hint' }).click(); ok(await p.getByText('Hint: ').count() === i + 1, `hint ${i + 1}`); await p.getByRole('button', { name: 'Show the answer' }).click() }
+    ok(await p.getByText('All steps are done.').isVisible() && await p.getByRole('heading', { name: 'What you did' }).isVisible(), 'no ending')
+    const zip = await p.getByRole('link', { name: 'Download the project' }).evaluate((a) => a.href); ok(await p.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return b[0] === 80 && b[1] === 75 && b.length > 3000 }, zip), 'project file is missing')
   }],
   ['problem finder', async (p) => {
     await p.go('/subjects/vbnet'); await p.getByRole('link', { name: 'I have an error or a strange behaviour' }).click(); await p.getByRole('heading', { level: 1, name: 'VB.NET problem finder' }).waitFor()
@@ -424,7 +442,7 @@ const jobs = [
   }],
   ['phone menu', async (p) => {
     await p.go('/'); await p.getByRole('button', { name: 'Open menu' }).click()
-    for (const n of ['Learn', 'Quick Reference', 'Visualize', 'Practice', 'Projects']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
+    for (const n of ['Learn', 'Quick Reference', 'Visualize', 'Practice']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
   }, { viewport: { width: 375, height: 740 } }],
 ]
 // ONLY="quiz" runs only the parts with this text in their name.
@@ -433,7 +451,7 @@ await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) })
 
 // Every internal link found anywhere must point to a real page.
 const known = new Set([...routes, ...evolution.flatMap((t) => t.features.map((f) => `/reference?c=${t.category}&view=versions&tech=${t.id}&v=${f.until ?? f.since}&f=${f.id}`)), ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
-for (const h of links) if (h.startsWith('/')) { const r = h.replace(/^\/TechUnfold(?=\/)/, '').replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, '').replace(/^\/samples\/.*/, (f) => (fs.existsSync(path.join(root, 'public', f)) ? '/' : f)); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+for (const h of links) if (h.startsWith('/')) { const r = h.replace(/^\/TechUnfold(?=\/)/, '').replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, '').replace(/^\/samples\/.*/, (f) => (fs.existsSync(path.join(root, 'dist', f)) ? '/' : f)); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)

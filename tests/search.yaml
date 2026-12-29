@@ -2,6 +2,8 @@
 # Run: npm run test:search. Add a line here when somebody reports a search that shows the wrong pages.
 first:   # the very first result
   thread java: Java threads
+  find the mistake: Find the mistake
+  case studies: Case studies
   hashmap: Java HashMap
   java hashset: Java HashSet
   python decorator: Generators and decorators
