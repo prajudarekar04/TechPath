@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
 import { WAYS } from '../lib/nav'
@@ -19,8 +19,7 @@ export function Ways({ onPick, className = '' }: { onPick?: () => void; classNam
 
 /** A small button next to a search field. It opens a menu with the other ways to find something. */
 export default function FindMenu({ id, label, className }: { id: string; label?: string; className: string }) {
-  const menu = useRef<HTMLDivElement>(null), at = useLocation()
-  useEffect(() => { menu.current?.hidePopover?.() }, [at])
+  const menu = useRef<HTMLDivElement>(null)
   return (
     <>
       <button type="button" className={className} aria-label="More ways to search" title="More ways to search" popoverTarget={id}><SlidersHorizontal size={18} aria-hidden />{label && <span className="hidden sm:inline">{label}</span>}</button>

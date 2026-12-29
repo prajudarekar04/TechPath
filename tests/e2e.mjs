@@ -271,7 +271,10 @@ const jobs = [
       await p.keyboard.press('Control+k'); const list = p.getByRole('dialog').getByRole('navigation', { name: 'More ways to search' }); await list.locator(`a[href="/TechUnfold${to}"]`).click()
       await p.waitForFunction((u) => location.pathname + location.search === `/TechUnfold${u}`, to); ok(!(await list.isVisible()), `${to}: search stays open`)
     }
-    if (viewport.width > 1000) { await p.locator('header').getByRole('button', { name: 'More ways to search' }).click(); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).click(); ok(p.url().endsWith('/reference?view=versions'), 'menu in the header') }
+    if (viewport.width > 1000) {
+      // On a slow network, a menu that is opened while the next page still loads must stay open.
+      await p.goto(`${base}terms`); await p.getByLabel('Filter the index').waitFor(); await p.route(/assets\/Subjects.*js/, async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue() }); await p.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Learn' }).click()
+      await p.locator('header').getByRole('button', { name: 'More ways to search' }).click(); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).waitFor(); await p.getByRole('heading', { name: 'Subjects', level: 1 }).waitFor(); await p.waitForTimeout(200); ok(await p.locator('#find-header').isVisible(), 'menu closes when the page has loaded'); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).click(); await p.waitForURL('**/reference?view=versions'); ok(p.url().endsWith('/reference?view=versions'), 'menu in the header') }
   }, { viewport }]),
   ['own address for every page', async () => {
     const titles = new Map(), all = (await (await fetch(`${base}sitemap.xml`)).text()).match(/<loc>[^<]+/g).map((x) => x.split('/TechUnfold')[1])
@@ -424,6 +427,8 @@ const jobs = [
     for (const n of ['Learn', 'Quick Reference', 'Visualize', 'Practice', 'Projects']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
   }, { viewport: { width: 375, height: 740 } }],
 ]
+// ONLY="quiz" runs only the parts with this text in their name.
+if (process.env.ONLY) jobs.splice(0, jobs.length, ...jobs.filter(([name]) => name.includes(process.env.ONLY)))
 await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) }).map(async () => { while (jobs.length) await test(...jobs.shift()) }))
 
 // Every internal link found anywhere must point to a real page.
