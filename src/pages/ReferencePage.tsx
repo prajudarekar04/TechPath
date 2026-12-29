@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import NotFound from '../components/NotFound'
 import BeforeAfter from '../components/BeforeAfter'
-import { VersionLinks } from '../components/Versions'
+import VersionLinks from '../components/VersionLinks'
 import { technologiesOf } from '../lib/evolution'
 import { Code, Output, Rich, TopicLink, WrittenFor, usePageTitle } from '../components/ui'
 import { subjectById, topicById } from '../lib/content'
@@ -23,7 +23,6 @@ export default function ReferencePage() {
       <h1 className="text-3xl font-bold">{r.title}</h1>
       <p className="prose-tp mt-2 text-lg"><Rich>{r.summary}</Rich></p>
       <WrittenFor versions={subject.versions} />
-      <VersionLinks of={technologiesOf(cat.id)} />
       <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_270px]">
         <div className="min-w-0 space-y-7">
           {r.table && (
@@ -40,6 +39,7 @@ export default function ReferencePage() {
         </div>
         <aside className="space-y-7">
           <section><h2 className="mb-2 font-bold">Related references</h2><ul>{r.related.map((id) => <li key={id}><Link className="link inline-flex min-h-8 items-center" to={`/reference/${id}`}>{referenceById(id)!.title}</Link></li>)}</ul></section>
+          <VersionLinks of={technologiesOf(cat.id)} />
           <section><h2 className="mb-2 font-bold">Learn it in depth</h2><div className="flex flex-wrap gap-1.5">{r.lessons.map((id) => <TopicLink key={id} topic={topicById(id)!} />)}</div><p className="mt-3 text-[0.95rem]"><Link className="link" to={`/subjects/${subject.id}`}>Subject: {subject.title}</Link></p></section>
         </aside>
       </div>

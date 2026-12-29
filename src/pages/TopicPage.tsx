@@ -10,6 +10,8 @@ import Collapse from '../components/Collapse'
 import NotFound from '../components/NotFound'
 import Quiz, { LevelSwitch } from '../components/Quiz'
 import Figure from '../components/Figure'
+import VersionLinks from '../components/VersionLinks'
+import { technologies } from '../lib/evolution'
 import { Code, Output, WrittenFor, Loading, Rich, SubjectChip, TierChip, TopicLink, usePageTitle } from '../components/ui'
 
 const FlowDiagram = lazy(() => import('../components/FlowDiagram'))
@@ -59,6 +61,7 @@ function Topic_({ t }: { t: Topic }) {
           {lesson && <section><h2 className="mb-1 font-bold">Why am I learning this?</h2><p className="text-[0.95rem] text-muted"><Rich>{lesson.card.purpose}</Rich></p></section>}
           {t.pre.length > 0 && <section><h2 className="mb-2 font-bold">Know these first</h2><div className="flex flex-wrap gap-1.5">{t.pre.map((p) => <TopicLink key={p} topic={topicById(p)!} />)}</div></section>}
           {refs.length > 0 && <section><h2 className="mb-1 font-bold">Quick references</h2><ul>{refs.map((r) => <li key={r.id}><Link className="link inline-flex min-h-8 items-center" to={`/reference/${r.id}`}>{r.title}</Link></li>)}</ul></section>}
+          <VersionLinks of={technologies.filter((x) => x.lessons.includes(t.id))} />
         </aside>
       </div>
     </article>

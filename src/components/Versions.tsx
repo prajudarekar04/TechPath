@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeftRight, ExternalLink } from 'lucide-react'
 import { topicById } from '../lib/content'
-import { ended, latest, latestLts, month, now, technologies, technologiesOf, useEvolution, versionName, versionsHref, years, type Brief, type Evolution, type Feature, type Version } from '../lib/evolution'
+import { ended, latest, latestLts, month, now, technologiesOf, useEvolution, versionName, versionsHref, years, type Brief, type Evolution, type Feature, type Version } from '../lib/evolution'
 import { categories, categoryById } from '../lib/reference'
 import BeforeAfter from './BeforeAfter'
 import { Code, Loading, Rich, TopicLink } from './ui'
@@ -27,7 +27,7 @@ export default function Versions({ category }: { category?: string }) {
 
 function All() {
   const groups = categories.map((c) => ({ c, list: technologiesOf(c.id) })).filter((g) => g.list.length)
-  const line = (t: Brief) => { const l = latest(t), lts = latestLts(t); return `Newest: ${versionName(t, l)} (${l.released.slice(0, 4)})${lts && lts !== l ? `. Newest LTS: ${versionName(t, lts)}` : ''}` }
+  const line = (t: Brief) => { const l = latest(t), lts = latestLts(t); return `Newest: ${versionName(t, l)} (${l.releasedText ?? l.released.slice(0, 4)})${lts === l ? ', LTS' : lts ? `. Newest LTS: ${versionName(t, lts)}` : ''}` }
   return (
     <>
       <p className="prose-tp mb-5">Which version do you work with? See what it supports, what came later and what to check before an upgrade.</p>
@@ -73,7 +73,7 @@ function Technology({ id }: { id: string }) {
       <footer className="border-t border-line pt-4 text-[0.95rem]">
         <h3 className="font-bold">Official sources</h3>
         <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">{t.sources.map(([label, url]) => <li key={url}><Out href={url}>{label}</Out></li>)}</ul>
-        <p className="mt-2 text-muted">Dates and facts were last checked in {t.checked}.{t.lessons.length > 0 && ' The lessons below explain the basics.'}</p>
+        <p className="mt-2 text-muted">Dates and facts were last checked in {t.checked}.{t.lessons.length > 0 && ' These lessons explain the basics:'}</p>
         {t.lessons.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{t.lessons.map((x) => <TopicLink key={x} topic={topicById(x)!} />)}</div>}
       </footer>
     </div>
@@ -218,9 +218,3 @@ function Compare({ t, from, to }: { t: Evolution; from: Version; to: Version }) 
     </div>
   )
 }
-
-/** A line on a lesson or reference page that leads to the versions of its technology. */
-export function VersionLinks({ of }: { of: Brief[] }) {
-  return of.length ? <p className="ver-links mt-2 text-[0.95rem] text-muted"><strong>Versions: </strong>{of.map((t, i) => <span key={t.id}>{i > 0 && ', '}<Link className="link" to={versionsHref(t)}>{t.title} {t.versions[0].name ? '' : `${t.versions.find((v) => !v.step)!.id} to ${latest(t).id}`}</Link></span>)}</p> : null
-}
-export const versionsOfLesson = (id: string) => technologies.filter((t) => t.lessons.includes(id))

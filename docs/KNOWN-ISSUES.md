@@ -6,6 +6,9 @@
 | Data of version 1 is still in some browsers | Version 1 saved progress and notes in `localStorage` under `techpath:v1`. Version 2 does not read, change or delete it | Delete the site data in the browser settings, or keep the value if you still need your notes |
 | The detailed architecture view is small on phones | 17 boxes on a narrow screen | Use the simple view, play an example (it zooms in), or zoom and drag |
 | Search does not correct typing mistakes | It compares the beginnings of words | Type a shorter part of the word |
+| No pages about some searched topics: React, TypeScript, Python decorators, pandas and virtual environments, JDBC, AWS services | They are not written yet | The search says so or shows the nearest page |
+| Oracle 12c and 19c samples were tested on Oracle 18 and 21 | There is no free image of 12c and 19c | The page names the tested version |
+| SQL Server 2016 samples have no "Tested" line | There is no image of 2016 | None |
 | Search is in English only | All content is English | None |
 | Some facts depend on version | Tools change | Lessons say so; check the official documentation |
 | The health check script counts places that are harmless, or misses some | It searches text and does not understand the code | Open the places before you judge them |

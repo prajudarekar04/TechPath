@@ -181,6 +181,7 @@
       - ["/fix", "I have an error or a strange behaviour", "Paste the message into the problem finder and see what to check first."]
       - ["/topics/vbnet-unknown-code", "I do not know this program yet", "Get from a button to the database without reading everything."]
       - ["/topics/vbnet-safe-change", "I have to change it without breaking it", "Record what the code does today, and compare after each step."]
+      - ["/reference?c=vbnet&view=versions", "I want to know what my version supports", "Features, limits and upgrade notes for each version of VB.NET and .NET."]
       - ["/case-studies/inherited-program", "I want to practise a decision", "You inherit 180,000 lines. What do you do in the first two weeks?"]
   versions: "Visual Basic {{vb}}, .NET {{dotnet}}"   # shown on every page of this subject; a lesson can have its own
   topics:

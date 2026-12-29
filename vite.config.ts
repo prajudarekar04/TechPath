@@ -28,7 +28,7 @@ const VERSIONS_BRIEF = '\0versions-brief', evolution = path.resolve(import.meta.
 const versionsBrief = () => fs.readdirSync(evolution).filter((f) => f.endsWith('.yaml')).map((f) => {
   const { id, title, kind, category, lessons, versions, features } = parseContent(fs.readFileSync(path.join(evolution, f), 'utf8')) as Evolution
   return {
-    id, title, kind, category, lessons, versions: versions.map(({ id, name, released, lts, step }) => ({ id, name, released, lts, step })),
+    id, title, kind, category, lessons, versions: versions.map(({ id, name, released, releasedText, lts, step }) => ({ id, name, released, releasedText, lts, step })),
     features: features.map(({ id, title, text, since, until, sinceText, untilText }) => ({ id, title, text, since, until, sinceText, untilText })),
   }
 })

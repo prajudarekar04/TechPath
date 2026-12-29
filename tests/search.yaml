@@ -1,0 +1,66 @@
+# What a visitor types, and a page that must be among the first results. "Nothing" means that the search must say that it has no page.
+# Run: npm run test:search. Add a line here when somebody reports a search that shows the wrong pages.
+first:   # the very first result
+  thread java: Java threads
+  java multithreading: Java threads
+  java 8: Java versions
+  java 17: Java versions
+  upgrade java 8 to 17: Java versions
+  java var: Local variables with var
+  java loop: Java conditions
+  java enum: Java conditions
+  java generics: Java generics
+  java date time: Java dates
+  python thread: Python threads
+  python loop: Python conditions
+  python versions: Python versions
+  python 3.12: Python versions
+  vb.net loop: VB.NET conditions
+  vb.net versions: VB.NET versions
+  vb.net connection string: VB.NET configuration files
+  c# versions: "C# and .NET versions"
+  .net 8: "C# and .NET versions"
+  c++ pointer: C pointers
+  sql join: SQL joins
+  sql delete duplicate: Find and delete duplicate rows
+  sql trigger: Views, stored procedures
+  mysql index: SQL indexes
+  mysql 8: MySQL versions
+  sql server 2022: SQL Server versions
+  javascript promise: JavaScript promises
+  angular 17: Angular versions
+  http 404: HTTP status codes
+  jwt token: Authentication and authorisation
+  password hashing: Authentication and authorisation
+  git undo commit: Undo things in Git
+  linux kill process: Linux processes
+  docker volume: Docker commands
+  port 443: Common ports
+  spring dependency injection: Dependency Injection
+  spring boot 3 migration: Spring Boot versions
+  binary search: Binary search
+  rag chunk size: Chunk size
+  vector database: Vector databases
+  llm temperature: Temperature
+  mcp server: MCP
+  sql injection: SQL injection
+  xss attack: Common web vulnerabilities
+  microservices: Monolith and microservices
+  what is the difference between process and thread: Process, thread
+  nullpointerexception: Java exceptions
+top3:    # among the first three
+  java interface: Four principles
+  java lambda: Java streams
+  virtual threads: Virtual threads
+  f-string: f-strings
+  records java: Records
+  prompt injection: Prompt injection
+  git merge conflict: Git branches
+  why is my query slow: SQL indexes
+  hash map: Hash table
+note:    # no page is about this, so the search says it
+  - python decorator
+  - python pandas
+  - linked list java
+  - aws s3
+nothing: [react hooks, zzzz]

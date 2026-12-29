@@ -177,3 +177,65 @@
   tip: Use `@dataclass(frozen=True)` for values that must not change.
   related: [oop-principles, java-records, py-functions]
   lessons: [oop]
+- id: py-threads
+  title: Python threads, processes and async
+  summary: Threads and async help when the program waits for a network or a disk. For heavy calculation use processes.
+  keywords: [thread, threading, concurrency, multiprocessing, asyncio, await, GIL, ThreadPoolExecutor, lock, parallel]
+  table:
+    head: [The program, Use]
+    rows:
+      - [Waits for a few slow calls, "`ThreadPoolExecutor`"]
+      - [Waits for very many connections, "`asyncio` with `await`"]
+      - [Calculates all the time, "`ProcessPoolExecutor`"]
+      - [Changes shared data in threads, "`threading.Lock`"]
+  example:
+    lang: python
+    source: |
+      from concurrent.futures import ThreadPoolExecutor
+      import time
+
+      def load(shop):
+          time.sleep(0.1)          # stands for a slow network call
+          return f"{shop}: ok"
+
+      start = time.perf_counter()
+      with ThreadPoolExecutor(max_workers=3) as pool:
+          print(list(pool.map(load, ["Pune", "Delhi", "Goa"])))
+      print("faster than one by one:", time.perf_counter() - start < 0.3)
+    output: |
+      ['Pune: ok', 'Delhi: ok', 'Goa: ok']
+      faster than one by one: True
+  uses: [Several API calls, Downloads, Calculations on many cores]
+  tip: In the normal Python build only one thread runs Python code at a time. More threads do not make a calculation faster.
+  related: [os-process-thread, py-functions, py-exceptions]
+  lessons: [json-api, api-security]
+- id: py-control
+  title: Python conditions and loops
+  summary: "`if` decides, `for` goes through a collection and `while` repeats as long as a condition is true. The indentation marks the block."
+  keywords: [if, elif, else, for, while, loop, range, enumerate, zip, break, continue]
+  syntax:
+    lang: python
+    source: |
+      if stock == 0: ...
+      elif stock < 5: ...
+      else: ...
+
+      for i in range(3): ...        # 0, 1, 2
+      while stock > 0: stock -= 1
+  example:
+    lang: python
+    source: |
+      shops = ["Pune", "Delhi", "Goa"]
+      sales = [40, 0, 25]
+
+      for number, (shop, sold) in enumerate(zip(shops, sales), start=1):
+          if sold == 0:
+              continue
+          print(number, shop, sold)
+    output: |
+      1 Pune 40
+      3 Goa 25
+  uses: [Going through a list, Skipping rows, Repeating until something is true]
+  tip: Do not remove items from a list while a loop goes through it. Build a new list instead.
+  related: [py-collections, py-comprehensions, py-functions]
+  lessons: [java-streams]

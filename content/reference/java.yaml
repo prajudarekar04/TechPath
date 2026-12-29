@@ -105,7 +105,7 @@
 - id: java-exceptions
   title: Java exceptions
   summary: An exception stops normal execution and travels up the calls until something catches it.
-  keywords: [try, catch, finally, throw, error handling, try-with-resources]
+  keywords: [try, catch, finally, throw, error handling, try-with-resources, NullPointerException, stack trace]
   syntax:
     lang: java
     source: |
@@ -134,7 +134,7 @@
 - id: oop-principles
   title: Four principles of OOP
   summary: Object-oriented programming groups data with the behaviour that protects it. Four ideas describe how.
-  keywords: [encapsulation, inheritance, polymorphism, abstraction, class, object, object-oriented]
+  keywords: [encapsulation, inheritance, polymorphism, abstraction, class, object, object-oriented, interface, abstract class]
   table:
     head: [Principle, Meaning, Example]
     rows:
@@ -183,3 +183,132 @@
   tip: The fields cannot be reassigned, but a list inside a record can still change. Copy it with `List.copyOf`.
   related: [java-streams-ref, oop-principles, json-ref]
   lessons: [java-streams, json-api]
+- id: java-threads
+  title: Java threads and thread pools
+  summary: A thread runs code at the same time as other code. In a program you normally give tasks to a thread pool and wait for the results.
+  keywords: [thread, multithreading, concurrency, runnable, callable, ExecutorService, Future, synchronized, AtomicInteger, race condition, virtual thread, CompletableFuture, volatile]
+  table:
+    head: [Need, Use]
+    rows:
+      - [Run many tasks, "`ExecutorService` with `submit`"]
+      - [Get the result of a task, "`Future.get()`, which waits"]
+      - [Count from several threads, "`AtomicInteger`"]
+      - [Protect several steps together, "`synchronized` or a `Lock`"]
+      - [Share a map, "`ConcurrentHashMap`"]
+      - [Many tasks that mostly wait, "Virtual threads, from Java 21"]
+  example:
+    lang: java
+    source: |
+      ExecutorService pool = Executors.newFixedThreadPool(4);
+      AtomicInteger sold = new AtomicInteger();
+      List<Future<Integer>> results = new ArrayList<>();
+      for (int i = 1; i <= 3; i++) {
+          int amount = i * 10;
+          results.add(pool.submit(() -> sold.addAndGet(amount)));
+      }
+      for (Future<Integer> r : results) r.get();
+      pool.shutdown();
+      System.out.println("Sold: " + sold.get());
+    output: |
+      Sold: 60
+  uses: [Slow calls side by side, Background work, Servers with many users]
+  tip: "`count++` is not safe with several threads, because it reads, adds and writes in three steps."
+  related: [os-process-thread, java-collections, java-exceptions]
+  lessons: [core-java, java-streams]
+- id: java-generics
+  title: Java generics
+  summary: A type in angle brackets says what a class or method works with. The compiler then finds a wrong type before the program runs.
+  keywords: [generic, type parameter, wildcard, extends, super, T, type erasure, bounded type]
+  table:
+    head: [Form, Meaning]
+    rows:
+      - ["`List<String>`", Only texts]
+      - ["`<T> T first(List<T> list)`", "Works with any type, and returns the same type"]
+      - ["`<T extends Number>`", "Only `Number` and its subclasses"]
+      - ["`List<? extends Number>`", You read numbers from it]
+      - ["`List<? super Integer>`", You put integers into it]
+  example:
+    lang: java
+    source: |
+      static <T extends Comparable<T>> T largest(List<T> list) {
+          T best = list.get(0);
+          for (T x : list) if (x.compareTo(best) > 0) best = x;
+          return best;
+      }
+
+      public static void main(String[] args) {
+          System.out.println(largest(List.of(3, 9, 4)));
+          System.out.println(largest(List.of("pear", "apple")));
+      }
+    output: |
+      9
+      pear
+  uses: [Collections, Helper methods for many types, Repositories]
+  tip: "Never write a plain `List` without a type. The mistake then appears as a `ClassCastException` while the program runs."
+  related: [java-collections, java-types, java-streams-ref]
+  lessons: [collections-exceptions, core-java]
+- id: java-dates
+  title: Java dates and times
+  summary: "Use `java.time`. Its values never change, and every kind of date has its own type."
+  keywords: [date, time, LocalDate, LocalDateTime, ZonedDateTime, Instant, Duration, Period, DateTimeFormatter, SimpleDateFormat, time zone, parse date]
+  table:
+    head: [Type, Holds]
+    rows:
+      - ["`LocalDate`", "A day, such as a birthday"]
+      - ["`LocalDateTime`", A day and a time without a time zone]
+      - ["`ZonedDateTime`", A day and a time in a place]
+      - ["`Instant`", "A point in time, good for logs and databases"]
+      - ["`Duration` and `Period`", "Seconds and hours, or days and months"]
+  example:
+    lang: java
+    source: |
+      LocalDate ordered = LocalDate.parse("2026-01-30");
+      LocalDate due = ordered.plusMonths(1);
+      System.out.println(due);
+      System.out.println(ChronoUnit.DAYS.between(ordered, due) + " days");
+      System.out.println(due.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+    output: |
+      2026-02-28
+      29 days
+      28.02.2026
+  uses: [Due dates, Log times, Reports for a period]
+  tip: "`plusMonths` returns a new date. Without `x = x.plusMonths(1)` nothing changes."
+  related: [java-types, java-strings, java-records]
+  lessons: [core-java]
+- id: java-control
+  title: Java conditions, loops, arrays and enums
+  summary: "`if` and `switch` decide, `for` and `while` repeat. An array has a fixed length, and an enum is a fixed list of names."
+  keywords: [if, else, switch, for, foreach, while, loop, array, enum, break, continue]
+  syntax:
+    lang: java
+    source: |
+      if (stock == 0) { } else if (stock < 5) { } else { }
+      for (int i = 0; i < 3; i++) { }
+      for (String name : names) { }
+      while (stock > 0) { stock--; }
+  example:
+    lang: java
+    source: |
+      enum Status { OPEN, PAID }
+
+      public static void main(String[] args) {
+          int[] amounts = {40, 25, 10};
+          int total = 0;
+          for (int a : amounts) {
+              if (a < 20) continue;
+              total += a;
+          }
+          Status status = total > 50 ? Status.PAID : Status.OPEN;
+          switch (status) {
+              case PAID: System.out.println("Paid: " + total); break;
+              default: System.out.println("Open");
+          }
+          System.out.println(amounts.length + " amounts, first " + amounts[0]);
+      }
+    output: |
+      Paid: 65
+      3 amounts, first 40
+  uses: [Going through a list, Handling a fixed set of states]
+  tip: "Without `break`, this form of `switch` continues with the next `case`. From Java 14 you can write `case PAID ->`, which needs no `break`."
+  related: [java-types, java-collections, java-streams-ref]
+  lessons: [core-java]

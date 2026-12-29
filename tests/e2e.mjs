@@ -31,6 +31,7 @@ const categories = parse(fs.readFileSync(path.join(root, 'content/reference/_cat
 const refs = refFiles.flatMap((f) => parse(fs.readFileSync(path.join(root, 'content/reference', f), 'utf8')))
 const finder = parse(fs.readFileSync(path.join(root, 'content/problems.yaml'), 'utf8'))
 const cases = parse(fs.readFileSync(path.join(root, 'content/case-studies.yaml'), 'utf8'))
+const evolution = fs.readdirSync(path.join(root, 'content/evolution')).filter((f) => f.endsWith('.yaml')).map((f) => parse(fs.readFileSync(path.join(root, 'content/evolution', f), 'utf8')))
 const lessonOf = (t) => parse(fs.readFileSync(path.join(root, `content/topics/${t.subject}/${t.id}.yaml`), 'utf8'))
 const lessons = subjects.flatMap((s) => s.topics.map((t) => lessonOf({ ...t, subject: s.id })))
 const browser = await pw.chromium.launch()
@@ -80,9 +81,10 @@ const contrast = async (p, where) => {
 const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
-const routes = ['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
+const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
+  '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
   '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/projects', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
-  '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes']
+  '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
 
 const jobs = [
   ...[0, 1, 2].flatMap((k) => [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }]].map(([size, opts]) => [`pages on ${size}, part ${k + 1}`, async (p) => {
@@ -229,6 +231,33 @@ const jobs = [
     await p.getByLabel('Filter references').fill('pointer'); ok(await p.getByText('No entry in Git and GitHub').isVisible(), 'no empty state'); await p.getByRole('button', { name: 'Look in all categories' }).click(); await p.getByRole('link', { name: 'C pointers' }).click()
     await p.getByRole('link', { name: 'C and C++' }).first().click(); ok(p.url().endsWith('c=c-cpp'), 'breadcrumb'); await p.goBack()
     await p.getByRole('link', { name: 'Core Java revision' }).click(); await p.waitForURL(/topics\/core-java/)
+  }],
+  ['versions', async (p) => {
+    const view = p.getByTestId('version-view'), item = (id) => view.locator(`[data-feature="${id}"]`)
+    for (const t of evolution) {
+      const main = t.versions.filter((v) => !v.step), name = (v) => v.name ?? `${t.title} ${v.id}`
+      for (const v of t.versions) {
+        await p.go(`/reference?c=${t.category}&view=versions&tech=${t.id}&v=${v.id}`); await view.getByRole('heading', { level: 2 }).waitFor()
+        ok((await view.getByRole('heading', { level: 2 }).innerText()).startsWith(name(v)), `${t.id} ${v.id}: wrong version`)
+        ok((await p.locator('.ver-row').count()) === main.length, `${t.id}: chart rows`)
+        ok((await view.locator('[data-feature]').count()) === t.features.length, `${t.id} ${v.id}: every feature must be listed once`)
+      }
+      ok((await p.locator('.ver-latest').first().innerText()) === 'Newest', `${t.id}: newest version not marked`)
+      for (const d of await view.locator('details').all()) await d.locator('summary').click()
+      ok(!(await p.locator('main').evaluate((m) => { const c = m.cloneNode(true); c.querySelectorAll('pre').forEach((x) => x.remove()); return c.textContent })).includes('`'), `${t.id}: formatting mark visible`)
+      await contrast(p, `versions of ${t.id}`); ok((await overflow(p)) <= 0, `versions of ${t.id}: page scrolls sideways`)
+    }
+    await p.go('/reference?c=java'); await p.getByRole('link', { name: 'Versions & Evolution' }).click(); await p.locator('.ver-row', { hasText: 'Java 8' }).click(); await view.getByRole('heading', { name: 'Not available in Java 8' }).waitFor()
+    await item('var').locator('summary').click(); ok(await item('var').getByText('Write this in your version').isVisible(), 'no old way for var')
+    await p.getByLabel('Compare with').selectOption('17'); await view.getByRole('heading', { name: 'Java 8 and Java 17' }).waitFor()
+    ok(await item('records').isVisible() && !(await item('virtual-threads').count()), 'comparison 8 to 17'); ok(await view.getByRole('heading', { name: 'Works in Java 8, but not in Java 17' }).isVisible(), 'removed features missing')
+    await p.reload(); await view.getByRole('heading', { name: 'Java 8 and Java 17' }).waitFor(); ok((await p.getByLabel('I work with').inputValue()) === '8', 'choice lost on refresh')
+    await p.getByRole('button', { name: 'Swap' }).click(); await p.waitForTimeout(150); ok((await p.getByLabel('I work with').inputValue()) === '17' && await view.getByRole('heading', { name: 'Java 8 and Java 17' }).isVisible(), 'swap')
+    await p.goBack(); await p.waitForTimeout(150); ok((await p.getByLabel('I work with').inputValue()) === '8', 'back button')
+    await p.getByRole('link', { name: 'Spring Boot', exact: true }).click(); await p.getByRole('heading', { name: /^Spring Boot versions/ }).waitFor()
+    await p.go('/topics/core-java'); await p.getByRole('link', { name: 'Java 8 to 27' }).click(); await p.getByRole('heading', { name: /^Java versions/ }).waitFor()
+    await p.go('/reference?c=git&view=versions'); await p.getByTestId('ref-count').waitFor(); ok(!(await p.getByRole('link', { name: 'Versions & Evolution' }).count()), 'a category without versions has no tab')
+    await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('java var'); await p.keyboard.press('Enter'); await item('var').waitFor(); ok((await item('var').getAttribute('open')) !== null, 'search does not open the feature')
   }],
   ['search and filters', async (p) => {
     await p.go('/'); await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('prompt injection'); await p.keyboard.press('Enter')

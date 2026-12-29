@@ -29,4 +29,8 @@
 | The health check is a readable PowerShell script | Windows has PowerShell, nothing must be installed, and the reader can check that it only reads. |
 | No area tabs on pages about one single thing | "All references" looked active on a page that shows one reference. The link above the title already leads back. |
 | The project was renamed from TechPath to TechUnfold | Lessons unfold section by section, and several training companies already use the name TechPath. The storage keys keep the prefix `techpath:`, so that visitors keep their chosen theme. |
+| Versions & Evolution is a tab of the Quick Reference, not an area of its own | It belongs to the technology pages that exist already. The data loads only when the tab opens. |
+| Database products have separate version lists | MySQL, PostgreSQL, Oracle and SQL Server have different versions, features and support. "SQL" has none of these. |
+| Version samples are run in the real versions, and the page shows the result | A claim such as "not in Java 9" can then be trusted. Results are stored, because the build cannot start 11 products. |
+| Search says when no page fits | A wrong page looks like an answer. A note such as "There is no page about this for Java yet" is honest. |
 | Analogies are one short line and a list of pairs, not a story | They must be quick to read. The validator limits the text to 25 words. A lesson has no analogy if it adds little or repeats another one. |

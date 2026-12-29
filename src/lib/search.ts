@@ -89,6 +89,8 @@ export function search(query: string, area = ''): Result {
   const own = (d: Doc) => techs.filter((t) => d.techs.has(t)).length
   const title = (d: Doc) => { const t = words(joined(d.title)).join(' '), q = words(typed.join(' ')).join(' '); return t === q ? 12 : t.startsWith(q) ? 5 : 0 }
   const kind = (d: Doc) => (['Reference', 'Lesson', 'Versions'].includes(d.kind) ? 1 : 0)
+  // "java 8" asks for the version.
+  const numbered = techs.length > 0 && topic.some((w) => /^\d/.test(w))
   const order = <T extends { score: number }>(list: T[]) => list.filter((x) => x.score > 0).sort((a, b) => b.score - a.score)
   const finish = (list: { d: Doc; score: number }[], note = ''): Result => {
     const hits = list.filter((x) => x.score >= list[0].score * 0.25).slice(0, 12).map((x) => x.d), shown = new Set(hits.map((h) => h.href)), votes = new Map<string, number>()
@@ -110,7 +112,7 @@ export function search(query: string, area = ''): Result {
     // A general page answers a question about a technology only when the topic is in its title or keywords.
     const vague = techs.length > 0 && !mine && Math.max(...found.map((f) => f[i])) < 3
     const base = weight.reduce((n, w, k) => n + w * found[k][i], 0) * covered + (covered === 1 ? title(d) + kind(d) : 0)
-    return { d, covered, other, score: vague ? 0 : base * (1 + 1.5 * mine) * (other ? 0.3 : 1) }
+    return { d, covered, other, score: vague ? 0 : base * (1 + 1.5 * mine) * (other ? 0.3 : 1) * (numbered && d.kind === 'Versions' ? 3 : 1) }
   }).filter((x) => x.score > 0 && (!area || x.d.area === area))
   const names = techs.map((t) => TECH_NAME[t] ?? t).join(' or '), fitting = order(scored.filter((x) => !x.other && x.covered >= 0.4)), full = scored.filter((x) => x.covered === 1)
   if (full.some((x) => !x.other)) return finish(order([...full, ...fitting.filter((x) => x.covered < 1 && x.score >= fitting[0].score * 0.4)]))

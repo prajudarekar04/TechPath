@@ -166,7 +166,7 @@
 - id: auth-compare
   title: Authentication and authorisation
   summary: Authentication proves who you are (401 if it fails). Authorisation decides what you may do (403 if it fails).
-  keywords: [login, token, jwt, oauth, session, api key, permission, rest api]
+  keywords: [login, oauth login, password hashing, bcrypt, token, jwt, oauth, session, api key, permission, rest api]
   table:
     head: [Method, How it works, Typical use]
     rows:
@@ -175,6 +175,7 @@
       - [OAuth 2.0, "An app gets limited access without the password", "Access to another service"]
       - [OpenID Connect, "Login on top of OAuth 2.0", "Sign in with a provider"]
       - [API key, One secret per program, Server-to-server calls]
+      - [Password, "The server stores only a slow hash, made with Argon2 or bcrypt", Your own user table]
   uses: [Protecting APIs, Choosing a login method]
   tip: The content of a JWT is only encoded, not encrypted. Do not put secrets in it.
   related: [http-headers, http-status, web-security, tls]

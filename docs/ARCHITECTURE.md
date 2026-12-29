@@ -21,5 +21,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 14. `.github/workflows/deploy.yml` builds each push to `main` and publishes `dist/`.
 15. `src/lib/problems.ts` finds entries of `content/problems.yaml` for a pasted error message: first by the patterns in `match`, then by words. `src/pages/ProblemFinder.tsx` shows the list and one problem (`/fix/<id>`).
 16. `maintain` of a subject in `content/subjects.yaml` adds the box with a second entrance to its page.
+17. `src/lib/evolution.ts` and `src/components/Versions.tsx` show the tab *Versions & Evolution*. The address holds the choice: `/reference?c=java&view=versions&tech=java&v=8&to=17`. `vite.config.ts` makes a short list of all technologies (`virtual:versions-brief`) for links and search, and adds the results of `_checks.json` to each file.
+18. `src/lib/search.ts` ranks by field, by how rare a word is, and by technology: pages of another technology than the one typed go down. `virtual:lesson-words` gives it the words of all lessons without loading the lessons.
 
 Shared files: a change in `Layout`, `FlowDiagram`, `Quiz`, `ui` or `session` affects many pages, so run the end-to-end test after it.

@@ -16,7 +16,7 @@ practical knowledge, all in one place.
 | Area | Content |
 |---|---|
 | **Learn** | 128 lessons in 7 subjects (software engineering, databases, AI and LLMs, RAG, AI applications, security and deployment, VB.NET) and 8 suggested learning paths. Where something changes, a before-and-after view shows it |
-| **Quick Reference** | 129 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
+| **Quick Reference** | 137 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
 | **Visualize** | Architecture Explorer, 7 mind maps, concept connections and step-by-step walkthroughs |
 | **Practice** | Quizzes in two levels (basics and real-world), matching, ordering, scenarios, a database comparison and flip cards |
 | **Projects** | SmartDesk (an AI-powered support assistant in 10 versions, with fictional sample data), one exercise per lesson and 6 case studies |
@@ -59,6 +59,8 @@ content/              All content (YAML)
   subjects.yaml       Subjects, topics, order and prerequisites
   topics/<subject>/   One file per lesson
   reference/          One file per Quick Reference category
+  evolution/          Versions & Evolution, one file per technology
+  search.yaml         Names and synonyms for the search
   versions.yaml       Versions named in the VB.NET content, changed in one place
   figures/            Drawings used in lessons (SVG)
   paths.yaml, case-studies.yaml, architecture.yaml, mindmaps.yaml, connections.yaml,
@@ -83,6 +85,8 @@ Built with React, TypeScript, Vite, Tailwind CSS, React Router and React Flow.
 | `npm run build` | Validates, checks types and builds into `dist/` |
 | `npm run preview` | Serves the built site |
 | `npm run test:e2e` | Clicks through the built site. Needs Playwright: `npm i --no-save playwright && npx playwright install chromium` |
+| `npm run test:search` | Types the searches of `tests/search.yaml` and checks the results. Also part of the build |
+| `npm run test:versions java` | Runs the version samples of a technology in the real versions. Needs Docker, and for some technologies the .NET SDK, Maven or npm |
 | `npm run test:examples` | Runs the reference and VB.NET examples and compares their output. Needs the languages installed (for VB.NET the .NET SDK); SQL examples also need `PG_URL`, the address of an **empty throwaway** PostgreSQL database |
 
 ## Deploy

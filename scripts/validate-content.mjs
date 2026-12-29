@@ -161,8 +161,67 @@ function checkReferences() {
   return all
 }
 
+/** The version overviews: content/evolution/<technology>.yaml */
+function checkEvolution() {
+  const cats = (read('reference/_categories.yaml') ?? []).map((c) => c.id), tested = JSON.parse(fs.readFileSync(path.join(root, 'evolution/_checks.json'), 'utf8')), known = new Set()
+  const fields = {
+    version: ['id', 'name', 'released', 'releasedText', 'lts', 'end', 'endText', 'step', 'docs', 'facts', 'about', 'issues', 'upgrade'],
+    feature: ['id', 'title', 'area', 'since', 'until', 'sinceText', 'untilText', 'preview', 'testBefore', 'text', 'code'],
+  }
+  for (const f of fs.readdirSync(path.join(root, 'evolution')).filter((x) => x.endsWith('.yaml'))) {
+    const t = read(`evolution/${f}`)
+    if (!t) continue
+    const E = (m) => errors.push(`evolution/${f}: ${m}`), ids = t.versions?.map((v) => v.id) ?? []
+    known.add(t.id)
+    if (f !== `${t.id}.yaml`) E('id does not match file name')
+    for (const k of ['title', 'kind', 'what', 'checked']) if (!isStr(t[k])) E(`${k} must be text`)
+    if (!cats.includes(t.category)) E(`unknown category ${t.category}`)
+    t.lessons?.forEach((x) => { if (!topics.has(x)) E(`unknown lesson ${x}`) })
+    if (!t.sources?.length || !t.sources.every(([a, b]) => isStr(a) && /^https:/.test(b))) E('sources needs pairs: [name, https address]')
+    if (new Set(ids).size !== ids.length) E('a version is listed twice')
+    if (t.versions?.at(-1)?.step) E('the last version is the newest one, so it cannot be a step')
+    for (const v of t.versions ?? []) {
+      const V = (m) => E(`version ${v.id}: ${m}`)
+      for (const k of Object.keys(v)) if (!fields.version.includes(k)) V(`unknown field ${k}`)
+      if (!isStr(v.id)) V('quote the id')
+      for (const k of ['released', 'end']) if ((k === 'released' || v[k]) && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v[k])) V(`${k} must be a month such as "2026-09"`)
+      if (v.end && !t.support) V('an end date needs "support" at the top of the file')
+      if (!v.step && (!isStr(v.about) || !/^https:/.test(v.docs))) V('a main version needs about and docs')
+      for (const [k, x] of Object.entries(v.facts ?? {})) if (!isStr(x)) V(`fact ${k} must be text (quote it?)`)
+      for (const k of ['issues', 'upgrade']) if (v[k] && !v[k].every(isStr)) V(`${k} needs texts`)
+    }
+    const main = t.versions?.filter((v) => !v.step) ?? []
+    main.forEach((v, i) => { if (i && v.released < main[i - 1].released) E(`version ${v.id} is older than the one before it`) })
+    const seen = new Set()
+    for (const x of t.features ?? []) {
+      const F = (m) => E(`feature ${x.id}: ${m}`)
+      if (seen.has(x.id)) F('is used twice'); seen.add(x.id)
+      for (const k of Object.keys(x)) if (!fields.feature.includes(k)) F(`unknown field ${k}`)
+      for (const k of ['title', 'text', 'area']) if (!isStr(x[k])) F(`${k} must be text`)
+      for (const k of ['since', 'until']) if ((k === 'since' || x[k]) && !ids.includes(x[k])) F(`${k}: unknown version ${x[k]}`)
+      if (x.until && ids.indexOf(x.until) <= ids.indexOf(x.since)) F('until must be later than since')
+      if (x.code && !(isStr(x.code.lang) && (isStr(x.code.old) || isStr(x.code.new)))) F('code needs lang and old or new')
+    }
+    for (const id of Object.keys(tested[t.id] ?? {})) if (!seen.has(id)) E(`_checks.json has a result for the unknown feature ${id}, run: npm run test:versions ${t.id}`)
+    evolution += seen.size
+  }
+  return known.size
+}
+
+/** The words of the search: content/search.yaml */
+function checkSearch() {
+  const s = read('search.yaml'), cats = (read('reference/_categories.yaml') ?? []).map((c) => c.id)
+  for (const [id, t] of Object.entries(s?.tech ?? {})) {
+    if (!t.names?.every(isStr)) errors.push(`search ${id}: names needs texts`)
+    t.categories?.forEach((c) => { if (!cats.includes(c)) errors.push(`search ${id}: unknown category ${c}`) })
+    t.lessons?.forEach((x) => { if (!topics.has(x)) errors.push(`search ${id}: unknown lesson ${x}`) })
+    if (t.subject && !subjects.some((x) => x.id === t.subject)) errors.push(`search ${id}: unknown subject ${t.subject}`)
+  }
+}
+
 const GROUPS = ['errors', 'data', 'results', 'start', 'window', 'web', 'tools']
 const figures = new Set()
+let techs = 0, evolution = 0
 let changes = 0, count = 0, refCount = 0
 for (const [id, t] of topics) {
   if (only && t.subject !== only) continue
@@ -190,6 +249,7 @@ if (!only) {
   read('walkthroughs.yaml')?.forEach((w) => { if (!subjects.some((s) => s.id === w.subject)) errors.push(`walkthrough ${w.id}`); if (w.steps.length < 5) errors.push(`walkthrough ${w.id} too short`) })
   read('databases-compare.yaml')?.rows.forEach((r) => ref('compare', r.topic))
   const refs = checkReferences()
+  techs = checkEvolution(); checkSearch()
   const unique = (name, list) => { const ids = list.map((x) => x.id); ids.forEach((id, i) => { if (ids.indexOf(id) !== i) errors.push(`${name}: ${id} is used twice`) }) }
   const paths = read('paths.yaml') ?? []; unique('paths', paths)
   paths.forEach((p) => { p.topics.forEach((t) => ref(`path ${p.id}`, t)); for (const k of ['title', 'for', 'outcome']) if (!isStr(p[k])) errors.push(`path ${p.id}: ${k} must be text`) })
@@ -214,4 +274,4 @@ if (!only) {
 }
 
 if (errors.length) { console.error(`✗ ${errors.length} content problem(s)\n` + errors.map((e) => '  - ' + e).join('\n')); process.exit(1) }
-console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references, ${changes} before-and-after views, ${figures.size} figures`}`)
+console.log(`✓ content OK: ${count} lessons${only ? '' : `, ${refCount} references, ${changes} before-and-after views, ${figures.size} figures, versions of ${techs} technologies with ${evolution} features`}`)

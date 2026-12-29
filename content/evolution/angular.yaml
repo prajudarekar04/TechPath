@@ -2,7 +2,7 @@ id: angular
 title: Angular
 kind: Framework
 category: web
-lessons: [json-api]
+lessons: []
 what: "Angular is a **framework**. Each version accepts only certain versions of Node.js and TypeScript, see the comparison below. AngularJS (1.x) is a different, older product."
 support: Updates and LTS until
 ltsNote: "Every main version gets normal updates first and then LTS fixes. There is no separate LTS version to choose."
@@ -16,7 +16,7 @@ versions:
   - id: "15"
     released: 2022-11
     end: 2024-05
-    docs: "https://blog.angular.dev/angular-v15-is-now-available-df7be7f2f4c8"
+    docs: "https://github.com/angular/angular/releases/tag/15.0.0"
     facts: { "Node.js": "14.20, 16.13 or 18.10", "TypeScript": "4.8 to 4.9", "New components": Belong to an NgModule }
     about: "Standalone components are final. A program no longer needs an `NgModule`."
     issues:
@@ -24,7 +24,7 @@ versions:
   - id: "16"
     released: 2023-05
     end: 2024-11
-    docs: "https://blog.angular.dev/angular-v16-is-here-4d7a28ec680d"
+    docs: "https://github.com/angular/angular/releases/tag/16.0.0"
     facts: { "Node.js": "16.14 or 18.10", "TypeScript": "4.9 to 5.1", "New components": Belong to an NgModule }
     about: "First version with signals, still as a preview, and inputs that must be set."
     issues:
@@ -34,7 +34,7 @@ versions:
   - id: "17"
     released: 2023-11
     end: 2025-05
-    docs: "https://blog.angular.dev/introducing-angular-v17-4d7033312e4b"
+    docs: "https://github.com/angular/angular/releases/tag/17.0.0"
     facts: { "Node.js": "18.13 or 20.9", "TypeScript": "5.2 to 5.4", "New components": Standalone by the CLI }
     about: "`@if` and `@for` in templates, parts of a page that load later, and a much faster build."
     issues:
@@ -45,7 +45,7 @@ versions:
   - id: "18"
     released: 2024-05
     end: 2025-11
-    docs: "https://blog.angular.dev/angular-v18-is-now-available-e79d5ac0affe"
+    docs: "https://github.com/angular/angular/releases/tag/18.0.0"
     facts: { "Node.js": "18.19, 20.11 or 22", "TypeScript": "5.4 to 5.5", "New components": Standalone by the CLI }
     about: "The new control flow is final. Running without zone.js is possible as an experiment."
     issues:
@@ -55,7 +55,7 @@ versions:
   - id: "19"
     released: 2024-11
     end: 2026-05
-    docs: "https://blog.angular.dev/meet-angular-v19-7b29dfd05b84"
+    docs: "https://github.com/angular/angular/releases/tag/19.0.0"
     facts: { "Node.js": "18.19, 20.11 or 22", "TypeScript": "5.5 to 5.8", "New components": Standalone by default }
     about: "Components are standalone without writing it."
     issues:
@@ -65,7 +65,7 @@ versions:
   - id: "20"
     released: 2025-05
     end: 2026-11
-    docs: "https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301"
+    docs: "https://github.com/angular/angular/releases/tag/20.0.0"
     facts: { "Node.js": "20.19, 22.12 or 24", "TypeScript": "5.8 to 5.9", "New components": Standalone by default }
     about: "Signals including `effect` are final. `*ngIf`, `*ngFor` and `ngSwitch` are deprecated."
     issues:
@@ -75,7 +75,7 @@ versions:
   - id: "21"
     released: 2025-11
     end: 2027-06
-    docs: "https://blog.angular.dev/announcing-angular-v21-57946c34f14b"
+    docs: "https://github.com/angular/angular/releases/tag/21.0.0"
     facts: { "Node.js": "20.19, 22.12 or 24", "TypeScript": "5.9", "New components": Standalone by default }
     about: "New projects run without zone.js and test with Vitest."
     issues:
@@ -85,7 +85,7 @@ versions:
   - id: "22"
     released: 2026-06
     end: 2028-06
-    docs: "https://github.com/angular/angular/blob/main/CHANGELOG.md"
+    docs: "https://github.com/angular/angular/releases/tag/v22.0.0"
     facts: { "Node.js": "22.22, 24.15 or 26", "TypeScript": "6.0", "New components": Standalone by default }
     about: "The newest version. Components use `OnPush` by default, and signal forms are part of the public API."
     issues:

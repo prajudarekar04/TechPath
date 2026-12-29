@@ -267,3 +267,58 @@
   tip: Start with one relational database. Add another when you can name the problem it solves.
   related: [sql-select, embeddings-ref, sql-index]
   lessons: [relational-databases, document-databases, redis]
+- id: sql-duplicates
+  title: Find and delete duplicate rows
+  summary: Group by the columns that should be unique to find duplicates. Number the rows in each group to keep one and delete the others.
+  keywords: [duplicate, distinct, having count, delete duplicates, remove, row_number, unique]
+  syntax:
+    lang: sql
+    source: |
+      -- Which values appear more than once?
+      SELECT email, COUNT(*) FROM contacts GROUP BY email HAVING COUNT(*) > 1;
+  example:
+    lang: sql
+    source: |
+      CREATE TEMP TABLE contacts (id INT PRIMARY KEY, email VARCHAR(50));
+      INSERT INTO contacts VALUES (1, 'a@x.test'), (2, 'b@x.test'), (3, 'a@x.test');
+
+      DELETE FROM contacts WHERE id IN (
+        SELECT id FROM (
+          SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS n
+          FROM contacts) numbered
+        WHERE n > 1);
+
+      SELECT id, email FROM contacts ORDER BY id;
+    output: |
+      1 | a@x.test
+      2 | b@x.test
+  uses: [Cleaning imported data, Preparing a unique column]
+  tip: Run the inner `SELECT` first and look at the rows. Then add a `UNIQUE` constraint, so that duplicates cannot come back.
+  related: [sql-group-by, sql-window, sql-write]
+  lessons: [sql-revision]
+- id: sql-views
+  title: Views, stored procedures and triggers
+  summary: A view is a saved query. A procedure is a saved list of statements that you call. A trigger runs by itself when a row changes.
+  keywords: [view, stored procedure, procedure, trigger, function, materialized view, call]
+  table:
+    head: [Object, Runs, Good for]
+    rows:
+      - [View, When you select from it, "One name for a long query, and hiding columns"]
+      - [Stored procedure, "With `CALL` (`EXEC` in SQL Server)", Several steps that belong together]
+      - [Trigger, "Before or after `INSERT`, `UPDATE` or `DELETE`", A history of changes]
+  example:
+    lang: sql
+    source: |
+      CREATE TEMP TABLE orders_demo (id INT, status VARCHAR(10), total INT);
+      INSERT INTO orders_demo VALUES (1, 'open', 40), (2, 'paid', 25), (3, 'open', 10);
+
+      CREATE TEMP VIEW open_orders AS
+        SELECT id, total FROM orders_demo WHERE status = 'open';
+
+      SELECT SUM(total) FROM open_orders;
+    output: |
+      50
+  uses: [Reports, Rules close to the data, Audit tables]
+  tip: A trigger is easy to forget. When data changes and nobody knows why, look for triggers first. The syntax of procedures and triggers differs in every database.
+  related: [sql-select, sql-write, sql-transactions-ref]
+  lessons: [sql-revision, relational-databases]

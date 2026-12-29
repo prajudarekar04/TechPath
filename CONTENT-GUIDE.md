@@ -161,6 +161,29 @@ figure:
 - Make your own drawing. Do not copy images from other websites.
 - Label invented numbers as an example.
 
+# Versions & Evolution
+
+Each technology has one file, `content/evolution/<technology>.yaml`. Its tab appears on the Quick Reference category named in `category`.
+A new file is enough for a new technology. Copy `python.yaml`, which is a simple one.
+
+- `versions`: from the oldest to the newest, and the last one is marked *Newest*. List important versions, not every release. `released` and `end` are months, such as `"2026-09"`.
+  `step: true` marks a version that is only there because a feature arrived in it. It is not in the chart.
+- `end` is the end of support, and `support` at the top says whose support that is. Leave `end` out when there is no official date. "Ended" and today's line are calculated.
+- `issues` are limits and common problems of that version. `upgrade` is what to check when you move **to** that version.
+- `features`: `since` is the first version with it, and `until` the first version without it. `code.old` is the way before the change, `code.new` the way after it.
+- Take dates and facts from the official documentation, name it in `sources`, and set `checked`.
+
+Test the samples of a file after a change: `npm run test:versions java`. It needs Docker, runs old and new code in the version before and in the version of the change,
+and writes the results to `_checks.json`. The page shows them. A sample that does not behave as described is reported and gets no "Tested" line.
+Flags for a sample: `member` (class member), `file` (whole file), `setup` (hidden lines before it), `expect: error`, and `testBefore` and `preview` on the feature.
+
+**When a new version is released:** add it at the end of `versions`, add its features, add the image name to `scripts/check-versions.mjs` if it does not follow the pattern, and run the test.
+
+# Search
+
+`content/search.yaml` holds the names of technologies, words with the same meaning, and words to ignore. Titles count most, then `keywords`, `summary` and the text.
+If a search shows the wrong page, first add the missing word to `keywords` of the right page. Then add the search to `tests/search.yaml`, so that it stays correct, and run `npm run test:search`.
+
 # Versions in VB.NET content
 
 `content/versions.yaml` holds every version that the VB.NET lessons and references name. Write `{{dotnet}}`, not `10`:

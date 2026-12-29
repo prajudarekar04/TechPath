@@ -2,7 +2,7 @@ id: node
 title: Node.js
 kind: Runtime
 category: web
-lessons: [json-api]
+lessons: []
 what: "Node.js is a **runtime** for JavaScript, not the language. Each version contains a certain version of the V8 engine, and V8 decides which JavaScript syntax works. npm and frameworks such as Express have their own numbers."
 support: Updates until
 checked: December 2026

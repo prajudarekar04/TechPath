@@ -15,10 +15,10 @@ const vbDir = path.resolve(import.meta.dirname, '../content/topics/vbnet')
 refs.push(...fs.readdirSync(vbDir).map((f) => parse(fs.readFileSync(path.join(vbDir, f), 'utf8'))).filter((l) => l.example.code).map((l) => ({ id: l.id, example: l.example.code })))
 const env = { DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com' }
 
-const javaClass = (src) => `import java.math.*; import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.*; import java.util.function.*; import java.util.stream.*;
-public class Main { public static void main(String[] args) throws Exception {
+const javaClass = (src) => `import java.math.*; import java.time.*; import java.time.format.*; import java.time.temporal.*; import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.*; import java.util.function.*; import java.util.stream.*;
+public class Main { ${src.includes('static void main(') ? src : `public static void main(String[] args) throws Exception {
 ${src}
-} }`
+}`} }`
 const sqlSetup = `
 DROP TABLE IF EXISTS payment, orders, customers, accounts;
 CREATE TABLE customers (id INT PRIMARY KEY, name TEXT);
