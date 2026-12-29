@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search as SearchIcon, X } from 'lucide-react'
-import { Ways } from './FindMenu'
 import { AREAS } from '../lib/nav'
 import { search, type Hit } from '../lib/search'
 
@@ -46,7 +45,6 @@ export default function SearchDialog({ open, start, onClose }: { open: boolean; 
         </div>
         <p role="status" className={q.trim() && !hits.length ? 'px-3 py-4 text-muted' : 'sr-only'}>{q.trim() ? (hits.length ? `${hits.length} results, ${related.length} related` : `Nothing found for “${q}”${area ? ' in this area' : ''}. Try one shorter word, such as “index” or “git”.`) : ''}</p>
         {!q.trim() && <p className="px-3 py-3 text-sm text-muted">Try “HashMap”, “undo commit”, “Big-O” or “embedding”. A lesson opens at the place that explains your words. </p>}
-        {!q.trim() && <nav aria-label="More ways to search" className="max-h-[52vh] overflow-y-auto border-t border-line pt-2"><Ways onPick={onClose} className="grid sm:grid-cols-2" /></nav>}
       </div>
     </dialog>
   )

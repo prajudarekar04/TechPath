@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react'
 import labsRaw from '../../content/labs.yaml'
 import walksRaw from '../../content/walkthroughs.yaml'
 import cmpRaw from '../../content/databases-compare.yaml'
 import { ALL_SUBJECT_IDS, subjectById, subjects, topicById, topicHref, useLessons } from '../lib/content'
 import { recordSolved, useSession } from '../lib/session'
+import { matchSubject } from '../lib/activities'
 import NotFound from '../components/NotFound'
 import { shuffle } from '../components/Quiz'
-import { Loading, PageHeader, Rich, SubjectChip, usePageTitle } from '../components/ui'
+import { Back, Loading, PageHeader, Rich, usePageTitle } from '../components/ui'
 
 interface Match { id: string; title: string; pairs: { term: string; purpose: string; topic: string }[] }
 interface Arrange { id: string; title: string; topic: string; hint: string; steps: string[] }
@@ -18,10 +19,6 @@ const labs = labsRaw as { match: Match[]; arrange: Arrange[]; scenarios: Scenari
 const walks = walksRaw as Walk[]
 const cmp = cmpRaw as { note: string; questions: { id: string; label: string; pick: string[] }[]; rows: { topic: string; name: string; shape: string; asks: string; example: string; strength: string; skip: string }[] }
 
-const Picker = ({ base, items, current, prefix }: { base: string; items: { id: string; title: string }[]; current: string; prefix: string }) => {
-  const s = useSession()
-  return <ul className="mb-6 flex flex-wrap gap-x-5 gap-y-1">{items.map((i) => <li key={i.id}><Link to={`${base}/${i.id}`} aria-current={i.id === current ? 'page' : undefined} className={`inline-flex min-h-9 items-center gap-1.5 ${i.id === current ? 'font-bold underline decoration-2 underline-offset-8' : 'text-muted hover:text-ink'}`}>{i.title}{s.solved[`${prefix}:${i.id}`] && <Check size={15} className="text-good" aria-label="solved in this session" />}</Link></li>)}</ul>
-}
 
 const ACTOR: Record<string, [string, string]> = { user: ['User', 'none'], frontend: ['Frontend', 'foundations'], backend: ['Backend', 'foundations'], database: ['Database', 'databases'], llm: ['LLM', 'llm'], rag: ['RAG', 'rag'], tool: ['Tool', 'ai-apps'], agent: ['Agent', 'ai-apps'] }
 function Walkthrough({ w }: { w: Walk }) {
@@ -114,22 +111,23 @@ function ArrangeGame({ a }: { a: Arrange }) {
   )
 }
 
-function Scenarios() {
+function Scenarios({ subject }: { subject?: string }) {
+  const list = labs.scenarios.filter((y) => !subject || topicById(y.topic)!.subject === subject)
   const s = useSession()
   const [i, setI] = useState(0)
   const [chosen, choose] = useState<number>()
-  const x = labs.scenarios[i], done = chosen !== undefined
-  const solved = labs.scenarios.filter((y) => s.solved[`scenario:${y.id}`]).length
+  const x = list[i], done = chosen !== undefined
+  const solved = list.filter((y) => s.solved[`scenario:${y.id}`]).length
   const order = useMemo(() => shuffle(x.options.map((_, n) => n)), [x])
   const go = (n: number) => { setI(n); choose(undefined) }
   return (
     <div data-testid="scenario" className="max-w-3xl">
-      <p className="text-sm text-muted">Situation {i + 1} of {labs.scenarios.length}. Solved in this session: {solved}</p>
+      <p className="text-sm text-muted">Situation {i + 1} of {list.length}. Solved in this session: {solved}</p>
       <h2 className="mt-2 text-xl font-semibold leading-snug">{x.situation}</h2>
       <p className="mb-3 mt-3 font-semibold">What would you choose?</p>
       <div className="grid gap-2">{order.map((n) => <button key={n} type="button" data-correct={n === x.answer || undefined} aria-disabled={done} onClick={() => { if (!done) { choose(n); if (n === x.answer) recordSolved(`scenario:${x.id}`) } }} className={`min-h-12 rounded-xl border-2 px-4 py-2.5 text-left ${done && n === x.answer ? 'border-good bg-good-soft' : done && n === chosen ? 'border-bad bg-bad-soft' : 'border-line bg-surface hover:border-edge-strong'}`}>{x.options[n]}</button>)}</div>
       <div aria-live="polite" className="mt-4 min-h-24">{done && <><p><strong>{chosen === x.answer ? 'Good choice. ' : 'There is a better choice. '}</strong>{x.why}</p><p className="mt-2 text-muted"><strong>Tip: </strong>{x.tip}</p><Link className="link mt-2 inline-block" to={topicHref(x.topic)}>Learn: {topicById(x.topic)!.title}</Link></>}</div>
-      <div className="mt-4 flex gap-2"><button type="button" className="btn" disabled={i === 0} onClick={() => go(i - 1)}>Previous</button><button type="button" className="btn btn-primary" onClick={() => go((i + 1) % labs.scenarios.length)}>{i === labs.scenarios.length - 1 ? 'Back to the first' : 'Next situation'}</button></div>
+      <div className="mt-4 flex gap-2"><button type="button" className="btn" disabled={i === 0} onClick={() => go(i - 1)}>Previous</button><button type="button" className="btn btn-primary" onClick={() => go((i + 1) % list.length)}>{i === list.length - 1 ? 'Back to the first' : 'Next situation'}</button></div>
     </div>
   )
 }
@@ -153,13 +151,13 @@ function Compare() {
   )
 }
 
-function Tasks() {
+function Tasks({ subject }: { subject?: string }) {
   const { data, error } = useLessons(ALL_SUBJECT_IDS)
-  const [sub, setSub] = useState('foundations')
+  const [sub, setSub] = useState(subject ?? 'foundations')
   if (!data) return <Loading error={error} />
   return (
     <>
-      <select className="field mb-4 max-w-full" aria-label="Subject" value={sub} onChange={(e) => setSub(e.target.value)}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select>
+      {!subject && <select className="field mb-4 max-w-full" aria-label="Subject" value={sub} onChange={(e) => setSub(e.target.value)}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select>}
       <ul className="card divide-y divide-line px-5">{subjectById(sub)!.topics.map((t) => { const l = data.get(t.id); return l && (
         <li key={t.id} className="py-3"><Link to={`${topicHref(t.id)}?open=task`} className="font-semibold hover:underline"><Rich>{l.task.title}</Rich></Link><p className="text-sm text-muted"><Rich>{l.task.goal}</Rich> <span className="whitespace-nowrap">({t.title})</span></p></li>) })}</ul>
     </>
@@ -175,23 +173,24 @@ const TABS: Record<string, [string, string]> = {
   tasks: ['Exercises', 'One small implementation task for each lesson. The steps and a hint are in the lesson.'],
 }
 export default function Labs() {
-  const { tab = '', item } = useParams()
-  const go = useNavigate()
+  const { tab = '', item } = useParams(), subject = subjectById(useSearchParams()[0].get('s') ?? undefined)?.id
   const head = TABS[tab]
-  usePageTitle(head?.[0] ?? 'Practice')
-  if (!head) return <NotFound />
-  const find = <T extends { id: string }>(list: T[]) => (item ? list.find((x) => x.id === item) : list[0])
+  const find = <T extends { id: string }>(list: T[]) => list.find((x) => x.id === item)
   const w = find(walks), m = find(labs.match), a = find(labs.arrange)
-  const missing = <NotFound />
+  const home = tab === 'walkthroughs' ? w?.subject : tab === 'match' ? m && matchSubject(m) : tab === 'arrange' ? a && topicById(a.topic)!.subject : tab === 'databases' ? tab : subject
+  const one = ['walkthroughs', 'match', 'arrange'].includes(tab)
+  usePageTitle((w ?? m ?? a)?.title ?? head?.[0] ?? 'Page not found')
+  if (!head || (one && !home)) return <NotFound />
   return (
     <>
+      <Back to={home} at={tab === 'walkthroughs' || tab === 'databases' ? 'see' : 'practise'} />
       <PageHeader title={head[0]} lead={head[1]} />
-      {tab === 'walkthroughs' && (w ? <><div className="mb-6 flex flex-wrap items-center gap-2"><select className="field max-w-full" aria-label="Choose a walkthrough" value={w.id} onChange={(e) => go(`/labs/walkthroughs/${e.target.value}`)}>{walks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select><SubjectChip id={w.subject} /></div><Walkthrough key={w.id} w={w} /></> : missing)}
-      {tab === 'match' && (m ? <><Picker base="/labs/match" items={labs.match} current={m.id} prefix="match" /><MatchGame key={m.id} m={m} /></> : missing)}
-      {tab === 'arrange' && (a ? <><Picker base="/labs/arrange" items={labs.arrange} current={a.id} prefix="arrange" /><ArrangeGame key={a.id} a={a} /></> : missing)}
-      {tab === 'scenarios' && <Scenarios />}
+      {tab === 'walkthroughs' && <Walkthrough key={w!.id} w={w!} />}
+      {tab === 'match' && <MatchGame key={m!.id} m={m!} />}
+      {tab === 'arrange' && <ArrangeGame key={a!.id} a={a!} />}
+      {tab === 'scenarios' && <Scenarios subject={subject} />}
       {tab === 'databases' && <Compare />}
-      {tab === 'tasks' && <Tasks />}
+      {tab === 'tasks' && <Tasks subject={subject} />}
     </>
   )
 }

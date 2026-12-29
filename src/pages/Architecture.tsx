@@ -6,7 +6,7 @@ import { ArrowRight, Maximize, Minus, Plus, RotateCcw } from 'lucide-react'
 import raw from '../../content/architecture.yaml'
 import { topicById, topicHref } from '../lib/content'
 import { BoxNode, useWidth } from '../components/FlowDiagram'
-import { PageHeader, usePageTitle } from '../components/ui'
+import { Back, PageHeader, usePageTitle } from '../components/ui'
 
 type View = 'simple' | 'detailed'
 interface ANode { id: string; label: string; layer: string; view: 'simple' | 'detailed' | 'simple-only'; topic: string; x: number; y: number; simple?: [number, number]; does: string; not: string; optional?: boolean }
@@ -82,6 +82,7 @@ export default function Architecture() {
   }
   return (
     <>
+      <Back to="ai-apps" at="see" />
       <PageHeader title="Architecture Explorer" lead="One AI-powered application, box by box. Select a box to see its job, its limits and what it is connected to." />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button type="button" className="btn" aria-pressed={view === 'simple'} onClick={() => { setView('simple'); setScenario(''); if (picked && !inView(byId.get(picked)!, 'simple')) pick(undefined) }}>Simple</button>

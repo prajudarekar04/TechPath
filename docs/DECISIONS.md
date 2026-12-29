@@ -5,7 +5,7 @@
 | Static site, no backend | GitHub Pages serves static files only. No cost, no server to secure. |
 | Results only in `sessionStorage` | The site is for finding and understanding, not for tracking people. Nothing to back up, sync or protect. |
 | Five areas in one header | The purpose of each page is clear, and no page is more than two levels deep. |
-| Learning paths are only lists | A reader who wants a quick answer is never sent through a course. |
+| Goals (`paths.yaml`) are only lists | A reader who wants a quick answer is never sent through a course. |
 | Quick references are separate from lessons | A reference answers in seconds and links to the lesson, so text is not repeated. |
 | Reference examples state their output | A script can run them and find mistakes. |
 | Search runs in the browser and is loaded on first use | No search service is needed and the first page stays small. |
@@ -40,9 +40,10 @@
 | *Function calling* and *Tool calling* are one lesson | Vendors use both names for the same thing, and the two lessons repeated each other. The old address leads to the new lesson. |
 | The Quick Reference opens with categories, not with all entries | The full list was about 12,000 pixels long. The filter still searches all entries. |
 | A lesson starts with its text | The position in a system and the prerequisites moved to the side, because readers had to pass them before the first sentence. |
-| Search tools share one menu next to search | The index from A to Z was hidden in a tab of the Quick Reference, where few readers would look for it. One small button on the homepage and in the header now holds all of these tools, and the tabs of the Quick Reference are gone. |
-| The Projects area is hidden for now | The other aims come first. The pages are not deleted, and one value in `src/lib/nav.ts` shows them again. Exercises and case studies moved to Practice. |
-| The homepage starts with three choices | Readers know what they want to do, not what our areas are called. The areas are still in the header. |
+| One subject, one place | The site was sorted by kind of tool (Visualize, Practice), so one subject was spread over five menus. Readers did not know where to start or stop. Now each subject page has the same five steps, and each diagram, game and case study belongs to one subject. |
+| Two areas, one door for each page | Menus next to search, cards on the homepage and tabs all led to the same pages. Now the header has Learn and Quick Reference. The index, versions and the problem finder are views of the Quick Reference. |
+| The Projects area is hidden for now | The other aims come first. The pages are not deleted, and one value in `src/lib/nav.ts` shows them again. |
+| The homepage has only search and two choices | Category lists and a diagram further down repeated what the header already offers. |
 | Lessons say how their code was checked | *Tested*, *Compiled, not run* and no note are different facts. A hash makes an old result visible. |
 | The debugging exercise has two mistakes, and one hides the other | This happens in real old programs. A single planted error would teach only searching, not checking after each change. |
 | The program of the exercise uses SQLite | It has triggers and needs no server, so it can run on every computer and in our tests. |

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import raw from '../../content/case-studies.yaml'
 import NotFound from '../components/NotFound'
-import { PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
+import { Back, PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
 import { topicById } from '../lib/content'
 import { referenceById } from '../lib/reference'
 
@@ -13,7 +13,7 @@ function Study({ c }: { c: Case }) {
   const [open, setOpen] = useState<number[]>([])
   return (
     <article className={`s-${c.subject}`}>
-      <p className="mb-2 text-sm"><Link className="link" to="/case-studies">Case studies</Link></p>
+      <Back to={c.subject} at="practise" />
       <PageHeader title={c.title} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_270px]">
         <div className="space-y-7">
@@ -32,12 +32,5 @@ export default function CaseStudies() {
   const { id } = useParams()
   const c = cases.find((x) => x.id === id)
   usePageTitle(c?.title ?? 'Case studies')
-  if (c) return <Study key={c.id} c={c} />
-  if (id) return <NotFound />
-  return (
-    <>
-      <PageHeader title="Case studies" lead="Short situations with invented companies. Decide first, then compare with the reasoning." />
-      <ul className="card divide-y divide-line px-5">{cases.map((x) => <li key={x.id} className={`s-${x.subject} flex flex-wrap items-center gap-3 py-4`}><div className="min-w-0 flex-1 basis-60"><h2 className="font-bold"><Link className="hover:underline" to={`/case-studies/${x.id}`}>{x.title}</Link></h2><p className="line-clamp-2 text-[0.95rem] text-muted">{x.situation.replace(/`/g, '')}</p></div><span className="chip">{x.area}</span></li>)}</ul>
-    </>
-  )
+  return c ? <Study key={c.id} c={c} /> : <NotFound />
 }

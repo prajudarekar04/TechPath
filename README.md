@@ -9,18 +9,16 @@ practical knowledge, all in one place.
 
 **[Open TechUnfold](https://prajudarekar04.github.io/TechUnfold/)**. It is free: no login, no tracking and no API key.
 
-[![TechUnfold homepage with search, three ways to start and links to references and subjects](docs/screenshot.png)](https://prajudarekar04.github.io/TechUnfold/)
+[![TechUnfold homepage with search, and two choices: learn a subject, or look something up](docs/screenshot.png)](https://prajudarekar04.github.io/TechUnfold/)
 
 ## What is inside
 
 | Area | Content |
 |---|---|
-| **Learn** | 171 lessons in 11 subjects (software engineering, web development, Python, data structures and algorithms, databases, DevOps and cloud, AI and LLMs, RAG, AI applications, security, VB.NET) and 12 suggested learning paths. Where something changes, a before-and-after view shows it |
-| **Quick Reference** | 139 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
-| **Visualize** | Architecture Explorer, 12 mind maps, concept connections and step-by-step walkthroughs |
-| **Practice** | A VB.NET program with a mistake to find, quizzes in two levels (basics and real-world), one exercise per lesson, 6 case studies, matching, ordering, scenarios, a database comparison and flip cards |
+| **Learn** | 171 lessons in 11 subjects (software engineering, web development, Python, data structures and algorithms, databases, DevOps and cloud, AI and LLMs, RAG, AI applications, security, VB.NET) and 12 goals with a short list of lessons. Each subject is one page with five steps: *Start here*, *Lessons*, *See it* (mind maps and walkthroughs), *Practise* (quizzes in two levels, exercises, case studies, games and flip cards) and *Finished*, with one suggestion for the next subject |
+| **Quick Reference** | 139 short entries in 14 categories, such as Java, Python, VB.NET, SQL, Git, Linux, networking and algorithms, with syntax, examples and links to lessons. The *Index A–Z* lists every term. The tab *Versions & Evolution* shows 11 technologies, from Java to SQL Server, version by version: what each supports, a comparison of two versions, and what to check before an upgrade. A VB.NET problem finder leads from an error message to first checks, a repair and a proof, and a health check script gives a first report on an unknown VB.NET solution |
 
-Search (Ctrl K) covers all areas, opens a lesson at the place that explains your words, and also suggests related pages. The small button next to search opens more ways to find something: the *Index A–Z* of all terms, concept summaries, a comparison of versions, a VB.NET error finder, a database chooser and connections between concepts. Each lesson also has its own search box.
+Search (Ctrl K) covers everything, opens a lesson at the place that explains your words, and also suggests related pages. Each lesson also has its own search box.
 
 Quiz scores and solved exercises are kept in `sessionStorage` only. They disappear when you close the browser tab.
 

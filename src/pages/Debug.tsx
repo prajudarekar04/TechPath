@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Download, Search } from 'lucide-react'
 import raw from '../../content/debug.yaml'
 import NotFound from '../components/NotFound'
-import { PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
+import { Back, PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
 import { topicById } from '../lib/content'
 
 interface Step { title: string; ask: string; output?: string; hint: string; answer: string; output_after?: string }
@@ -35,6 +35,7 @@ function Investigation({ x }: { x: Exercise }) {
   const [hints, setHints] = useState<number[]>([]), [solved, setSolved] = useState(0), last = solved === x.steps.length
   return (
     <article className={`s-${x.subject}`}>
+      <Back to={x.subject} at="practise" />
       <PageHeader title={x.title} lead={x.lead} />
       <section className="mb-8"><h2 className="text-xl font-bold">The situation</h2><p className="prose-tp mt-1"><Rich>{x.situation}</Rich></p></section>
       <div className="grid gap-8 lg:grid-cols-2">

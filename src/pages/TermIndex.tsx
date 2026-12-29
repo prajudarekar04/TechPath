@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import terms from 'virtual:term-index'
 import lessonWords from 'virtual:lesson-words'
-import { Empty, PageHeader, usePageTitle } from '../components/ui'
+import { Empty, LookupTabs, PageHeader, usePageTitle } from '../components/ui'
 import { subjectById, subjects, topicById, topicHref } from '../lib/content'
 import { technologies, versionsHref } from '../lib/evolution'
 import { placeHref, placeLabel } from '../lib/places'
@@ -41,6 +41,7 @@ export default function TermIndex() {
   return (
     <>
       <PageHeader title="Index A–Z" lead="Every term, method and keyword of the site. Each link opens the exact place that explains it." />
+      <LookupTabs at="/terms" />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input type="search" className="field w-full sm:w-80" placeholder="Filter, such as HashMap" aria-label="Filter the index" value={q} onChange={(e) => set('q', e.target.value)} />
         <select className="field w-full sm:w-auto" aria-label="Subject" value={subject} onChange={(e) => set('s', e.target.value)}><option value="">All subjects</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>

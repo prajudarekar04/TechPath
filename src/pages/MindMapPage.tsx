@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { mapSubject } from '../lib/activities'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BaseEdge, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
@@ -6,7 +7,7 @@ import { ArrowRight, Eye, EyeOff, Maximize, Minimize2, Minus, Plus, Star } from 
 import { topicById, topicHref } from '../lib/content'
 import { useWidth } from '../components/FlowDiagram'
 import NotFound from '../components/NotFound'
-import { PageHeader, TopicLink, usePageTitle } from '../components/ui'
+import { Back, PageHeader, TopicLink, usePageTitle } from '../components/ui'
 import { branchHue, connections, maps, type MindMap } from '../lib/maps'
 
 type D = { label: string; cls: string; side: 1 | -1; star?: boolean; open?: boolean; title: string; onPick: () => void; onFold?: () => void; center?: boolean }
@@ -122,7 +123,7 @@ function MapView({ m }: { m: MindMap }) {
   const allFolded = folded.size === m.branches.length
   return (
     <>
-      <p className="mb-2 text-sm"><Link className="link" to="/mindmaps">Mind Maps</Link></p>
+      <Back to={mapSubject(m)} at="see" />
       <PageHeader title={m.title} lead={m.description} />
       <div className="mb-4 flex flex-wrap gap-2">
         <button type="button" className="btn" aria-pressed={mode === 'map'} onClick={() => setMode('map')}>Map</button>
@@ -153,7 +154,7 @@ function Connect() {
   const list = connections.filter((c) => !sel || c.from === sel || c.to === sel)
   return (
     <>
-      <p className="mb-2 text-sm"><Link className="link" to="/mindmaps">Mind Maps</Link></p>
+      <Back to="ai-apps" at="see" />
       <PageHeader title="How Concepts Connect" lead="Relationships are easier to remember than definitions. Read each line as one sentence." />
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <label htmlFor="concept" className="font-semibold">Show links of</label>

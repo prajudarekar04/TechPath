@@ -2,7 +2,7 @@ import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import BeforeAfter from '../components/BeforeAfter'
 import NotFound from '../components/NotFound'
-import { PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
+import { LookupTabs, PageHeader, Rich, TopicLink, usePageTitle } from '../components/ui'
 import { topicById } from '../lib/content'
 import { GROUPS, findProblems, problems, type Problem } from '../lib/problems'
 import { referenceById } from '../lib/reference'
@@ -50,6 +50,7 @@ export default function ProblemFinder() {
   return (
     <div className="s-vbnet">
       <PageHeader title="VB.NET problem finder" lead="For existing applications. Start with what you see, and get from there to a repair that you can prove." />
+      <LookupTabs at="/fix" />
       <div className="card p-6">
         <label htmlFor="message" className="font-bold">Paste an error message, or describe what you see</label>
         <textarea id="message" rows={3} className="field mt-2 w-full py-2" aria-describedby="message-note" spellCheck={false} maxLength={20000} placeholder="Example: could not load file or assembly" value={text} onChange={(e) => { lastText = e.target.value; setText(e.target.value) }} />

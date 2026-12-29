@@ -32,6 +32,7 @@ const refFiles = fs.readdirSync(path.join(root, 'content/reference')).filter((f)
 const categories = parse(fs.readFileSync(path.join(root, 'content/reference/_categories.yaml'), 'utf8'))
 const refs = refFiles.flatMap((f) => parse(fs.readFileSync(path.join(root, 'content/reference', f), 'utf8')))
 const finder = parse(fs.readFileSync(path.join(root, 'content/problems.yaml'), 'utf8'))
+const goals = parse(fs.readFileSync(path.join(root, 'content/paths.yaml'), 'utf8')), walks = parse(fs.readFileSync(path.join(root, 'content/walkthroughs.yaml'), 'utf8'))
 const cases = parse(fs.readFileSync(path.join(root, 'content/case-studies.yaml'), 'utf8'))
 const evolution = fs.readdirSync(path.join(root, 'content/evolution')).filter((f) => f.endsWith('.yaml')).map((f) => parse(fs.readFileSync(path.join(root, 'content/evolution', f), 'utf8')))
 const lessonOf = (t) => parse(fs.readFileSync(path.join(root, `content/topics/${t.subject}/${t.id}.yaml`), 'utf8'))
@@ -84,10 +85,10 @@ const contrast = async (p, where) => {
 const links = new Set()
 const collect = async (p) => { for (const h of await p.locator('a[href]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))) links.add(h) }
 
-const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), '/paths', '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/visualize', '/architecture', '/mindmaps', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
+const routes = [...new Set(['/', '/subjects', ...subjects.map((s) => `/subjects/${s.id}`), ...goals.map((g) => `/paths/${g.id}`), '/reference', ...categories.map((c) => `/reference?c=${c.id}`), '/architecture', '/mindmaps/connect', ...maps.map((m) => `/mindmaps/${m.id}`),
   '/terms', '/terms?s=databases', '/reference?view=versions', ...evolution.flatMap((t) => { const m = t.versions.filter((v) => !v.step), at = `/reference?c=${t.category}&view=versions&tech=${t.id}`; return [at, `/reference?c=${t.category}&view=versions`, `${at}&v=${m[0].id}`, `${at}&v=${m[0].id}&to=${m.at(-1).id}`] }),
-  '/practice', '/labs/walkthroughs', ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', '/debug/ticket-hours', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
-  '/fix', ...finder.map((x) => `/fix/${x.id}`), '/case-studies', ...cases.map((c) => `/case-studies/${c.id}`), '/quizzes', ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
+  ...walks.map((w) => `/labs/walkthroughs/${w.id}`), ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/labs/scenarios', '/labs/databases', '/labs/tasks', ...subjects.flatMap((s) => [`/labs/tasks?s=${s.id}`, `/revision/flip?s=${s.id}`, `/revision/cards?s=${s.id}`]), '/debug/ticket-hours', '/project', ...Array.from({ length: 10 }, (_, i) => `/project/${i + 1}`),
+  '/fix', ...finder.map((x) => `/fix/${x.id}`), ...cases.map((c) => `/case-studies/${c.id}`), ...subjects.map((s) => `/quizzes/${s.id}`), '/quizzes/mixed', '/revision/cards', '/revision/flip', '/revision/mistakes'])]
 
 const jobs = [
   ...[0, 1, 2].flatMap((k) => [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }]].map(([size, opts]) => [`pages on ${size}, part ${k + 1}`, async (p) => {
@@ -254,28 +255,12 @@ const jobs = [
     await p.context().route('https://github.com/**', (r) => r.fulfill({ body: 'GitHub' }))
     const [tab] = await Promise.all([p.context().waitForEvent('page'), star.click()]); await tab.waitForURL(repo); ok(p.url().endsWith('/TechUnfold/reference'), 'TechUnfold was left')
   }, { viewport: { width, height: 800 } }]),
-  ['old addresses', async (p) => { await p.go('/'); for (const [from, to] of [['/roadmap', '/paths'], ['/index', '/terms'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/practice'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url() === base + to.slice(1), `${from} leads to ${p.url()}`) }
+  ['old addresses', async (p) => { await p.go('/'); for (const [from, to] of [['/roadmap', '/subjects#goals'], ['/paths', '/subjects#goals'], ['/practice', '/subjects'], ['/visualize', '/subjects'], ['/quizzes', '/subjects'], ['/mindmaps', '/subjects'], ['/case-studies', '/subjects'], ['/projects', '/subjects'], ['/index', '/terms'], ['/progress', '/subjects'], ['/revision', '/revision/flip'], ['/revision/notes', '/revision/cards'], ['/labs', '/subjects'], ['/mindmaps/ai-plm', '/mindmaps/ai-application']]) { await p.go(from); ok(p.url() === base + to.slice(1), `${from} leads to ${p.url()}`) }
     await p.go('/topics/function-calling'); ok(p.url() === `${base}topics/tool-calling`, 'merged lesson')
     // Links from before December 2026 have "#/" in them.
     for (const to of ['topics/redis?open=how', 'reference?c=git', 'nonsense']) { await p.goto('about:blank'); await p.goto(`${base}#/${to}`); await p.locator('main h1').waitFor(); ok(p.url() === base + to, `old link #/${to} leads to ${p.url()}`) }
     await p.goto(`${base}reference/`); await p.locator('main h1').waitFor(); ok(p.url() === `${base}reference`, 'address with / at the end')
     await p.goto(`${base}nonsense`, { waitUntil: 'load' }); ok(await p.getByText('This page does not exist').isVisible(), 'no 404 page') }],
-  ...[{ width: 1280, height: 900 }, { width: 375, height: 600 }].map((viewport) => [`more ways to search at ${viewport.width}px`, async (p) => {
-    await p.go('/'); const more = p.locator('main').getByRole('button', { name: 'More ways to search' }), menu = p.locator('#find-home')
-    await more.click(); await menu.waitFor(); const box = await menu.boundingBox()
-    ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height, 'menu of search is outside of the screen')
-    const ways = await menu.getByRole('link').evaluateAll((a) => a.map((x) => x.getAttribute('href').replace('/TechUnfold', ''))); ok(ways.length === 6, `${ways.length} ways to search`)
-    await p.keyboard.press('Escape'); ok(!(await menu.isVisible()), 'Escape does not close the menu')
-    await more.click(); await menu.getByRole('link', { name: 'Index A–Z' }).click(); await p.getByLabel('Filter the index').waitFor(); ok(!(await menu.isVisible()), 'menu stays open')
-    for (const to of ways) { // The window of the empty search offers the same list, on every page and on phones.
-      await p.keyboard.press('Control+k'); const list = p.getByRole('dialog').getByRole('navigation', { name: 'More ways to search' }); await list.locator(`a[href="/TechUnfold${to}"]`).click()
-      await p.waitForFunction((u) => location.pathname + location.search === `/TechUnfold${u}`, to); ok(!(await list.isVisible()), `${to}: search stays open`)
-    }
-    if (viewport.width > 1000) {
-      // On a slow network, a menu that is opened while the next page still loads must stay open.
-      await p.goto(`${base}terms`); await p.getByLabel('Filter the index').waitFor(); await p.route(/assets\/Subjects.*js/, async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue() }); await p.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Learn' }).click()
-      await p.locator('header').getByRole('button', { name: 'More ways to search' }).click(); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).waitFor(); await p.getByRole('heading', { name: 'Subjects', level: 1 }).waitFor(); await p.waitForTimeout(200); ok(await p.locator('#find-header').isVisible(), 'menu closes when the page has loaded'); await p.locator('#find-header').getByRole('link', { name: 'Compare versions' }).click(); await p.waitForURL('**/reference?view=versions'); ok(p.url().endsWith('/reference?view=versions'), 'menu in the header') }
-  }, { viewport }]),
   ['own address for every page', async () => {
     const titles = new Map(), all = (await (await fetch(`${base}sitemap.xml`)).text()).match(/<loc>[^<]+/g).map((x) => x.split('/TechUnfold')[1])
     for (const x of new Set([...routes, ...topics.map((t) => `/topics/${t.id}`), ...refs.map((x) => `/reference/${x.id}`)].map((x) => x.split('?')[0]))) ok(all.includes(x) !== x.startsWith('/project'), `${x} is missing in the sitemap, or should not be there`)
@@ -334,14 +319,10 @@ const jobs = [
     await p.waitForURL(/prompt-injection/); ok(true, '')
     for (const [q, want] of [['REST API', ['HTTP methods', 'HTTP status codes', 'JSON', 'Authentication', 'API testing checklist', 'REST API conventions']], ['undo commit', ['Undo things in Git']], ['big-o', ['Big-O notation']], ['c++', ['C++ standard containers']], ['banking', ['A customer is charged twice']]]) {
       await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill(q); const got = await p.getByRole('option').allInnerTexts(); for (const w of want) ok(got.some((x) => x.includes(w)), `search ${q}: ${w} missing`); await p.keyboard.press('Escape') }
-    await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('sql'); await p.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Practice' }).click(); ok(!(await p.getByRole('option').allInnerTexts()).some((x) => /Reference|Lesson/.test(x)), 'area filter in search'); await p.keyboard.press('Escape')
+    await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('sql'); await p.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Quick Reference' }).click(); const found = await p.getByRole('option').allInnerTexts(); ok(found.length && !found.some((x) => /Lesson|Quiz|Subject/.test(x)), 'area filter in search'); await p.keyboard.press('Escape')
     await p.go('/'); await p.getByRole('button', { name: 'SQL join' }).click(); await p.getByRole('option', { name: /SQL joins/ }).waitFor(); ok((await p.getByRole('combobox').inputValue()) === 'SQL join' && await p.getByRole('option', { name: /SQL joins/ }).isVisible(), 'homepage example search'); await p.keyboard.press('Escape')
     await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('zzzz'); ok(await p.getByText('Nothing found').isVisible(), 'no empty state')
     await p.keyboard.press('Escape'); ok(!(await p.getByRole('combobox').isVisible()), 'Escape does not close search')
-    await p.go('/subjects'); await p.getByLabel('Subject', { exact: true }).selectOption('databases'); await p.getByLabel('Importance').selectOption('advanced')
-    ok((await p.getByTestId('filter-count').innerText()) === '2 topics', 'filters wrong')
-    await p.getByRole('button', { name: 'Clear filters' }).click(); await p.getByLabel('Filter topics by word').pressSequentially('vector'); ok(/^\d+ topics/.test(await p.getByTestId('filter-count').innerText()), 'word filter wrong')
-    ok((await p.getByLabel('Filter topics by word').inputValue()) === 'vector', 'filter loses typing')
   }],
   ['architecture', async (p) => {
     await p.go('/architecture'); const c = p.getByTestId('arch-canvas'), a = p.getByTestId('arch-panel')
@@ -396,18 +377,22 @@ const jobs = [
     for (const c of cases) { await p.go(`/case-studies/${c.id}`); while (await p.getByRole('button', { name: /^Show the reasoning/ }).count()) await p.getByRole('button', { name: /^Show the reasoning/ }).first().click(); ok(await p.getByText(c.result.slice(0, 40)).isVisible(), `${c.id}: no result`) }
     await p.go('/revision/flip'); await p.getByRole('button', { name: 'Turn card', exact: true }).click(); await p.getByRole('button', { name: 'I knew it' }).click(); ok(await p.getByText(`2 of ${topics.length}`).isVisible(), 'flip card does not advance')
     await p.go('/quizzes/rag'); for (let i = 0; i < 10; i++) { await p.getByTestId('quiz').locator('button[data-correct]').click(); await p.getByRole('button', { name: /Next question|See my score/ }).click() }
-    ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/quizzes'); ok(await p.getByText('This session: 10 of 10').isVisible(), 'session score missing')
+    ok(await p.getByText('You scored 10 out of 10').isVisible(), 'subject quiz score'); await p.getByRole('button', { name: 'New questions' }).click(); ok(await p.getByText('Question 1 of 10').isVisible(), 'new quiz'); await p.go('/subjects/rag'); await p.locator('#practise').getByRole('link', { name: 'Quiz' }).click(); ok(await p.getByText('This session: 10 of 10').isVisible(), 'session score missing')
     await p.getByRole('button', { name: 'Real-world', exact: true }).click(); await p.getByRole('button', { name: 'Real-world', exact: true, pressed: true }).waitFor(); ok(await p.getByText('This session: 10 of 10').count() === 0, 'levels share a score')
-    await p.getByRole('link', { name: 'Start quiz: VB.NET Development' }).click(); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
+    await p.go('/quizzes/vbnet?level=real'); const asked = (await p.getByTestId('quiz').locator('h3').innerText()), clean = (t) => t.replace(/[`*]/g, '').replace(/\s+/g, ' ')
     ok(lessons.some((l) => l.quiz.some((q) => clean(q.q) === clean(asked))) && p.url().includes('level=real'), 'real-world quiz asks another question'); await p.getByRole('button', { name: 'Basics' }).click(); await p.getByRole('button', { name: 'Basics', pressed: true }).waitFor(); ok(p.url().includes('level=basics'), 'level is not in the address')
     const easy = clean(await p.getByTestId('quiz').locator('h3').innerText()); ok(lessons.some((l) => l.basics.some((q) => clean(q.q) === easy)), 'basics quiz asks another question')
-    for (const [to, tabs] of [['/reference/vb-control', 0], ['/topics/indexing', 0], ['/subjects/rag', 0], ['/quizzes/rag', 0], ['/mindmaps/rag', 0], ['/case-studies/' + cases[0].id, 0], ['/fix/deadlock', 0], ['/fix', 0], ['/reference', 0], ['/reference?c=vbnet', 0], ['/terms', 0], ['/quizzes', 1], ['/mindmaps/connect', 1], ['/debug/ticket-hours', 1], ['/labs/match', 1]]) { await p.go(to); ok(await p.getByRole('navigation', { name: / pages$/ }).count() === tabs, `${to}: tabs are ${tabs ? 'missing' : 'shown'}`); if (!tabs && to.split('/').length > 2) ok(await p.locator('main a[href^="/TechUnfold/"]').first().isVisible(), `${to} has no way back`) }
+for (const [to, back] of [['/quizzes/rag', '/subjects/rag#practise'], ['/mindmaps/databases', '/subjects/databases#see'], ['/labs/tasks?s=web', '/subjects/web#practise'], ['/revision/flip?s=dsa', '/subjects/dsa#practise'], [`/case-studies/${cases[0].id}`, `/subjects/${cases[0].subject}#practise`], ['/architecture', '/subjects/ai-apps#see'], ['/labs/databases', '/subjects/databases#see']]) { await p.go(to); await p.locator('main').getByRole('link', { name: /^Back to / }).click(); await p.waitForFunction((u) => location.pathname + location.hash === `/TechUnfold${u}`, back); await p.waitForTimeout(150); ok(await p.locator(back.slice(back.indexOf('#'))).evaluate((e) => e.getBoundingClientRect().top < innerHeight), `${to} does not lead back to its step`) }
   }],
-  ['homepage choices, hidden projects, tested examples', async (p) => {
-    await p.go('/'); const starts = p.getByRole('list', { name: 'What do you want to do?' })
-    for (const [n, to] of [['Learn something', '/subjects'], ['Learning paths', '/paths'], ['Get a quick answer', '/reference'], ['Find a VB.NET error', '/fix'], ['Practise or solve a problem', '/practice'], ['Find the mistake', '/debug/ticket-hours']]) { await starts.getByRole('link', { name: n, exact: true }).click(); await p.waitForURL(`**/TechUnfold${to}`); await p.getByRole('heading', { level: 1, name: 'Understand technology' }).waitFor({ state: 'detached' }); ok(await p.locator('main h1').waitFor().then(() => true, () => false), `homepage: ${n}`); await p.go('/') }
-    await starts.locator('article').first().click({ position: { x: 200, y: 70 } }); await p.waitForURL('**/subjects'); ok(true, 'the whole card is a link')
-    ok(await p.getByRole('navigation').getByRole('link', { name: 'Projects' }).count() === 0, 'Projects is in the menu'); await p.go('/projects'); await p.waitForURL('**/practice'); ok(true, '/projects leads to Practice')
+  ['homepage, menu and the five steps of each subject', async (p) => {
+    await p.go('/'); ok(await p.locator('main a').count() === 2, 'the homepage has more than two choices'); ok(await p.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link').count() === 2, 'the menu has more than two areas')
+    for (const [n, to] of [[/^Learn a subject/, '/subjects'], [/^Look something up/, '/reference']]) { await p.getByRole('list', { name: 'What do you want to do?' }).getByRole('link', { name: n }).click(); await p.waitForURL(`**/TechUnfold${to}`); await p.go('/') }
+    const homes = new Map()
+    for (const s of subjects) { await p.go(`/subjects/${s.id}`); const h = await p.locator('main h2').allInnerTexts(); ok(h.join() === 'Start here,Lessons,See it,Practise,Finished', `${s.id}: steps ${h}`); ok(await p.locator('#lessons ol > li').count() === s.topics.length, `${s.id}: lessons`); for (const x of await p.locator('#see li a, #practise li a').evaluateAll((a) => a.map((y) => y.getAttribute('href')))) { ok(!homes.has(x), `${x} is in ${s.id} and ${homes.get(x)}`); homes.set(x, s.id) }
+      await p.go(`/topics/${s.topics.at(-1).id}`); await p.getByRole('link', { name: 'Lessons finished. See it and practise' }).click(); await p.waitForURL(`**/subjects/${s.id}#see`) }
+    for (const x of [...maps.map((m) => `/mindmaps/${m.id}`), ...walks.map((w) => `/labs/walkthroughs/${w.id}`), ...cases.map((c) => `/case-studies/${c.id}`), ...labs.match.map((m) => `/labs/match/${m.id}`), ...labs.arrange.map((m) => `/labs/arrange/${m.id}`), '/architecture', '/labs/databases', '/mindmaps/connect', '/debug/ticket-hours']) ok(homes.has(`/TechUnfold${x}`), `${x} is on no subject page`)
+    await p.go('/subjects'); await p.getByRole('link', { name: /^Build a backend/ }).click(); await p.getByRole('heading', { level: 1, name: 'Build a backend' }).waitFor(); ok(await p.locator('main ol > li').count() === 10, 'goal')
+    for (const n of ['Versions & Evolution', 'Index A–Z', 'VB.NET problem finder', 'References']) { if (n[0] === 'V' && n[1] === 'e') await p.go('/reference'); await p.getByRole('navigation', { name: 'Views' }).getByRole('link', { name: n }).click(); await p.getByRole('navigation', { name: 'Views' }).locator('[aria-current=page]', { hasText: n }).waitFor(); ok(true, n) }
     const map = await p.evaluate(async () => (await fetch('/TechUnfold/sitemap.xml')).text()); ok(!map.includes('/project') && map.includes('/debug/ticket-hours'), 'sitemap')
     await p.go('/topics/token-cost-monitoring?open=example'); ok(await p.getByText('Tested with MySQL 8.4 and PostgreSQL 17.').isVisible(), 'no test note'); await p.go('/topics/llm-apis?open=example'); ok(await p.getByText('Compiled with Java 21, not run.').isVisible(), 'compiled note'); await p.go('/topics/prompt-engineering?open=example'); ok(await p.locator('.tested').count() === 0, 'test note without a test')
   }],
@@ -442,7 +427,7 @@ const jobs = [
   }],
   ['phone menu', async (p) => {
     await p.go('/'); await p.getByRole('button', { name: 'Open menu' }).click()
-    for (const n of ['Learn', 'Quick Reference', 'Visualize', 'Practice']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
+    for (const n of ['Learn', 'Quick Reference']) { await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: n, exact: true }).click(); await p.locator('main h1').waitFor(); ok(!(await p.getByRole('dialog', { name: 'Menu' }).isVisible()), `menu stays open: ${n}`); await p.getByRole('button', { name: 'Open menu' }).click() }
   }, { viewport: { width: 375, height: 740 } }],
 ]
 // ONLY="quiz" runs only the parts with this text in their name.
@@ -451,7 +436,7 @@ await Promise.all(Array.from({ length: Math.min(6, os.availableParallelism()) })
 
 // Every internal link found anywhere must point to a real page.
 const known = new Set([...routes, ...evolution.flatMap((t) => t.features.map((f) => `/reference?c=${t.category}&view=versions&tech=${t.id}&v=${f.until ?? f.since}&f=${f.id}`)), ...topics.map((t) => `/topics/${t.id}`), '/labs', '/labs/match', '/labs/arrange', ...refs.map((r) => `/reference/${r.id}`)])
-for (const h of links) if (h.startsWith('/')) { const r = h.replace(/^\/TechUnfold(?=\/)/, '').replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real))$/, '').replace(/^\/samples\/.*/, (f) => (fs.existsSync(path.join(root, 'dist', f)) ? '/' : f)); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
+for (const h of links) if (h.startsWith('/')) { const r = h.replace(/^\/TechUnfold(?=\/)/, '').replace(/#(goals|start|lessons|see|practise|finished)$/, '').replace(/\?(open=[\w.]+(&find=.+)?|level=(basics|real)|s=[\w-]+)$/, '').replace(/^\/samples\/.*/, (f) => (fs.existsSync(path.join(root, 'dist', f)) ? '/' : f)); ok(known.has(r) || /^\/labs\/walkthroughs\/[\w-]+$/.test(r), `broken link ${h}`) }
 await browser.close(); server.close()
 console.log(`\n${checks} checks, ${links.size} different links, ${problems.length} problems`)
 for (const p of [...new Set(problems)].slice(0, 40)) console.log(' -', p)

@@ -1,7 +1,7 @@
 # Content guide
 
 All content is YAML in `content/`. No component has to change when you add or edit content.
-This guide covers lessons first, then references, learning paths and case studies.
+This guide covers lessons first, then references, goals and case studies.
 
 # Lessons
 
@@ -210,9 +210,9 @@ To move the content to another version:
 The line "Written for: …" comes from `versions` of the subject in `subjects.yaml`. A lesson can have its own `versions`.
 Do not use the names for facts of the past, such as "Versions 4.5.2, 4.6 and 4.6.1 have been out of support since April 2022".
 
-# Learning paths and case studies
+# Goals and case studies
 
-- `content/paths.yaml`: `id`, `title`, `for` (who it helps), `outcome`, `subject` (colour), `topics` (ids in order).
+- `content/paths.yaml`, the goals on the page Learn: `id`, `title`, `for` (who it helps), `outcome`, `subject` (colour), `topics` (ids in order).
 - `content/case-studies.yaml`: `id`, `title`, `area`, `subject`, `situation`, `decisions` (`question`, `answer`), `result`,
   `topics`, `references`. Invent the company and the numbers.
 
@@ -226,7 +226,9 @@ Do not use the names for facts of the past, such as "Versions 4.5.2, 4.6 and 4.6
 | `problems.yaml` | VB.NET problem finder: `match` (patterns for the error text, small letters), `words` (how people describe it), `means`, `check`, `fix`, `change` (optional), `trap` (the repair that makes it worse), `prove`, and `reproduced`: `true` only if you caused the problem in a test |
 | `labs.yaml` | Match, arrange and scenario exercises |
 | `databases-compare.yaml` | The database comparison |
-| `project.yaml` | The ten versions of SmartDesk. Hidden in the menus and in search until `SHOW_PROJECTS` in `src/lib/nav.ts` is `true` |
+| `project.yaml` | The ten versions of SmartDesk. Hidden in search until `SHOW_PROJECTS` in `src/lib/nav.ts` is `true` |
 | `debug.yaml` | Debugging exercises. The program is in `samples/`, and `npm run test:debug` must prove every result that the page shows |
+
+New maps, walkthroughs, games and case studies appear by themselves on the page of their subject, in the step *See it* or *Practise*. `src/lib/activities.ts` decides which.
 
 Copy an existing entry and change it. `npm run validate` reports missing fields and broken links.

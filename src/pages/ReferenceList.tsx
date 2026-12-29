@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Empty, Loading, PageHeader, Rich, usePageTitle } from '../components/ui'
+import { Empty, Loading, LookupTabs, PageHeader, Rich, usePageTitle } from '../components/ui'
 import { categories, references } from '../lib/reference'
 import { technologies, technologiesOf } from '../lib/evolution'
 import { matches } from '../lib/text'
@@ -20,6 +20,7 @@ export default function ReferenceList() {
   return (
     <>
       <PageHeader title="Quick Reference" lead="Short explanations, syntax, commands and examples. Each entry links to the lesson that goes deeper." />
+      {!cat && <LookupTabs at={versions ? '/reference?view=versions' : '/reference'} />}
       <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside>
           <select className="field w-full lg:hidden" aria-label="Category" value={cat?.id ?? ''} onChange={(e) => choose(e.target.value)}><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
@@ -28,7 +29,7 @@ export default function ReferenceList() {
           </nav>
         </aside>
         <div className="min-w-0">
-          {hasVersions && (
+          {cat && hasVersions && (
             <nav aria-label="Views" className="view-tabs mb-5">
               {[['', 'References'], ['versions', 'Versions & Evolution']].map(([id, label]) => <Link key={label} to={`/reference?${new URLSearchParams({ ...(cat && { c: cat.id }), ...(id && { view: id }) })}`} aria-current={versions === !!id ? 'page' : undefined}>{label}</Link>)}
             </nav>

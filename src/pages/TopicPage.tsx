@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { LEVELS, resultId, subjectById, subjects, topicById, topicHref, unlocks, useLessons, type Lesson, type Level, type Topic } from '../lib/content'
+import { LEVELS, resultId, subjectById, topicById, topicHref, unlocks, useLessons, type Lesson, type Level, type Topic } from '../lib/content'
 import { referencesForTopic } from '../lib/reference'
 import { useSession } from '../lib/session'
 import { YouAreHere } from '../components/BigPicture'
@@ -49,11 +49,10 @@ function Topic_({ t }: { t: Topic }) {
   const sections = SECTIONS.filter((x) => x !== 'change' || lesson?.change)
   const allOpen = sections.every((x) => open.has(x))
   const prev = subject.topics[t.index - 1], next = subject.topics[t.index + 1]
-  const nextSubjectTopic = next ?? subjects[subjects.indexOf(subject) + 1]?.topics[0]
   const refs = referencesForTopic(t.id)
   return (
     <article className={`s-${t.subject}`}>
-      <div className="mb-3 flex flex-wrap items-center gap-2"><SubjectChip id={t.subject} /><TierChip topic={t} /><span className="text-sm text-muted">Topic {t.index + 1} of {subject.topics.length}</span></div>
+      <div className="mb-3 flex flex-wrap items-center gap-2"><SubjectChip id={t.subject} /><TierChip topic={t} /><span className="text-sm text-muted">Lesson {t.index + 1} of {subject.topics.length}</span></div>
       <h1 className="text-3xl font-bold sm:text-4xl">{t.title}</h1>
       <p className="prose-tp mt-2 text-lg text-muted">{t.summary}</p>
       <WrittenFor versions={t.versions} />
@@ -62,10 +61,10 @@ function Topic_({ t }: { t: Topic }) {
           {!lesson ? <Loading error={error || !!data} /> : (
             <>
               <LessonFind root={root} query={find} at={place} onQuery={search} onOpen={(x) => setOpen(new Set(x))}><button type="button" className="btn" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? ['intro'] : sections))}>{allOpen ? 'Close all sections' : 'Open all sections'}</button></LessonFind>
-              <div ref={root} className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={nextSubjectTopic} deep={deep || !!find} setDeep={setDeep} /></div>
+              <div ref={root} className="card overflow-hidden"><Sections t={t} l={lesson} open={open} toggle={toggle} next={next} deep={deep || !!find} setDeep={setDeep} /></div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                 {prev ? <Link className="btn" to={topicHref(prev.id)}><ArrowLeft size={16} aria-hidden />{prev.title}</Link> : <span />}
-                {nextSubjectTopic && <Link className="btn btn-primary" to={topicHref(nextSubjectTopic.id)}>{nextSubjectTopic.title}<ArrowRight size={16} aria-hidden /></Link>}
+                {next ? <Link className="btn btn-primary" to={topicHref(next.id)}>Next: {next.title}<ArrowRight size={16} aria-hidden /></Link> : <Link className="btn btn-primary" to={`/subjects/${subject.id}#see`}>Lessons finished. See it and practise<ArrowRight size={16} aria-hidden /></Link>}
               </div>
             </>
           )}

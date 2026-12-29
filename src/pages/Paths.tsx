@@ -1,23 +1,24 @@
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import raw from '../../content/paths.yaml'
+import NotFound from '../components/NotFound'
 import { PageHeader, usePageTitle } from '../components/ui'
 import { topicById, topicHref } from '../lib/content'
 
 const paths = raw as { id: string; title: string; for: string; outcome: string; subject: string; topics: string[] }[]
 
+/** One goal with its lessons in order. The list of goals is on the page Learn. */
 export default function Paths() {
-  usePageTitle('Learning paths')
+  const p = paths.find((x) => x.id === useParams().id)
+  usePageTitle(p?.title ?? 'Page not found')
+  if (!p) return <NotFound />
   return (
-    <>
-      <PageHeader title="Learning paths" lead="A suggested order for a goal. Nothing is locked, so skip what you know and start where you like." />
-      <div className="space-y-5">
-        {paths.map((p) => (
-          <section key={p.id} aria-labelledby={`path-${p.id}`} className={`card s-${p.subject} grid gap-x-10 gap-y-4 p-6 lg:grid-cols-[320px_minmax(0,1fr)]`}>
-            <div><h2 id={`path-${p.id}`} className="text-xl font-bold">{p.title}</h2><p className="mt-1 text-[0.95rem] text-muted">{p.for}</p><p className="mt-2 text-[0.95rem]"><strong>At the end: </strong>{p.outcome}</p></div>
-            <ol className="grid content-start gap-x-6 sm:grid-cols-2">{p.topics.map((id, i) => <li key={id}><Link to={topicHref(id)} className="flex min-h-10 items-center gap-3 hover:underline"><span className="grid size-6 shrink-0 place-items-center rounded-lg bg-[var(--soft)] text-sm font-bold text-[var(--strong)]">{i + 1}</span>{topicById(id)!.title}</Link></li>)}</ol>
-          </section>
-        ))}
-      </div>
-    </>
+    <div className={`s-${p.subject} max-w-3xl`}>
+      <p className="mb-2 text-sm"><Link className="link" to="/subjects#goals">All goals</Link></p>
+      <PageHeader title={p.title} lead={p.for} />
+      <Link to={topicHref(p.topics[0])} className="btn btn-primary -mt-2 mb-6">Start with lesson 1<ArrowRight size={16} aria-hidden /></Link>
+      <ol className="card divide-y divide-line px-5 py-1">{p.topics.map((id, i) => { const t = topicById(id)!; return <li key={id} className="py-3"><Link to={topicHref(id)} className="font-semibold hover:underline">{i + 1}. {t.title}</Link><p className="text-[0.95rem] text-muted">{t.summary}</p></li> })}</ol>
+      <p className="prose-tp mt-6 rounded-[18px] bg-[var(--soft)] p-5"><strong>At the end: </strong>{p.outcome}</p>
+    </div>
   )
 }

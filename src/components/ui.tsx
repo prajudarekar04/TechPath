@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { LOOKUPS } from '../lib/nav'
+import { Link, useLocation } from 'react-router-dom'
 import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { TIER, subjectById, topicHref, type Topic } from '../lib/content'
 
@@ -33,6 +34,18 @@ export function SubjectChip({ id }: { id: string }) {
   const s = subjectById(id)
   return s ? <Link to={`/subjects/${id}`} className={`chip s-${id} hover:underline`}>{s.short}</Link> : null
 }
+/** Goes to the part of a page that the address names, such as #practise. */
+export function useHash() {
+  const { hash, key } = useLocation()
+  useEffect(() => { if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView()) }, [hash, key])
+}
+
+/** The way back from a map, game or case to the step of its subject. */
+export const Back = ({ to, at }: { to?: string; at: 'see' | 'practise' | 'finished' }) => { const s = subjectById(to); return <p className="mb-2 text-sm">{s ? <Link className="link" to={`/subjects/${s.id}#${at}`}>Back to {s.title}</Link> : <Link className="link" to="/subjects">All subjects</Link>}</p> }
+
+/** The views of the Quick Reference. */
+export const LookupTabs = ({ at }: { at: string }) => <nav aria-label="Views" className="view-tabs mb-5">{LOOKUPS.map(([to, label]) => <Link key={to} to={to} aria-current={to === at ? 'page' : undefined}>{label}</Link>)}</nav>
+
 export const TierChip = ({ topic }: { topic: Topic }) => <span className="chip s-none">{TIER[topic.tier]}</span>
 
 export function TopicRow({ topic }: { topic: Topic }) {

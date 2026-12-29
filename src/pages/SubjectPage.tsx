@@ -1,68 +1,70 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, PlayCircle } from 'lucide-react'
-import { TIER, subjectById, topicById, topicHref } from '../lib/content'
-import { SHOW_PROJECTS } from '../lib/nav'
+import { ArrowRight } from 'lucide-react'
+import { TIER, subjectById, topicHref } from '../lib/content'
+import { NEXT_SUBJECT, practise, seeIt } from '../lib/activities'
 import { categories } from '../lib/reference'
 import NotFound from '../components/NotFound'
-import { PageHeader, WrittenFor, usePageTitle } from '../components/ui'
-import walks from '../../content/walkthroughs.yaml'
+import { PageHeader, WrittenFor, useHash, usePageTitle } from '../components/ui'
 
-const MAP: Record<string, string> = { foundations: 'software-engineering', databases: 'databases', llm: 'ai-llm', rag: 'rag', 'ai-apps': 'agents-tools', security: 'security-observability', vbnet: 'vbnet', web: 'web', python: 'python', dsa: 'dsa', devops: 'devops' }
+/** Every subject has the same five steps, so readers always know where to start and when they are done. */
+const STEPS = [['start', 'Start here'], ['lessons', 'Lessons'], ['see', 'See it'], ['practise', 'Practise'], ['finished', 'Finished']] as const
+
+function Step({ n, children, extra }: { n: number; children: ReactNode; extra?: ReactNode }) {
+  const [id, title] = STEPS[n - 1]
+  return (
+    <section id={id} aria-labelledby={`h-${id}`} className="scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-center gap-3"><span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--soft)] font-bold text-[var(--strong)]">{n}</span><h2 id={`h-${id}`} className="mr-auto text-2xl font-bold">{title}</h2>{extra}</div>
+      {children}
+    </section>
+  )
+}
+const Items = ({ list }: { list: { to: string; label: string; text: string }[] }) => <ul className="card divide-y divide-line px-5 py-1">{list.map((x) => <li key={x.to} className="py-3"><Link to={x.to} className="font-semibold hover:underline">{x.label}</Link><p className="text-[0.95rem] text-muted">{x.text}</p></li>)}</ul>
 
 export default function SubjectPage() {
   const x = subjectById(useParams().id)
-  const [tier, setTier] = useState('all')
+  const [all, setAll] = useState(true)
   usePageTitle(x?.title ?? 'Subject')
+  // A page that belongs to a subject leads back to its step, for example /subjects/databases#practise.
+  useHash()
   if (!x) return <NotFound />
-  const refs = categories.filter((c) => c.subject === x.id)
-  const walk = (walks as { id: string; subject: string; title: string }[]).find((w) => w.subject === x.id)
-  const list = x.topics.filter((t) => tier === 'all' || t.tier === 'essential')
+  const refs = categories.filter((c) => c.subject === x.id), next = subjectById(NEXT_SUBJECT[x.id])!
   return (
-    <div className={`s-${x.id}`}>
-      <p className="mb-2 text-sm"><Link className="link" to="/subjects">Subjects</Link></p>
+    <div className={`s-${x.id} max-w-4xl`}>
+      <p className="mb-2 text-sm"><Link className="link" to="/subjects">All subjects</Link></p>
       <PageHeader title={x.title} lead={x.purpose} />
-      {x.versions && <div className="-mt-4 mb-6"><WrittenFor versions={x.versions} /></div>}
-      <div className="mb-8 grid gap-6 rounded-[18px] bg-[var(--soft)] p-6 md:grid-cols-[1fr_300px]">
-        <div><h2 className="font-bold text-[var(--strong)]">Why learn this?</h2><p className="prose-tp mt-1">{x.why}</p></div>
-        <div className="flex items-center md:justify-end"><Link to={topicHref(x.topics[0].id)} className="btn btn-primary">Start: {x.topics[0].title}<ArrowRight size={16} aria-hidden className="shrink-0" /></Link></div>
-      </div>
-      {x.maintain && (
-        <section aria-labelledby="maintain" className="card mb-8 p-6">
-          <h2 id="maintain" className="text-xl font-bold">{x.maintain.title}</h2>
-          <p className="prose-tp mt-1">{x.maintain.text}</p>
-          <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">{x.maintain.links.map(([to, label, text]) => <li key={to}><Link className="link font-semibold" to={to}>{label}</Link><p className="text-[0.95rem] text-muted">{text}</p></li>)}</ul>
-        </section>
-      )}
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
-        <section aria-labelledby="topics" className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="topics" className="text-xl font-bold">Lessons</h2>
-            <div className="flex gap-1.5"><button type="button" className="btn" aria-pressed={tier === 'all'} onClick={() => setTier('all')}>All</button><button type="button" className="btn" aria-pressed={tier !== 'all'} onClick={() => setTier('essential')}>Essential only</button></div>
+      <nav aria-label="Steps of this subject" className="-mt-3 mb-8"><ol className="flex flex-wrap items-center gap-x-1 gap-y-1">{STEPS.map(([id, title], i) => <li key={id} className="flex items-center gap-1">{i > 0 && <ArrowRight size={14} aria-hidden className="text-muted" />}<Link replace to={`#${id}`} className="link inline-flex min-h-9 items-center px-1.5">{title}</Link></li>)}</ol></nav>
+      <div className="space-y-12">
+        <Step n={1}>
+          <div className="rounded-[18px] bg-[var(--soft)] p-6">
+            <p className="prose-tp">{x.why}</p>
+            {x.versions && <WrittenFor versions={x.versions} />}
+            <Link to={topicHref(x.topics[0].id)} className="btn btn-primary mt-4">Start with lesson 1: {x.topics[0].title}<ArrowRight size={16} aria-hidden className="shrink-0" /></Link>
           </div>
+          {x.maintain && (
+            <section aria-labelledby="maintain" className="card mt-4 p-6">
+              <h3 id="maintain" className="text-lg font-bold">{x.maintain.title}</h3>
+              <p className="prose-tp mt-1">{x.maintain.text}</p>
+              <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">{x.maintain.links.map(([to, label, text]) => <li key={to}><Link className="link font-semibold" to={to}>{label}</Link><p className="text-[0.95rem] text-muted">{text}</p></li>)}</ul>
+            </section>
+          )}
+        </Step>
+        <Step n={2} extra={<div className="flex gap-1.5"><button type="button" className="btn" aria-pressed={all} onClick={() => setAll(true)}>All {x.topics.length}</button><button type="button" className="btn" aria-pressed={!all} onClick={() => setAll(false)}>Essential only</button></div>}>
           <ol className="card divide-y divide-line px-5 py-1">
-            {list.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap">
-                <div className="min-w-0 flex-1 basis-60">
-                  <Link to={topicHref(t.id)} className="font-semibold hover:underline">{t.index + 1}. {t.title}</Link>
-                  <p className="text-sm text-muted">{t.summary}</p>
-                  <p className="mt-0.5 text-xs text-muted">{TIER[t.tier]}{t.pre.length > 0 && <>. After {t.pre.map((p) => topicById(p)!.title).join(', ')}</>}</p>
-                </div>
-              </li>
+            {x.topics.filter((t) => all || t.tier === 'essential').map((t) => (
+              <li key={t.id} className="flex items-start gap-3 py-3"><div className="min-w-0 flex-1"><Link to={topicHref(t.id)} className="font-semibold hover:underline">{t.index + 1}. {t.title}</Link><p className="text-[0.95rem] text-muted">{t.summary}</p></div>{t.tier !== 'essential' && <span className="chip s-none mt-1 shrink-0">{TIER[t.tier]}</span>}</li>
             ))}
           </ol>
-        </section>
-        <aside className="space-y-6">
-          <section><h2 className="font-bold">Practical example</h2><p className="mt-1 text-[0.95rem] text-muted">{x.example}</p>{walk && <Link to={`/labs/walkthroughs/${walk.id}`} className="btn mt-3"><PlayCircle size={17} aria-hidden />Play it step by step</Link>}</section>
-          <section><h2 className="font-bold">Visualize and practise</h2>
-            <ul className="mt-1 space-y-1 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center">
-              <li><Link className="link" to={`/mindmaps/${MAP[x.id]}`}>Mind map of this subject</Link></li>
-              <li><Link className="link" to={`/quizzes/${x.id}`}>Quiz on this subject</Link></li>
-              {x.id === 'databases' && <li><Link className="link" to="/labs/databases">Compare the databases</Link></li>}
-              {SHOW_PROJECTS && <li><Link className="link" to="/project">SmartDesk project</Link></li>}
-            </ul></section>
-          {refs.length > 0 && <section><h2 className="font-bold">Quick references</h2><ul className="mt-1 [&_a]:inline-flex [&_a]:min-h-9 [&_a]:items-center">{refs.map((c) => <li key={c.id}><Link className="link" to={`/reference?c=${c.id}`}>{c.title}</Link></li>)}</ul></section>}
-        </aside>
+        </Step>
+        <Step n={3}><Items list={seeIt(x.id)} /></Step>
+        <Step n={4}><Items list={practise(x.id)} /></Step>
+        <Step n={5}>
+          <div className="card p-6">
+            <p className="prose-tp"><strong>You should now be able to do this: </strong>{x.example}</p>
+            <p className="prose-tp mt-3"><strong>To repeat it later: </strong><Link className="link" to={`/revision/cards?s=${x.id}`}>every lesson in three sentences</Link>{refs.length > 0 && <>, or the quick reference for {refs.map((c, i) => <span key={c.id}>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}<Link className="link" to={`/reference?c=${c.id}`}>{c.title}</Link></span>)}</>}.</p>
+            <Link className="btn btn-primary mt-5" to={`/subjects/${next.id}`}>Next subject: {next.title}<ArrowRight size={16} aria-hidden className="shrink-0" /></Link>
+          </div>
+        </Step>
       </div>
     </div>
   )

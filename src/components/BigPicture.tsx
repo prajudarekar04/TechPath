@@ -1,7 +1,6 @@
 import { Fragment } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowRight, BookOpen, Bot, Database, Monitor, Server, MessageSquareReply, UserRound } from 'lucide-react'
-import { topicHref, type Layer } from '../lib/content'
+import { BookOpen, Bot, Database, Monitor, Server, MessageSquareReply, UserRound } from 'lucide-react'
+import { type Layer } from '../lib/content'
 
 export const STATIONS = [
   { id: 'user', label: 'User', hint: 'asks a question', topic: 'user-prompts', subject: 'llm', icon: UserRound },
@@ -12,25 +11,6 @@ export const STATIONS = [
   { id: 'data', label: 'Databases', hint: 'keep the data', topic: 'relational-databases', subject: 'databases', icon: Database },
   { id: 'response', label: 'Response', hint: 'checked, with sources', topic: 'sources-citations', subject: 'rag', icon: MessageSquareReply },
 ]
-
-/** The path of one request. Each stop opens its lesson. */
-export function BigPicture() {
-  return (
-    <ol className="flex flex-col items-stretch gap-1 lg:flex-row lg:items-center">
-      {STATIONS.map((s, i) => (
-        <Fragment key={s.id}>
-          {i > 0 && <li aria-hidden className="grid place-items-center text-edge-strong"><ArrowRight size={16} className="hidden lg:block" /><ArrowDown size={16} className="lg:hidden" /></li>}
-          <li className={`s-${s.subject} min-w-0 flex-1`}>
-            <Link to={topicHref(s.topic)} className="flex h-full items-center gap-3 rounded-2xl border-2 border-[var(--mid)] bg-[var(--soft)] px-3 py-2.5 text-[var(--strong)] hover:border-[var(--strong)] lg:min-h-32 lg:flex-col lg:justify-center lg:gap-1.5 lg:px-1.5 lg:text-center">
-              <s.icon size={22} aria-hidden className="shrink-0" />
-              <span><span className="block font-bold leading-tight">{s.label}</span><span className="block text-xs leading-snug">{s.hint}</span></span>
-            </Link>
-          </li>
-        </Fragment>
-      ))}
-    </ol>
-  )
-}
 
 const WHERE: Record<Layer, { on: string[]; text: string }> = {
   practice: { on: [], text: 'This is a working practice. It supports every part of the application while you build it.' },

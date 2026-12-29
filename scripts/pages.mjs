@@ -21,8 +21,8 @@ const refLink = (id) => link(`/reference/${id}`, refs.find((r) => r.id === id).t
 
 const pages = []
 const add = (to, title, text, body = '') => pages.push({ to, title, text: plain(text), body })
-add('/', '', 'A free, open-source place to learn technology: lessons, quick references, diagrams, practice and debugging exercises for students and developers.', h('Subjects') + ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))) + ul([link('/reference', 'Quick Reference'), link('/terms', 'Index A–Z'), link('/paths', 'Learning paths'), link('/practice', 'Practice')]))
-add('/subjects', 'Subjects', `${topics.length} lessons in ${subjects.length} subjects: ${subjects.map((s) => s.title).join(', ')}.`, ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))))
+add('/', '', 'A free, open-source place to learn technology: lessons, quick references, diagrams, practice and debugging exercises for students and developers.', h('Subjects') + ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))) + ul([link('/reference', 'Quick Reference')]))
+add('/subjects', 'Learn', `${topics.length} lessons in ${subjects.length} subjects: ${subjects.map((s) => s.title).join(', ')}.`, ul(subjects.map((s) => link(`/subjects/${s.id}`, s.title))))
 for (const s of subjects) {
   add(`/subjects/${s.id}`, s.title, s.purpose, p(s.why) + ul(s.topics.map((t) => `${topicLink(t.id)}: ${rich(t.summary)}`)))
   add(`/quizzes/${s.id}`, `${s.short} quiz`, `Test what you know about ${s.title}: basic and real-world questions with explanations.`)
@@ -40,13 +40,15 @@ const nav = fs.readFileSync(path.join(root, 'src/lib/nav.ts'), 'utf8')
 // The Projects area can be switched off in nav.ts. Then its pages exist, but nothing leads to them.
 const projects = !nav.includes('SHOW_PROJECTS: boolean = false')
 for (const [, label, to, text] of nav.matchAll(/label: '([^']+)', to: '([^']+)',.*? text: '([^']+)'/g)) if (!pages.some((x) => x.to === to)) add(to, label, text)
-for (const [, to, label, text] of nav.matchAll(/^\s+\['(\/[^']*)', '([^']+)', '([^']+)'\]/gm)) if (!pages.some((x) => x.to === to)) add(to, label, text)
+for (const [, to, label, text] of nav.matchAll(/^\s+\['(\/[^'?]*)', '([^']+)', '([^']+)'\]/gm)) if (!pages.some((x) => x.to === to)) add(to, label, text)
+for (const x of read('paths.yaml')) add(`/paths/${x.id}`, x.title, x.outcome, ul(x.topics.map(topicLink)))
 add('/quizzes/mixed', 'Mixed quiz', 'Questions from all subjects.')
 for (const m of read('mindmaps.yaml')) add(`/mindmaps/${m.id}`, `${m.title} mind map`, m.description)
 for (const c of read('case-studies.yaml')) add(`/case-studies/${c.id}`, c.title, c.situation)
 for (const w of read('walkthroughs.yaml')) add(`/labs/walkthroughs/${w.id}`, w.title, w.question)
 for (const k of ['match', 'arrange']) for (const m of labs[k]) add(`/labs/${k}/${m.id}`, m.title, k === 'match' ? 'Match each term with its purpose.' : 'Put the steps into the right order.')
 for (const x of read('problems.yaml')) add(`/fix/${x.id}`, x.title, x.means)
+add('/project', 'SmartDesk', 'One application, built step by step in ten versions.')
 for (const v of read('project.yaml').versions) add(`/project/${v.version}`, `SmartDesk ${v.version}: ${v.title}`, v.goal)
 
 for (const d of read('debug.yaml')) { fs.mkdirSync(path.join(dist, 'samples'), { recursive: true }); fs.writeFileSync(path.join(dist, `samples/${d.folder}.zip`), zipFolder(path.join(root, 'samples', d.folder))) }

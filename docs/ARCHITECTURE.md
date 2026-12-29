@@ -6,7 +6,7 @@ content/*.yaml ──(vite.config.ts: YAML to JavaScript at build time)──►
 ```
 
 1. `src/main.tsx` starts `src/App.tsx`, which maps addresses to pages. Pages load on demand. `MOVED` in the same file redirects old addresses.
-2. `src/lib/nav.ts` lists the areas and their pages. The header, area pages and search read this list. `SHOW_PROJECTS` hides the Projects area; its pages stay reachable by address, but not in the sitemap. The three choices of the homepage are in `src/pages/Home.tsx`.
+2. `src/lib/nav.ts` lists the two areas, the views of the Quick Reference and the single tools that search can find. `src/lib/activities.ts` gives every map, walkthrough, game and case study one home: a subject, in the step *See it* or *Practise*. `src/pages/SubjectPage.tsx` shows the five steps. `SHOW_PROJECTS` hides the SmartDesk project; its pages stay reachable by address.
 3. `src/lib/content.ts` holds the lesson types and the topic list, and loads the lessons of one subject at a time through `src/bundles/`.
 4. `src/lib/reference.ts` holds the Quick Reference entries and categories.
 5. `src/lib/search.ts` builds the search index in the browser when search is first opened. Hits contain the typed words. "Related" results come from the links between references, lessons, case studies and project steps.

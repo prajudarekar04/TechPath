@@ -8,7 +8,7 @@ import walksRaw from '../../content/walkthroughs.yaml'
 import { subjectById, subjects, topicHref, topics } from './content'
 import { connections, maps } from './maps'
 import debugRaw from '../../content/debug.yaml'
-import { AREAS, SHOW_PROJECTS, locate } from './nav'
+import { LOOKUPS, SHOW_PROJECTS, TOOLS, locate } from './nav'
 import { latest, technologies, versionName, versionsHref } from './evolution'
 import { categories, categoryById, references } from './reference'
 import { split, words } from './text'
@@ -34,7 +34,7 @@ const refHref = (id: string) => `/reference/${id}`
 const doc = (kind: string, title: string, sub: string, href: string, hue: string, keys = '', links: string[] = [], body = '', techs: string[] = [], named = ''): Doc => {
   const [t, k] = [terms(title), terms(keys)]
   return {
-    kind, title, sub, href, hue, area: locate(href.split('?')[0]).area?.id ?? '', links, fields: [[kind === 'Version change' ? 5 : 8, t], [5, k], [named ? 3 : 2, terms(`${sub} ${named}`)], [1, terms(body)]],
+    kind, title, sub, href, hue, area: locate(href.split('?')[0])?.id ?? '', links, fields: [[kind === 'Version change' ? 5 : 8, t], [5, k], [named ? 3 : 2, terms(`${sub} ${named}`)], [1, terms(body)]],
     techs: new Set([...techs, ...[...t, ...k].flatMap((w) => techOf.get(w) ?? [])]),
   }
 }
@@ -53,16 +53,16 @@ const docs: Doc[] = [
   ...categories.map((c) => doc('Category', `${c.title} reference`, c.text, `/reference?c=${c.id}`, c.subject)),
   ...technologies.map((t) => doc('Versions', `${t.title} versions`, `${versionName(t, t.versions[0])} to ${versionName(t, latest(t))}: what each version supports, what changed and what to check before an upgrade.`, versionsHref(t), categoryById(t.category).subject, `version upgrade migration lts release support compare ${t.versions.map((v) => versionName(t, v)).join(' ')}`, t.lessons.map(topicHref))),
   ...technologies.flatMap((t) => t.features.map((f) => { const v = t.versions.find((x) => x.id === (f.until ?? f.since))!; return doc('Version change', `${f.title.replace(/`/g, '')} (${f.until ? 'removed in ' : ''}${versionName(t, v)})`, f.text.replace(/`/g, ''), versionsHref(t, { v: v.id, f: f.id }), categoryById(t.category).subject, t.title) })),
-  ...(pathsRaw as { title: string; outcome: string; subject: string }[]).map((p) => doc('Learning path', p.title, p.outcome, '/paths', p.subject)),
+  ...(pathsRaw as { id: string; title: string; outcome: string; subject: string }[]).map((p) => doc('Goal', p.title, p.outcome, `/paths/${p.id}`, p.subject, 'learning path')),
   ...maps.map((m) => doc('Mind map', `${m.title} mind map`, m.description, `/mindmaps/${m.id}`, m.subject ?? 'none', 'diagram')),
   ...(walksRaw as { id: string; title: string; question: string; subject: string }[]).map((w) => doc('Walkthrough', w.title, w.question, `/labs/walkthroughs/${w.id}`, w.subject)),
-  ...(casesRaw as { id: string; title: string; area: string; situation: string; subject: string; topics: string[]; references: string[] }[]).map((c) => doc('Case study', c.title, c.situation, `/case-studies/${c.id}`, c.subject, c.area, [...c.topics.map(topicHref), ...c.references.map(refHref)])),
+  ...(casesRaw as { id: string; title: string; area: string; situation: string; subject: string; topics: string[]; references: string[] }[]).map((c) => doc('Case study', c.title, c.situation, `/case-studies/${c.id}`, c.subject, `${c.area} case study studies`, [...c.topics.map(topicHref), ...c.references.map(refHref)])),
   ...(problemsRaw as { id: string; title: string; words: string; means: string; lessons: string[]; references: string[] }[]).map((x) => doc('Problem', x.title, x.means.replace(/`/g, ''), `/fix/${x.id}`, 'vbnet', `vbnet error fix ${x.words}`, [...x.lessons.map(topicHref), ...x.references.map(refHref)])),
   ...(debugRaw as { id: string; title: string; situation: string; subject: string; topics: string[] }[]).map((d) => doc('Exercise', d.title, d.situation.replace(/\*/g, ''), `/debug/${d.id}`, d.subject, 'debugging practice find bug mistake unknown program', d.topics.map(topicHref))),
   ...(!SHOW_PROJECTS ? [] : (projectRaw as { versions: { version: number; title: string; goal: string; subject: string; tech: string[]; concepts: string[] }[] }).versions.map((v) => doc('Project step', `SmartDesk ${v.version}: ${v.title}`, v.goal, `/project/${v.version}`, v.subject, v.tech.join(' '), v.concepts.map(topicHref)))),
   ...(['match', 'arrange'] as const).flatMap((k) => (labsRaw as Record<string, { id: string; title: string }[]>)[k].map((m) => doc('Exercise', m.title, k === 'match' ? 'Match each term with its purpose' : 'Put the steps into the right order', `/labs/${k}/${m.id}`, 'none', 'practice lab'))),
   ...subjects.map((s) => doc('Quiz', `${s.short} quiz`, 'Basics and real-world questions', `/quizzes/${s.id}`, s.id, 'test practice beginner student level')),
-  ...AREAS.flatMap((a) => a.links.map(([to, label, text]) => doc('Page', label, text, to, 'none', a.label))),
+  ...[...LOOKUPS, ...TOOLS].map(([to, label, text]) => doc('Page', label, text, to, 'none')),
 ]
 const byHref = new Map(docs.map((d) => [d.href, d]))
 
